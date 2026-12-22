@@ -24,10 +24,10 @@ import { asEnum } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
 import { AppearancePreview } from "./appearance-preview";
-import { SelectField } from "./form-fields";
+import { ROW_LABEL, SelectField } from "./form-fields";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -91,6 +91,7 @@ function themeOptions() {
 
 function accentOptions() {
   return [
+    { label: m.settings_appearance_form_accent_ink(), value: "ink" },
     { label: m.settings_appearance_form_accent_violet(), value: "violet" },
     { label: m.settings_appearance_form_accent_rose(), value: "rose" },
     { label: m.settings_appearance_form_accent_orange(), value: "orange" },
@@ -124,7 +125,7 @@ function initialValues(settings: Settings): AppearanceSettingsValues {
     accent: asEnum(
       readSetting(settings, KEYS.accent),
       APPEARANCE_ACCENTS,
-      "orange"
+      "ink"
     ),
     mode: asEnum(readSetting(settings, KEYS.mode), APPEARANCE_MODES, "system"),
     theme: asEnum(
@@ -158,7 +159,7 @@ function AppearanceSettingsFields({
   const preview = { ...defaultValues, ...watched };
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
       <SettingsCard
         description={m.settings_appearance_card_description()}
         title={m.settings_appearance_card_title()}
@@ -193,7 +194,7 @@ function AppearanceSettingsFields({
             render={({ field }) => (
               <Field>
                 <FieldContent>
-                  <FieldLabel>
+                  <FieldLabel className={ROW_LABEL}>
                     {m.settings_appearance_form_theme_label()}
                   </FieldLabel>
                   <FieldDescription>
@@ -201,6 +202,7 @@ function AppearanceSettingsFields({
                   </FieldDescription>
                 </FieldContent>
                 <ThemePicker
+                  className="grid-cols-2 *:rounded-[0.8125rem]"
                   onSelect={field.onChange}
                   options={themeOptions()}
                   value={field.value}
@@ -215,7 +217,7 @@ function AppearanceSettingsFields({
             render={({ field }) => (
               <Field>
                 <FieldContent>
-                  <FieldLabel>
+                  <FieldLabel className={ROW_LABEL}>
                     {m.settings_appearance_form_accent_label()}
                   </FieldLabel>
                   <FieldDescription>

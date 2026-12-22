@@ -805,7 +805,7 @@ mod tests {
         let page = with_appearance("<html>", crate::config::AppearanceConfig::default());
         assert!(page.contains("data-mode=\"system\""), "{page}");
         assert!(page.contains("data-theme=\"default\""), "{page}");
-        assert!(page.contains("data-accent=\"orange\""), "{page}");
+        assert!(page.contains("data-accent=\"ink\""), "{page}");
         assert!(!page.contains("class="), "{page}");
     }
 

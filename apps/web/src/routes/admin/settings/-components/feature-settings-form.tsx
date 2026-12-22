@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconAlertTriangle, IconGauge } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { Button } from "@tessera/ui/components/button";
@@ -16,6 +15,7 @@ import {
 import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
+import { CHIP } from "@/components/admin/controls";
 import { readSetting } from "@/hooks/admin/use-settings";
 import { useSettingsForm } from "@/hooks/admin/use-settings-form";
 import type { SettingsKeyMap } from "@/hooks/admin/use-settings-form";
@@ -28,7 +28,7 @@ import { SettingsNotice, SwitchField } from "./form-fields";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -86,12 +86,11 @@ function initialValues(settings: Settings): FeatureSettingsValues {
 function SpeedTestLink() {
   return (
     <Button
-      className="self-start"
+      className={CHIP}
       nativeButton={false}
       render={<Link to="/admin/speed" />}
       variant="outline"
     >
-      <IconGauge />
       {m.settings_speed_run_test()}
     </Button>
   );
@@ -132,7 +131,7 @@ function FeatureSettingsFields({
   };
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={onSubmit}>
+    <form className={SETTINGS_FORM} onSubmit={onSubmit}>
       <LockoutConfirmDialog
         keys={lockingOut}
         onConfirm={() => {
@@ -163,7 +162,6 @@ function FeatureSettingsFields({
 
           {!accounts && admin && (
             <SettingsNotice
-              icon={<IconAlertTriangle />}
               title={m.settings_feature_form_accounts_off_warning()}
               tone="warning"
             />
@@ -187,6 +185,7 @@ function FeatureSettingsFields({
       </SettingsCard>
 
       <SettingsCard
+        action={speedEnabled && <SpeedTestLink />}
         description={m.settings_speed_card_description()}
         title={m.settings_speed_card_title()}
       >
@@ -262,7 +261,6 @@ function FeatureSettingsFields({
                   />
                 )}
               />
-              <SpeedTestLink />
             </>
           )}
         </FieldGroup>
@@ -283,7 +281,6 @@ function FeatureSettingsFields({
 function AdminLockoutWarning() {
   return (
     <SettingsNotice
-      icon={<IconAlertTriangle />}
       title={m.settings_feature_form_admin_lockout_title()}
       tone="danger"
     >
@@ -334,7 +331,7 @@ function LockoutConfirmDialog({
             {m.settings_feature_form_lockout_confirm_description()}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">
+        <pre className="overflow-x-auto rounded-[0.8125rem] bg-tile px-3 py-2.5 font-mono text-xs">
           {keys.map((key) => `tessera-server settings reset ${key}`).join("\n")}
         </pre>
         <p className="text-muted-foreground text-xs">

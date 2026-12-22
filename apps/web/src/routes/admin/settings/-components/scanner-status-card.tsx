@@ -1,7 +1,8 @@
-import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react";
+import type { components } from "@tessera/api/schema";
 import { Skeleton } from "@tessera/ui/components/skeleton";
 import { formatNumber } from "@tessera/ui/lib/format";
 
+import { LoadError } from "@/components/admin/list-state";
 import { useScanner } from "@/hooks/admin/use-scanner";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import { getLocale } from "@/lib/locale";
@@ -9,6 +10,8 @@ import * as m from "@/paraglide/messages";
 
 import { SettingsNotice } from "./form-fields";
 import { SettingsCard } from "./settings-page";
+
+type Scanner = components["schemas"]["ScannerResponse"];
 
 /**
  * Whether the scanner answered the last time it was asked, and how much is
@@ -20,7 +23,6 @@ import { SettingsCard } from "./settings-page";
  */
 export function ScannerStatusCard() {
   const scanner = useScanner();
-  const formatDateTime = useDateTimeFormatter();
   const locale = getLocale();
 
   if (scanner.data && !scanner.data.enabled) {
@@ -34,46 +36,12 @@ export function ScannerStatusCard() {
     >
       {scanner.isPending && <Skeleton className="h-16" />}
       {scanner.isError && (
-        <p className="text-destructive text-sm" role="alert">
-          {m.settings_scanner_status_load_error()}
-        </p>
+        <LoadError>{m.settings_scanner_status_load_error()}</LoadError>
       )}
       {scanner.data && (
-        <div className="flex flex-col gap-4">
-          {scanner.data.reachable ? (
-            <SettingsNotice
-              icon={<IconCircleCheck />}
-              title={m.settings_scanner_status_ok()}
-            >
-              {scanner.data.last_checked_at
-                ? m.settings_scanner_status_last_checked({
-                    time: formatDateTime(scanner.data.last_checked_at),
-                  })
-                : m.settings_scanner_status_not_checked()}
-            </SettingsNotice>
-          ) : (
-            <SettingsNotice
-              icon={<IconAlertTriangle />}
-              title={m.settings_scanner_status_down()}
-              tone="danger"
-            >
-              <p>{m.settings_scanner_status_down_body()}</p>
-              {scanner.data.last_error && (
-                <p className="mt-1 break-words font-mono text-xs">
-                  {scanner.data.last_error}
-                </p>
-              )}
-              {scanner.data.last_checked_at && (
-                <p className="mt-1 text-xs">
-                  {m.settings_scanner_status_last_checked({
-                    time: formatDateTime(scanner.data.last_checked_at),
-                  })}
-                </p>
-              )}
-            </SettingsNotice>
-          )}
-
-          <dl className="grid grid-cols-2 gap-3 text-sm">
+        <div className="mt-1.5 flex flex-col gap-2">
+          <Reachability scanner={scanner.data} />
+          <dl className="flex flex-col text-sm">
             <Count
               label={m.settings_scanner_status_pending()}
               value={formatNumber(scanner.data.pending, locale)}
@@ -89,11 +57,44 @@ export function ScannerStatusCard() {
   );
 }
 
+/** A plain line while it answers; only a scanner that is down gets a notice. */
+function Reachability({ scanner }: { scanner: Scanner }) {
+  const formatDateTime = useDateTimeFormatter();
+  const checked = scanner.last_checked_at
+    ? m.settings_scanner_status_last_checked({
+        time: formatDateTime(scanner.last_checked_at),
+      })
+    : null;
+
+  if (scanner.reachable) {
+    return (
+      <p className="text-sm">
+        {m.settings_scanner_status_ok()}
+        <span className="block text-muted-foreground">
+          {checked ?? m.settings_scanner_status_not_checked()}
+        </span>
+      </p>
+    );
+  }
+
+  return (
+    <SettingsNotice title={m.settings_scanner_status_down()} tone="danger">
+      <p>{m.settings_scanner_status_down_body()}</p>
+      {scanner.last_error && (
+        <p className="mt-1 break-words font-mono text-xs">
+          {scanner.last_error}
+        </p>
+      )}
+      {checked && <p className="mt-1 text-xs">{checked}</p>}
+    </SettingsNotice>
+  );
+}
+
 function Count({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-lg border p-3">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="font-semibold text-lg tabular-nums">{value}</dd>
+    <div className="flex items-baseline justify-between gap-4 py-1.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
     </div>
   );
 }

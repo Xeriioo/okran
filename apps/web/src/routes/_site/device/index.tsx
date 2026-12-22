@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { GlassBackground } from "@/components/glass-background";
 import { requireAuth } from "@/lib/route-guard";
 
 import { DeviceCard } from "./-components/device-card";
@@ -26,11 +25,8 @@ function RouteComponent() {
   const { code } = Route.useSearch();
 
   return (
-    <>
-      <GlassBackground />
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
-        <DeviceCard code={code} />
-      </div>
-    </>
+    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
+      <DeviceCard code={code} />
+    </div>
   );
 }

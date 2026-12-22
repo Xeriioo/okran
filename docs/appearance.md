@@ -10,7 +10,7 @@ Three names decide how the site looks: a mode, a neutral theme and an accent.
 | --- | --- |
 | `mode` | `light`, `dark`, `system` |
 | `theme` | `default`, `graphite`, `sepia` |
-| `accent` | `violet`, `rose`, `orange`, `amber`, `green`, `teal`, `blue` |
+| `accent` | `ink`, `violet`, `rose`, `orange`, `amber`, `green`, `teal`, `blue` |
 
 Code: `tessera_core::appearance` (the lists), `api/preferences.rs` (one person's), `settings.rs` (the instance's), `assets.rs` (getting them onto the page).
 

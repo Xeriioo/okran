@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/reset")({
 
 function ResetSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_reset_description()}
-      title={m.settings_reset_title()}
-    >
+    <SettingsPage>
       <ResetSettings />
     </SettingsPage>
   );

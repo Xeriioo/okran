@@ -127,7 +127,7 @@ async fn capabilities_report_what_this_instance_exposes() {
     // The site's look, for a client that draws its own screen.
     assert_eq!(
         body["appearance"],
-        serde_json::json!({ "mode": "system", "theme": "default", "accent": "orange" })
+        serde_json::json!({ "mode": "system", "theme": "default", "accent": "ink" })
     );
 
     // The one field that is not everybody's business.

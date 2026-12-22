@@ -8,9 +8,12 @@ import {
   IconShieldOff,
   IconTrash,
   IconTrashX,
+  IconUser,
+  IconUserPause,
+  IconUserShield,
+  IconUserX,
 } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button } from "@tessera/ui/components/button";
 import {
   DropdownMenu,
@@ -20,7 +23,13 @@ import {
   DropdownMenuTrigger,
 } from "@tessera/ui/components/dropdown-menu";
 import { formatBytes } from "@tessera/ui/lib/format";
+import { createElement } from "react";
 
+import { ROW_BUTTON } from "@/components/admin/controls";
+import { IconTile } from "@/components/admin/icon-tile";
+import type { AdminUser } from "@/lib/admin/accounts";
+import { isDeletedAccount } from "@/lib/admin/accounts";
+import { accountRoleLabel, isUnassigned } from "@/lib/admin/permissions";
 import * as m from "@/paraglide/messages";
 
 import type { UserAction } from "./user-action-dialog";
@@ -48,49 +57,107 @@ export interface RowAbilities {
  */
 export type RowAction = "enable" | "setQuota" | "setRole" | UserAction;
 
-/** Whether the account has its own quota or file limit, so the column has anything to show. */
-export function hasOwnLimits(user: {
+/**
+ * The account's own quota and file limit, or `null` when it has neither and follows its
+ * role. Unset (`null`) means the role's. `0` means unlimited for this account; that
+ * differs from unset and must be visible.
+ */
+export function ownLimits(user: {
   quota_bytes?: number | null;
   max_file_bytes?: number | null;
-}): boolean {
-  return (
-    (user.quota_bytes !== null && user.quota_bytes !== undefined) ||
-    (user.max_file_bytes !== null && user.max_file_bytes !== undefined)
-  );
+}): string | null {
+  const { max_file_bytes: maxFileBytes, quota_bytes: quotaBytes } = user;
+  const limits: string[] = [];
+  if (quotaBytes !== null && quotaBytes !== undefined) {
+    limits.push(
+      quotaBytes === 0
+        ? m.users_quota_badge_unlimited()
+        : m.users_quota_badge({ amount: formatBytes(quotaBytes) })
+    );
+  }
+  if (maxFileBytes !== null && maxFileBytes !== undefined) {
+    limits.push(
+      maxFileBytes === 0
+        ? m.users_file_badge_unlimited()
+        : m.users_file_badge({ amount: formatBytes(maxFileBytes) })
+    );
+  }
+  return limits.length > 0 ? limits.join(" · ") : null;
 }
 
 /**
- * Shown only when the account has its own quota. Unset (`null`) means the
- * role's, which the role column already says. `0` means unlimited for this
- * account; that differs from unset and must be visible.
+ * The account's role. "Unassigned" and the guest role both permit nothing but are not
+ * the same: for the first, nobody has decided yet, so it is set apart and says so.
  */
-export function QuotaBadge({ quotaBytes }: { quotaBytes?: number | null }) {
-  if (quotaBytes === null || quotaBytes === undefined) {
-    return null;
+export function UserRole({ user }: { user: AdminUser }) {
+  if (!isUnassigned(user)) {
+    return accountRoleLabel(user);
   }
   return (
-    <Badge variant="outline">
-      {quotaBytes === 0
-        ? m.users_quota_badge_unlimited()
-        : m.users_quota_badge({ amount: formatBytes(quotaBytes) })}
-    </Badge>
+    <span className="text-muted-foreground">
+      <span className="italic">{accountRoleLabel(user)}</span>
+      {" · "}
+      {m.users_not_decided()}
+    </span>
   );
 }
 
-export function FileLimitBadge({
-  maxFileBytes,
-}: {
-  maxFileBytes?: number | null;
-}) {
-  if (maxFileBytes === null || maxFileBytes === undefined) {
+/** Roles that run the instance, whose tile sets them apart from its members. */
+const STAFF_ROLES: ReadonlySet<string> = new Set(["admin", "owner"]);
+
+function userIcon(user: AdminUser) {
+  if (isDeletedAccount(user)) {
+    return IconUserX;
+  }
+  if (user.state === "disabled") {
+    return IconUserPause;
+  }
+  return user.roles.some((role) => STAFF_ROLES.has(role))
+    ? IconUserShield
+    : IconUser;
+}
+
+export function UserTile({ user }: { user: AdminUser }) {
+  return (
+    <IconTile className={user.state === "active" ? undefined : "opacity-60"}>
+      {createElement(userIcon(user))}
+    </IconTile>
+  );
+}
+
+/** The tombstone's `gone-01K…` name means nothing to a person, so it is not shown. */
+export function UserTitle({ user }: { user: AdminUser }) {
+  if (isDeletedAccount(user)) {
+    return (
+      <span className="text-muted-foreground">{m.users_deleted_account()}</span>
+    );
+  }
+  return (
+    <span
+      className={
+        user.state === "disabled" ? "text-muted-foreground" : undefined
+      }
+    >
+      {user.username}
+    </span>
+  );
+}
+
+/** The email, behind the word that says why a suspended account's name is faded. */
+export function UserDetail({ user }: { user: AdminUser }) {
+  if (isDeletedAccount(user)) {
     return null;
   }
   return (
-    <Badge variant="outline">
-      {maxFileBytes === 0
-        ? m.users_file_badge_unlimited()
-        : m.users_file_badge({ amount: formatBytes(maxFileBytes) })}
-    </Badge>
+    <>
+      {user.state === "disabled" && (
+        <>
+          <span className="text-foreground">{m.users_state_disabled()}</span>
+          {" · "}
+        </>
+      )}
+      {user.email}
+    </>
   );
 }
 
@@ -132,7 +199,7 @@ export function UserRowMenu({
         render={
           <Button
             aria-label={m.users_row_menu_aria({ username })}
-            className="max-md:size-10"
+            className={ROW_BUTTON}
             size="icon"
             type="button"
             variant="ghost"

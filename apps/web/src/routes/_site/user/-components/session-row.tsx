@@ -13,7 +13,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@tessera/ui/components/responsive-dialog";
-import { cn } from "@tessera/ui/lib/utils";
 import type * as React from "react";
 import { useState } from "react";
 
@@ -103,12 +102,7 @@ export function SessionRow({
      * on phones (easy to tap), same line on desktop. Wrapping instead of writing the
      * button twice keeps one AlertDialog, so two dialogs are never mounted at once.
      */
-    <li
-      className={cn(
-        "flex flex-wrap items-start gap-x-3 gap-y-3 rounded-lg border p-3",
-        !session.active && "bg-muted/40"
-      )}
-    >
+    <li className="flex flex-wrap items-start gap-x-3 gap-y-3 py-3">
       <span className="mt-0.5 shrink-0 text-muted-foreground">
         <DeviceIcon userAgent={session.created_user_agent} />
       </span>

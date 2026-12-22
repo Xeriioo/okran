@@ -1,9 +1,12 @@
 import type { components } from "@tessera/api/schema";
-import { Badge } from "@tessera/ui/components/badge";
-import { ShieldAlert, ShieldEllipsis } from "lucide-react";
+import { cn } from "@tessera/ui/lib/utils";
+import { LockKeyhole, ShieldAlert, ShieldEllipsis } from "lucide-react";
 
 import { isExpired } from "@/lib/expiry-label";
 import * as m from "@/paraglide/messages";
+
+import { tileMarkOf } from "../../-components/file-tile";
+import type { TileMark } from "../../-components/file-tile";
 
 export type Share = components["schemas"]["ShareResponse"];
 
@@ -55,73 +58,79 @@ export function shareName(share: Share): string | null {
     : first.filename;
 }
 
-/** Why it can no longer be retrieved. Nothing for a live share: the normal state needs no label. */
-export function ShareStateBadge({ state }: { state: ShareState }) {
-  switch (state) {
-    case "live": {
-      return null;
-    }
-    case "blocked": {
-      return (
-        <Badge variant="destructive">
-          <ShieldAlert data-icon="inline-start" />
-          {m.shares_status_blocked()}
-        </Badge>
-      );
-    }
-    case "disabled": {
-      return <Badge variant="outline">{m.shares_status_disabled()}</Badge>;
-    }
-    case "expired": {
-      return <Badge variant="outline">{m.all_shares_status_expired()}</Badge>;
-    }
-    case "exhausted": {
-      return <Badge variant="outline">{m.all_shares_status_exhausted()}</Badge>;
-    }
-    default: {
-      return null;
-    }
+/** What the icon beside its name shows, which says what kind of share it is without a word for it. */
+export function shareMark(share: Share): TileMark {
+  if (share.encryption) {
+    return "locked";
   }
+  if (share.kind === "text") {
+    return "note";
+  }
+  if (share.kind === "link") {
+    return "link";
+  }
+  if (share.files.length > 1) {
+    return "archive";
+  }
+  return tileMarkOf(share.files[0]?.filename ?? "");
 }
 
-/** Kind and password badges shared by the table and the mobile list, so both show the same. */
-export function ShareBadges({ share }: { share: Share }) {
+/** Why it can no longer be retrieved. Nothing for a live share: the normal state needs no label. */
+export function ShareStateLabel({ state }: { state: ShareState }) {
+  const label = stateLabel(state);
+  if (label === null) {
+    return null;
+  }
+  const blocked = state === "blocked";
   return (
-    <span className="flex flex-wrap gap-1">
-      <Badge variant="secondary">{shareKindLabel(share.kind)}</Badge>
-      {share.has_password && (
-        <Badge variant="outline">{m.shares_needs_password()}</Badge>
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5",
+        blocked && "font-medium text-destructive"
       )}
-      {share.scanning && (
-        <Badge
-          className="border-amber-500/50 text-amber-700 dark:text-amber-400"
-          variant="outline"
-        >
-          <ShieldEllipsis className="animate-pulse" data-icon="inline-start" />
-          {m.shares_status_scanning()}
-        </Badge>
-      )}
+    >
+      {blocked && <ShieldAlert aria-hidden="true" className="size-3.5" />}
+      {label}
     </span>
   );
 }
 
-/**
- * The API's `kind` is an English code, translated for display. Unknown values show
- * as-is, so a kind added on the backend is never blank.
- */
-function shareKindLabel(kind: string): string {
-  switch (kind) {
-    case "text": {
-      return m.shares_kind_text();
+/** What else to know about a share, after its code: that it asks for a password, or is still being scanned. */
+export function ShareNotes({ share }: { share: Share }) {
+  return (
+    <>
+      {share.has_password && (
+        <span className="inline-flex shrink-0 items-center gap-1">
+          <LockKeyhole aria-hidden="true" className="size-3" />
+          {m.shares_needs_password()}
+        </span>
+      )}
+      {share.scanning && (
+        <span className="inline-flex shrink-0 items-center gap-1 text-amber-700 dark:text-amber-400">
+          <ShieldEllipsis aria-hidden="true" className="size-3 animate-pulse" />
+          {m.shares_status_scanning()}
+        </span>
+      )}
+    </>
+  );
+}
+
+function stateLabel(state: ShareState): string | null {
+  switch (state) {
+    case "blocked": {
+      return m.shares_status_blocked();
     }
-    case "file": {
-      return m.shares_kind_file();
+    case "disabled": {
+      return m.shares_status_disabled();
     }
-    case "link": {
-      return m.shares_kind_link();
+    case "expired": {
+      return m.all_shares_status_expired();
+    }
+    case "exhausted": {
+      return m.all_shares_status_exhausted();
     }
     default: {
-      return kind;
+      return null;
     }
   }
 }

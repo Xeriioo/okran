@@ -1,5 +1,4 @@
 import { IconDownload, IconX } from "@tabler/icons-react";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button, buttonVariants } from "@tessera/ui/components/button";
 import {
   Select,
@@ -11,6 +10,7 @@ import {
 } from "@tessera/ui/components/select";
 import { cn } from "@tessera/ui/lib/utils";
 
+import { CHIP, FIELDS, ROW_BUTTON } from "@/components/admin/controls";
 import { DateTimePicker } from "@/components/admin/date-time-picker";
 import { auditExportUrl } from "@/hooks/admin/use-audit-events";
 import type { AuditFilters } from "@/hooks/admin/use-audit-events";
@@ -50,7 +50,7 @@ export function AuditToolbar({
   const hasRange = Boolean(search.from || search.to);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cn("flex flex-col gap-2 pt-1", FIELDS)}>
       <div className="flex flex-wrap items-center gap-2">
         <Select
           onValueChange={(value) =>
@@ -89,7 +89,7 @@ export function AuditToolbar({
           }
           value={search.outcome ?? ANY}
         >
-          <SelectTrigger aria-label={m.audit_outcome_label()} className="w-32">
+          <SelectTrigger aria-label={m.audit_outcome_label()} className="w-36">
             <SelectValue>
               {(value: string) =>
                 value === ANY
@@ -127,6 +127,7 @@ export function AuditToolbar({
           {hasRange ? (
             <Button
               aria-label={m.audit_clear_range()}
+              className={ROW_BUTTON}
               onClick={() => onSearchChange({ from: undefined, to: undefined })}
               size="icon"
               type="button"
@@ -135,13 +136,17 @@ export function AuditToolbar({
               <IconX />
             </Button>
           ) : (
-            <span className="size-8 sm:hidden" />
+            <span />
           )}
         </div>
 
         {/* A plain link, so the browser streams the file to disk. */}
         <a
-          className={cn(buttonVariants({ variant: "outline" }), "ml-auto")}
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            CHIP,
+            "ml-auto"
+          )}
           download
           href={auditExportUrl(filters)}
         >
@@ -185,18 +190,18 @@ function FilterChip({
   onClear: () => void;
 }) {
   return (
-    <Badge className="gap-1 pr-0.5 font-mono" variant="secondary">
-      <span className="max-w-72 truncate">{label}</span>
+    <span className="flex min-w-0 items-center gap-1 text-sm">
+      <span className="truncate">{label}</span>
       <Button
         aria-label={m.audit_filter_clear()}
-        className="size-5"
+        className={ROW_BUTTON}
         onClick={onClear}
         size="icon"
         type="button"
         variant="ghost"
       >
-        <IconX className="size-3" />
+        <IconX />
       </Button>
-    </Badge>
+    </span>
   );
 }

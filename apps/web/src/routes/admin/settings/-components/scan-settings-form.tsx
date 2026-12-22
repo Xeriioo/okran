@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
 import type { components } from "@tessera/api/schema";
 import { FieldGroup } from "@tessera/ui/components/field";
 import { Controller, useWatch } from "react-hook-form";
@@ -16,7 +15,7 @@ import { SealedField, SettingsNotice, TextField } from "./form-fields";
 import { ScannerStatusCard } from "./scanner-status-card";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -80,13 +79,9 @@ function ScanSettingsFields({
   const enabled = url.trim() !== "";
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
       {!enabled && (
-        <SettingsNotice
-          icon={<IconInfoCircle />}
-          title={m.settings_scan_form_off_title()}
-          tone="info"
-        >
+        <SettingsNotice title={m.settings_scan_form_off_title()}>
           {m.settings_scan_form_off_body()}
         </SettingsNotice>
       )}
@@ -94,7 +89,6 @@ function ScanSettingsFields({
       {/* End-to-end encrypted shares are ciphertext and cannot be scanned, so with both on encryption is a way around scanning. */}
       {enabled && encryptionEnabled && (
         <SettingsNotice
-          icon={<IconAlertTriangle />}
           title={m.settings_scan_form_encryption_title()}
           tone="warning"
         >

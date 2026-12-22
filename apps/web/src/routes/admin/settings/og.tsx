@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/og")({
 
 function OgCardSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_og_description()}
-      title={m.settings_og_title()}
-    >
+    <SettingsPage>
       <OgCardSettingsForm />
     </SettingsPage>
   );

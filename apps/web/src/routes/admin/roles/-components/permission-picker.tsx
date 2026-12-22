@@ -1,5 +1,4 @@
 import type { components } from "@tessera/api/schema";
-import { Badge } from "@tessera/ui/components/badge";
 import { Checkbox } from "@tessera/ui/components/checkbox";
 
 import {
@@ -111,7 +110,9 @@ function PermissionText({ permission }: { permission: string }) {
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span>{permissionLabel(permission)}</span>
         {HIGH_RISK_PERMISSIONS.has(permission) && (
-          <Badge variant="destructive">{m.roles_permission_high_risk()}</Badge>
+          <span className="font-medium text-xs">
+            {m.roles_permission_high_risk()}
+          </span>
         )}
       </span>
       {hint && <span className="text-muted-foreground text-xs">{hint}</span>}

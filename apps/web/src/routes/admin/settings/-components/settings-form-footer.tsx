@@ -11,6 +11,8 @@ import {
 } from "@tessera/ui/components/responsive-dialog";
 import { cn } from "@tessera/ui/lib/utils";
 
+import { ACTION, CHIP } from "@/components/admin/controls";
+import { LoadError } from "@/components/admin/list-state";
 import type { Consequence } from "@/lib/admin/consequences";
 import { consequenceText } from "@/lib/admin/consequences";
 import * as m from "@/paraglide/messages";
@@ -18,10 +20,9 @@ import * as m from "@/paraglide/messages";
 import { SettingsNotice } from "./form-fields";
 
 const SURFACE_CLASS = {
-  card: "-mx-5 -mb-5 rounded-b-xl bg-card px-5",
-  page: "bg-background/95 supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur",
+  page: "bottom-4 rounded-[1.125rem] border border-raised-border bg-raised py-2.5 pr-2.5 pl-4 shadow-sm sm:pl-5",
   sheet:
-    "-mx-4 mt-6 bg-popover px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6",
+    "bottom-0 -mx-4 mt-6 border-t bg-popover px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6",
 } as const;
 
 /** The part of `useSettingsForm`'s return value this footer needs. */
@@ -45,27 +46,31 @@ interface FooterForm {
  * The save bar at the bottom of every settings form.
  *
  * Sticky, so a change at the top of a long form can be saved without scrolling
- * to the end. With nothing changed it is a quiet status line; changes reveal
- * Discard and Save.
+ * to the end. On a page it is hidden until there is something to say or save, but
+ * always keeps its place at the end of the form, so nothing moves when it shows.
  *
  * Leaving the page with unsaved changes (sidebar, back, closing the tab) asks
  * first: filling in a whole page and losing it is the most common complaint.
  *
  * `surface="sheet"` is for the provider side panel, whose scroll area has no
- * bottom padding so the bar sits flush with the screen's bottom edge.
- *
- * `surface="card"` is for forms inside a card (the sign-in providers page): the
- * background matches the card, otherwise a differently coloured band shows
- * while it sticks.
+ * bottom padding so the bar sits flush with the screen's bottom edge. It is always
+ * visible there: a panel without its Save button looks unfinished.
  */
 export function SettingsFormFooter({
   form,
   surface = "page",
 }: {
   form: FooterForm;
-  surface?: "page" | "card" | "sheet";
+  surface?: keyof typeof SURFACE_CLASS;
 }) {
   const { canWrite, isDirty, isPending, isSaved, errorMessage, discard } = form;
+  const isIdle = !(
+    isDirty ||
+    isPending ||
+    isSaved ||
+    errorMessage ||
+    !canWrite
+  );
 
   const blocker = useBlocker({
     enableBeforeUnload: isDirty,
@@ -77,8 +82,9 @@ export function SettingsFormFooter({
     <>
       <div
         className={cn(
-          "sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t py-3 max-md:*:data-[slot=button]:h-10",
-          SURFACE_CLASS[surface]
+          "sticky z-10 flex min-h-14 flex-wrap items-center justify-end gap-x-2 gap-y-2",
+          SURFACE_CLASS[surface],
+          isIdle && surface === "page" && "invisible"
         )}
       >
         <FooterStatus
@@ -89,6 +95,7 @@ export function SettingsFormFooter({
         />
         {canWrite && isDirty && (
           <Button
+            className={cn(CHIP, "border-transparent")}
             disabled={isPending}
             onClick={discard}
             type="button"
@@ -97,11 +104,17 @@ export function SettingsFormFooter({
             {m.settings_form_footer_discard()}
           </Button>
         )}
-        <Button disabled={!(canWrite && isDirty) || isPending} type="submit">
-          {isPending
-            ? m.settings_form_footer_saving()
-            : m.settings_form_footer_save()}
-        </Button>
+        {canWrite && (
+          <Button
+            className={ACTION}
+            disabled={!isDirty || isPending}
+            type="submit"
+          >
+            {isPending
+              ? m.settings_form_footer_saving()
+              : m.settings_form_footer_save()}
+          </Button>
+        )}
       </div>
 
       <ResponsiveDialog
@@ -195,7 +208,7 @@ function FooterStatus({
           "flex items-center gap-1.5 text-muted-foreground"
         )}
       >
-        <IconCheck className="size-4 text-primary" />
+        <IconCheck className="size-4" />
         {m.settings_form_footer_saved()}
       </output>
     );
@@ -246,11 +259,7 @@ function ConfirmChangesDialog({
                 ))}
               </ul>
             </SettingsNotice>
-            {errorMessage && (
-              <p className="text-destructive text-sm" role="alert">
-                {errorMessage}
-              </p>
-            )}
+            {errorMessage && <LoadError>{errorMessage}</LoadError>}
             <ResponsiveDialogFooter>
               <Button
                 onClick={confirmation.cancel}

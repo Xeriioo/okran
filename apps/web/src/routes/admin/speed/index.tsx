@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { ListEmpty } from "@/components/admin/list-state";
+import { Surface } from "@/components/admin/section";
 import { SpeedTestRunner } from "@/components/speed-test/speed-test-runner";
 import { readSetting, useSettings } from "@/hooks/admin/use-settings";
 import { useCapabilities } from "@/hooks/use-capabilities";
@@ -28,7 +30,9 @@ function AdminSpeedComponent() {
   }
   if (capabilities?.speed_test !== true) {
     return (
-      <p className="text-muted-foreground text-sm">{m.speed_unavailable()}</p>
+      <Surface>
+        <ListEmpty>{m.speed_unavailable()}</ListEmpty>
+      </Surface>
     );
   }
   return (

@@ -12,8 +12,8 @@ import * as m from "@/paraglide/messages";
 import { SettingsNav } from "./-components/settings-nav";
 
 /**
- * Layout shared by every settings tab: grouped menu on the left, the current
- * tab on the right. The sidebar frame is one level up in `admin/route.tsx`.
+ * Layout shared by every settings tab. The menu is in the sidebar, one level up in
+ * `admin/route.tsx`; `SettingsNav` stands in for it when the sidebar is not open.
  *
  * Permissions are checked here once, since every settings tab needs only
  * `settings:read`, and they share the "Settings" title.
@@ -30,9 +30,8 @@ export const Route = createFileRoute("/admin/settings")({
 });
 
 /**
- * Menu and content are width-limited and centred together. Limiting only the
- * content and aligning left leaves a wide empty strip on large screens. Every
- * tab uses the same width so the menu does not jump between tabs.
+ * One width for every tab, so controls stay near their labels and in the same place
+ * from tab to tab. Aligned with the title above it, like every other page.
  */
 function SettingsLayout() {
   const pathname = useRouterState({
@@ -40,7 +39,7 @@ function SettingsLayout() {
   });
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
+    <div className="flex w-full max-w-[60rem] flex-col gap-4">
       <SettingsNav />
       <PageTransition className="min-w-0" transitionKey={pathname}>
         <Outlet />

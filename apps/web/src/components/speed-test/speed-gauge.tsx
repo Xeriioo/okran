@@ -1,6 +1,6 @@
 import { cn } from "@tessera/ui/lib/utils";
 import { animate, useMotionValue, useMotionValueEvent } from "motion/react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { GAUGE_STOPS, gaugeFraction } from "@/lib/speed-test";
 
@@ -48,7 +48,6 @@ export function SpeedGauge({
   /** Sits in the open gap at the bottom: the reading. */
   children?: React.ReactNode;
 }) {
-  const gradientId = useId();
   const fraction = useMotionValue(0);
   const [shown, setShown] = useState(0);
   useMotionValueEvent(fraction, "change", setShown);
@@ -77,12 +76,6 @@ export function SpeedGauge({
         className="size-full overflow-visible"
         viewBox={`0 0 ${SIZE} ${SIZE}`}
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" x2="1" y1="1" y2="0">
-            <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.45} />
-            <stop offset="100%" stopColor="var(--primary)" />
-          </linearGradient>
-        </defs>
         <path
           className="stroke-muted"
           d={TRACK}
@@ -91,13 +84,11 @@ export function SpeedGauge({
           strokeWidth={STROKE}
         />
         <path
-          className="transition-opacity duration-300"
+          className="stroke-primary transition-opacity duration-300"
           d={TRACK}
           fill="none"
           opacity={idle ? 0 : 1}
           pathLength={1}
-          stroke={`url(#${gradientId})`}
-          style={{ filter: "drop-shadow(0 0 6px var(--primary))" }}
           strokeDasharray={1}
           strokeDashoffset={1 - clamped}
           strokeLinecap="round"
@@ -137,7 +128,6 @@ export function SpeedGauge({
           opacity={idle ? 0 : 1}
           r={STROKE / 2 + 3}
           strokeWidth={4}
-          style={{ filter: "drop-shadow(0 0 6px var(--primary))" }}
         />
       </svg>
       {center && (

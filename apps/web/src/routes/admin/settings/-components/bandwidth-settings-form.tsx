@@ -4,7 +4,6 @@ import type { components } from "@tessera/api/schema";
 import { Button } from "@tessera/ui/components/button";
 import { FieldGroup } from "@tessera/ui/components/field";
 import { Input } from "@tessera/ui/components/input";
-import { Gauge, Info } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller } from "react-hook-form";
 import type {
@@ -12,6 +11,7 @@ import type {
   ControllerRenderProps,
 } from "react-hook-form";
 
+import { CHIP } from "@/components/admin/controls";
 import { readSetting, useSettings } from "@/hooks/admin/use-settings";
 import { useSettingsForm } from "@/hooks/admin/use-settings-form";
 import type { SettingsKeyMap } from "@/hooks/admin/use-settings-form";
@@ -26,7 +26,7 @@ import * as m from "@/paraglide/messages";
 import { SettingRow, SettingsNotice } from "./form-fields";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 type FieldName = keyof BandwidthSettingsValues;
@@ -93,7 +93,7 @@ function BandwidthSettingsFields({
   };
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
       <SettingsCard
         description={m.settings_bandwidth_suggest_description()}
         title={m.settings_bandwidth_suggest_title()}
@@ -116,18 +116,18 @@ function BandwidthSettingsFields({
               </p>
               <div className="flex shrink-0 gap-2">
                 <Button
+                  className={CHIP}
                   nativeButton={false}
                   render={<Link to="/admin/speed" />}
-                  size="sm"
-                  variant="outline"
+                  variant="ghost"
                 >
-                  <Gauge />
                   {m.settings_bandwidth_suggest_rerun()}
                 </Button>
                 <Button
+                  className={CHIP}
                   onClick={() => handleApplySuggestion(lastTest)}
-                  size="sm"
                   type="button"
+                  variant="outline"
                 >
                   {m.settings_bandwidth_suggest_apply()}
                 </Button>
@@ -139,17 +139,16 @@ function BandwidthSettingsFields({
                 {m.settings_bandwidth_suggest_none()}
               </p>
               <Button
+                className={CHIP}
                 nativeButton={false}
                 render={<Link to="/admin/speed" />}
-                size="sm"
                 variant="outline"
               >
-                <Gauge />
                 {m.settings_bandwidth_suggest_run()}
               </Button>
             </div>
           )}
-          <SettingsNotice icon={<Info />}>
+          <SettingsNotice>
             <p>{m.settings_bandwidth_suggest_headroom()}</p>
             <p>{m.settings_bandwidth_suggest_caveat()}</p>
             {limited && <p>{m.settings_bandwidth_suggest_limited()}</p>}
@@ -183,13 +182,11 @@ function BandwidthSettingsFields({
       >
         <FieldGroup>
           <MbpsController
-            description={m.settings_bandwidth_download_per_transfer_description()}
             form={form}
             label={m.settings_bandwidth_download_per_transfer_label()}
             name="downloadPerTransfer"
           />
           <MbpsController
-            description={m.settings_bandwidth_upload_per_transfer_description()}
             form={form}
             label={m.settings_bandwidth_upload_per_transfer_label()}
             name="uploadPerTransfer"
@@ -211,7 +208,7 @@ function MbpsController({
   form: ReturnType<typeof useSettingsForm<BandwidthSettingsValues>>;
   name: FieldName;
   label: string;
-  description: string;
+  description?: string;
 }) {
   return (
     <Controller
@@ -242,7 +239,7 @@ function MbpsField({
   fieldState: ControllerFieldState;
   id: string;
   label: string;
-  description: string;
+  description?: string;
 }) {
   const { value } = field;
   // What was typed, kept as text: "0." and "0.0" are steps towards 0.05, and

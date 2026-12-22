@@ -39,7 +39,7 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
       <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
         {m.user_mfa_recovery_warning()}
       </p>
-      <ul className="grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-3 font-mono text-sm">
+      <ul className="grid grid-cols-2 gap-2 rounded-lg border bg-panel p-3 font-mono text-sm">
         {codes.map((code) => (
           <li key={code}>{code}</li>
         ))}

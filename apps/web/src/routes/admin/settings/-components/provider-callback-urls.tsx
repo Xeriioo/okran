@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconCheck, IconCopy } from "@tabler/icons-react";
+import { IconCheck, IconCopy } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@tessera/ui/components/button";
 import { useState } from "react";
@@ -43,7 +43,7 @@ export function ProviderCallbackUrls({
   }
 
   return (
-    <div className="space-y-3 rounded-md border border-dashed p-3">
+    <div className="space-y-3">
       <p className="text-muted-foreground text-sm">
         {m.settings_provider_callback_intro()}
       </p>
@@ -71,7 +71,6 @@ export function ProviderCallbackUrls({
 function NoPublicUrl() {
   return (
     <SettingsNotice
-      icon={<IconAlertTriangle />}
       title={m.settings_provider_callback_no_public_url_title()}
       tone="warning"
     >
@@ -119,7 +118,7 @@ function CopyableUrl({
       {/* break-all: unbroken text would add a horizontal scrollbar on narrow
          screens. <code> instead of a read-only input, since the point is
          reading and copying, not editing. */}
-      <code className="block break-all rounded bg-muted px-2 py-1.5 font-mono text-xs">
+      <code className="block break-all rounded-[0.8125rem] bg-tile px-3 py-2 font-mono text-xs">
         {url}
       </code>
       <p className="text-muted-foreground text-xs">{hint}</p>

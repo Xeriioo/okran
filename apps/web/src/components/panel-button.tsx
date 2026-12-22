@@ -3,10 +3,10 @@ import { cn } from "@tessera/ui/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
 
 /**
- * The action on the stub, sized for a thumb. When `label` changes (preparing,
+ * The main action of a panel, sized for a thumb. When `label` changes (preparing,
  * started) the old one gives way to the new, so the button is seen to answer.
  */
-export function StubButton({
+export function PanelButton({
   className,
   icon,
   label,
@@ -18,7 +18,7 @@ export function StubButton({
   return (
     <Button
       className={cn(
-        "h-12 w-full rounded-lg text-base [&_svg:not([class*='size-'])]:size-4.5",
+        "h-12 w-full rounded-[0.875rem] text-base [&_svg:not([class*='size-'])]:size-4.5",
         className
       )}
       type="button"

@@ -3,7 +3,7 @@ import { Input } from "@tessera/ui/components/input";
 import { Label } from "@tessera/ui/components/label";
 import { Switch } from "@tessera/ui/components/switch";
 import type { EncryptionChoice } from "@tessera/upload";
-import { Eye, EyeOff, KeyRound, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
 import * as m from "@/paraglide/messages";
@@ -40,7 +40,7 @@ export function encryptionChoice(
 }
 
 /**
- * The end-to-end encryption switches on the upload card. Decided before the
+ * The end-to-end encryption switches on the upload panel. Decided before the
  * upload, unlike expiry and password, since the bytes are sealed on the way
  * out. The server never sees the password, so its length is checked here.
  */
@@ -60,10 +60,9 @@ export function EncryptionField({
     [...state.password].length < MIN_PASSWORD_LENGTH;
 
   return (
-    <div className="flex flex-col gap-3 border-border/60 border-t pt-3">
+    <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="upload-encrypt">
-          <LockKeyhole className="size-3.5 text-green-500" />
+        <Label className="font-normal text-sm" htmlFor="upload-encrypt">
           {m.upload_encrypt()}
         </Label>
         <Switch
@@ -81,8 +80,10 @@ export function EncryptionField({
               : m.upload_encrypt_link_hint()}
           </p>
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="upload-encrypt-password">
-              <KeyRound className="size-3.5 text-amber-500" />
+            <Label
+              className="font-normal text-sm"
+              htmlFor="upload-encrypt-password"
+            >
               {m.upload_encrypt_use_password()}
             </Label>
             <Switch
@@ -121,7 +122,7 @@ export function EncryptionField({
                   ? m.upload_result_password_hide()
                   : m.upload_result_password_show()
               }
-              className="-translate-y-1/2 absolute top-1/2 right-2 text-current/60 hover:text-current"
+              className="-translate-y-1/2 absolute top-1/2 right-2 text-muted-foreground hover:text-foreground"
               onClick={() => setShowPassword((value) => !value)}
               type="button"
             >

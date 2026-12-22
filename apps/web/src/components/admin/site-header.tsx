@@ -10,12 +10,12 @@ import {
   BreadcrumbSeparator,
 } from "@tessera/ui/components/breadcrumb";
 import { Button, buttonVariants } from "@tessera/ui/components/button";
-import { Separator } from "@tessera/ui/components/separator";
 import { SidebarTrigger } from "@tessera/ui/components/sidebar";
 import { cn } from "@tessera/ui/lib/utils";
 import { Fragment, useState } from "react";
 
 import { CommandMenu } from "@/components/admin/command-menu";
+import { CHIP, ROW_BUTTON } from "@/components/admin/controls";
 import { useThemeMode } from "@/hooks/admin/use-theme-mode";
 import * as m from "@/paraglide/messages";
 
@@ -40,12 +40,10 @@ export function SiteHeader({ crumbs }: { crumbs: Crumb[] }) {
   const parent = crumbs.at(-2);
 
   return (
-    <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center border-b bg-background/95 transition-[width,height] ease-linear supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur md:rounded-t-xl">
-      <div className="flex w-full min-w-0 items-center gap-1 px-4 lg:gap-2 lg:px-6">
-        <SidebarTrigger className="-ml-1 max-md:size-9" />
-        <Separator
-          className="mx-2 h-4 data-vertical:self-auto"
-          orientation="vertical"
+    <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center bg-background">
+      <div className="flex w-full min-w-0 items-center gap-1 px-4 md:gap-2 md:pr-6 md:pl-3">
+        <SidebarTrigger
+          className={cn(ROW_BUTTON, "max-md:-ml-2.5 md:-ml-1.5")}
         />
 
         <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
@@ -54,14 +52,15 @@ export function SiteHeader({ crumbs }: { crumbs: Crumb[] }) {
               aria-label={parent.title}
               className={cn(
                 buttonVariants({ size: "icon", variant: "ghost" }),
-                "-ml-1 size-9 shrink-0"
+                ROW_BUTTON,
+                "-ml-2"
               )}
               to={parent.to}
             >
               <IconChevronLeft />
             </Link>
           )}
-          <h1 className="truncate font-heading font-medium text-base">
+          <h1 className="truncate font-semibold text-lg tracking-tight">
             {current?.title}
           </h1>
         </div>
@@ -73,12 +72,12 @@ export function SiteHeader({ crumbs }: { crumbs: Crumb[] }) {
                 {index > 0 && <BreadcrumbSeparator />}
                 <BreadcrumbItem>
                   {index === crumbs.length - 1 ? (
-                    <BreadcrumbPage className="font-heading font-medium text-base">
+                    <BreadcrumbPage className="font-semibold text-lg tracking-tight">
                       <h1>{crumb.title}</h1>
                     </BreadcrumbPage>
                   ) : (
                     <BreadcrumbLink
-                      className="text-base"
+                      className="text-lg tracking-tight"
                       render={<Link to={crumb.to} />}
                     >
                       {crumb.title}
@@ -90,7 +89,7 @@ export function SiteHeader({ crumbs }: { crumbs: Crumb[] }) {
           </BreadcrumbList>
         </Breadcrumb>
 
-        <div className="flex shrink-0 items-center gap-1 md:gap-2">
+        <div className="flex shrink-0 items-center max-md:-mr-2.5 md:gap-1.5">
           <SearchButton onClick={() => setSearchOpen(true)} />
           <ThemeToggle />
         </div>
@@ -106,7 +105,7 @@ function SearchButton({ onClick }: { onClick: () => void }) {
     <>
       <Button
         aria-label={m.admin_command_title()}
-        className="size-9 md:hidden"
+        className={cn(ROW_BUTTON, "md:hidden")}
         onClick={onClick}
         size="icon"
         type="button"
@@ -115,14 +114,17 @@ function SearchButton({ onClick }: { onClick: () => void }) {
         <IconSearch />
       </Button>
       <Button
-        className="hidden w-48 justify-start gap-2 text-muted-foreground md:inline-flex lg:w-56"
+        className={cn(
+          CHIP,
+          "hidden w-48 justify-start gap-2 md:inline-flex lg:w-56"
+        )}
         onClick={onClick}
         type="button"
         variant="outline"
       >
         <IconSearch />
         <span className="flex-1 text-left">{m.admin_command_title()}</span>
-        <kbd className="pointer-events-none rounded border bg-muted px-1.5 font-mono text-xs text-muted-foreground">
+        <kbd className="pointer-events-none font-mono text-xs text-muted-foreground">
           {isMac() ? "⌘K" : "Ctrl K"}
         </kbd>
       </Button>
@@ -137,7 +139,7 @@ function ThemeToggle() {
       aria-label={m.admin_toggle_theme()}
       className={cn(
         buttonVariants({ size: "icon", variant: "ghost" }),
-        "max-md:size-9"
+        ROW_BUTTON
       )}
       onThemeChange={setMode}
       theme={resolved}

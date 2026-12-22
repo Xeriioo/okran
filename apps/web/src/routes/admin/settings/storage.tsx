@@ -18,10 +18,7 @@ export const Route = createFileRoute("/admin/settings/storage")({
  */
 function StorageSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_storage_description()}
-      title={m.settings_storage_title()}
-    >
+    <SettingsPage>
       <StorageBackendsCard />
       <StorageSettingsForm />
     </SettingsPage>

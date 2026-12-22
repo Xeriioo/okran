@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/network")({
 
 function NetworkSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_network_description()}
-      title={m.settings_network_title()}
-    >
+    <SettingsPage>
       <NetworkSettingsForm />
     </SettingsPage>
   );

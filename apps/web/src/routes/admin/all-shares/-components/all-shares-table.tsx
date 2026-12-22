@@ -2,7 +2,6 @@ import { IconTrash } from "@tabler/icons-react";
 import { Button } from "@tessera/ui/components/button";
 import { Checkbox } from "@tessera/ui/components/checkbox";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -13,26 +12,28 @@ import { formatBytes } from "@tessera/ui/lib/format";
 import { cn } from "@tessera/ui/lib/utils";
 
 import {
+  AdminTable,
+  NameCell,
+  RowActions,
+} from "@/components/admin/admin-table";
+import {
   ShareAuditLink,
   useCanReadAudit,
 } from "@/components/admin/audit-log-link";
-import { PurgeDate } from "@/components/admin/purge-date";
-import { ShareStatusBadge } from "@/components/admin/share-status-badge";
+import { ROW_BUTTON } from "@/components/admin/controls";
+import { ShareDetail } from "@/components/admin/share-detail";
+import { ShareTile } from "@/components/admin/share-tile";
 import { SelectAllCheckbox } from "@/components/selection-bar";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import type { RowSelection } from "@/hooks/use-row-selection";
-import {
-  isDeadShare,
-  ownerLabel,
-  shareLabel,
-  sizeLabel,
-} from "@/lib/admin/admin-shares";
+import { isDeadShare, shareLabel, sizeLabel } from "@/lib/admin/admin-shares";
 import type { AdminShare } from "@/lib/admin/admin-shares";
 import * as m from "@/paraglide/messages";
 
 /**
- * The wide-screen layout. Seven columns do not fit on a phone; narrow screens use
- * `AllSharesList`. Accounts that cannot delete get a `null` `selection`, and the
+ * The wide-screen layout; narrow screens use `AllSharesList`. Who uploaded it and what
+ * became of it are the line under the name, so the columns hold only what is compared
+ * from row to row. Accounts that cannot delete get a `null` `selection`, and the
  * checkbox and delete columns disappear.
  *
  * Expired and used-up rows fade to the secondary color: this page is for finding what
@@ -52,25 +53,23 @@ export function AllSharesTable({
   const canReadAudit = useCanReadAudit();
 
   return (
-    <Table>
+    <AdminTable>
       <TableHeader>
         <TableRow>
           {selection && (
-            <TableHead className="w-10">
+            <TableHead className="w-9">
               <SelectAllCheckbox selection={selection} />
             </TableHead>
           )}
           <TableHead>{m.all_shares_col_content()}</TableHead>
-          <TableHead>{m.all_shares_col_owner()}</TableHead>
           <TableHead className="text-right">
             {m.all_shares_col_size()}
           </TableHead>
-          <TableHead className="text-right">
+          <TableHead className="pl-8! text-right">
             {m.all_shares_col_served()}
           </TableHead>
-          <TableHead>{m.all_shares_col_created()}</TableHead>
-          <TableHead>{m.all_shares_col_status()}</TableHead>
-          {(selection || canReadAudit) && <TableHead className="w-20" />}
+          <TableHead className="pl-8!">{m.all_shares_col_created()}</TableHead>
+          {(selection || canReadAudit) && <TableHead className="w-24" />}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -95,13 +94,18 @@ export function AllSharesTable({
                   />
                 </TableCell>
               )}
-              <TableCell
-                className={cn("max-w-64 truncate", !dead && "font-medium")}
-              >
-                {label}
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                {ownerLabel(share)}
+              {/* Takes whatever the other columns leave, and truncates there. */}
+              <TableCell className="w-full min-w-40 max-w-0" title={label}>
+                <NameCell
+                  detail={<ShareDetail share={share} />}
+                  tile={
+                    <ShareTile
+                      className={dead ? "opacity-60" : undefined}
+                      share={share}
+                    />
+                  }
+                  title={label}
+                />
               </TableCell>
               <TableCell
                 className={cn(
@@ -111,25 +115,20 @@ export function AllSharesTable({
               >
                 {sizeLabel(share)}
               </TableCell>
-              <TableCell className="text-right tabular-nums text-muted-foreground">
+              <TableCell className="text-right text-muted-foreground tabular-nums">
                 {formatBytes(share.bytes_served)}
               </TableCell>
-              <TableCell className="text-muted-foreground">
+              <TableCell className="pl-8! text-muted-foreground tabular-nums">
                 {formatDate(share.created_at)}
-              </TableCell>
-              <TableCell>
-                <span className="flex flex-col items-start gap-1">
-                  <ShareStatusBadge share={share} />
-                  <PurgeDate share={share} />
-                </span>
               </TableCell>
               {(selection || canReadAudit) && (
                 <TableCell>
-                  <span className="flex items-center justify-end gap-1">
-                    <ShareAuditLink shareId={share.id} />
+                  <RowActions>
+                    <ShareAuditLink className={ROW_BUTTON} shareId={share.id} />
                     {selection && (
                       <Button
                         aria-label={m.all_shares_delete_aria({ label })}
+                        className={ROW_BUTTON}
                         onClick={() => onDelete(share)}
                         size="icon"
                         type="button"
@@ -138,13 +137,13 @@ export function AllSharesTable({
                         <IconTrash />
                       </Button>
                     )}
-                  </span>
+                  </RowActions>
                 </TableCell>
               )}
             </TableRow>
           );
         })}
       </TableBody>
-    </Table>
+    </AdminTable>
   );
 }

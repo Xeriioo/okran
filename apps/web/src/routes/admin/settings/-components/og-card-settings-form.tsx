@@ -10,10 +10,12 @@ import {
 } from "@tessera/ui/components/field";
 import { cn } from "@tessera/ui/lib/utils";
 import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
-import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
+import { CHIP } from "@/components/admin/controls";
+import { Surface } from "@/components/admin/section";
 import { CodeEditor } from "@/components/code-editor";
 import { useLayoutCheck } from "@/hooks/admin/use-og-card";
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -103,28 +105,28 @@ function OgCardFields({
 
   return (
     <form onSubmit={form.submit}>
-      <FieldGroup>
+      <FieldGroup className="gap-4">
         {/*
           Editor on top, preview below. The settings content column is width-limited, and
           side by side the editor would get barely 200px, too narrow for a line of HTML;
           the preview scales from 1200×630, and below the editor it spans the column.
         */}
-        <div className="grid gap-6">
-          <Controller
-            control={form.control}
-            name="layout"
-            render={({ field }) => (
-              <Field className="min-w-0 max-w-2xl gap-3 rounded-lg border bg-muted/30 p-3 2xl:max-w-none">
-                <div className="flex min-h-8 items-center justify-between gap-2">
-                  <FieldLabel id="og-layout-label">
+        <Controller
+          control={form.control}
+          name="layout"
+          render={({ field }) => (
+            <Surface className="pb-5">
+              <Field className="min-w-0 gap-3">
+                <div className="flex min-h-10 items-center justify-between gap-2">
+                  <FieldLabel className="text-[0.9375rem]" id="og-layout-label">
                     {m.settings_og_layout_label()}
                   </FieldLabel>
                   {!isBuiltIn && form.canWrite && (
                     <Button
+                      className={CHIP}
                       onClick={handleClear}
-                      size="sm"
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                     >
                       {m.settings_og_clear()}
                     </Button>
@@ -149,18 +151,18 @@ function OgCardFields({
                   {m.settings_og_layout_description()}
                 </FieldDescription>
               </Field>
-            )}
-          />
-
-          {isBuiltIn ? (
-            <OgCardBuiltInNotice
-              canWrite={form.canWrite}
-              onUseStarter={handleUseStarter}
-            />
-          ) : (
-            <OgCardPreview language={language} layout={layout} />
+            </Surface>
           )}
-        </div>
+        />
+
+        {isBuiltIn ? (
+          <OgCardBuiltInNotice
+            canWrite={form.canWrite}
+            onUseStarter={handleUseStarter}
+          />
+        ) : (
+          <OgCardPreview language={language} layout={layout} />
+        )}
 
         <SettingsFormFooter form={form} />
       </FieldGroup>
@@ -176,13 +178,13 @@ function PlaceholderChips({
   onInsert: (name: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       <span className="text-muted-foreground">
         {m.settings_og_placeholders()}
       </span>
       {PLACEHOLDERS.map((name) => (
         <button
-          className="rounded-sm border bg-muted px-1.5 py-0.5 font-mono transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+          className="rounded-sm py-1 font-mono underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
           disabled={disabled}
           key={name}
           onClick={() => onInsert(name)}
@@ -253,9 +255,6 @@ function CheckResult({
     );
   }
   return (
-    <span className="flex items-center gap-1.5 text-muted-foreground">
-      <CircleCheck aria-hidden="true" className="size-3.5 text-primary" />
-      {m.settings_og_check_ok()}
-    </span>
+    <span className="text-muted-foreground">{m.settings_og_check_ok()}</span>
   );
 }

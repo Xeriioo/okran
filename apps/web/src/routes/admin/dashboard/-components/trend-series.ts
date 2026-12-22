@@ -80,6 +80,30 @@ export function trendChange(
   };
 }
 
+/** At most this many steps above zero on a byte axis. */
+const MAX_BYTE_STEPS = 5;
+/** Round steps within one unit; 1024 of a unit is the next one. */
+const BYTE_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 256, 512];
+
+/**
+ * Axis ticks for a byte scale, round in binary units: the chart library rounds in
+ * decimals, which puts labels such as "858.3 MB" on the axis.
+ */
+export function byteTicks(max: number): number[] {
+  for (let unit = 1; unit <= Math.max(max, 1); unit *= 1024) {
+    for (const step of BYTE_STEPS) {
+      const steps = Math.ceil(max / (unit * step));
+      if (steps <= MAX_BYTE_STEPS) {
+        return Array.from(
+          { length: Math.max(steps, 1) + 1 },
+          (_, index) => index * unit * step
+        );
+      }
+    }
+  }
+  return [0, max];
+}
+
 /** `YYYY-MM-DD` (UTC) to days since the epoch, for stepping back day by day and measuring gaps. */
 function dayNumber(date: string): number {
   return Math.round(Date.parse(`${date}T00:00:00Z`) / MS_PER_DAY);

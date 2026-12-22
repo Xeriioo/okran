@@ -1,4 +1,3 @@
-import { IconClock } from "@tabler/icons-react";
 import { Button } from "@tessera/ui/components/button";
 import { Input } from "@tessera/ui/components/input";
 import { Label } from "@tessera/ui/components/label";
@@ -90,8 +89,7 @@ export function ShareExpiryField({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <Label className="text-current" htmlFor="share-result-expiry">
-          <IconClock className="size-3.5" />
+        <Label className="font-normal text-sm" htmlFor="share-result-expiry">
           {m.upload_settings_expiry_label()}
         </Label>
         <Select onValueChange={handleSelect} value={String(minutes ?? NEVER)}>
@@ -158,7 +156,7 @@ export function ShareExpiryField({
               </SelectContent>
             </Select>
             <Button
-              className="shrink-0 border-current/25 text-current hover:bg-current/10 hover:text-current"
+              className="shrink-0"
               disabled={!customValid || customTooLong}
               size="sm"
               type="submit"

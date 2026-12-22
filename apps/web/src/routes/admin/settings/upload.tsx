@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/upload")({
 
 function UploadSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_upload_description()}
-      title={m.settings_upload_title()}
-    >
+    <SettingsPage>
       <UploadSettingsForm />
     </SettingsPage>
   );

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { Surface } from "@/components/admin/section";
 import * as m from "@/paraglide/messages";
 
 import { ProviderList } from "./-components/provider-list";
@@ -19,12 +20,13 @@ export const Route = createFileRoute("/admin/settings/auth-providers")({
  */
 function AuthProvidersRoute() {
   return (
-    <SettingsPage
-      description={m.settings_auth_providers_description()}
-      title={m.settings_auth_providers_title()}
-    >
+    <SettingsPage>
       <SettingsLoader>
-        {(settings) => <ProviderList settings={settings} />}
+        {(settings) => (
+          <Surface className="py-1.5">
+            <ProviderList settings={settings} />
+          </Surface>
+        )}
       </SettingsLoader>
     </SettingsPage>
   );

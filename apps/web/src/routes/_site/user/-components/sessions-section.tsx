@@ -1,4 +1,4 @@
-import { IconChevronDown, IconDevices } from "@tabler/icons-react";
+import { IconChevronDown } from "@tabler/icons-react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -12,7 +12,7 @@ import type { Session } from "@/hooks/use-sessions";
 import { useRevokeSession, useSessions } from "@/hooks/use-sessions";
 import * as m from "@/paraglide/messages";
 
-import { EmptyBox, Section } from "./section";
+import { EmptyLine, Section } from "./section";
 import { SessionRow } from "./session-row";
 
 /**
@@ -93,11 +93,7 @@ function SessionsList({
   }
 
   if (!sessions || sessions.length === 0) {
-    return (
-      <EmptyBox icon={<IconDevices size={20} />}>
-        {m.user_sessions_empty()}
-      </EmptyBox>
-    );
+    return <EmptyLine>{m.user_sessions_empty()}</EmptyLine>;
   }
 
   /**
@@ -119,7 +115,7 @@ function SessionsList({
   return (
     <div className="space-y-4">
       {active.length > 0 ? (
-        <ul className="space-y-3">
+        <ul className="divide-y">
           {active.map((session) => (
             <SessionRow
               formatDate={formatDate}
@@ -155,7 +151,7 @@ function EndedSessions({
 }) {
   return (
     <Collapsible>
-      <CollapsibleTrigger className="group flex w-full items-center gap-2 rounded-lg border border-dashed px-4 py-3 text-muted-foreground text-sm hover:bg-muted/50">
+      <CollapsibleTrigger className="group flex items-center gap-2 text-muted-foreground text-sm hover:text-foreground">
         <IconChevronDown
           className="transition-transform group-data-panel-open:rotate-180"
           size={16}
@@ -163,7 +159,7 @@ function EndedSessions({
         {m.user_sessions_ended_group({ count: sessions.length })}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ul className="space-y-3 pt-3">
+        <ul className="divide-y pt-1">
           {sessions.map((session) => (
             <SessionRow
               formatDate={formatDate}

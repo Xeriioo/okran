@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/logs")({
 
 function LogsSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_logs_description()}
-      title={m.settings_logs_title()}
-    >
+    <SettingsPage>
       <LogsSettingsForm />
     </SettingsPage>
   );

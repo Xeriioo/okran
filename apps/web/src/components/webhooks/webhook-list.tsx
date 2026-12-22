@@ -66,7 +66,7 @@ export function WebhookList({
   }
   if (webhooks.data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-10 text-muted-foreground text-sm">
+      <div className="flex flex-col items-center justify-center gap-2 px-6 py-6 text-muted-foreground text-sm">
         <IconWebhook size={20} />
         {m.webhooks_empty()}
       </div>
@@ -75,7 +75,7 @@ export function WebhookList({
 
   return (
     <>
-      <ul className="space-y-3">
+      <ul className="divide-y">
         {webhooks.data.map((webhook) => (
           <WebhookRow
             canRemove={canRemove}
@@ -153,7 +153,7 @@ function WebhookRow({
   const formatDate = useDateTimeFormatter();
 
   return (
-    <li className="flex flex-wrap items-start gap-x-3 gap-y-3 rounded-lg border p-3">
+    <li className="flex flex-wrap items-start gap-x-3 gap-y-3 py-3">
       <span className="mt-0.5 shrink-0 text-muted-foreground">
         <IconWebhook size={18} />
       </span>

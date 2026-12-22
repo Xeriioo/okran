@@ -19,7 +19,7 @@ import { NumberField } from "./number-field";
 import { ReadOnlySetting } from "./read-only-setting";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -81,35 +81,31 @@ function UploadSettingsFields({
   });
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
       <GuestAnonymousWarning fixAt="account" />
 
-      <SettingsCard
-        description={m.settings_upload_who_description()}
-        title={m.settings_upload_who_title()}
-      >
+      <SettingsCard>
         <FieldGroup>
           <Controller
             control={form.control}
             name="allowAnonymousUpload"
             render={({ field }) => (
               <SwitchField
-                description={m.settings_upload_form_allow_anonymous_description()}
+                description={
+                  <>
+                    {m.settings_upload_form_allow_anonymous_description()}{" "}
+                    {m.settings_upload_rate_limit_moved()}{" "}
+                    <Link to="/admin/settings/throttle">
+                      {m.nav_settings_throttle()}
+                    </Link>
+                  </>
+                }
                 field={field}
                 id="upload-allow-anonymous"
                 label={m.settings_upload_form_allow_anonymous_label()}
               />
             )}
           />
-          <p className="text-muted-foreground text-sm">
-            {m.settings_upload_rate_limit_moved()}{" "}
-            <Link
-              className="text-primary underline underline-offset-4 transition-colors hover:text-primary"
-              to="/admin/settings/throttle"
-            >
-              {m.nav_settings_throttle()}
-            </Link>
-          </p>
         </FieldGroup>
       </SettingsCard>
 
@@ -152,10 +148,7 @@ function UploadSettingsFields({
         </FieldGroup>
       </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_upload_size_description()}
-        title={m.settings_upload_size_title()}
-      >
+      <SettingsCard title={m.settings_upload_size_title()}>
         <FieldGroup>
           <Controller
             control={form.control}
@@ -181,7 +174,6 @@ function UploadSettingsFields({
               </>
             }
             label={m.settings_upload_form_max_body_label()}
-            reason={m.settings_upload_form_max_body_reason()}
             value={formatBytes(maxBodyBytes)}
           />
         </FieldGroup>

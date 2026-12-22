@@ -1,8 +1,8 @@
 import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
+import { FileHero } from "@/routes/_site/-components/file-tile";
 import type { FilePreviewProps } from "@/routes/_site/s/$code/-components/file-previews/types";
-import { FileHero } from "@/routes/_site/s/$code/-components/file-sheet";
 
 /**
  * The picture edge to edge. The frame takes its shape once it is known, and never
@@ -19,7 +19,7 @@ export function ImagePreview({ filename, url }: FilePreviewProps) {
   const upright = aspect !== null && aspect < 1;
   return (
     <div
-      className="relative max-h-[56svh] min-h-40 w-full overflow-hidden border-b bg-muted/60 transition-[aspect-ratio] duration-300 ease-out motion-reduce:transition-none dark:bg-background/40"
+      className="relative max-h-[56svh] min-h-40 w-full overflow-hidden border-b bg-panel transition-[aspect-ratio] duration-300 ease-out motion-reduce:transition-none"
       style={{ aspectRatio: aspect ?? 4 / 3 }}
     >
       <div

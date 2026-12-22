@@ -1,6 +1,5 @@
 import { IconChevronRight } from "@tabler/icons-react";
 import type { components } from "@tessera/api/schema";
-import { Badge } from "@tessera/ui/components/badge";
 import {
   Sheet,
   SheetContent,
@@ -8,9 +7,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@tessera/ui/components/sheet";
+import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 import type * as React from "react";
 
+import { IconTile } from "@/components/admin/icon-tile";
+import { ROW_DETAIL, ROW_TITLE, RowList } from "@/components/admin/item-row";
 import { ProviderIcon } from "@/components/provider-icon";
 import * as m from "@/paraglide/messages";
 
@@ -77,6 +79,28 @@ function providerEntries(settings: Settings): ProviderEntry[] {
   ];
 }
 
+function ProviderStatus({
+  configured,
+  className,
+}: {
+  configured: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "shrink-0 text-sm",
+        !configured && "text-muted-foreground",
+        className
+      )}
+    >
+      {configured
+        ? m.settings_auth_providers_status_on()
+        : m.settings_auth_providers_status_off()}
+    </span>
+  );
+}
+
 /**
  * One row per provider with its on/off status; a row opens that provider's form in a
  * side panel. The list stays one line per provider however many there are, and the
@@ -92,28 +116,35 @@ export function ProviderList({ settings }: { settings: Settings }) {
 
   return (
     <>
-      <ul className="divide-y overflow-hidden rounded-xl border bg-card text-card-foreground">
+      <RowList className="-mx-2.5">
         {entries.map((entry) => (
           <li key={entry.id}>
             <button
-              className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+              className="flex min-h-15 w-full items-center gap-3.5 rounded-[0.8125rem] px-2.5 py-2.5 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
               onClick={() => setOpenId(entry.id)}
               type="button"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background">
+              <IconTile>
                 <ProviderIcon provider={entry.icon} size={20} />
-              </span>
+              </IconTile>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-medium text-sm">{entry.title}</span>
-                <span className="truncate text-muted-foreground text-xs">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className={ROW_TITLE}>{entry.title}</span>
+                  {/* On a phone it shares the name's line, to leave the description
+                      the whole width. */}
+                  <ProviderStatus
+                    className="sm:hidden"
+                    configured={entry.configured}
+                  />
+                </span>
+                <span className={cn(ROW_DETAIL, "whitespace-normal")}>
                   {entry.description}
                 </span>
               </span>
-              <Badge variant={entry.configured ? "default" : "outline"}>
-                {entry.configured
-                  ? m.settings_auth_providers_status_on()
-                  : m.settings_auth_providers_status_off()}
-              </Badge>
+              <ProviderStatus
+                className="max-sm:hidden"
+                configured={entry.configured}
+              />
               <IconChevronRight
                 aria-hidden="true"
                 className="shrink-0 text-muted-foreground"
@@ -122,7 +153,7 @@ export function ProviderList({ settings }: { settings: Settings }) {
             </button>
           </li>
         ))}
-      </ul>
+      </RowList>
 
       <Sheet
         onOpenChange={(next) => {

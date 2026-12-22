@@ -219,7 +219,7 @@ function UnitNumberInput<TValues extends FieldValues>({
       >
         <SelectTrigger
           aria-label={m.settings_number_unit_aria()}
-          className="w-24 shrink-0"
+          className="w-28 shrink-0"
         >
           <SelectValue>{(next: DisplayUnit) => unitLabel(next)}</SelectValue>
         </SelectTrigger>

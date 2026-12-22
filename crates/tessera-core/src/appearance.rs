@@ -81,7 +81,9 @@ impl Theme {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Accent {
-    /// The default.
+    /// The text colour: no emphasis colour at all. The default.
+    Ink,
+    /// Violet.
     Violet,
     /// Red-leaning pink.
     Rose,
@@ -102,6 +104,7 @@ impl Accent {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::Ink => "ink",
             Self::Violet => "violet",
             Self::Rose => "rose",
             Self::Orange => "orange",
@@ -228,6 +231,7 @@ mod tests {
     #[rstest]
     #[case(Accent::Violet, "violet")]
     #[case(Accent::Rose, "rose")]
+    #[case(Accent::Ink, "ink")]
     #[case(Accent::Orange, "orange")]
     #[case(Accent::Amber, "amber")]
     #[case(Accent::Green, "green")]

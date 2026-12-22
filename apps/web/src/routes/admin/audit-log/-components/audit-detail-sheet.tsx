@@ -20,7 +20,7 @@ import { actionLabel, actorLabel, targetLabel } from "@/lib/admin/audit-events";
 import type { AuditEvent } from "@/lib/admin/audit-events";
 import * as m from "@/paraglide/messages";
 
-import { OutcomeBadge } from "./audit-list";
+import { Outcome } from "./audit-list";
 
 interface AuditDetailSheetProps {
   event: AuditEvent | null;
@@ -50,9 +50,9 @@ export function AuditDetailSheet({ event, onClose }: AuditDetailSheetProps) {
           {event && (
             <>
               <DrawerHeader>
-                <DrawerTitle className="flex items-center gap-2">
+                <DrawerTitle className="flex items-baseline gap-2">
                   {actionLabel(event.action)}
-                  <OutcomeBadge outcome={event.outcome} />
+                  <Outcome className="text-sm" outcome={event.outcome} />
                 </DrawerTitle>
                 <DrawerDescription className="text-left font-mono text-xs">
                   {event.action}
@@ -74,9 +74,9 @@ export function AuditDetailSheet({ event, onClose }: AuditDetailSheetProps) {
         {event && (
           <>
             <SheetHeader className="pr-14">
-              <SheetTitle className="flex items-center gap-2">
+              <SheetTitle className="flex items-baseline gap-2">
                 {actionLabel(event.action)}
-                <OutcomeBadge outcome={event.outcome} />
+                <Outcome className="text-sm" outcome={event.outcome} />
               </SheetTitle>
               <SheetDescription className="font-mono text-xs">
                 {event.action}
@@ -123,11 +123,11 @@ function AuditDetailBody({ event }: { event: AuditEvent }) {
           ))}
       </dl>
       <section className="flex flex-col gap-1.5">
-        <h3 className="font-medium text-muted-foreground text-xs">
+        <h3 className="text-muted-foreground text-sm">
           {m.audit_detail_metadata()}
         </h3>
         {event.metadata ? (
-          <pre className="overflow-x-auto rounded-md border bg-muted/40 p-2.5 font-mono text-xs leading-relaxed">
+          <pre className="overflow-x-auto rounded-[0.8125rem] bg-tile px-3 py-2.5 font-mono text-xs leading-relaxed">
             {JSON.stringify(event.metadata, null, 2)}
           </pre>
         ) : (

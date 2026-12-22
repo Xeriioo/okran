@@ -39,18 +39,18 @@ export function AppearancePreview({
   return (
     <div
       className={cn(
-        "rounded-lg border bg-background p-4 text-foreground",
+        "mt-3 rounded-[0.8125rem] border bg-background p-4 text-foreground",
         values.mode === "dark" && "dark"
       )}
       data-accent={values.accent}
       data-theme={values.theme}
     >
-      <p className="mb-3 font-medium text-muted-foreground text-xs">
+      <p className="mb-3 text-muted-foreground text-xs">
         {m.settings_appearance_preview_heading({
           mode: modeLabels()[values.mode],
         })}
       </p>
-      <div className="rounded-md border bg-card p-3 text-card-foreground">
+      <div className="rounded-[0.8125rem] border bg-card p-3 text-card-foreground">
         <p className="font-medium text-sm">
           {m.settings_appearance_preview_card_title()}
         </p>
@@ -64,7 +64,6 @@ export function AppearancePreview({
           <span className="rounded-md border px-3 py-1.5 text-xs">
             {m.settings_appearance_preview_cancel()}
           </span>
-          <span className="ml-auto size-4 rounded-full bg-primary" />
         </div>
       </div>
     </div>

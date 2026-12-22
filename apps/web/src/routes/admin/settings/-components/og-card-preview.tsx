@@ -6,11 +6,16 @@ import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 import type * as React from "react";
 
+import { CHIP, FIELDS } from "@/components/admin/controls";
+import { LoadError } from "@/components/admin/list-state";
+import { Surface, SurfaceBar } from "@/components/admin/section";
 import { useCardPreviews } from "@/hooks/admin/use-og-card";
 import type { CardImage } from "@/hooks/admin/use-og-card";
 import { CARD_STATES, SAMPLE_TITLE } from "@/lib/admin/og-card";
 import type { CardState, SiteLanguage } from "@/lib/admin/og-card";
 import * as m from "@/paraglide/messages";
+
+import { ROW_LABEL } from "./form-fields";
 
 interface OgCardPreviewProps {
   layout: string;
@@ -44,9 +49,9 @@ export function OgCardPreview({ layout, language }: OgCardPreviewProps) {
   if (engine.status === "failed") {
     return (
       <PreviewPanel>
-        <p className="text-destructive text-sm" role="alert">
+        <LoadError>
           {m.settings_og_engine_failed({ reason: engine.error })}
-        </p>
+        </LoadError>
       </PreviewPanel>
     );
   }
@@ -54,17 +59,21 @@ export function OgCardPreview({ layout, language }: OgCardPreviewProps) {
   return (
     <PreviewPanel
       action={
-        <Tabs onValueChange={handleStateChange} value={selected}>
+        <Tabs
+          className="max-w-full overflow-x-auto"
+          onValueChange={handleStateChange}
+          value={selected}
+        >
           <TabsList aria-label={m.settings_og_states_label()}>
             {CARD_STATES.map((state) => (
-              <TabsTrigger key={state} value={state}>
-                {stateLabel(state)}
-                {hasError(images[state]) && (
-                  <span
-                    aria-hidden="true"
-                    className="size-1.5 rounded-full bg-destructive"
-                  />
+              <TabsTrigger
+                className={cn(
+                  hasError(images[state]) && "text-destructive underline"
                 )}
+                key={state}
+                value={state}
+              >
+                {stateLabel(state)}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -89,7 +98,7 @@ export function OgCardPreview({ layout, language }: OgCardPreviewProps) {
       )}
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="og-sample-title">
+        <Label className={ROW_LABEL} htmlFor="og-sample-title">
           {m.settings_og_sample_title_label()}
         </Label>
         <Input
@@ -106,7 +115,7 @@ export function OgCardPreview({ layout, language }: OgCardPreviewProps) {
         </p>
       </div>
 
-      <p className="border-t pt-3 text-muted-foreground text-xs/relaxed">
+      <p className="text-muted-foreground text-xs/relaxed">
         {m.settings_og_preview_hint()}
       </p>
     </PreviewPanel>
@@ -126,12 +135,17 @@ export function OgCardBuiltInNotice({
 }) {
   return (
     <PreviewPanel>
-      <div className="flex aspect-1200/630 w-full flex-col items-center justify-center gap-3 rounded-md border border-dashed p-6 text-center">
-        <p className="max-w-sm text-muted-foreground text-sm">
+      <div className="flex flex-col items-start gap-3">
+        <p className="max-w-[62ch] text-pretty text-muted-foreground text-sm">
           {m.settings_og_builtin_note()}
         </p>
         {canWrite && (
-          <Button onClick={onUseStarter} size="sm" type="button">
+          <Button
+            className={CHIP}
+            onClick={onUseStarter}
+            type="button"
+            variant="outline"
+          >
             {m.settings_og_use_starter()}
           </Button>
         )}
@@ -140,10 +154,7 @@ export function OgCardBuiltInNotice({
   );
 }
 
-/**
- * The column right of the editor on wide screens. On narrow ones it stacks below,
- * width-capped so the card does not grow too large.
- */
+/** The section below the editor, as wide as the editor is. */
 function PreviewPanel({
   action,
   children,
@@ -152,18 +163,17 @@ function PreviewPanel({
   children: React.ReactNode;
 }) {
   return (
-    <section
+    <Surface
       aria-labelledby="og-preview-heading"
-      className="flex w-full max-w-2xl flex-col gap-3 self-start rounded-lg border bg-muted/30 p-3 2xl:max-w-none"
+      className={cn("w-full gap-3 pb-5", FIELDS)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-medium text-sm" id="og-preview-heading">
+      <SurfaceBar action={action}>
+        <h2 className="font-medium text-[0.9375rem]" id="og-preview-heading">
           {m.settings_og_preview_label()}
-        </h3>
-        {action}
-      </div>
+        </h2>
+      </SurfaceBar>
       {children}
-    </section>
+    </Surface>
   );
 }
 
@@ -179,7 +189,7 @@ function CardFrame({
   loadingText: string;
 }) {
   return (
-    <figure className="relative aspect-1200/630 w-full overflow-hidden rounded-md border bg-background">
+    <figure className="relative aspect-1200/630 w-full overflow-hidden rounded-[0.8125rem] border bg-background">
       {image && "url" in image && (
         <img
           alt={m.settings_og_preview_alt({ state: label })}

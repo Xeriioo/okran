@@ -1,14 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import type { components } from "@tessera/api/schema";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@tessera/ui/components/field";
-import { Textarea } from "@tessera/ui/components/textarea";
+import { FieldGroup } from "@tessera/ui/components/field";
 import { Controller, useWatch } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -28,11 +21,16 @@ import {
 } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
-import { SelectField, SettingsNotice, TextField } from "./form-fields";
+import {
+  SelectField,
+  SettingsNotice,
+  TextAreaField,
+  TextField,
+} from "./form-fields";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -111,11 +109,8 @@ function NetworkSettingsFields({
   });
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
-      <SettingsCard
-        description={m.settings_network_address_description()}
-        title={m.settings_network_address_title()}
-      >
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+      <SettingsCard>
         <FieldGroup>
           <Controller
             control={form.control}
@@ -143,25 +138,16 @@ function NetworkSettingsFields({
             control={form.control}
             name="trustedProxies"
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="network-trusted-proxies">
-                  {m.settings_network_form_trusted_proxies_label()}
-                </FieldLabel>
-                <Textarea
-                  {...field}
-                  aria-invalid={fieldState.invalid}
-                  className="font-mono"
-                  id="network-trusted-proxies"
-                  placeholder={"127.0.0.1\n::1"}
-                  rows={3}
-                />
-                <FieldDescription>
-                  {m.settings_network_form_trusted_proxies_description()}
-                </FieldDescription>
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
+              <TextAreaField
+                description={m.settings_network_form_trusted_proxies_description()}
+                field={field}
+                fieldState={fieldState}
+                id="network-trusted-proxies"
+                label={m.settings_network_form_trusted_proxies_label()}
+                mono
+                placeholder={"127.0.0.1\n::1"}
+                rows={3}
+              />
             )}
           />
 
@@ -197,10 +183,7 @@ function NetworkSettingsFields({
         </FieldGroup>
       </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_network_timeouts_description()}
-        title={m.settings_network_timeouts_title()}
-      >
+      <SettingsCard title={m.settings_network_timeouts_title()}>
         <FieldGroup>
           <Controller
             control={form.control}

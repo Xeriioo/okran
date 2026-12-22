@@ -1,13 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSession } from "@tessera/auth/hooks";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
 import { Label } from "@tessera/ui/components/label";
 import { Switch } from "@tessera/ui/components/switch";
 import { toast } from "@tessera/ui/components/toast";
@@ -20,6 +12,7 @@ import {
   ListSkeleton,
 } from "@/components/admin/list-state";
 import { Pager } from "@/components/admin/pager";
+import { ListBar, Surface } from "@/components/admin/section";
 import { useSetUserState, useUsers } from "@/hooks/admin/use-users";
 import type { AdminUser } from "@/lib/admin/accounts";
 import { isDeletedAccount } from "@/lib/admin/accounts";
@@ -170,60 +163,65 @@ function UsersComponent() {
 
   return (
     <>
-      <Card className="ring-foreground/10">
-        <CardHeader>
-          <CardTitle>{m.users_card_title()}</CardTitle>
-          <CardDescription>{m.users_card_description()}</CardDescription>
-          <CardAction className="flex items-center gap-2">
+      <Surface className="gap-1">
+        <ListBar
+          summary={
+            users.data && m.admin_list_total({ total: users.data.meta.total })
+          }
+        >
+          <span className="flex items-center gap-2">
             <Switch
               checked={deleted}
               id="users-show-deleted"
               onCheckedChange={handleShowDeletedChange}
               size="sm"
             />
-            <Label htmlFor="users-show-deleted">{m.users_show_deleted()}</Label>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          {users.isPending && <ListSkeleton />}
-          {users.isError && (
-            <ListError
-              isRetrying={users.isFetching}
-              message={m.users_load_error()}
-              onRetry={() => users.refetch()}
-            />
-          )}
-          {users.data?.data.length === 0 && (
-            <ListEmpty>{m.users_empty()}</ListEmpty>
-          )}
-          {users.data && users.data.data.length > 0 && (
-            <>
-              <div className="md:hidden">
-                <UsersList
-                  abilitiesFor={hasActions ? abilitiesFor : null}
-                  onAction={handleRowAction}
-                  users={users.data.data}
-                />
-              </div>
-              <div className="hidden md:block">
-                <UsersTable
-                  abilitiesFor={hasActions ? abilitiesFor : null}
-                  onAction={handleRowAction}
-                  users={users.data.data}
-                />
-              </div>
-            </>
-          )}
-          {users.data && (
-            <Pager
-              page={page}
-              pageSize={PAGE_SIZE}
-              to="/admin/users"
-              total={users.data.meta.total}
-            />
-          )}
-        </CardContent>
-      </Card>
+            <Label
+              className="font-normal text-muted-foreground"
+              htmlFor="users-show-deleted"
+            >
+              {m.users_show_deleted()}
+            </Label>
+          </span>
+        </ListBar>
+        {users.isPending && <ListSkeleton />}
+        {users.isError && (
+          <ListError
+            isRetrying={users.isFetching}
+            message={m.users_load_error()}
+            onRetry={() => users.refetch()}
+          />
+        )}
+        {users.data?.data.length === 0 && (
+          <ListEmpty>{m.users_empty()}</ListEmpty>
+        )}
+        {users.data && users.data.data.length > 0 && (
+          <>
+            <div className="md:hidden">
+              <UsersList
+                abilitiesFor={hasActions ? abilitiesFor : null}
+                onAction={handleRowAction}
+                users={users.data.data}
+              />
+            </div>
+            <div className="hidden md:block">
+              <UsersTable
+                abilitiesFor={hasActions ? abilitiesFor : null}
+                onAction={handleRowAction}
+                users={users.data.data}
+              />
+            </div>
+          </>
+        )}
+        {users.data && (
+          <Pager
+            page={page}
+            pageSize={PAGE_SIZE}
+            to="/admin/users"
+            total={users.data.meta.total}
+          />
+        )}
+      </Surface>
 
       {canSetRole && (
         <SetUserRoleDialog

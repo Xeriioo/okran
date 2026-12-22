@@ -3,8 +3,10 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Button } from "@tessera/ui/components/button";
 import { ScrollArea } from "@tessera/ui/components/scroll-area";
 import { Skeleton } from "@tessera/ui/components/skeleton";
+import { cn } from "@tessera/ui/lib/utils";
 import { useEffect, useRef } from "react";
 
+import { CHIP } from "@/components/admin/controls";
 import { ListEmpty, ListError } from "@/components/admin/list-state";
 import type { LogFeed } from "@/hooks/admin/use-log-feed";
 import type { LogEntry } from "@/lib/admin/log-entries";
@@ -108,12 +110,12 @@ export function LogList({
   }
 
   return (
-    <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg">
+    <div className="relative -mx-2.5 min-h-0 flex-1 overflow-hidden">
       {/* `h-full` of a flex-sized box, so the list is exactly as big as that box
           and its thousands of rows can never stretch the page: only this area
           scrolls. */}
       <ScrollArea
-        className="h-full rounded-lg border"
+        className="h-full"
         viewportProps={{ onScroll: handleScroll, ref: scroller, role: "log" }}
       >
         <div className="relative w-full" style={{ height: totalSize }}>
@@ -144,11 +146,14 @@ export function LogList({
         <OlderNotice feed={feed} />
       </ScrollArea>
       {!pinned && (
-        // 給個動畫 從右向左滑動出現按鈕的動畫
         <Button
-          className="absolute right-4 bottom-4 rounded-full shadow-md animate-in slide-in-from-right-8 fade-in duration-300"
+          className={cn(
+            CHIP,
+            "absolute right-4 bottom-4 border-raised-border bg-raised text-foreground shadow-sm hover:bg-raised dark:bg-raised dark:hover:bg-raised"
+          )}
           onClick={handleJump}
           type="button"
+          variant="outline"
         >
           <IconArrowUp />
           {feed.pendingCount > 0
@@ -164,7 +169,7 @@ export function LogList({
 function OlderNotice({ feed }: { feed: LogFeed }) {
   if (feed.capped) {
     return (
-      <p className="px-3 py-2 text-center text-muted-foreground text-xs">
+      <p className="px-3 py-3 text-center text-muted-foreground text-sm">
         {m.logs_capped({ count: MAX_HELD_ENTRIES })}
       </p>
     );
@@ -175,9 +180,9 @@ function OlderNotice({ feed }: { feed: LogFeed }) {
   return (
     <div className="flex justify-center py-1">
       <Button
+        className={CHIP}
         disabled={feed.loadingOlder}
         onClick={feed.loadOlder}
-        size="sm"
         type="button"
         variant="ghost"
       >
@@ -196,10 +201,12 @@ function LogSkeleton() {
     <output
       aria-busy="true"
       aria-label={m.common_loading()}
-      className="flex flex-col gap-2 rounded-lg border p-3"
+      className="flex flex-col"
     >
       {keys.map((key) => (
-        <Skeleton className="h-4 w-full" key={key} />
+        <span className="flex h-8 items-center" key={key}>
+          <Skeleton className="h-3 w-full" />
+        </span>
       ))}
     </output>
   );

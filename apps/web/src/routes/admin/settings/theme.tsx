@@ -18,16 +18,17 @@ export const Route = createFileRoute("/admin/settings/theme")({
  */
 function ThemeSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_theme_description()}
-      title={m.settings_theme_title()}
-    >
+    <SettingsPage>
       <AppearanceSettingsForm />
       <SettingsCard
         description={m.settings_theme_personal_description()}
         title={m.settings_theme_personal_title()}
       >
-        <InterfaceThemeField />
+        {/* The field is shared with the account page. Its three tabs are as wide as a
+            small phone, so there they go under the label. */}
+        <div className="py-2 [&_[data-slot=field-label]]:font-normal [&_[data-slot=field-label]]:text-[0.9375rem] max-[24rem]:[&_[data-slot=field]]:flex-col max-[24rem]:[&_[data-slot=field]]:items-start">
+          <InterfaceThemeField />
+        </div>
       </SettingsCard>
     </SettingsPage>
   );

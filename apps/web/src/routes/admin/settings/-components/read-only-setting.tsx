@@ -1,11 +1,13 @@
-import { Badge } from "@tessera/ui/components/badge";
 import {
   Field,
   FieldContent,
   FieldDescription,
-  FieldLabel,
+  FieldTitle,
 } from "@tessera/ui/components/field";
-import type * as React from "react";
+import { cn } from "@tessera/ui/lib/utils";
+import type { ReactNode } from "react";
+
+import { COLUMNS, ROW_LABEL } from "./form-fields";
 
 /**
  * A setting the panel cannot change.
@@ -18,29 +20,30 @@ import type * as React from "react";
 export function ReadOnlySetting({
   label,
   value,
-  reason,
   description,
 }: {
   label: string;
-  /** The value in effect on the server. SECRET keys cannot be read; pass `null` to omit the row. */
+  /** The value in effect on the server. SECRET keys cannot be read; pass `null` to omit it. */
   value: string | null;
-  /** A short reason shown next to the title, such as "requires restart". */
-  reason: string;
-  description: React.ReactNode;
+  /** Why it is fixed, and where it is changed instead. */
+  description: ReactNode;
 }) {
   return (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldLabel>
-          {label}
-          <Badge variant="outline">{reason}</Badge>
-        </FieldLabel>
-        <FieldDescription>{description}</FieldDescription>
+    <Field
+      className={cn(
+        "gap-x-8 has-[>[data-slot=field-content]]:items-center",
+        COLUMNS
+      )}
+      orientation="horizontal"
+    >
+      <FieldContent className="min-w-0">
+        <FieldTitle className={ROW_LABEL}>{label}</FieldTitle>
+        <FieldDescription className="max-w-[62ch] text-pretty [&_code]:wrap-anywhere [&_code]:font-mono [&_code]:text-xs">
+          {description}
+        </FieldDescription>
       </FieldContent>
       {value !== null && (
-        <output className="font-mono text-muted-foreground text-sm tabular-nums">
-          {value}
-        </output>
+        <output className="shrink-0 text-sm tabular-nums">{value}</output>
       )}
     </Field>
   );

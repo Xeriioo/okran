@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/password")({
 
 function PasswordSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_password_description()}
-      title={m.settings_password_title()}
-    >
+    <SettingsPage>
       <PasswordSettingsForm />
     </SettingsPage>
   );

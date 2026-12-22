@@ -2,7 +2,7 @@
 
 When a share link is pasted into Discord or Slack, the client fetches the URL and reads the HTML. It does not run JavaScript. So the `<meta>` tags must be in the bytes the server sends, and the preview image must be a real URL.
 
-Code: `api/preview/mod.rs`, `og/mod.rs`, `og/code.rs`, `og/layout.rs`. Feature flag: `og-images`, on by default.
+Code: `api/preview/mod.rs`, `og/mod.rs`, `og/card.rs`, `og/code.rs`, `og/layout.rs`. Feature flag: `og-images`, on by default.
 
 ## Where things are
 
@@ -13,6 +13,7 @@ Code: `api/preview/mod.rs`, `og/mod.rs`, `og/code.rs`, `og/layout.rs`. Feature f
 | Words, per language             | `api::preview::words`                 |
 | Tag injection into `index.html` | `assets::serve_share_page`            |
 | Drawing the card                | `og::Cards::draw_with`                |
+| What the built-in card looks like | `og::card::markup`                  |
 | Syntax colouring                | `og::code::highlight`                 |
 | Layout rules                    | `og::layout::check`                   |
 | Card route                      | `GET /s/{code}/og.png`                |
@@ -62,6 +63,14 @@ The title is the exception: the uploader typed it as a label for others, whereas
 `Preview::of` computes a `Card` (`Open` / `Locked` / `Gone`). Both the meta tags and the image render from it.
 
 If the tags and the image each decided what was safe to show, one of them would eventually get it wrong. Two implementations of one rule is how that happens.
+
+## The built-in card
+
+`og/card.rs` draws the share page's panel in its dark colours: the icon of the kind of file, the name and one line of facts on the raised layer, the retrieval code and the expiry on the lower one. A note with a snippet shows its first lines instead. A chat on a phone shows the card about 400 pixels wide, so the name is large and no text is under 28 pixels.
+
+The colours, the icons and the extensions behind them are copies of the web app's (`globals.css`, `file-tile.tsx`, `file-kind.ts`), and the snippet's are those of the share page's highlighter. Changing one side wants the other.
+
+The icon is chosen from the headline the card shows, never from the file. When a title stands in for the file name, the card does not add what kind of file is behind it.
 
 ## Operator layouts
 
@@ -134,11 +143,11 @@ coarse (boxes, text, style) and parser differences are mostly about error
 recovery, which either collapses to the same tree or lands somewhere the
 renderer ignores.
 
-The browser needs the same six faces the server draws with, or the preview is
+The browser needs the same faces the server draws with, or the preview is
 wrong about wrapping and CJK, which is exactly what an operator is checking.
 `GET /fonts/{name}` serves them, named and ordered by `og::FACES`. They are
 `immutable` for a year and typed `font/woff2`: the bytes cannot change without
-the binary changing, so a reverse proxy can keep them and the 3.42 MB is paid
+the binary changing, so a reverse proxy can keep them and the 3.56 MB is paid
 once for a whole site rather than once per operator, and the type is what stops
 this server and the proxy each recompressing something already compressed.
 
@@ -156,6 +165,10 @@ Three things keep that from being the host's problem.
 from what the card _would say_ — `Preview::fingerprint` over the title, the
 words and the snippet, plus a digest of the layout — so it can be worked out
 from a lookup and two digests. `If-None-Match` then costs no render at all.
+
+`og::DESIGN` goes in too. Nothing else in the tag knows what the built-in card
+looks like, so raise it when the drawing changes, or a crawler that comes back
+after an upgrade is told its old picture is still right.
 
 That works because the countdown is already coarse: `expires_in` rounds the way
 a person speaks, so the same share draws the same bytes for as long as the
@@ -200,11 +213,11 @@ retrievals moving while a crawler works through a sitemap.
 |                            |                     |
 | -------------------------- | ------------------- |
 | Render one card            | 2.6 ms              |
-| Card as PNG                | 18–24 KB            |
+| Card as PNG                | 15 to 53 KB         |
 | First card per language    | 405 ms, then 1.3 ms |
 | takumi                     | 5.02 MB             |
 | syntect + two-face         | 2.39 MB             |
-| Six fonts                  | 3.43 MB             |
+| Fonts                      | 3.56 MB             |
 | Binary without `og-images` | 19.8 MB             |
 | Binary with                | 30.5 MB (budget 40) |
 
@@ -218,7 +231,7 @@ It also keeps `{{expires}}` and retrieval counts accurate, since there is no sta
 
 syntect's bundled syntaxes cover 75 languages and do not include TypeScript, TOML, Kotlin, Swift, Zig, Dockerfile or Nix. two-face covers 199, for 0.57 MB more.
 
-### Six fonts
+### Fonts
 
 Full coverage rationale is in `assets/fonts/README.md`. Two traps:
 
@@ -227,11 +240,15 @@ Full coverage rationale is in `assets/fonts/README.md`. Two traps:
 
 ## Gotchas
 
-Both found by rendering and looking, not by reading code.
+All found by rendering and looking, not by reading code.
 
 **`<pre>` renders as one line.** takumi uses flexbox layout, where newlines inside `<pre>` are just whitespace. Nine lines of code became one line running off the card. `og::code` builds markup from syntect's styled ranges instead, one `div` per line.
 
-**Indentation cannot be spaces.** Layout engines collapse whitespace runs. Indent width is measured, stripped from the text, and applied as `padding-left`. This is why a monospace font is embedded: padding measured in character widths only works when characters are equal width.
+**Indentation cannot be spaces.** Layout engines collapse whitespace runs. Indent width is measured, stripped from the text, and applied as `padding-left`. This is why a monospace font is embedded: padding measured in character widths only works when characters are equal width. The padding is written in `em` (0.6 per character in Geist Mono), because takumi ignores `ch`.
+
+**`text-wrap: balance` shifts centred text.** Balanced lines are narrower, but they stay where the unbalanced ones began, so a centred title sits to the left. The built-in card does not balance.
+
+**`line-clamp` cuts without a mark.** The ellipsis appears only with `overflow:hidden;text-overflow:ellipsis` beside it.
 
 ## Not built
 

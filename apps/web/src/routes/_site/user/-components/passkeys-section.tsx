@@ -3,7 +3,6 @@ import {
   IconKey,
   IconPencil,
   IconPlus,
-  IconShieldLock,
   IconTrash,
 } from "@tabler/icons-react";
 import type { components } from "@tessera/api/schema";
@@ -37,7 +36,7 @@ import { apiErrorMessage } from "@/lib/api-error";
 import { isPasskeyCancelled, isPasskeySupported } from "@/lib/webauthn";
 import * as m from "@/paraglide/messages";
 
-import { EmptyBox, Section } from "./section";
+import { EmptyLine, Section } from "./section";
 
 type ErrorBody = components["schemas"]["ErrorBody"];
 
@@ -72,17 +71,13 @@ export function PasskeysSection() {
       );
     }
     if (passkeys.data.length === 0) {
-      return (
-        <EmptyBox icon={<IconShieldLock size={20} />}>
-          {m.user_passkeys_empty()}
-        </EmptyBox>
-      );
+      return <EmptyLine>{m.user_passkeys_empty()}</EmptyLine>;
     }
     return (
-      <ul className="space-y-3">
+      <ul className="divide-y">
         {passkeys.data.map((passkey) => (
           <li
-            className="flex flex-wrap items-start gap-x-3 gap-y-3 rounded-lg border p-3"
+            className="flex flex-wrap items-start gap-x-3 gap-y-3 py-3"
             key={passkey.id}
           >
             <span className="mt-0.5 shrink-0 text-muted-foreground">

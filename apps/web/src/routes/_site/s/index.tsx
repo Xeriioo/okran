@@ -1,22 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
-import { Field, FieldGroup } from "@tessera/ui/components/field";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@tessera/ui/components/input-otp";
+import { InputOTP } from "@tessera/ui/components/input-otp";
 import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
-import { PackageOpen } from "lucide-react";
 import { useState } from "react";
 
-import { GlassBackground } from "@/components/glass-background";
+import { AuthCard } from "@/components/auth-card";
+import { CodeSlots } from "@/components/code-slots";
 import { useCapabilities } from "@/hooks/use-capabilities";
 import * as m from "@/paraglide/messages";
 
@@ -54,48 +42,30 @@ function RouteComponent() {
   };
 
   return (
-    <>
-      <GlassBackground />
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
-        <Card className="w-full max-w-sm border-border/60 bg-card/60 shadow-2xl shadow-black/5 backdrop-blur-2xl">
-          <CardHeader className="items-center text-center">
-            <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <PackageOpen className="size-5" />
-            </div>
-            <CardTitle className="font-medium text-xl tracking-tight">
-              {m.share_retrieve_title()}
-            </CardTitle>
-            <CardDescription>{m.share_retrieve_description()}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit}>
-              <FieldGroup>
-                <Field>
-                  <InputOTP
-                    aria-label={m.share_code_label()}
-                    autoCapitalize="characters"
-                    autoFocus
-                    autoCorrect="off"
-                    inputMode="url"
-                    lang="en"
-                    key={codeLength}
-                    maxLength={codeLength}
-                    onChange={handleChange}
-                    pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
-                    value={code}
-                  >
-                    <InputOTPGroup className="mx-auto">
-                      {Array.from({ length: codeLength }, (_, index) => (
-                        <InputOTPSlot index={index} key={index} />
-                      ))}
-                    </InputOTPGroup>
-                  </InputOTP>
-                </Field>
-              </FieldGroup>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </>
+    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
+      <AuthCard
+        description={m.share_retrieve_description()}
+        title={m.share_retrieve_title()}
+      >
+        <form onSubmit={handleSubmit}>
+          <InputOTP
+            aria-label={m.share_code_label()}
+            autoCapitalize="characters"
+            autoCorrect="off"
+            autoFocus
+            containerClassName="gap-2"
+            inputMode="url"
+            key={codeLength}
+            lang="en"
+            maxLength={codeLength}
+            onChange={handleChange}
+            pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
+            value={code}
+          >
+            <CodeSlots length={codeLength} />
+          </InputOTP>
+        </form>
+      </AuthCard>
+    </div>
   );
 }

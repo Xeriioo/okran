@@ -9,6 +9,7 @@ import {
 } from "@tessera/ui/components/popover";
 import { cn } from "@tessera/ui/lib/utils";
 
+import { CHIP } from "@/components/admin/controls";
 import { getLocale } from "@/lib/locale";
 
 const DEFAULT_TIME = "00:00";
@@ -53,8 +54,9 @@ export function DateTimePicker({
           <Button
             aria-label={label}
             className={cn(
-              "justify-start font-normal",
-              !date && "text-muted-foreground",
+              CHIP,
+              "justify-start",
+              date && "text-foreground",
               className
             )}
             type="button"

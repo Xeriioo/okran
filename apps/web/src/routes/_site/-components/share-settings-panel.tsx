@@ -2,7 +2,6 @@ import { Label } from "@tessera/ui/components/label";
 import { Switch } from "@tessera/ui/components/switch";
 import { toast } from "@tessera/ui/components/toast";
 import type { ShareSettings } from "@tessera/upload";
-import { Flame, KeyRound } from "lucide-react";
 import { useState } from "react";
 
 import { useCapabilities } from "@/hooks/use-capabilities";
@@ -116,10 +115,9 @@ export function ShareSettingsPanel({
 
       <div className="flex items-center justify-between gap-2">
         <Label
-          className="text-current"
+          className="font-normal text-sm"
           htmlFor="share-result-burn-after-reading"
         >
-          <Flame className="size-3.5" />
           {m.upload_settings_burn_after_reading()}
         </Label>
         <Switch
@@ -130,10 +128,7 @@ export function ShareSettingsPanel({
       </div>
 
       {initial.passwordIsKey ? (
-        <p className="flex items-center gap-2 font-medium text-xs/relaxed">
-          <KeyRound className="size-3.5" />
-          {m.upload_result_password_is_key()}
-        </p>
+        <p className="text-sm">{m.upload_result_password_is_key()}</p>
       ) : (
         <SharePasswordField
           code={code}

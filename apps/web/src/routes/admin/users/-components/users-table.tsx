@@ -1,6 +1,4 @@
-import { Badge } from "@tessera/ui/components/badge";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -8,17 +6,23 @@ import {
   TableRow,
 } from "@tessera/ui/components/table";
 
+import {
+  AdminTable,
+  NameCell,
+  RowActions,
+} from "@/components/admin/admin-table";
 import type { AdminUser } from "@/lib/admin/accounts";
 import { isDeletedAccount } from "@/lib/admin/accounts";
-import { accountRoleLabel, isUnassigned } from "@/lib/admin/permissions";
 import * as m from "@/paraglide/messages";
 
 import type { RowAbilities, RowAction } from "./user-row-parts";
 import {
-  FileLimitBadge,
-  QuotaBadge,
+  ownLimits,
+  UserDetail,
+  UserRole,
   UserRowMenu,
-  hasOwnLimits,
+  UserTile,
+  UserTitle,
 } from "./user-row-parts";
 
 /** The `md` and up layout; `UsersList` is the phone one. */
@@ -33,93 +37,71 @@ export function UsersTable({
   onAction: (user: AdminUser, action: RowAction) => void;
 }) {
   return (
-    <Table>
+    <AdminTable>
       <TableHeader>
         <TableRow>
           <TableHead>{m.users_col_account()}</TableHead>
-          <TableHead>{m.users_col_email()}</TableHead>
           <TableHead>{m.users_col_role()}</TableHead>
-          <TableHead>{m.users_col_limits()}</TableHead>
-          <TableHead className="text-right">
+          <TableHead className="pl-8!">{m.users_col_limits()}</TableHead>
+          <TableHead className="pl-8! text-right">
             {m.users_col_permission_count()}
           </TableHead>
-          {abilitiesFor && <TableHead className="w-12" />}
+          {abilitiesFor && <TableHead className="w-14" />}
         </TableRow>
       </TableHeader>
       <TableBody>
         {users.map((user) => {
-          const menu = abilitiesFor && (
-            <TableCell>
-              <UserRowMenu
-                abilities={abilitiesFor(user)}
-                onAction={(action) => onAction(user, action)}
-                username={
-                  isDeletedAccount(user)
-                    ? m.users_deleted_account()
-                    : user.username
-                }
-              />
-            </TableCell>
-          );
-          return isDeletedAccount(user) ? (
-            <DeletedUserRow key={user.id} menu={menu} />
-          ) : (
+          const deleted = isDeletedAccount(user);
+          return (
             <TableRow key={user.id}>
-              <TableCell className="font-medium">
-                {user.username}
-                {user.state === "disabled" && (
-                  <Badge className="ml-2" variant="destructive">
-                    {m.users_state_disabled()}
-                  </Badge>
-                )}
+              <TableCell className="w-full min-w-48 max-w-0">
+                <NameCell
+                  detail={<UserDetail user={user} />}
+                  tile={<UserTile user={user} />}
+                  title={<UserTitle user={user} />}
+                />
               </TableCell>
-              <TableCell className="text-muted-foreground">
-                {user.email}
-              </TableCell>
-              <TableCell>
-                <Badge variant={isUnassigned(user) ? "outline" : "secondary"}>
-                  {accountRoleLabel(user)}
-                </Badge>
-                {isUnassigned(user) && (
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    {m.users_not_decided()}
-                  </span>
-                )}
-              </TableCell>
-              <TableCell>
-                {hasOwnLimits(user) ? (
-                  <span className="flex flex-wrap gap-1">
-                    <QuotaBadge quotaBytes={user.quota_bytes} />
-                    <FileLimitBadge maxFileBytes={user.max_file_bytes} />
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground text-xs">
-                    {m.users_limits_from_role()}
-                  </span>
-                )}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {user.permissions.length}
-              </TableCell>
-              {menu}
+              {/* A tombstone has no role or limits left to show. */}
+              {deleted ? <TableCell colSpan={3} /> : <UserCells user={user} />}
+              {abilitiesFor && (
+                <TableCell>
+                  <RowActions>
+                    <UserRowMenu
+                      abilities={abilitiesFor(user)}
+                      onAction={(action) => onAction(user, action)}
+                      username={
+                        deleted ? m.users_deleted_account() : user.username
+                      }
+                    />
+                  </RowActions>
+                </TableCell>
+              )}
             </TableRow>
           );
         })}
       </TableBody>
-    </Table>
+    </AdminTable>
   );
 }
 
-/** The tombstone's `gone-01K…` name means nothing to a person; say what it is instead. */
-function DeletedUserRow({ menu }: { menu: React.ReactNode }) {
+function UserCells({ user }: { user: AdminUser }) {
+  const limits = ownLimits(user);
+
   return (
-    <TableRow className="text-muted-foreground">
-      <TableCell className="italic">{m.users_deleted_account()}</TableCell>
-      <TableCell>—</TableCell>
-      <TableCell>—</TableCell>
-      <TableCell>—</TableCell>
-      <TableCell className="text-right">—</TableCell>
-      {menu}
-    </TableRow>
+    <>
+      <TableCell>
+        <UserRole user={user} />
+      </TableCell>
+      <TableCell className="pl-8! tabular-nums">
+        {limits ?? (
+          <span className="text-muted-foreground">
+            {m.users_limits_from_role()}
+          </span>
+        )}
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground tabular-nums">
+        {user.permissions.length}
+      </TableCell>
+    </>
   );
 }

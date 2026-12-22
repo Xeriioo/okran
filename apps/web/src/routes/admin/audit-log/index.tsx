@@ -1,16 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSession } from "@tessera/auth/hooks";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
 import { useState } from "react";
 import { z } from "zod";
 
+import { Surface } from "@/components/admin/section";
 import { useAuditEvents } from "@/hooks/admin/use-audit-events";
 import type { AuditFilters } from "@/hooks/admin/use-audit-events";
 import { readSetting, settingsQueryOptions } from "@/hooks/admin/use-settings";
@@ -89,32 +83,25 @@ function AuditLogComponent() {
   };
 
   return (
-    <Card className="ring-foreground/10">
-      <CardHeader>
-        <CardTitle>{m.audit_card_title()}</CardTitle>
-        <CardDescription>
-          <AuditCardDescription />
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <AuditToolbar
-          filters={filters}
-          onSearchChange={handleSearchChange}
-          search={search}
-        />
-        <AuditList events={events} onSelect={setSelected} />
-      </CardContent>
+    <Surface className="gap-1">
+      <AuditToolbar
+        filters={filters}
+        onSearchChange={handleSearchChange}
+        search={search}
+      />
+      <AuditList events={events} onSelect={setSelected} />
+      <Retention />
       <AuditDetailSheet event={selected} onClose={() => setSelected(null)} />
-    </Card>
+    </Surface>
   );
 }
 
 /**
- * The card's one-line summary. The retention period is a setting, so it is read
- * rather than written into the copy; an account that may read the log but not
- * the settings gets the sentence without it instead of a number it cannot know.
+ * How far back the log goes, under its last row. The period is a setting, so it is
+ * read rather than written into the copy; an account that may read the log but not the
+ * settings gets no sentence instead of a number it cannot know.
  */
-function AuditCardDescription() {
+function Retention() {
   const { data: account } = useSession();
   const canReadSettings = hasPermission(account, PERMISSIONS.settingsRead);
   const { data: settings } = useQuery({
@@ -124,7 +111,11 @@ function AuditCardDescription() {
 
   const days = readSetting(settings, AUDIT_RETENTION_KEY);
   if (typeof days !== "number") {
-    return m.audit_card_description_plain();
+    return null;
   }
-  return m.audit_card_description({ days });
+  return (
+    <p className="py-2 text-muted-foreground text-sm tabular-nums">
+      {m.audit_retention({ days })}
+    </p>
+  );
 }

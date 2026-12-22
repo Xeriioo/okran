@@ -1,6 +1,6 @@
-import { cn } from "@tessera/ui/lib/utils";
+import { DitherBar } from "@/components/dither-bar";
 
-/** Past this line it is time to plan; past the next it is nearly full. */
+/** Past this line it is time to plan; past the next the space is nearly gone. */
 export const WARN_PERCENT = 80;
 export const CRITICAL_PERCENT = 95;
 
@@ -17,77 +17,32 @@ export function usagePercent(used: number, total: number): number {
   return Math.round((used / total) * 100);
 }
 
-/**
- * A usage bar. Do not draw one for something without a limit: a ratio of "unlimited"
- * means nothing.
- *
- * Decorative only: "used / limit" is always written beside it, so screen readers need
- * not hear it twice.
- */
-export function UsageBar({ used, total }: { used: number; total: number }) {
-  const percent = usagePercent(used, total);
-
-  return (
-    <div
-      aria-hidden
-      className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-    >
-      <div
-        className={cn(
-          "h-full rounded-full transition-[width]",
-          percent >= CRITICAL_PERCENT && "bg-destructive",
-          percent >= WARN_PERCENT &&
-            percent < CRITICAL_PERCENT &&
-            "bg-amber-500",
-          percent < WARN_PERCENT && "bg-primary"
-        )}
-        style={{ width: `${Math.min(percent, 100)}%` }}
-      />
-    </div>
-  );
+/** Whether the space is nearly gone. Never, without a limit. */
+export function isCritical(used: number, total: number | null): boolean {
+  return total !== null && usagePercent(used, total) >= CRITICAL_PERCENT;
 }
 
 /**
- * The first segment is opaque and each later one fainter, but never invisible.
+ * How much of a limit is used, on the site's own bar. Do not draw one for something
+ * without a limit: a ratio of "unlimited" means nothing.
  *
- * One hue (`--primary`): the design system's `--chart-*` is a grey scale and cannot
- * serve as categorical colors. Color only links a segment to the card that names it;
- * every card states its own numbers, so nothing depends on color.
+ * The fill is always ink; the percentage beside it turns red instead, since a full bar
+ * already reads as full.
  */
-export function segmentOpacity(index: number): number {
-  return Math.max(1 - index * 0.15, 0.4);
-}
-
-/**
- * Where content lives, as one bar split by location. Callers draw it only when
- * something is stored, since an empty split says nothing.
- *
- * Decorative only: every location states its usage elsewhere.
- */
-export function SegmentedUsageBar({
-  segments,
+export function UsageBar({
+  name,
+  used,
+  total,
 }: {
-  segments: { name: string; usedBytes: number }[];
+  /** What is filling up, for screen readers. */
+  name: string;
+  used: number;
+  total: number;
 }) {
-  const total = segments.reduce((sum, segment) => sum + segment.usedBytes, 0);
-
   return (
-    <div
-      aria-hidden
-      className="flex h-2 w-full gap-px overflow-hidden rounded-full bg-muted"
-    >
-      {segments.map((segment, index) =>
-        segment.usedBytes > 0 ? (
-          <div
-            className="h-full bg-primary transition-[width]"
-            key={segment.name}
-            style={{
-              opacity: segmentOpacity(index),
-              width: `${(segment.usedBytes / total) * 100}%`,
-            }}
-          />
-        ) : null
-      )}
-    </div>
+    <DitherBar
+      fraction={total > 0 ? Math.min(used / total, 1) : 0}
+      name={name}
+    />
   );
 }

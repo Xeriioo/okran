@@ -1,34 +1,17 @@
-import { IconPlus, IconTrash } from "@tabler/icons-react";
+import { IconKey, IconPlus, IconTrash } from "@tabler/icons-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { useSession } from "@tessera/auth/hooks";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button } from "@tessera/ui/components/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@tessera/ui/components/table";
 import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 import { z } from "zod";
 
-import {
-  ListEmpty,
-  ListError,
-  ListSkeleton,
-} from "@/components/admin/list-state";
+import { ACTION, ROW_BUTTON } from "@/components/admin/controls";
+import { IconTile } from "@/components/admin/icon-tile";
+import { ItemRow, RowList } from "@/components/admin/item-row";
+import { ListError, ListSkeleton } from "@/components/admin/list-state";
+import { ListBar, Surface } from "@/components/admin/section";
 import { useInvites } from "@/hooks/admin/use-invites";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import { hasPermission, PERMISSIONS } from "@/lib/admin/permissions";
@@ -58,7 +41,7 @@ export const Route = createFileRoute("/admin/invites/")({
   validateSearch: invitesSearchSchema,
 });
 
-/** The code cannot be read back, so the table and revoke dialog recognise an invite by its note. */
+/** The code cannot be read back, so the list and revoke dialog recognise an invite by its note. */
 function inviteLabel(invite: Invite): string {
   return invite.note ?? m.invites_unnamed();
 }
@@ -85,52 +68,46 @@ function InvitesComponent() {
 
   return (
     <>
-      <Card className="ring-foreground/10">
-        <CardHeader>
-          <CardTitle>{m.invites_card_title()}</CardTitle>
-          <CardDescription>{m.invites_card_description()}</CardDescription>
+      <Surface className="gap-1">
+        <ListBar
+          summary={
+            invites.data?.length === 0
+              ? m.invites_empty()
+              : invites.data &&
+                m.admin_list_total({ total: invites.data.length })
+          }
+        >
           {canCreate && (
-            <CardAction>
-              <Button onClick={() => setCreatingHere(true)} type="button">
-                <IconPlus />
-                {m.invites_create_button()}
-              </Button>
-            </CardAction>
+            <Button
+              className={ACTION}
+              onClick={() => setCreatingHere(true)}
+              type="button"
+            >
+              <IconPlus />
+              {m.invites_create_button()}
+            </Button>
           )}
-        </CardHeader>
-        <CardContent>
-          {invites.isPending && <ListSkeleton rows={3} />}
-          {invites.isError && (
-            <ListError
-              isRetrying={invites.isFetching}
-              message={m.invites_load_error()}
-              onRetry={() => invites.refetch()}
-            />
-          )}
-          {invites.data?.length === 0 && (
-            <ListEmpty>{m.invites_empty()}</ListEmpty>
-          )}
-          {invites.data && invites.data.length > 0 && (
-            <>
-              <ul className="flex flex-col gap-3 md:hidden">
-                {invites.data.map((invite) => (
-                  <InviteCard
-                    invite={invite}
-                    key={invite.id}
-                    onRevoke={canRevoke ? () => setRevoking(invite) : null}
-                  />
-                ))}
-              </ul>
-              <div className="hidden md:block">
-                <InvitesTable
-                  invites={invites.data}
-                  onRevoke={canRevoke ? setRevoking : null}
-                />
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+        </ListBar>
+        {invites.isPending && <ListSkeleton rows={3} />}
+        {invites.isError && (
+          <ListError
+            isRetrying={invites.isFetching}
+            message={m.invites_load_error()}
+            onRetry={() => invites.refetch()}
+          />
+        )}
+        {invites.data && invites.data.length > 0 && (
+          <RowList>
+            {invites.data.map((invite) => (
+              <InviteRow
+                invite={invite}
+                key={invite.id}
+                onRevoke={canRevoke ? () => setRevoking(invite) : null}
+              />
+            ))}
+          </RowList>
+        )}
+      </Surface>
 
       {canCreate && (
         <CreateInviteDialog
@@ -153,145 +130,56 @@ function InvitesComponent() {
   );
 }
 
-/** The `md` and up layout. */
-function InvitesTable({
-  invites,
-  onRevoke,
-}: {
-  invites: Invite[];
-  /** `null`: no `invites:delete`, so no revoke column. */
-  onRevoke: ((invite: Invite) => void) | null;
-}) {
-  const formatDate = useDateTimeFormatter();
-
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{m.invites_col_note()}</TableHead>
-          <TableHead>{m.invites_col_status()}</TableHead>
-          <TableHead className="text-right">{m.invites_col_usage()}</TableHead>
-          <TableHead>{m.invites_col_expires()}</TableHead>
-          {onRevoke && <TableHead className="w-12" />}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {invites.map((invite) => (
-          <TableRow key={invite.id}>
-            <TableCell className="font-medium">{inviteLabel(invite)}</TableCell>
-            <TableCell>
-              <InviteStatus invite={invite} />
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {invite.used} / {invite.max_uses}
-            </TableCell>
-            <TableCell className="text-muted-foreground">
-              {invite.expires_at
-                ? formatDate(invite.expires_at)
-                : m.common_never_expires()}
-            </TableCell>
-            {onRevoke && (
-              <TableCell>
-                <RevokeButton
-                  invite={invite}
-                  onClick={() => onRevoke(invite)}
-                />
-              </TableCell>
-            )}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
-}
-
-/** The narrow-screen layout: note and status on top, usage and expiry below. */
-function InviteCard({
+/** The note, until when it works, and how much of it is left. A dead code fades and says so. */
+function InviteRow({
   invite,
   onRevoke,
 }: {
   invite: Invite;
+  /** `null`: no `invites:delete`, so no revoke button. */
   onRevoke: (() => void) | null;
 }) {
   const formatDate = useDateTimeFormatter();
+  const expiry = invite.expires_at
+    ? m.invites_expires_on({ date: formatDate(invite.expires_at) })
+    : m.common_never_expires();
 
   return (
-    <li
-      className={cn(
-        "rounded-xl border bg-card",
-        !invite.active && "border-dashed bg-muted/30"
-      )}
-    >
-      <div className="flex items-start gap-3 p-4 pb-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p
-            className={cn(
-              "truncate font-medium text-sm",
-              !invite.active && "text-muted-foreground"
-            )}
-          >
-            {inviteLabel(invite)}
-          </p>
-          <span>
-            <InviteStatus invite={invite} />
-          </span>
-        </div>
-        {onRevoke && (
-          <RevokeButton
-            className="-mt-2 -mr-2 size-10 shrink-0"
-            invite={invite}
+    <ItemRow
+      actions={
+        // Dead invites too: revoking deletes the row, and used-up ones are not
+        // cleared automatically.
+        onRevoke && (
+          <Button
+            aria-label={m.invites_revoke_aria({ label: inviteLabel(invite) })}
+            className={ROW_BUTTON}
             onClick={onRevoke}
-          />
-        )}
-      </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 border-t px-4 py-3 text-xs tabular-nums">
-        <div className="flex flex-col gap-0.5">
-          <dt className="text-muted-foreground">{m.invites_col_usage()}</dt>
-          <dd>
-            {invite.used} / {invite.max_uses}
-          </dd>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <dt className="text-muted-foreground">{m.invites_col_expires()}</dt>
-          <dd>
-            {invite.expires_at
-              ? formatDate(invite.expires_at)
-              : m.common_never_expires()}
-          </dd>
-        </div>
-      </dl>
-    </li>
-  );
-}
-
-function InviteStatus({ invite }: { invite: Invite }) {
-  return (
-    <Badge variant={invite.active ? "secondary" : "outline"}>
-      {invite.active ? m.invites_status_active() : m.invites_status_inactive()}
-    </Badge>
-  );
-}
-
-/** Dead invites too: revoking deletes the row, and used-up ones are not cleared automatically. */
-function RevokeButton({
-  invite,
-  onClick,
-  className,
-}: {
-  invite: Invite;
-  onClick: () => void;
-  className?: string;
-}) {
-  return (
-    <Button
-      aria-label={m.invites_revoke_aria({ label: inviteLabel(invite) })}
-      className={className}
-      onClick={onClick}
-      size="icon"
-      type="button"
-      variant="ghost"
-    >
-      <IconTrash />
-    </Button>
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <IconTrash />
+          </Button>
+        )
+      }
+      detail={
+        invite.active ? expiry : `${m.invites_status_inactive()} · ${expiry}`
+      }
+      tile={
+        <IconTile className={invite.active ? undefined : "opacity-60"}>
+          <IconKey />
+        </IconTile>
+      }
+      title={
+        <span
+          className={cn(
+            !(invite.active && invite.note) && "text-muted-foreground"
+          )}
+        >
+          {inviteLabel(invite)}
+        </span>
+      }
+      trailing={m.invites_usage({ max: invite.max_uses, used: invite.used })}
+    />
   );
 }

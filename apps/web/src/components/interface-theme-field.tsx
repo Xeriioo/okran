@@ -1,10 +1,5 @@
 import { IconDeviceDesktop, IconMoon, IconSun } from "@tabler/icons-react";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-} from "@tessera/ui/components/field";
+import { Field, FieldContent, FieldLabel } from "@tessera/ui/components/field";
 import { Tabs, TabsList, TabsTrigger } from "@tessera/ui/components/tabs";
 import { useTheme } from "next-themes";
 
@@ -46,7 +41,6 @@ export function InterfaceThemeField() {
     <Field orientation="horizontal">
       <FieldContent>
         <FieldLabel>{m.user_prefs_theme_title()}</FieldLabel>
-        <FieldDescription>{m.user_prefs_theme_description()}</FieldDescription>
       </FieldContent>
       <Tabs onValueChange={handleChange} value={current.mode}>
         <TabsList>

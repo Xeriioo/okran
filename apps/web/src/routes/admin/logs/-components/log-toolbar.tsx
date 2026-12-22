@@ -4,7 +4,6 @@ import {
   IconPlayerPlay,
   IconX,
 } from "@tabler/icons-react";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button } from "@tessera/ui/components/button";
 import {
   DropdownMenu,
@@ -25,6 +24,7 @@ import { formatBytes } from "@tessera/ui/lib/format";
 import { cn } from "@tessera/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
+import { CHIP, FIELDS, ROW_BUTTON } from "@/components/admin/controls";
 import { DateTimePicker } from "@/components/admin/date-time-picker";
 import { useLogFiles } from "@/hooks/admin/use-log-feed";
 import type {
@@ -96,9 +96,7 @@ export function LogToolbar({
   const hasRange = filters.since !== null || filters.until !== null;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
-      <StatusBadge status={feed.status} />
-
+    <div className={cn("flex shrink-0 flex-wrap items-center gap-2", FIELDS)}>
       <Select
         onValueChange={(value) =>
           onFiltersChange({
@@ -154,6 +152,7 @@ export function LogToolbar({
         {hasRange ? (
           <Button
             aria-label={m.logs_clear_range()}
+            className={ROW_BUTTON}
             onClick={() => onFiltersChange({ since: null, until: null })}
             size="icon"
             type="button"
@@ -162,13 +161,15 @@ export function LogToolbar({
             <IconX />
           </Button>
         ) : (
-          <span className="size-8 sm:hidden" />
+          <span />
         )}
       </div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:w-full">
+        <StreamStatus status={feed.status} />
         {feed.status !== "history" && (
           <Button
+            className={CHIP}
             onClick={() => onPausedChange(!paused)}
             type="button"
             variant="outline"
@@ -192,25 +193,17 @@ function resumeLabel(paused: boolean, pending: number): string {
     : m.logs_resume();
 }
 
-function StatusBadge({ status }: { status: LiveStatus }) {
+/** Whether new lines are arriving, beside the button that stops them. */
+function StreamStatus({ status }: { status: LiveStatus }) {
   return (
-    <Badge
-      className="gap-1.5"
-      variant={status === "live" ? "secondary" : "outline"}
+    <span
+      className={cn(
+        "px-1 text-sm max-sm:mr-auto",
+        status === "closed" ? "text-destructive" : "text-muted-foreground"
+      )}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "size-1.5 rounded-full",
-          status === "live" && "bg-green-500",
-          (status === "connecting" || status === "reconnecting") &&
-            "animate-pulse bg-amber-500",
-          status === "closed" && "bg-red-500",
-          status === "history" && "bg-muted-foreground"
-        )}
-      />
       {STATUS_LABELS[status]()}
-    </Badge>
+    </span>
   );
 }
 
@@ -222,7 +215,7 @@ function FilesMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button type="button" variant="outline">
+          <Button className={CHIP} type="button" variant="outline">
             <IconDownload />
             {m.logs_files()}
           </Button>

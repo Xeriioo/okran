@@ -4,10 +4,14 @@ import { languageLabel } from "@tessera/upload/languages";
 import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Panel, PanelTop, PanelHeading, PanelBase } from "@/components/panel";
+import type { PanelWidth } from "@/components/panel";
+import { PanelButton } from "@/components/panel-button";
 import { useJoinedDownload } from "@/hooks/use-joined-download";
 import { useShareTicket } from "@/hooks/use-share";
 import { buildTransferUrl } from "@/lib/api/share";
 import * as m from "@/paraglide/messages";
+import { FileHero, TileHero } from "@/routes/_site/-components/file-tile";
 
 import { CopyButton } from "./copy-button";
 import { DownloadButton } from "./download-button";
@@ -16,13 +20,9 @@ import { FileList } from "./file-list";
 import { PreviewPlaceholder } from "./file-previews/preview-placeholder";
 import { resolveFilePreview } from "./file-previews/registry";
 import type { FilePreviewComponent } from "./file-previews/types";
-import { FileHero, SheetHero } from "./file-sheet";
 import { OneTimeNotice } from "./one-time-notice";
 import { ShareTerms } from "./share-terms";
-import { StubButton } from "./stub-button";
 import { TextPreview } from "./text-preview";
-import { Ticket, TicketBody, TicketHeading, TicketStub } from "./ticket";
-import type { TicketWidth } from "./ticket";
 import type { TextContent } from "./use-text-content";
 import { useTextContent } from "./use-text-content";
 
@@ -32,7 +32,7 @@ type PublicShare = components["schemas"]["PublicShareResponse"];
 const STARTED_MS = 4000;
 
 /**
- * What the ticket should render for this share. Resolved once,
+ * What the panel should render for this share. Resolved once,
  * synchronously, from metadata already on hand, so deciding whether to
  * auto-fetch a preview needs no network round trip.
  */
@@ -93,27 +93,30 @@ export function RevealedShare({
   });
 
   return (
-    <Ticket width={widthOf(data, plan, textHidden)}>
-      <TicketBody>
-        {textHidden && <SheetHero mark="note" />}
-        {data.kind !== "text" && data.files.length === 1 && (
+    <Panel width={widthOf(data, plan, textHidden)}>
+      <PanelTop>
+        {textHidden && <TileHero mark="note" />}
+        {data.kind !== "text" && (
           <FileFront
             code={code}
             failed={ticket.isError}
-            file={data.files[0]}
+            files={data.files}
             plan={plan}
             ticket={ticket.data?.ticket}
           />
         )}
-        <TicketHeading title={titleOf(data)}>
+        <PanelHeading title={titleOf(data)}>
           <p>{detailsOf(data)}</p>
-        </TicketHeading>
+        </PanelHeading>
         {textShown && (
           <TextPreview
             content={ticket.isError ? { status: "error" } : text}
             language={data.language}
           />
         )}
+      </PanelTop>
+
+      <PanelBase>
         {data.files.length > 1 && (
           <FileList
             files={data.files.map((file, index) => ({
@@ -123,9 +126,6 @@ export function RevealedShare({
             }))}
           />
         )}
-      </TicketBody>
-
-      <TicketStub>
         {oneTime && !textShown && (
           <OneTimeNotice>
             {textHidden ? m.share_one_time_text() : m.share_one_time_file()}
@@ -137,7 +137,7 @@ export function RevealedShare({
           </p>
         )}
         {textHidden ? (
-          <StubButton
+          <PanelButton
             icon={<Eye />}
             label={m.share_view_text()}
             onClick={onReveal}
@@ -153,8 +153,8 @@ export function RevealedShare({
           expiresAt={data.expires_at}
           usesRemaining={data.uses_remaining}
         />
-      </TicketStub>
-    </Ticket>
+      </PanelBase>
+    </Panel>
   );
 }
 
@@ -254,21 +254,28 @@ function useDownload({
   };
 }
 
-/** The top of a single file's ticket: its preview, or its sheet when there is none. */
+/** What is above the name: a file's preview, or an icon when there is none. */
 function FileFront({
   code,
   failed,
-  file,
+  files,
   plan,
   ticket,
 }: {
   code: string;
   failed: boolean;
-  file?: PublicShare["files"][number];
+  files: PublicShare["files"];
   plan: PreviewPlan;
   ticket?: string;
 }) {
-  const filename = file?.filename ?? "";
+  const [file] = files;
+  if (!file) {
+    return null;
+  }
+  if (files.length > 1) {
+    return <TileHero mark="archive" />;
+  }
+  const filename = file.filename ?? "";
   if (plan.type !== "file" || failed) {
     return <FileHero filename={filename} />;
   }
@@ -286,7 +293,7 @@ function widthOf(
   data: PublicShare,
   plan: PreviewPlan,
   textHidden: boolean
-): TicketWidth {
+): PanelWidth {
   if (plan.type === "text" && !textHidden) {
     return "text";
   }
