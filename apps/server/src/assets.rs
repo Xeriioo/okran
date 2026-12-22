@@ -348,8 +348,8 @@ fn with_appearance(html: &str, appearance: crate::config::AppearanceConfig) -> S
 /// Writes the instance's default language onto the `<html>` element as
 /// `data-default-locale`.
 ///
-/// The frontend reads it as the last resort for a visitor with no saved choice
-/// and no browser language it ships (see `lib/locale.ts`), so the operator's
+/// The frontend reads it for a visitor with no saved choice (see
+/// `lib/locale.ts`), so the operator's
 /// `site.language` replaces a value that used to be compiled in. A signed-out
 /// first paint is already in the right language; no request to find out.
 ///
@@ -695,7 +695,7 @@ mod tests {
     #[rstest]
     #[case::unprefixed("s/ABC123", Some("ABC123"))]
     #[case::english("en/s/ABC123", Some("ABC123"))]
-    #[case::japanese("ja/s/ABC123", Some("ABC123"))]
+    #[case::french("fr/s/ABC123", Some("ABC123"))]
     #[case::region_tagged("zh-hant/s/ABC123", Some("ABC123"))]
     fn finds_the_share_code_whatever_the_locale(
         #[case] path: &str,
@@ -709,7 +709,7 @@ mod tests {
     #[case::no_code("s/")]
     #[case::a_real_route("s/ABC123/raw")]
     #[case::a_real_route_localised("en/s/ABC123/raw")]
-    #[case::two_prefixes("en/ja/s/ABC123")]
+    #[case::two_prefixes("en/fr/s/ABC123")]
     fn is_not_a_share_page(#[case] path: &str) {
         assert_eq!(share_code(path), None);
     }
@@ -724,11 +724,11 @@ mod tests {
     #[test]
     fn the_default_language_lands_inside_the_html_tag() {
         let page = with_default_locale(
-            "<!doctype html>\n<html lang=\"zh-Hant\">\n  <head></head>\n</html>",
-            crate::config::Language::ZhCn,
+            "<!doctype html>\n<html lang=\"en\">\n  <head></head>\n</html>",
+            crate::config::Language::Fr,
         );
         assert!(
-            page.contains(r#"<html lang="zh-Hant" data-default-locale="zh-CN">"#),
+            page.contains(r#"<html lang="en" data-default-locale="fr">"#),
             "{page}"
         );
     }
@@ -736,7 +736,7 @@ mod tests {
     #[test]
     fn a_document_without_an_html_tag_keeps_no_default_language() {
         let html = "<head></head>";
-        assert_eq!(with_default_locale(html, crate::config::Language::Ja), html);
+        assert_eq!(with_default_locale(html, crate::config::Language::Fr), html);
     }
 
     /// The attributes land inside the opening tag, after any existing ones.
@@ -745,7 +745,7 @@ mod tests {
     #[test]
     fn the_appearance_lands_inside_the_html_tag() {
         let page = with_appearance(
-            "<!doctype html>\n<html lang=\"zh-Hant\">\n  <head></head>\n</html>",
+            "<!doctype html>\n<html lang=\"en\">\n  <head></head>\n</html>",
             crate::config::AppearanceConfig {
                 mode: tessera_core::Mode::Dark,
                 theme: tessera_core::Theme::Sepia,
@@ -753,7 +753,7 @@ mod tests {
             },
         );
         let expected = concat!(
-            r#"<html lang="zh-Hant" data-mode="dark" data-theme="sepia""#,
+            r#"<html lang="en" data-mode="dark" data-theme="sepia""#,
             r#" data-accent="rose" class="dark">"#,
         );
         assert!(page.contains(expected), "{page}");

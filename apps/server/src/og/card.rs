@@ -249,7 +249,7 @@ fn logo() -> String {
 /// `text` with a capital first letter.
 ///
 /// The phrases are written to follow a size in a chat client's description, and here they stand
-/// alone. Only ASCII: no other language the card speaks has capitals.
+/// alone. Only ASCII: no phrase in either language starts with an accented letter.
 fn sentence(text: &str) -> String {
     let mut out = text.to_owned();
     if let Some(first) = out.get_mut(..1) {
