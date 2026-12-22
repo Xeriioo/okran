@@ -3939,6 +3939,12 @@ async fn the_listing_says_when_an_expired_share_goes() {
     );
 }
 
+/// A moment when the ticket of a retrieval made just now has lapsed unused, so
+/// the sweep no longer waits for its holder.
+fn after_the_ticket() -> OffsetDateTime {
+    OffsetDateTime::now_utc() + time::Duration::hours(2)
+}
+
 /// A share that ran out of uses has a removal date from its last retrieval,
 /// and once the sweep has run its content is reported as removed.
 #[tokio::test]
@@ -3960,7 +3966,7 @@ async fn the_listing_says_when_a_used_up_shares_content_is_gone() {
     assert!(!row["purges_at"].is_null(), "{row}");
     assert_eq!(row["content_removed"], false, "not swept yet");
 
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
     let rows = admin_share_rows(&app, &admin).await;
     let row = rows.first().expect("the row");
     assert_eq!(row["content_removed"], true, "{row}");
