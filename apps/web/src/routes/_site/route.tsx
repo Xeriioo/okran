@@ -4,6 +4,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 
+import { DotSea } from "@/components/dots/dot-sea";
 import { Header } from "@/components/header";
 import { PageTransition } from "@/components/page-transition";
 
@@ -21,6 +22,9 @@ export const Route = createFileRoute("/_site")({
   component: SiteLayout,
 });
 
+/** `/s`, where a code is typed, and `/s/<code>`. */
+const SHARE_PAGE = /^\/s(?:\/|$)/u;
+
 function SiteLayout() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -28,6 +32,7 @@ function SiteLayout() {
 
   return (
     <>
+      {(pathname === "/" || SHARE_PAGE.test(pathname)) && <DotSea />}
       <Header />
       <PageTransition className="min-w-0" transitionKey={pathname}>
         <Outlet />

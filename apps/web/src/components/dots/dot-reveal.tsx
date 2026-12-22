@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 
 import { CELL, DOT, clamp, createLoop, fitCanvas, threshold } from "./canvas";
 import type { Size } from "./canvas";
+import { disturbSea } from "./swell";
 
 const REVEAL_MS = 1100;
 const WAVE_MS = 1100;
@@ -87,6 +88,7 @@ export function DotReveal({
   useEffect(() => {
     if (launched) {
       play.current?.("wave");
+      disturbSea({ type: "splash" });
     }
   }, [launched]);
 

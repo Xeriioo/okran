@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { createLoop, fitCanvas, mix } from "./canvas";
 import { RIPPLE_SECONDS, WAKE_SECONDS, drawSurface } from "./surface";
 import type { Point } from "./surface";
+import { disturbSea } from "./swell";
 
 /** The swell is slow enough that half the frames are plenty. */
 const IDLE_FRAME_MS = 1000 / 30;
@@ -185,10 +186,22 @@ export function DotSurface({
     surface.current?.update({ dragging, level, reduced });
   }, [dragging, level, reduced]);
 
+  // Holding a file raises the sea behind the page a little, sending it a lot
+  const sending = level > 0 && level < 1;
+  const amount = sending ? 1 : Number(dragging) * 0.4;
+  useEffect(() => {
+    if (amount === 0) {
+      return;
+    }
+    disturbSea({ amount, type: "stir" });
+    return () => disturbSea({ amount: 0, type: "stir" });
+  }, [amount]);
+
   useEffect(() => {
     if (ripple !== seenRipple.current) {
       seenRipple.current = ripple;
       surface.current?.ripple(rippleFrom);
+      disturbSea({ type: "splash" });
     }
   }, [ripple, rippleFrom]);
 

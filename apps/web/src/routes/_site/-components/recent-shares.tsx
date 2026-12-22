@@ -46,7 +46,11 @@ export function RecentShares() {
   };
 
   return (
-    <section aria-labelledby="recent-shares-heading" className="mt-8">
+    <section
+      aria-labelledby="recent-shares-heading"
+      className="mt-8"
+      data-calm-sea
+    >
       <div className="flex items-baseline justify-between gap-2 px-2 pb-2">
         <h2 className="font-medium text-sm" id="recent-shares-heading">
           {m.recent_shares_title()}
