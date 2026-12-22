@@ -24,7 +24,7 @@
 
 use axum::{
     extract::{
-        FromRequest, FromRequestParts, Request,
+        DefaultBodyLimit, FromRequest, FromRequestParts, Request,
         rejection::{JsonRejection, PathRejection, QueryRejection},
     },
     http::request::Parts,
@@ -32,6 +32,15 @@ use axum::{
 use serde::de::DeserializeOwned;
 
 use crate::error::{Error, ErrorCode};
+
+/// The largest JSON body this API reads.
+///
+/// `server.max_body_bytes` is sized for the files people send and applies before
+/// anyone has signed in, while parsed JSON takes several times its own size in
+/// memory. Sharing that limit let a few large posts to the sign-in route
+/// exhaust a small instance. No JSON body here carries content, so none comes
+/// near this.
+const MAX_JSON_BYTES: usize = 1024 * 1024;
 
 /// [`axum::Json`], rejecting with an [`ErrorBody`](crate::error::ErrorBody).
 #[derive(Debug, Clone, Copy, Default)]
@@ -54,7 +63,8 @@ where
 {
     type Rejection = Error;
 
-    async fn from_request(request: Request, state: &S) -> Result<Self, Self::Rejection> {
+    async fn from_request(mut request: Request, state: &S) -> Result<Self, Self::Rejection> {
+        DefaultBodyLimit::max(MAX_JSON_BYTES).apply(&mut request);
         // Parsed as generic JSON first, keeping axum's answers for a missing
         // content type and for a body that is not JSON at all.
         let axum::Json(value) = axum::Json::<serde_json::Value>::from_request(request, state)

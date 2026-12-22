@@ -1783,6 +1783,12 @@ impl ShareRepository {
     /// before anything reads its content, so the object is unreachable from the
     /// moment it dies.
     ///
+    /// Except an exhausted share somebody still holds a live ticket for. The
+    /// unlock that empties a one-time share is what pays for the download that
+    /// follows, so taking the content then would break that download, its
+    /// resume and every further file. An expiry outranks a ticket, as it does
+    /// when serving, so an expired share is not spared.
+    ///
     /// Returned, not deleted here, because the payload lives in the blob store
     /// and no database action reaches it. The caller removes the object first
     /// and the row second.
@@ -1800,7 +1806,16 @@ impl ShareRepository {
             .and(share::Column::ExpiresAt.lt(now));
         let exhausted = share::Column::UseLimit
             .is_not_null()
-            .and(Expr::col(share::Column::UseCount).gte(Expr::col(share::Column::UseLimit)));
+            .and(Expr::col(share::Column::UseCount).gte(Expr::col(share::Column::UseLimit)))
+            .and(
+                share::Column::Id.not_in_subquery(
+                    Query::select()
+                        .column(share_ticket::Column::ShareId)
+                        .from(ShareTicketEntity)
+                        .and_where(share_ticket::Column::ExpiresAt.gt(now))
+                        .to_owned(),
+                ),
+            );
 
         // Disabled shares are not here. Expiry and exhaustion are one-way;
         // disabling is something an operator may undo, and re-enabling

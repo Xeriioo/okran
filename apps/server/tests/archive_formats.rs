@@ -119,6 +119,42 @@ async fn every_format_declares_the_length_it_sends() {
     }
 }
 
+/// An archive is produced as it is sent, so it cannot be picked up halfway.
+///
+/// It used to answer a `Range` with `206` and the archive from its first byte,
+/// which gave a resuming client a file of the right length that did not open.
+#[tokio::test]
+async fn an_archive_is_never_served_in_part() {
+    let app = TestApp::ready().await;
+    let code = multi_file_share(&app, &sample()).await;
+
+    let mut tags = Vec::new();
+    for format in ["zip", "tar", "7z"] {
+        let (whole, _) = fetch(&app, &code, format).await;
+        let response = expect_status(
+            app.send(
+                Request::builder()
+                    .uri(format!("/s/{code}/download?format={format}"))
+                    .header(header::RANGE, "bytes=100-"),
+                Body::empty(),
+            )
+            .await,
+            StatusCode::OK,
+        )
+        .await;
+        let headers = response.headers();
+        assert_eq!(headers[header::ACCEPT_RANGES], "none", "{format}");
+        assert!(!headers.contains_key(header::CONTENT_RANGE), "{format}");
+        tags.push(headers[header::ETAG].clone());
+        let bytes = to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("read the body");
+        assert_eq!(bytes.len(), whole.len(), "{format}: the whole archive");
+    }
+    tags.dedup();
+    assert_eq!(tags.len(), 3, "each format is different bytes: {tags:?}");
+}
+
 /// A share with one file is that file, whatever format was asked for.
 #[tokio::test]
 async fn one_file_is_not_packed() {
