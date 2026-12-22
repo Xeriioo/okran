@@ -6,25 +6,27 @@ import { CARD_HEIGHT, CARD_WIDTH } from "./og-card";
 
 /**
  * Same names and order as `FACES` in `apps/server/src/og/mod.rs`. The order is
- * the fallback order: Latin first, then CJK, Korean and emoji, monospace last.
- * A missing face or a different order makes the preview's line breaks and
- * glyphs differ from what the server draws, and that is what the operator opens
- * this page to check.
+ * the fallback order: the site's own face first, then the rest of Latin, CJK,
+ * Korean and emoji, monospace last. A missing face or a different order makes
+ * the preview's line breaks and glyphs differ from what the server draws, and
+ * that is what the operator opens this page to check.
  */
 const FACES = [
+  "Geist.woff2",
   "DejaVuSans.woff2",
   "DejaVuSans-Bold.woff2",
   "DroidSansFallback.woff2",
   "NotoSansKR-hangul.woff2",
   "NotoEmoji.woff2",
+  "GeistMono.woff2",
   "DejaVuSansMono.woff2",
 ] as const;
 
 let ready: Promise<Renderer> | undefined;
 
 /**
- * Loads the wasm and the six fonts once per tab. That is about 3.8 MB of wasm
- * plus 3.4 MB of fonts, so it waits until something is drawn. On failure the
+ * Loads the wasm and the fonts once per tab. That is about 3.8 MB of wasm
+ * plus 3.6 MB of fonts, so it waits until something is drawn. On failure the
  * promise is cleared so the next call can retry instead of reusing a rejected
  * promise forever.
  */

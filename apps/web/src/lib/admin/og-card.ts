@@ -232,26 +232,20 @@ export function layoutBytes(html: string): number {
 /**
  * The layout "start from template" inserts.
  *
- * It resembles the built-in card but uses only what placeholders can do. The
- * built-in card shows the size in a pill, and a placeholder cannot skip drawing
- * the pill when there is no value, so a locked card would get an empty pill.
- * The size is plain text on the label's line instead.
+ * The built-in card (`og/card.rs`) with only what placeholders can do: they
+ * cannot pick an icon for the kind of file or a size for the length of the
+ * title, so there is no tile and the title is set to fit a long one.
  */
-export const STARTER_LAYOUT = `<div style="width:1200px;height:630px;display:flex;flex-direction:column;justify-content:space-between;padding:64px;background:#0a0605;color:#ffffff;font-family:DejaVu Sans">
-  <div style="display:flex;align-items:center;gap:16px">
-    <div style="width:40px;height:24px;background:#d94f2b"></div>
-    <div style="font-size:24px;font-weight:700">Tessera</div>
-  </div>
-  <div style="display:flex;flex-direction:column;gap:16px">
-    <div style="display:flex;gap:20px;font-size:20px;font-weight:700;letter-spacing:2px">
-      <span style="color:#d94f2b">{{label}}</span>
-      <span style="color:#b4a9a5">{{size}}</span>
+export const STARTER_LAYOUT = `<div style="width:1200px;height:630px;display:flex;padding:36px;background:#111111;color:#e5e5e5;font-family:Geist">
+  <div style="flex-grow:1;width:100%;display:flex;flex-direction:column;background:#181818;border:2px solid #1f1f1f;border-radius:44px">
+    <div style="flex-grow:1;margin:-2px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 64px;background:#1f1f1f;border:2px solid #252525;border-radius:44px">
+      <div style="width:100%;font-size:62px;line-height:1.2;letter-spacing:-0.02em;text-align:center;overflow-wrap:anywhere;line-clamp:3;overflow:hidden;text-overflow:ellipsis">{{title}}</div>
+      <div style="margin-top:12px;font-size:38px;color:#959595">{{size}}</div>
     </div>
-    <div style="font-size:56px;font-weight:700">{{title}}</div>
-  </div>
-  <div style="display:flex;align-items:flex-end;justify-content:space-between">
-    <div style="font-size:22px;color:#b4a9a5">{{footer}}</div>
-    <div style="border:2px dashed #d94f2b;border-radius:12px;padding:20px 32px;font-size:36px;font-weight:700;letter-spacing:4px">{{code}}</div>
+    <div style="height:104px;display:flex;align-items:center;justify-content:space-between;gap:32px;padding:0 44px">
+      <div style="flex-shrink:0;font-family:Geist Mono;font-size:38px">{{code}}</div>
+      <div style="font-size:32px;color:#959595;text-align:right">{{footer}}</div>
+    </div>
   </div>
 </div>
 `;
