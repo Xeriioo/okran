@@ -6,6 +6,8 @@ import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 import type * as React from "react";
 
+import { LoadError } from "@/components/admin/list-state";
+import { ALERT_TEXT } from "@/components/admin/tone";
 import { useCardPreviews } from "@/hooks/admin/use-og-card";
 import type { CardImage } from "@/hooks/admin/use-og-card";
 import { CARD_STATES, SAMPLE_TITLE } from "@/lib/admin/og-card";
@@ -44,9 +46,9 @@ export function OgCardPreview({ layout, language }: OgCardPreviewProps) {
   if (engine.status === "failed") {
     return (
       <PreviewPanel>
-        <p className="text-destructive text-sm" role="alert">
+        <LoadError>
           {m.settings_og_engine_failed({ reason: engine.error })}
-        </p>
+        </LoadError>
       </PreviewPanel>
     );
   }
@@ -54,17 +56,21 @@ export function OgCardPreview({ layout, language }: OgCardPreviewProps) {
   return (
     <PreviewPanel
       action={
-        <Tabs onValueChange={handleStateChange} value={selected}>
+        <Tabs
+          className="max-w-full overflow-x-auto"
+          onValueChange={handleStateChange}
+          value={selected}
+        >
           <TabsList aria-label={m.settings_og_states_label()}>
             {CARD_STATES.map((state) => (
-              <TabsTrigger key={state} value={state}>
-                {stateLabel(state)}
-                {hasError(images[state]) && (
-                  <span
-                    aria-hidden="true"
-                    className="size-1.5 rounded-full bg-destructive"
-                  />
+              <TabsTrigger
+                className={cn(
+                  hasError(images[state]) && [ALERT_TEXT, "underline"]
                 )}
+                key={state}
+                value={state}
+              >
+                {stateLabel(state)}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -106,7 +112,7 @@ export function OgCardPreview({ layout, language }: OgCardPreviewProps) {
         </p>
       </div>
 
-      <p className="border-t pt-3 text-muted-foreground text-xs/relaxed">
+      <p className="text-muted-foreground text-xs/relaxed">
         {m.settings_og_preview_hint()}
       </p>
     </PreviewPanel>
@@ -126,12 +132,17 @@ export function OgCardBuiltInNotice({
 }) {
   return (
     <PreviewPanel>
-      <div className="flex aspect-1200/630 w-full flex-col items-center justify-center gap-3 rounded-md border border-dashed p-6 text-center">
-        <p className="max-w-sm text-muted-foreground text-sm">
+      <div className="flex flex-col items-start gap-3">
+        <p className="max-w-[62ch] text-pretty text-muted-foreground text-sm">
           {m.settings_og_builtin_note()}
         </p>
         {canWrite && (
-          <Button onClick={onUseStarter} size="sm" type="button">
+          <Button
+            onClick={onUseStarter}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
             {m.settings_og_use_starter()}
           </Button>
         )}
@@ -140,10 +151,7 @@ export function OgCardBuiltInNotice({
   );
 }
 
-/**
- * The column right of the editor on wide screens. On narrow ones it stacks below,
- * width-capped so the card does not grow too large.
- */
+/** The section below the editor, as wide as the editor is. */
 function PreviewPanel({
   action,
   children,
@@ -154,12 +162,12 @@ function PreviewPanel({
   return (
     <section
       aria-labelledby="og-preview-heading"
-      className="flex w-full max-w-2xl flex-col gap-3 self-start rounded-lg border bg-muted/30 p-3 2xl:max-w-none"
+      className="flex w-full min-w-0 flex-col gap-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-medium text-sm" id="og-preview-heading">
+        <h2 className="font-semibold text-sm" id="og-preview-heading">
           {m.settings_og_preview_label()}
-        </h3>
+        </h2>
         {action}
       </div>
       {children}
@@ -194,7 +202,10 @@ function CardFrame({
       )}
       {image && "error" in image && (
         <p
-          className="absolute inset-0 flex items-center justify-center p-6 text-center text-destructive text-sm"
+          className={cn(
+            "absolute inset-0 flex items-center justify-center p-6 text-center text-sm",
+            ALERT_TEXT
+          )}
           role="alert"
         >
           {m.settings_og_render_failed({ reason: image.error })}

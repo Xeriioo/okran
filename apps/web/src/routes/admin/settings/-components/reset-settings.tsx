@@ -1,8 +1,6 @@
-import { IconAlertTriangle, IconRestore } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { useSession } from "@tessera/auth/hooks";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button, buttonVariants } from "@tessera/ui/components/button";
 import {
   ResponsiveDialog,
@@ -16,7 +14,13 @@ import { toast } from "@tessera/ui/components/toast";
 import { cn } from "@tessera/ui/lib/utils";
 import { useEffect, useState } from "react";
 
-import { ListError, ListSkeleton } from "@/components/admin/list-state";
+import { RuledList } from "@/components/admin/admin-table";
+import {
+  ListEmpty,
+  ListError,
+  ListSkeleton,
+  LoadError,
+} from "@/components/admin/list-state";
 import {
   clearing,
   usePreviewChanges,
@@ -95,11 +99,7 @@ export function ResetSettings() {
       <SettingsNotice>{m.settings_reset_scope_note()}</SettingsNotice>
 
       {lockouts.map((setting) => (
-        <SettingsNotice
-          icon={<IconAlertTriangle />}
-          key={setting.key}
-          tone="warning"
-        >
+        <SettingsNotice key={setting.key} tone="warning">
           {m.settings_reset_lockout({ name: lockoutName(setting.key) })}
         </SettingsNotice>
       ))}
@@ -119,9 +119,8 @@ export function ResetSettings() {
               }
               size="sm"
               type="button"
-              variant="destructive"
+              variant="outline"
             >
-              <IconRestore />
               {m.settings_reset_all({ count: total })}
             </Button>
           )
@@ -130,11 +129,9 @@ export function ResetSettings() {
         title={m.settings_reset_card_title()}
       >
         {sections.length === 0 ? (
-          <p className="py-6 text-center text-muted-foreground text-sm">
-            {m.settings_reset_empty()}
-          </p>
+          <ListEmpty>{m.settings_reset_empty()}</ListEmpty>
         ) : (
-          <ul className="-my-2 flex flex-col divide-y">
+          <RuledList>
             {sections.map((section) => (
               <SectionRow
                 canWrite={canWrite}
@@ -150,7 +147,7 @@ export function ResetSettings() {
                 section={section}
               />
             ))}
-          </ul>
+          </RuledList>
         )}
       </SettingsCard>
 
@@ -170,15 +167,12 @@ function SectionRow({
 }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="font-medium">{section.title}</span>
-        <span className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-medium text-sm">{section.title}</span>
+        <span className="text-muted-foreground text-xs tabular-nums">
           {m.settings_reset_count({ count: section.keys.length })}
-          {section.secrets > 0 && (
-            <Badge variant="outline">
-              {m.settings_reset_secrets({ count: section.secrets })}
-            </Badge>
-          )}
+          {section.secrets > 0 &&
+            ` · ${m.settings_reset_secrets({ count: section.secrets })}`}
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -192,7 +186,6 @@ function SectionRow({
         )}
         {canWrite && (
           <Button onClick={onReset} size="sm" type="button" variant="outline">
-            <IconRestore />
             {m.settings_reset_section()}
           </Button>
         )}
@@ -277,7 +270,7 @@ function ResetDialog({
             </ResponsiveDialogHeader>
 
             {pending.secrets > 0 && (
-              <SettingsNotice icon={<IconAlertTriangle />} tone="warning">
+              <SettingsNotice tone="warning">
                 {m.settings_reset_dialog_secrets({ count: pending.secrets })}
               </SettingsNotice>
             )}
@@ -287,7 +280,7 @@ function ResetDialog({
               </p>
             )}
             {preview.data && preview.data.length > 0 && (
-              <SettingsNotice icon={<IconAlertTriangle />} tone="danger">
+              <SettingsNotice tone="danger">
                 <ul className="flex flex-col gap-1">
                   {preview.data.map((consequence) => (
                     <li key={consequence.key}>
@@ -298,9 +291,9 @@ function ResetDialog({
               </SettingsNotice>
             )}
             {error && (
-              <p className="text-destructive text-sm" role="alert">
+              <LoadError>
                 {apiErrorMessage(error, m.settings_form_save_failed())}
-              </p>
+              </LoadError>
             )}
 
             <ResponsiveDialogFooter>

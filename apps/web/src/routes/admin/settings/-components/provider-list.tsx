@@ -1,6 +1,5 @@
 import { IconChevronRight } from "@tabler/icons-react";
 import type { components } from "@tessera/api/schema";
-import { Badge } from "@tessera/ui/components/badge";
 import {
   Sheet,
   SheetContent,
@@ -8,9 +7,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@tessera/ui/components/sheet";
+import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 import type * as React from "react";
 
+import { RuledList } from "@/components/admin/admin-table";
+import { IconTile } from "@/components/admin/icon-tile";
 import { ProviderIcon } from "@/components/provider-icon";
 import * as m from "@/paraglide/messages";
 
@@ -92,28 +94,33 @@ export function ProviderList({ settings }: { settings: Settings }) {
 
   return (
     <>
-      <ul className="divide-y overflow-hidden rounded-xl border bg-card text-card-foreground">
+      <RuledList>
         {entries.map((entry) => (
           <li key={entry.id}>
             <button
-              className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+              className="flex w-full items-center gap-3 rounded-md py-3 text-left text-sm outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
               onClick={() => setOpenId(entry.id)}
               type="button"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background">
-                <ProviderIcon provider={entry.icon} size={20} />
-              </span>
+              <IconTile>
+                <ProviderIcon provider={entry.icon} size={18} />
+              </IconTile>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-medium text-sm">{entry.title}</span>
-                <span className="truncate text-muted-foreground text-xs">
+                <span className="font-medium">{entry.title}</span>
+                <span className="text-pretty text-muted-foreground text-xs">
                   {entry.description}
                 </span>
               </span>
-              <Badge variant={entry.configured ? "default" : "outline"}>
+              <span
+                className={cn(
+                  "shrink-0",
+                  !entry.configured && "text-muted-foreground"
+                )}
+              >
                 {entry.configured
                   ? m.settings_auth_providers_status_on()
                   : m.settings_auth_providers_status_off()}
-              </Badge>
+              </span>
               <IconChevronRight
                 aria-hidden="true"
                 className="shrink-0 text-muted-foreground"
@@ -122,7 +129,7 @@ export function ProviderList({ settings }: { settings: Settings }) {
             </button>
           </li>
         ))}
-      </ul>
+      </RuledList>
 
       <Sheet
         onOpenChange={(next) => {

@@ -10,10 +10,11 @@ import {
 } from "@tessera/ui/components/field";
 import { cn } from "@tessera/ui/lib/utils";
 import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
-import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
+import { ALERT_TEXT } from "@/components/admin/tone";
 import { CodeEditor } from "@/components/code-editor";
 import { useLayoutCheck } from "@/hooks/admin/use-og-card";
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -109,12 +110,12 @@ function OgCardFields({
           side by side the editor would get barely 200px, too narrow for a line of HTML;
           the preview scales from 1200×630, and below the editor it spans the column.
         */}
-        <div className="grid gap-6">
+        <div className="grid gap-9">
           <Controller
             control={form.control}
             name="layout"
             render={({ field }) => (
-              <Field className="min-w-0 max-w-2xl gap-3 rounded-lg border bg-muted/30 p-3 2xl:max-w-none">
+              <Field className="min-w-0 gap-3">
                 <div className="flex min-h-8 items-center justify-between gap-2">
                   <FieldLabel id="og-layout-label">
                     {m.settings_og_layout_label()}
@@ -176,13 +177,13 @@ function PlaceholderChips({
   onInsert: (name: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       <span className="text-muted-foreground">
         {m.settings_og_placeholders()}
       </span>
       {PLACEHOLDERS.map((name) => (
         <button
-          className="rounded-sm border bg-muted px-1.5 py-0.5 font-mono transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+          className="rounded-sm py-1 font-mono underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
           disabled={disabled}
           key={name}
           onClick={() => onInsert(name)}
@@ -220,7 +221,7 @@ function LayoutStatus({
       <p
         className={cn(
           "shrink-0 tabular-nums",
-          used > LAYOUT_MAX_BYTES ? "text-destructive" : "text-muted-foreground"
+          used > LAYOUT_MAX_BYTES ? ALERT_TEXT : "text-muted-foreground"
         )}
       >
         {m.settings_og_bytes({ max: LAYOUT_MAX_BYTES, used })}
@@ -246,16 +247,13 @@ function CheckResult({
   }
   if (refusal) {
     return (
-      <span className="flex items-start gap-1.5 text-destructive">
+      <span className={cn("flex items-start gap-1.5", ALERT_TEXT)}>
         <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         {refusal}
       </span>
     );
   }
   return (
-    <span className="flex items-center gap-1.5 text-muted-foreground">
-      <CircleCheck aria-hidden="true" className="size-3.5 text-primary" />
-      {m.settings_og_check_ok()}
-    </span>
+    <span className="text-muted-foreground">{m.settings_og_check_ok()}</span>
   );
 }

@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconAlertTriangle, IconGauge } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { Button } from "@tessera/ui/components/button";
@@ -28,7 +27,7 @@ import { SettingsNotice, SwitchField } from "./form-fields";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -86,12 +85,11 @@ function initialValues(settings: Settings): FeatureSettingsValues {
 function SpeedTestLink() {
   return (
     <Button
-      className="self-start"
       nativeButton={false}
       render={<Link to="/admin/speed" />}
+      size="sm"
       variant="outline"
     >
-      <IconGauge />
       {m.settings_speed_run_test()}
     </Button>
   );
@@ -132,7 +130,7 @@ function FeatureSettingsFields({
   };
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={onSubmit}>
+    <form className={SETTINGS_FORM} onSubmit={onSubmit}>
       <LockoutConfirmDialog
         keys={lockingOut}
         onConfirm={() => {
@@ -163,7 +161,6 @@ function FeatureSettingsFields({
 
           {!accounts && admin && (
             <SettingsNotice
-              icon={<IconAlertTriangle />}
               title={m.settings_feature_form_accounts_off_warning()}
               tone="warning"
             />
@@ -187,6 +184,7 @@ function FeatureSettingsFields({
       </SettingsCard>
 
       <SettingsCard
+        action={speedEnabled && <SpeedTestLink />}
         description={m.settings_speed_card_description()}
         title={m.settings_speed_card_title()}
       >
@@ -262,7 +260,6 @@ function FeatureSettingsFields({
                   />
                 )}
               />
-              <SpeedTestLink />
             </>
           )}
         </FieldGroup>
@@ -283,7 +280,6 @@ function FeatureSettingsFields({
 function AdminLockoutWarning() {
   return (
     <SettingsNotice
-      icon={<IconAlertTriangle />}
       title={m.settings_feature_form_admin_lockout_title()}
       tone="danger"
     >

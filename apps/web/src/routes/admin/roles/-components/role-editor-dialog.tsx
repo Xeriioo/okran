@@ -1,5 +1,4 @@
 import type { components } from "@tessera/api/schema";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button } from "@tessera/ui/components/button";
 import { Field, FieldGroup, FieldLabel } from "@tessera/ui/components/field";
 import { Input } from "@tessera/ui/components/input";
@@ -13,6 +12,7 @@ import {
 } from "@tessera/ui/components/responsive-dialog";
 
 import { ByteLimitField } from "@/components/admin/byte-limit-field";
+import { LoadError } from "@/components/admin/list-state";
 import {
   defaultRoleDescription,
   permissionLabel,
@@ -171,21 +171,17 @@ function RoleEditorForm({
           </Field>
 
           {form.blocked && (
-            <p className="text-destructive text-sm" role="alert">
+            <LoadError>
               {m.roles_editor_blocked_warning()}
-              {form.ungrantable.map((permission) => (
-                <Badge className="mx-0.5" key={permission} variant="outline">
-                  {permissionLabel(permission)}
-                </Badge>
-              ))}
+              {form.ungrantable.map(permissionLabel).join(", ")}
               {m.roles_editor_blocked_warning_suffix()}
-            </p>
+            </LoadError>
           )}
 
           {form.error && (
-            <p className="text-destructive text-sm" role="alert">
+            <LoadError>
               {apiErrorMessage(form.error, m.roles_editor_save_error())}
-            </p>
+            </LoadError>
           )}
         </FieldGroup>
       </form>

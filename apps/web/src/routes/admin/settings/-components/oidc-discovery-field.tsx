@@ -1,8 +1,4 @@
-import {
-  IconAlertCircle,
-  IconCircleCheck,
-  IconLoader2,
-} from "@tabler/icons-react";
+import { IconLoader2 } from "@tabler/icons-react";
 import { Button } from "@tessera/ui/components/button";
 import {
   Field,
@@ -15,6 +11,8 @@ import { useState } from "react";
 import type { ReadResult } from "@/lib/admin/oidc-discovery";
 import { readDiscovery } from "@/lib/admin/oidc-discovery";
 import * as m from "@/paraglide/messages";
+
+import { SettingsNotice } from "./form-fields";
 
 /**
  * Paste a discovery URL, have the server read the document once, and fill the fields
@@ -77,7 +75,7 @@ export function OidcDiscoveryField({
   };
 
   return (
-    <div className="space-y-3 rounded-md border border-dashed p-3">
+    <div className="space-y-3">
       <Field>
         <FieldLabel htmlFor="oidc-discovery-url">
           {m.settings_oidc_discovery_field_url_label()}
@@ -116,18 +114,7 @@ export function OidcDiscoveryField({
 
 function ReadMessage({ result }: { result: ReadResult }) {
   if (!result.ok) {
-    return (
-      <div
-        className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
-        role="alert"
-      >
-        <IconAlertCircle
-          className="mt-0.5 size-4 shrink-0 text-destructive"
-          size={16}
-        />
-        <p>{result.reason}</p>
-      </div>
-    );
+    return <SettingsNotice tone="danger">{result.reason}</SettingsNotice>;
   }
 
   const missingEmail =
@@ -135,34 +122,24 @@ function ReadMessage({ result }: { result: ReadResult }) {
     !result.supportedScopes.includes("email");
 
   return (
-    <output className="flex gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm">
-      <IconCircleCheck
-        className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-500"
-        size={16}
-      />
-      <div className="space-y-1">
-        <p className="font-medium">
-          {m.settings_oidc_discovery_field_read_success()}
+    <div className="space-y-3 text-sm">
+      <output className="block">
+        <p>{m.settings_oidc_discovery_field_read_success()}</p>
+        <p className="text-muted-foreground">
+          {result.supportedScopes
+            ? m.settings_oidc_discovery_field_supported_scopes({
+                scopes: result.supportedScopes.join(", "),
+              })
+            : m.settings_oidc_discovery_field_no_scopes_declared()}
         </p>
-        {result.supportedScopes ? (
-          <p className="text-muted-foreground">
-            {m.settings_oidc_discovery_field_supported_scopes({
-              scopes: result.supportedScopes.join("、"),
-            })}
-          </p>
-        ) : (
-          <p className="text-muted-foreground">
-            {m.settings_oidc_discovery_field_no_scopes_declared()}
-          </p>
-        )}
-        {/* Without an email there is no account to create, and the backend refuses every
-            sign-in with no_address. Better said now than found at the first failed sign-in. */}
-        {missingEmail ? (
-          <p className="font-medium text-amber-600 dark:text-amber-500">
-            {m.settings_oidc_discovery_field_missing_email()}
-          </p>
-        ) : null}
-      </div>
-    </output>
+      </output>
+      {/* Without an email there is no account to create, and the backend refuses every
+          sign-in with no_address. Better said now than found at the first failed sign-in. */}
+      {missingEmail && (
+        <SettingsNotice tone="warning">
+          {m.settings_oidc_discovery_field_missing_email()}
+        </SettingsNotice>
+      )}
+    </div>
   );
 }
