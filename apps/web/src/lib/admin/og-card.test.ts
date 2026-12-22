@@ -35,8 +35,8 @@ describe("sampleValues", () => {
   });
 
   it("falls back to a stand-in title when the share has none", () => {
-    expect(sampleValues("locked", "zh-TW", "  ").title).toBe(
-      "受密碼保護的分享"
+    expect(sampleValues("locked", "fr", "  ").title).toBe(
+      "Partage protégé par mot de passe"
     );
   });
 
@@ -50,7 +50,7 @@ describe("sampleValues", () => {
 
   it("fills every state in every language", () => {
     for (const state of CARD_STATES) {
-      for (const language of ["en", "zh-TW", "ja"] as const) {
+      for (const language of ["en", "fr"] as const) {
         const values = sampleValues(state, language, "");
         expect(values.code).toBeTruthy();
         expect(values.label).toBeTruthy();

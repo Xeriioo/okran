@@ -659,13 +659,13 @@ mod tests {
     fn a_preview_is_written_in_the_instance_language() {
         let preview = Preview::of(
             &testing::share(ShareKind::File),
-            &named("報告.pdf"),
+            &named("report.pdf"),
             OffsetDateTime::now_utc(),
-            Language::ZhTw,
+            Language::Fr,
         );
-        assert_eq!(preview.title, "報告.pdf");
+        assert_eq!(preview.title, "report.pdf");
         assert!(
-            preview.description.contains("剩餘 5 次提取"),
+            preview.description.contains("5 récupérations restantes"),
             "{}",
             preview.description
         );
@@ -678,9 +678,9 @@ mod tests {
         else {
             panic!("an open card: {:?}", preview.card);
         };
-        assert_eq!(*label, "分享的檔案");
-        assert_eq!(expires.as_deref(), Some("2 天後到期"));
-        assert_eq!(footer, "2 天後到期 · 剩餘 5 次提取");
+        assert_eq!(*label, "FICHIER PARTAGÉ");
+        assert_eq!(expires.as_deref(), Some("expire dans 2 jours"));
+        assert_eq!(footer, "expire dans 2 jours · 5 récupérations restantes");
     }
 
     /// The size is a chip on the card, so the footer does not say it again.

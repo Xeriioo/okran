@@ -80,7 +80,8 @@ describe("siteSettingsSchema", () => {
     [{ title: "   " }, ["title"]],
     [{ description: "y".repeat(SITE_DESCRIPTION_MAX) }, []],
     [{ description: "y".repeat(SITE_DESCRIPTION_MAX + 1) }, ["description"]],
-    [{ language: "fr" }, ["language"]],
+    [{ language: "fr" }, []],
+    [{ language: "ja" }, ["language"]],
   ])("%j -> %j", (patch, expected) => {
     expect(issuePaths(siteSettingsSchema, { ...valid, ...patch })).toEqual(
       expected

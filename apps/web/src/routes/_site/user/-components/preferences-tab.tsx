@@ -50,7 +50,7 @@ function LanguageField() {
         value={locale}
       >
         <SelectTrigger className="w-40">
-          {/* Without children it shows the raw value (e.g. `zh-TW`); map it to
+          {/* Without children it shows the raw value (e.g. `fr`); map it to
              the display name. */}
           <SelectValue>{(value: Locale) => LOCALE_LABELS[value]}</SelectValue>
         </SelectTrigger>
