@@ -33,8 +33,13 @@ import { useRecentSharesStore } from "@/stores/recent-shares";
 import { useShareStore } from "@/stores/share";
 import { useShareKeysStore } from "@/stores/share-keys";
 
-import { ShareSettingsPanel, expiresAtFrom } from "./share-settings-panel";
+import {
+  ShareSettingsPanel,
+  expiresAtFrom,
+  linkEndingIn,
+} from "./share-settings-panel";
 import type { ShareSettingsSnapshot } from "./share-settings-panel";
+import { ShareWords } from "./share-words";
 
 interface UploadResultProps {
   onReset: () => void;
@@ -43,6 +48,8 @@ interface UploadResultProps {
 
 /** The finished panel, in place of the one that was filled in: the link to hand over, then its settings. */
 export function UploadResult({ onReset, result }: UploadResultProps) {
+  const [link, setLink] = useState(result.shortUrl);
+  const [title, setTitle] = useState(result.title || nameOf(result));
   const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -95,15 +102,18 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
   }, [result, remember]);
 
   const handleSettingsChange = (snapshot: ShareSettingsSnapshot) => {
+    const shortUrl = linkEndingIn(link, snapshot.alias ?? result.code);
+    setLink(shortUrl);
     updateRecent(result.code, {
       expiresAt: expiresAtFrom(snapshot.expiresInMinutes),
       hasPassword: snapshot.hasPassword,
+      shortUrl,
       usesRemaining: snapshot.burnAfterReading ? 1 : null,
     });
   };
 
   const handleCopy = async () => {
-    if (!(await copyText(result.shortUrl))) {
+    if (!(await copyText(link))) {
       return;
     }
     setCopied(true);
@@ -112,8 +122,8 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
 
   const handleShare = async () => {
     const outcome = await share({
-      title: result.fileName,
-      url: result.shortUrl,
+      title,
+      url: link,
     });
     if (outcome.status === "failed") {
       toast.add({
@@ -141,6 +151,9 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
     }
   };
 
+  // A link share has no page to read them on, and a sealed one is sealed
+  const hasWords = result.kind !== "link" && !result.encrypted;
+
   return (
     <Panel>
       <PanelTop>
@@ -150,10 +163,30 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
             inverted one, so in dark mode it keeps its own white square.
           */}
           <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-foreground/8">
-            <AnimatedQRCode size={168} value={result.shortUrl} />
+            <AnimatedQRCode size={168} value={link} />
           </div>
         </div>
-        <PanelHeading title={result.fileName}>
+        {hasWords && (
+          <div className="px-3 pt-3 sm:px-4">
+            <ShareWords
+              align="center"
+              code={result.code}
+              initial={{
+                message: result.message ?? "",
+                title: result.title ?? "",
+              }}
+              managementToken={result.managementToken}
+              onSaved={(words) => {
+                setTitle(words.title || nameOf(result));
+                updateRecent(result.code, {
+                  fileName: words.title || nameOf(result),
+                });
+              }}
+              placeholder={nameOf(result)}
+            />
+          </div>
+        )}
+        <PanelHeading title={hasWords ? undefined : result.fileName}>
           {result.encrypted && (
             <p className="flex items-center gap-1.5">
               <LockKeyhole aria-hidden="true" className="size-3.5" />
@@ -176,13 +209,13 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
       <PanelBase>
         <div className="flex min-w-0 flex-col items-center gap-1.5 pt-1 pb-1.5 text-center">
           {/* The code alone cannot open a link that carries its key */}
-          {!result.shortUrl.includes("#") && <ShareCode code={result.code} />}
+          {!link.includes("#") && <ShareCode code={result.code} />}
           {/* Copying takes the whole link, even where the end of it is cut off */}
           <p
             className="max-w-full truncate font-mono text-muted-foreground text-xs"
-            title={result.shortUrl}
+            title={link}
           >
-            {result.shortUrl}
+            {link}
           </p>
         </div>
         <PanelButton
@@ -206,7 +239,7 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
             className="h-10 flex-1 rounded-xl"
             nativeButton={false}
             render={
-              <a href={result.shortUrl} rel="noopener" target="_blank">
+              <a href={link} rel="noopener noreferrer" target="_blank">
                 <IconExternalLink />
                 {m.upload_result_open()}
               </a>
@@ -290,6 +323,11 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
       </div>
     </Panel>
   );
+}
+
+/** What the share page calls it without a title. */
+function nameOf({ fileCount, fileName }: UploadResultData): string {
+  return fileCount > 1 ? m.share_file_count({ count: fileCount }) : fileName;
 }
 
 /** The code in groups of four, to read aloud or type on another device. */

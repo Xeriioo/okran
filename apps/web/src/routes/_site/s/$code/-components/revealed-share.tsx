@@ -137,7 +137,7 @@ export function RevealedShare({
             ticket={ticket.data?.ticket}
           />
         )}
-        <PanelHeading title={titleOf(data)}>
+        <PanelHeading message={data.message} title={titleOf(data)}>
           <p>{detailsOf(data)}</p>
         </PanelHeading>
         {textShown && (

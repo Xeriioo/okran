@@ -9,11 +9,12 @@ import { apiErrorMessage } from "@/lib/api-error";
 import { uploader } from "@/lib/uploader";
 import * as m from "@/paraglide/messages";
 
+import { ShareAliasField } from "./share-alias-field";
 import { ShareExpiryField } from "./share-expiry-field";
 import { SharePasswordField } from "./share-password-field";
 
 /**
- * The three settings after a change, for callers that keep them (the recent uploads list,
+ * The settings after a change, for callers that keep them (the recent uploads list,
  * my shares).
  */
 export interface ShareSettingsSnapshot {
@@ -26,11 +27,13 @@ export interface ShareSettingsSnapshot {
    * that key's token, so it can be neither changed nor removed.
    */
   passwordIsKey?: boolean;
+  /** The readable end of the link, when it has one. */
+  alias?: string;
 }
 
 /**
- * The three things that can change after a share is created: expiry,
- * burn-after-reading and password.
+ * What can change after a share is created: expiry, burn-after-reading,
+ * password, and the end of the link.
  *
  * Shared by the post-upload result screen and the later "manage share"
  * dialog, so the caller decides authorisation: an anonymous upload passes
@@ -60,6 +63,7 @@ export function ShareSettingsPanel({
     initial.burnAfterReading
   );
   const [hasPassword, setHasPassword] = useState(initial.hasPassword);
+  const [alias, setAlias] = useState(initial.alias);
 
   const applySettings = async (
     settings: ShareSettings,
@@ -84,7 +88,7 @@ export function ShareSettingsPanel({
     setExpiresInMinutes(next);
     applySettings(
       { expiresInMinutes: next },
-      { burnAfterReading, expiresInMinutes: next, hasPassword },
+      { alias, burnAfterReading, expiresInMinutes: next, hasPassword },
       () => setExpiresInMinutes(previous)
     );
   };
@@ -95,14 +99,31 @@ export function ShareSettingsPanel({
     setBurnAfterReading(checked);
     applySettings(
       { maxUses: checked ? 1 : undefined },
-      { burnAfterReading: checked, expiresInMinutes, hasPassword },
+      { alias, burnAfterReading: checked, expiresInMinutes, hasPassword },
       () => setBurnAfterReading(!checked)
     );
   };
 
   const handlePasswordChange = (next: boolean) => {
+    const kept = next ? alias : undefined;
     setHasPassword(next);
-    onChange?.({ burnAfterReading, expiresInMinutes, hasPassword: next });
+    setAlias(kept);
+    onChange?.({
+      alias: kept,
+      burnAfterReading,
+      expiresInMinutes,
+      hasPassword: next,
+    });
+  };
+
+  const handleAliasChange = (next: string | undefined) => {
+    setAlias(next);
+    onChange?.({
+      alias: next,
+      burnAfterReading,
+      expiresInMinutes,
+      hasPassword,
+    });
   };
 
   return (
@@ -132,13 +153,29 @@ export function ShareSettingsPanel({
       ) : (
         <SharePasswordField
           code={code}
+          hasAlias={alias !== undefined}
           initialHasPassword={initial.hasPassword}
           managementToken={managementToken}
           onChange={handlePasswordChange}
         />
       )}
+
+      <ShareAliasField
+        alias={alias}
+        code={code}
+        hasPassword={hasPassword}
+        managementToken={managementToken}
+        onChange={handleAliasChange}
+      />
     </div>
   );
+}
+
+/** The same link with another end. The key after `#`, if there is one, stays. */
+export function linkEndingIn(shortUrl: string, end: string): string {
+  const url = new URL(shortUrl);
+  url.pathname = `/s/${end}`;
+  return url.toString();
 }
 
 /**

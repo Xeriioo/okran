@@ -16,6 +16,8 @@ import * as m from "@/paraglide/messages";
 
 interface SharePasswordFieldProps {
   code: string;
+  /** A readable link stands, which only a password allows: it goes with it. */
+  hasAlias?: boolean;
   initialHasPassword: boolean;
   managementToken?: string;
   /**
@@ -31,6 +33,7 @@ interface SharePasswordFieldProps {
  */
 export function SharePasswordField({
   code,
+  hasAlias = false,
   initialHasPassword,
   managementToken,
   onChange,
@@ -87,7 +90,10 @@ export function SharePasswordField({
   };
 
   function handleRemove() {
-    submit({ password: undefined }, false);
+    submit(
+      hasAlias ? { alias: null, password: undefined } : { password: undefined },
+      false
+    );
   }
 
   const label = hasPassword

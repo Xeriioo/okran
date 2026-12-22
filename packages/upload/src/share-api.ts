@@ -10,7 +10,14 @@ type PatchShareRequest = components["schemas"]["PatchShareRequest"];
 export interface UploadResultData {
   code: string;
   fileName: string;
+  /** 0 for text and links. */
+  fileCount: number;
   shortUrl: string;
+  /** What the recipient reads above the files; the file's name stands in for a missing title. */
+  title?: string;
+  message?: string;
+  /** Text and files have a page to read them on; a link only passes through. */
+  kind: ShareResponse["kind"];
   /** Minutes left from now; `undefined` never expires. */
   expiresInMinutes?: number;
   maxUses?: number;
@@ -36,6 +43,11 @@ export interface ShareSettings {
   /** Retrievals allowed from now on; `1` is burn-after-reading. Omit for unlimited. */
   maxUses?: number;
   password?: string;
+  /** `null` clears it. Neither can be set on an end-to-end encrypted share. */
+  title?: string | null;
+  message?: string | null;
+  /** The readable end of the link, `null` for the code again. Needs a password. */
+  alias?: string | null;
 }
 
 export interface UploadOptions {
@@ -83,16 +95,20 @@ export function toResult(
   return {
     code: share.code,
     expiresInMinutes: minutesUntil(share.expires_at),
+    fileCount: share.files.length,
     fileName: share.files[0]?.filename ?? share.title ?? share.code,
     hasPassword: share.has_password,
+    kind: share.kind,
     managementToken: share.management_token ?? undefined,
     maxUses:
       share.uses_remaining === null || share.uses_remaining === undefined
         ? undefined
         : share.use_count + share.uses_remaining,
+    message: share.message ?? undefined,
     scanState: share.scan_state ?? null,
     scanning: share.scanning,
     shortUrl: new URL(share.path, context.baseUrl).toString(),
+    title: share.title ?? undefined,
   };
 }
 
@@ -168,6 +184,11 @@ export async function updateShare(
   }
   if ("maxUses" in settings) {
     body.max_uses = settings.maxUses ?? null;
+  }
+  for (const key of ["alias", "message", "title"] as const) {
+    if (settings[key] !== undefined) {
+      body[key] = settings[key];
+    }
   }
 
   const headers: Record<string, string> = {
