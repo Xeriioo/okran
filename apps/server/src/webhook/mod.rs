@@ -109,7 +109,7 @@ async fn queue(state: &AppState, hooks: &[Webhook], message: &Message<'_>) {
 /// The share's address, when this instance knows its own.
 fn link(public_url: &str, share: &Share) -> Option<String> {
     let base = public_url.trim_end_matches('/');
-    (!base.is_empty()).then(|| format!("{base}/s/{}", share.code))
+    (!base.is_empty()).then(|| format!("{base}/s/{}", share.link_name()))
 }
 
 /// Everything a body is made from.

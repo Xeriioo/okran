@@ -44,22 +44,25 @@ use crate::{
     api::{
         Patch, SHARES_TAG,
         extract::{ApiJson, ApiPath, ApiQuery},
-        gate, patched, sealed,
+        gate::{self, Visitor},
+        patched, requests,
+        rights::{Claim, Deed, claimed},
+        sealed,
     },
     audit::{Actor, Event, Request, Target, action},
     auth::{
-        extract::{ClientAddress, CurrentUser, MaybeUser},
+        extract::{CurrentUser, MaybeUser},
         password,
-        proxy::Origin,
         secret::Secret,
-        throttle::Decision,
     },
     db::repository::{
+        preview::{Stored, Subject},
         quota::Scope,
         share::{
-            Change, Content, Encryption, NewContent, NewFile, Share, ShareEvent, ShareKind,
-            StorageLocation,
+            Change, Content, Encryption, NewContent, NewFile, Share, ShareChanges, ShareEvent,
+            ShareKind, StorageLocation, Updated,
         },
+        upload::{DepositSession, Upload},
         user::User,
     },
     error::{Error, ErrorCode, Result, Tier},
@@ -70,7 +73,7 @@ use crate::{
 ///
 /// Collisions are vanishingly rare at the default length, so repeated failures
 /// mean the code space is crowded and the operator should hear about it.
-const CODE_ATTEMPTS: u8 = 8;
+pub(crate) const CODE_ATTEMPTS: u8 = 8;
 
 /// Longest `filename` and `title` a share may carry, in characters.
 ///
@@ -79,10 +82,20 @@ const CODE_ATTEMPTS: u8 = 8;
 /// request gets `201` or `500` depending on the operator's database.
 ///
 /// 191 because that is what utf8mb4 allows in an indexable `VARCHAR`.
-const MAX_TEXT_FIELD: usize = 191;
+pub(crate) const MAX_TEXT_FIELD: usize = 191;
 
 /// Longest `language` hint, matching its narrower column.
 const MAX_LANGUAGE: usize = 64;
+
+/// Longest `message`, in characters. A few sentences: anything longer is a
+/// note, which is a share of its own.
+const MAX_MESSAGE: usize = 500;
+
+/// Largest thumbnail accepted, in bytes.
+///
+/// Several times what a browser makes for a gallery tile, and small enough to
+/// be read whole into memory and kept in a database row.
+const MAX_PREVIEW_BYTES: usize = 128 * 1024;
 
 /// The request body of `POST /shares`: the content itself, as bytes.
 ///
@@ -150,9 +163,32 @@ pub struct CreateShareParams {
     /// For an encrypted share: its title and a note's language, sealed.
     /// Replaces `title` and `language`.
     pub sealed_details: Option<String>,
+    /// Code of the request link this answers. The share then belongs to the
+    /// account that made the request, which alone can open it. A named file only:
+    /// every parameter but `filename` and `title` is refused.
+    #[param(example = "7RT2W9HD")]
+    pub request: Option<String>,
+    /// With `request`: who is sending this, up to 80 characters.
+    #[param(example = "Camille")]
+    pub sender_name: Option<String>,
+}
+
+/// The request link a share was received through.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct ShareRequest {
+    /// The request's code, as in `/r/{code}`.
+    #[schema(example = "7RT2W9HD")]
+    pub code: String,
+    /// What the request asked for.
+    #[schema(example = "Photos from Saturday")]
+    pub title: String,
 }
 
 /// A share as the API describes it. Never carries the content.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is an independent fact about the share, and this is its wire format"
+)]
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct ShareResponse {
     /// Stable identifier.
@@ -161,7 +197,8 @@ pub struct ShareResponse {
     /// The retrieval code, as a person reads it.
     #[schema(example = "0ZPQ4M7K")]
     pub code: String,
-    /// Where the share lives, relative to this instance's origin.
+    /// Where the share lives, relative to this instance's origin: under its
+    /// alias when it has one, else under its code.
     ///
     /// Relative by design. The server does not know what host it is reached
     /// through, and guessing wrong behind a reverse proxy produces broken
@@ -173,6 +210,22 @@ pub struct ShareResponse {
     pub kind: String,
     /// Display name.
     pub title: Option<String>,
+    /// A short note from whoever shared it, shown under the title. May hold line
+    /// breaks.
+    pub message: Option<String>,
+    /// The readable name it also answers to, as in `/s/vacances`.
+    #[schema(example = "vacances")]
+    pub alias: Option<String>,
+    /// Who sent it, as they called themselves, on a share received through a
+    /// request link. Nobody checked it.
+    #[schema(example = "Camille")]
+    pub sender_name: Option<String>,
+    /// The request link it was received through. `null` on any other share, and
+    /// once that request has been deleted.
+    pub request: Option<ShareRequest>,
+    /// Whether only its owner can open it: a share received through a request
+    /// link, until `PATCH /shares/{code}` publishes it. Everyone else gets `404`.
+    pub private: bool,
     /// Every file this share holds. Empty for text and for a locked share.
     pub files: Vec<SharedFile>,
     /// Syntax-highlighting hint.
@@ -251,6 +304,8 @@ pub struct SharedFile {
     ///
     /// For an encrypted share, the sealed size, which is what a download sends.
     pub size_bytes: u64,
+    /// Whether `/s/{code}/preview?file={position}` has a thumbnail of it.
+    pub has_preview: bool,
 }
 
 impl SharedFile {
@@ -264,15 +319,37 @@ impl SharedFile {
                 filename: file.filename.clone(),
                 sealed_name: file.sealed_name.clone(),
                 size_bytes: file.size_bytes,
+                has_preview: file.has_preview,
             })
             .collect()
     }
 }
 
 impl ShareResponse {
-    pub(crate) fn from_share(
+    /// The share as whoever manages it sees it, read from the database.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error`] if a query fails.
+    async fn read(
+        state: &AppState,
+        share: &Share,
+        management_token: Option<String>,
+    ) -> Result<Self> {
+        let content = state.shares.content_of(share).await?;
+        let requests = requests_of(state, std::slice::from_ref(share)).await?;
+        Ok(Self::from_share(
+            share,
+            &content,
+            &requests,
+            management_token,
+        ))
+    }
+
+    fn from_share(
         share: &Share,
         content: &Content,
+        requests: &RequestLabels,
         management_token: Option<String>,
     ) -> Self {
         let (scan_state, scan_detail) = content
@@ -282,9 +359,20 @@ impl ShareResponse {
         Self {
             id: share.id.to_string(),
             code: share.code.as_str().to_owned(),
-            path: format!("/s/{}", share.code),
+            path: format!("/s/{}", share.link_name()),
             kind: share.kind.as_str().to_owned(),
             title: share.title.clone(),
+            message: share.message.clone(),
+            alias: share.alias.clone(),
+            sender_name: share.sender_name.clone(),
+            request: share
+                .request_id
+                .and_then(|id| requests.get(&id))
+                .map(|(code, title)| ShareRequest {
+                    code: code.clone(),
+                    title: title.clone(),
+                }),
+            private: share.private,
             files: SharedFile::list(content),
             language: match &content {
                 Content::Text(text) => text.language.clone(),
@@ -317,6 +405,18 @@ impl ShareResponse {
     }
 }
 
+/// The code and title of requests, by the identifier a deposit carries.
+type RequestLabels = std::collections::HashMap<tessera_core::RequestId, (String, String)>;
+
+/// Which requests these shares were received through, in one query for all of
+/// them and none when there are no deposits.
+async fn requests_of(state: &AppState, shares: &[Share]) -> Result<RequestLabels> {
+    let mut ids: Vec<_> = shares.iter().filter_map(|share| share.request_id).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    Ok(state.requests.labels_of(&ids).await?)
+}
+
 fn format_timestamp(value: OffsetDateTime) -> String {
     value
         .format(&time::format_description::well_known::Rfc3339)
@@ -335,7 +435,10 @@ fn format_timestamp(value: OffsetDateTime) -> String {
     path = "/shares",
     operation_id = "create_share",
     tag = SHARES_TAG,
-    params(CreateShareParams),
+    params(
+        CreateShareParams,
+        ("X-Request-Password" = Option<String>, Header, description = "The request's password, if it has one"),
+    ),
     request_body(
         content = ShareBody,
         description = "The content itself. Send the file as the raw body: no wrapper, no encoding.",
@@ -355,9 +458,12 @@ fn format_timestamp(value: OffsetDateTime) -> String {
                     parameters(("code" = "$response.body#/code")))),
             )),
         (status = 400, description = "A parameter is unusable", body = crate::error::ErrorBody),
-        (status = 401, description = "This instance requires an account to upload", body = crate::error::ErrorBody),
+        (status = 401, description = "This instance requires an account to upload, or the request needs its password", body = crate::error::ErrorBody),
         (status = 403, description = "The credential does not carry `shares:create`", body = crate::error::ErrorBody),
+        (status = 404, description = "No request has that code", body = crate::error::ErrorBody),
+        (status = 410, description = "The request has expired, was closed, or has all it asked for", body = crate::error::ErrorBody),
         (status = 413, description = "Body exceeds the configured limit", body = crate::error::ErrorBody),
+        (status = 429, description = "Too many lookups or password attempts", body = crate::error::ErrorBody),
         (status = 507, description = "Out of room; the body says whether that is the account's quota, its role's, or the instance's", body = crate::error::ErrorBody),
     ),
     security((), ("session" = []), ("bearer" = [])),
@@ -366,12 +472,197 @@ pub async fn create(
     State(state): State<AppState>,
     MaybeUser(current): MaybeUser,
     request: Request,
-    ApiQuery(params): ApiQuery<CreateShareParams>,
-    headers: HeaderMap,
+    visitor: Visitor,
+    ApiQuery(mut params): ApiQuery<CreateShareParams>,
     body: Body,
 ) -> Result<Response> {
-    let response = create_share(&state, current, &request, params, &headers, body).await?;
+    let response = if let Some(code) = params.request.take() {
+        let sender = Sender {
+            code,
+            actor: Actor::maybe(current.as_ref()),
+            visitor: &visitor,
+            request: &request,
+        };
+        create_deposit(&state, sender, params, body).await?
+    } else {
+        requests::only_through_one("sender_name", params.sender_name.is_some())?;
+        create_share(&state, current, &request, params, visitor.headers(), body).await?
+    };
     Ok((StatusCode::CREATED, Json(response)).into_response())
+}
+
+/// Whoever sends a file through a request link.
+struct Sender<'a> {
+    /// The code of the request they are answering.
+    code: String,
+    /// For the audit log only: a deposit is its owner's whoever sent it.
+    actor: Actor,
+    visitor: &'a Visitor,
+    request: &'a Request,
+}
+
+/// `POST /shares?request=`: a share of the request's owner, holding one file
+/// to start with. The sender adds the rest to it with the management token, so
+/// ten photos are one deposit and take one place.
+async fn create_deposit(
+    state: &AppState,
+    sender: Sender<'_>,
+    mut params: CreateShareParams,
+    body: Body,
+) -> Result<ShareResponse> {
+    requests::plain_file_only(
+        &[
+            ("kind", params.kind.is_some()),
+            ("language", params.language.is_some()),
+            ("expires_in_hours", params.expires_in_hours.is_some()),
+            ("expires_in_minutes", params.expires_in_minutes.is_some()),
+            ("max_uses", params.max_uses.is_some()),
+            ("encryption", params.encryption.is_some()),
+            ("key_salt", params.key_salt.is_some()),
+            ("sealed_name", params.sealed_name.is_some()),
+            ("sealed_details", params.sealed_details.is_some()),
+        ],
+        params.filename.as_deref(),
+        sender.visitor.headers(),
+    )?;
+    let sender_name = params.sender_name.take();
+    let described = described(state, &mut params)?;
+
+    let requests::Admission {
+        owner,
+        deposit,
+        max_file_bytes,
+        place,
+    } = requests::admitted(state, &sender.code, sender_name, sender.visitor).await?;
+    let arriving = Arriving {
+        described,
+        owner,
+        deposit,
+        max_file_bytes,
+    };
+    match receive_deposit(state, sender, arriving, body).await {
+        Ok(response) => {
+            place.kept();
+            Ok(response)
+        }
+        Err(error) => {
+            place.give_back().await;
+            Err(error)
+        }
+    }
+}
+
+/// A deposit whose bytes are still to come.
+struct Arriving {
+    described: Described,
+    owner: User,
+    deposit: DepositSession,
+    max_file_bytes: u64,
+}
+
+async fn receive_deposit(
+    state: &AppState,
+    sender: Sender<'_>,
+    arriving: Arriving,
+    body: Body,
+) -> Result<ShareResponse> {
+    let now = OffsetDateTime::now_utc();
+    let id = ShareId::generate();
+    // Held until the row exists, for the reason `create_share` gives.
+    let (ingested, _arriving) = ingest(
+        state,
+        Ingest {
+            id,
+            kind: ShareKind::File,
+            owner: Some(&arriving.owner),
+            most: Some(arriving.max_file_bytes),
+            now,
+        },
+        body,
+    )
+    .await?;
+    if ingested.size_bytes == 0 {
+        return Err(Error::new(ErrorCode::BodyEmpty));
+    }
+    let file = crate::upload::blocked::admit(
+        state,
+        NewFile {
+            segments: ingested.segments,
+            filename: arriving.described.filename,
+            content_type: recorded_type(false, sender.visitor.headers()),
+            detected_type: None,
+            sealed_name: None,
+            scan: crate::scan::initial(state, false),
+            size_bytes: ingested.size_bytes,
+            storage: ingested.storage,
+        },
+    )
+    .await?;
+
+    let secret = Secret::generate_session();
+    let share = Share {
+        user_id: Some(arriving.owner.id),
+        role_id: charged_role_of(Some(&arriving.owner)),
+        expires_at: resolve_expiry(state, None, now)?,
+        title: arriving.described.title,
+        management_token_hash: Some(secret.digest()),
+        ..deposited(blank_share(id, ShareKind::File, now), arriving.deposit)
+    };
+    let share = insert_with_fresh_code(
+        state,
+        share,
+        &NewContent::File(file),
+        sender.actor,
+        sender.request,
+    )
+    .await?;
+    ShareResponse::read(state, &share, Some(secret.expose().to_owned())).await
+}
+
+/// Marks a new share as one that came through a request link.
+fn deposited(share: Share, deposit: DepositSession) -> Share {
+    Share {
+        request_id: deposit.request_id,
+        sender_name: deposit.sender_name,
+        private: true,
+        ..share
+    }
+}
+
+/// A share with nothing set, for each way of making one to fill in.
+fn blank_share(id: ShareId, kind: ShareKind, now: OffsetDateTime) -> Share {
+    Share {
+        id,
+        // Replaced on each attempt in `insert_with_fresh_code`. The id and
+        // object key do not change, so a retry costs one insert, not a
+        // re-upload.
+        code: RetrievalCode::parse("0000").unwrap_or_else(|_| unreachable!("four zeroes parse")),
+        user_id: None,
+        role_id: None,
+        kind,
+        password_hash: None,
+        use_limit: None,
+        use_count: 0,
+        expires_at: None,
+        disabled_at: None,
+        title: None,
+        message: None,
+        alias: None,
+        request_id: None,
+        sender_name: None,
+        private: false,
+        encryption: None,
+        sealed_details: None,
+        og_config: None,
+        management_token_hash: None,
+        view_count: 0,
+        copy_count: 0,
+        bytes_served: 0,
+        bytes_redirected: 0,
+        last_accessed_at: None,
+        created_at: now,
+        updated_at: now,
+    }
 }
 
 /// Makes a share from one request's body: what `POST /shares` does, and what
@@ -435,6 +726,7 @@ pub(crate) async fn create_share(
             id,
             kind,
             owner: current.as_ref().map(|current| &current.user),
+            most: None,
             now,
         },
         body,
@@ -451,32 +743,18 @@ pub(crate) async fn create_share(
     let management_secret = current.is_none().then(Secret::generate_session);
 
     let share = Share {
-        id,
-        // Replaced on each attempt below. The id and object key do not change,
-        // so a retry costs one insert, not a re-upload.
-        code: RetrievalCode::parse("0000").unwrap_or_else(|_| unreachable!("four zeroes parse")),
         user_id: current.as_ref().map(|user| user.user.id),
         // Already in hand for a signed-in caller, and the guest role for an
         // anonymous one. Neither touches the database.
         role_id: charged_role_of(current.as_ref().map(|current| &current.user)),
-        kind,
         encryption: encryption.clone(),
         password_hash,
         use_limit: params.max_uses,
-        use_count: 0,
         expires_at,
-        disabled_at: None,
         title,
         sealed_details,
-        og_config: None,
         management_token_hash: management_secret.as_ref().map(Secret::digest),
-        view_count: 0,
-        copy_count: 0,
-        bytes_served: 0,
-        bytes_redirected: 0,
-        last_accessed_at: None,
-        created_at: now,
-        updated_at: now,
+        ..blank_share(id, kind, now)
     };
 
     let scan = crate::scan::initial(state, encryption.is_some());
@@ -504,12 +782,12 @@ pub(crate) async fn create_share(
     };
     let actor = Actor::maybe(current.as_ref());
     let share = insert_with_fresh_code(state, share, &content, actor, request).await?;
-    let content = state.shares.content_of(&share).await?;
-    Ok(ShareResponse::from_share(
+    ShareResponse::read(
+        state,
         &share,
-        &content,
         management_secret.map(|secret| secret.expose().to_owned()),
-    ))
+    )
+    .await
 }
 
 /// The row a note or a link is kept in.
@@ -796,13 +1074,14 @@ pub async fn list(
         .await?;
     // One query for the page, not one per share. See `contents_for`.
     let contents = state.shares.contents_for(&shares).await?;
+    let requests = requests_of(&state, &shares).await?;
     Ok(Json(SharePage {
         data: shares
             .iter()
             .filter_map(|share| {
                 contents
                     .get(&share.id)
-                    .map(|content| ShareResponse::from_share(share, content, None))
+                    .map(|content| ShareResponse::from_share(share, content, &requests, None))
             })
             .collect(),
         meta: PageMeta {
@@ -843,38 +1122,30 @@ pub async fn delete(
     ApiPath(code): ApiPath<String>,
     headers: HeaderMap,
 ) -> Result<StatusCode> {
-    let code = RetrievalCode::parse(&code).map_err(|_| Error::NotFound)?;
-    let share = state
-        .shares
-        .find_by_code(&code)
-        .await?
-        .ok_or(Error::NotFound)?;
-
-    // Owning it is not enough; the credential must carry the permission too. A
-    // token given only `shares:create` can upload on its owner's behalf but
-    // cannot delete what the owner has.
-    let owns = current.as_ref().is_some_and(|user| {
-        share.user_id == Some(user.user.id) && user.permissions.allows(Permission::SharesDelete)
-    });
-    let holds_token = share.management_token_hash.as_ref().is_some_and(|stored| {
-        management_token(&headers).is_some_and(|presented| presented.digest() == *stored)
-    });
-    if !owns && !holds_token {
-        return Err(Error::NotFound);
-    }
+    let (share, claim) = claimed(&state, &code, Deed::Delete, current.as_ref(), &headers).await?;
 
     // Objects first, and every one of them, since a share can hold several. A
     // row without its object is a broken share; an object without its row is an
     // orphan the sweep can still find by listing.
     remove_objects(&state, share.id).await?;
-    state.shares.delete(share.id).await?;
+    let removed = state.shares.delete(share.id).await?;
     // The account when it was the owner's; anonymous when it was the
     // management token, which identifies a share, not a person.
-    let actor = if owns {
-        Actor::maybe(current.as_ref())
-    } else {
-        Actor::anonymous()
+    let actor = match claim {
+        Claim::Owner => Actor::maybe(current.as_ref()),
+        Claim::Token => Actor::anonymous(),
     };
+    // A sender taking a deposit back has not answered the request after all,
+    // and is most often about to try again. An owner clearing out what they
+    // received has been answered. Only for whoever removed the row: asking
+    // twice at once must not give back two places.
+    if claim == Claim::Token
+        && removed
+        && share.private
+        && let Some(request) = share.request_id
+    {
+        requests::release(&state, request).await;
+    }
     Event::success(action::SHARE_DELETE, actor)
         .on(Target::Share(share.id))
         .with(serde_json::json!({ "reason": "owner" }))
@@ -915,9 +1186,8 @@ pub async fn manage(
     ApiPath(code): ApiPath<String>,
     headers: HeaderMap,
 ) -> Result<Json<ShareResponse>> {
-    let share = managed(&state, current.as_ref(), &code, &headers).await?;
-    let content = state.shares.content_of(&share).await?;
-    Ok(Json(ShareResponse::from_share(&share, &content, None)))
+    let (share, _) = claimed(&state, &code, Deed::Read, current.as_ref(), &headers).await?;
+    Ok(Json(ShareResponse::read(&state, &share, None).await?))
 }
 
 /// Pushes a share's scan verdict to whoever manages it, as server-sent events,
@@ -962,7 +1232,7 @@ pub async fn watch_managed(
     // Subscribed before the first read, so a verdict recorded in between is
     // announced to this stream rather than lost.
     let mut changes = state.scan_changes.subscribe();
-    let share = managed(&state, current.as_ref(), &code, &headers).await?;
+    let (share, _) = claimed(&state, &code, Deed::Read, current.as_ref(), &headers).await?;
     let id = share.id;
     let key = id.to_string();
 
@@ -1010,37 +1280,6 @@ pub struct ManagedShareEvent {
     data: String,
 }
 
-/// The share `code` names, if the caller manages it: the account that owns it,
-/// signed in with `shares:read`, or whoever holds its management token.
-///
-/// # Errors
-///
-/// [`Error::NotFound`] otherwise, the same as for a code nobody has.
-async fn managed(
-    state: &AppState,
-    current: Option<&CurrentUser>,
-    code: &str,
-    headers: &HeaderMap,
-) -> Result<Share> {
-    let code = RetrievalCode::parse(code).map_err(|_| Error::NotFound)?;
-    let share = state
-        .shares
-        .find_by_code(&code)
-        .await?
-        .ok_or(Error::NotFound)?;
-
-    let owns = current.is_some_and(|user| {
-        share.user_id == Some(user.user.id) && user.permissions.allows(Permission::SharesRead)
-    });
-    let holds_token = share.management_token_hash.as_ref().is_some_and(|stored| {
-        management_token(headers).is_some_and(|presented| presented.digest() == *stored)
-    });
-    if !owns && !holds_token {
-        return Err(Error::NotFound);
-    }
-    Ok(share)
-}
-
 /// The share as `GET /shares/{code}/manage` returns it, serialised, and whether
 /// nothing in it waits on the scanner any more. `None` once the share is gone,
 /// or when it cannot be read, which ends the stream; the client can reconnect.
@@ -1049,20 +1288,17 @@ async fn manager_view(state: &AppState, id: ShareId) -> Option<(String, bool)> {
         let Some(share) = state.shares.find_by_id(id).await? else {
             return Ok(None);
         };
-        let content = state.shares.content_of(&share).await?;
-        Ok::<_, crate::db::repository::share::ShareRepositoryError>(Some((share, content)))
+        Ok::<_, Error>(Some(ShareResponse::read(state, &share, None).await?))
     };
-    let (share, content) = match read.await {
+    let response = match read.await {
         Ok(found) => found?,
         Err(error) => {
             tracing::error!(%error, share = %id, "could not read a share for its event stream");
             return None;
         }
     };
-    let settled = !content.awaiting_scan();
-    let response = ShareResponse::from_share(&share, &content, None);
     let body = serde_json::to_string(&response).ok()?;
-    Some((body, settled))
+    Some((body, !response.scanning))
 }
 
 /// Body of `DELETE /shares`.
@@ -1261,6 +1497,41 @@ pub struct PatchShareRequest {
     /// both is refused, not guessed at.
     #[serde(default)]
     pub remove_password: bool,
+
+    /// The display name, up to 191 characters. `null` or an empty string removes
+    /// it. Refused on an encrypted share, which keeps it in `sealed_details`.
+    #[serde(default, deserialize_with = "patched")]
+    #[schema(value_type = Option<String>, example = "Q3 report")]
+    pub title: Patch<String>,
+
+    /// A short note shown under the title, up to 500 characters. Line breaks are
+    /// kept; other control characters are refused. `null` or an empty string
+    /// removes it. Refused on an encrypted share, as `title` is.
+    #[serde(default, deserialize_with = "patched")]
+    #[schema(value_type = Option<String>, example = "See you on Saturday!")]
+    pub message: Patch<String>,
+
+    /// A readable name the share also answers to: 3 to 48 of `a` to `z`, `0` to
+    /// `9` and single hyphens between them. Case is folded.
+    ///
+    /// A name can be guessed, so the share must have a password, which may be
+    /// set in the same request. A share that has ended gives its name up to the
+    /// next one that asks. `null` removes it.
+    #[serde(default, deserialize_with = "patched")]
+    #[schema(value_type = Option<String>, example = "vacances")]
+    pub alias: Patch<String>,
+
+    /// The title and a note's language, sealed, for an encrypted share only.
+    /// `null` removes them.
+    #[serde(default, deserialize_with = "patched")]
+    #[schema(value_type = Option<String>)]
+    pub sealed_details: Patch<String>,
+
+    /// Turns a share received through a request link into an ordinary one,
+    /// which anybody with the link can open. The sender's management token stops
+    /// working. Changes nothing on a share that is already public.
+    #[serde(default)]
+    pub publish: bool,
 }
 
 /// Changes a share's settings after it exists.
@@ -1300,6 +1571,7 @@ pub struct PatchShareRequest {
         (status = 400, description = "A setting the instance will not accept", body = crate::error::ErrorBody),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
         (status = 404, description = "No share of yours has that code", body = crate::error::ErrorBody),
+        (status = 409, description = "Another share already has that alias", body = crate::error::ErrorBody),
         (status = 410, description = "Its content has already been removed, so it cannot be extended or given more uses", body = crate::error::ErrorBody),
     ),
     security((), ("session" = []), ("bearer" = [])),
@@ -1308,35 +1580,47 @@ pub async fn patch(
     State(state): State<AppState>,
     MaybeUser(current): MaybeUser,
     ApiPath(code): ApiPath<String>,
-    headers: HeaderMap,
+    visitor: Visitor,
     ApiJson(body): ApiJson<PatchShareRequest>,
 ) -> Result<Json<ShareResponse>> {
-    let code = RetrievalCode::parse(&code).map_err(|_| Error::NotFound)?;
-    let share = state
-        .shares
-        .find_by_code(&code)
-        .await?
-        .ok_or(Error::NotFound)?;
+    let (share, _) = claimed(
+        &state,
+        &code,
+        Deed::Edit,
+        current.as_ref(),
+        visitor.headers(),
+    )
+    .await?;
 
-    // The same check `delete` makes: owning the share is not enough if the
-    // credential in hand does not carry the permission.
-    let owns = current.as_ref().is_some_and(|user| {
-        share.user_id == Some(user.user.id) && user.permissions.allows(Permission::SharesDelete)
-    });
-    let holds_token = share.management_token_hash.as_ref().is_some_and(|stored| {
-        management_token(&headers).is_some_and(|presented| presented.digest() == *stored)
-    });
-    if !owns && !holds_token {
-        return Err(Error::NotFound);
+    let now = OffsetDateTime::now_utc();
+    let changes = changes_of(&state, &share, body, &visitor, now).await?;
+    match state.shares.update_settings(share.id, changes, now).await? {
+        Updated::Done => {}
+        Updated::Missing => return Err(Error::NotFound),
+        Updated::AliasTaken => return Err(Error::new(ErrorCode::AliasTaken)),
+        Updated::AliasNeedsPassword => return Err(Error::new(ErrorCode::AliasNeedsPassword)),
     }
 
-    let supplied = share_password(&headers)?;
+    // Read back instead of patching the copy in hand, so the response reports
+    // what the database holds.
+    Ok(Json(describe_for_owner(&state, share.id).await?))
+}
+
+/// What a `PATCH` asks for, each value checked against the share it is for.
+///
+/// One rule is not here: that an alias needs a password. It is decided in the
+/// statement that writes, since two requests at once, one setting the alias and
+/// one removing the password, would each find the other's half still in order.
+async fn changes_of(
+    state: &AppState,
+    share: &Share,
+    body: PatchShareRequest,
+    visitor: &Visitor,
+    now: OffsetDateTime,
+) -> Result<ShareChanges> {
+    let supplied = share_password(visitor.headers())?;
     if supplied.is_some() && body.remove_password {
-        return Err(Error::new(ErrorCode::ConflictingFields)
-            .with_detail("fields", serde_json::json!(["X-Share-Password", "remove_password"]))
-            .with_message(
-            "send `X-Share-Password` to set a password or `remove_password` to clear it, not both",
-        ));
+        return Err(password_both_ways());
     }
     // The key came from the password, and the server holds a token derived from
     // that key. A different token locks out everyone who knows the real
@@ -1357,78 +1641,142 @@ pub async fn patch(
     let reviving = body.expires_in_hours.is_some()
         || body.expires_in_minutes.is_some()
         || body.max_uses.is_some();
-    if reviving && state.shares.content_of(&share).await?.is_removed() {
+    if reviving && state.shares.content_of(share).await?.is_removed() {
         return Err(Error::new(ErrorCode::ShareContentRemoved));
     }
 
-    let now = OffsetDateTime::now_utc();
+    let expires_at = expiry_change(state, body.expires_in_hours, body.expires_in_minutes, now)?;
+    let uses_left = uses_change(body.max_uses)?;
+    let title = changed(body.title, |title| {
+        checked_label(title, "title", MAX_TEXT_FIELD)
+    })?;
+    let message = changed(body.message, checked_message)?;
+    let sealed_details = changed(body.sealed_details, |sealed| {
+        sealed::checked(sealed, "sealed_details")
+    })?;
+    // Clearing one the share cannot have is harmless; writing it is not.
+    sealed::coherent(
+        share.encryption.is_some(),
+        &[("title", writes(&title)), ("message", writes(&message))],
+        &[("sealed_details", writes(&sealed_details))],
+    )?;
+    let alias = alias_change(state, body.alias, visitor.source()).await?;
+
+    let password_hash = match supplied {
+        Some(password) => Change::Set(Some(
+            password::hash(password, state.config().auth.hashing).await?,
+        )),
+        None if body.remove_password => Change::Set(None),
+        None => Change::Keep,
+    };
+    Ok(ShareChanges {
+        expires_at,
+        uses_left,
+        password_hash,
+        title,
+        message,
+        alias,
+        sealed_details,
+        publish: body.publish,
+    })
+}
+
+/// A field of a `PATCH` as a change to write: absent, cleared, or checked.
+fn changed<T>(
+    field: Patch<T>,
+    check: impl FnOnce(Option<T>) -> Result<Option<T>>,
+) -> Result<Change<T>> {
+    field.map_or(Ok(Change::Keep), |value| check(value).map(Change::Set))
+}
+
+/// Whether a change puts a value there, instead of clearing or leaving it.
+const fn writes<T>(change: &Change<T>) -> bool {
+    matches!(change, Change::Set(Some(_)))
+}
+
+pub(crate) fn password_both_ways() -> Error {
+    Error::new(ErrorCode::ConflictingFields)
+        .with_detail(
+            "fields",
+            serde_json::json!(["X-Share-Password", "remove_password"]),
+        )
+        .with_message(
+            "send `X-Share-Password` to set a password or `remove_password` to clear it, not both",
+        )
+}
+
+fn expiry_change(
+    state: &AppState,
+    hours: Patch<u64>,
+    minutes: Patch<u64>,
+    now: OffsetDateTime,
+) -> Result<Change<OffsetDateTime>> {
     // Whichever field was sent; sending both is refused instead of letting one
     // silently win.
-    let lifetime_field = match (body.expires_in_hours, body.expires_in_minutes) {
+    let field = match (hours, minutes) {
         (Some(_), Some(_)) => return Err(both_lifetimes()),
-        (Some(hours), None) => Some(hours.map(Lifetime::hours)),
-        (None, Some(minutes)) => Some(minutes.map(Lifetime::minutes)),
-        (None, None) => None,
+        (Some(hours), None) => hours.map(Lifetime::hours),
+        (None, Some(minutes)) => minutes.map(Lifetime::minutes),
+        (None, None) => return Ok(Change::Keep),
     };
-    let expires_at = match lifetime_field {
-        None => Change::Keep,
-        // Clearing the expiry would push the share past the instance ceiling
-        // through a route never meant to grant that. An instance with no
-        // ceiling has nothing to bypass.
-        Some(None) => {
-            if state.config().share.max_expiry().is_some() {
-                return Err(Error::out_of_range(
-                    "expires_in_hours",
-                    Some(1),
-                    Some(state.config().share.max_expiry_hours),
-                )
+    if field.is_some() {
+        return Ok(Change::Set(resolve_expiry(state, field, now)?));
+    }
+    // Clearing the expiry would push the share past the instance ceiling
+    // through a route never meant to grant that. An instance with no ceiling
+    // has nothing to bypass.
+    let share = &state.config().share;
+    if share.max_expiry().is_some() {
+        return Err(
+            Error::out_of_range("expires_in_hours", Some(1), Some(share.max_expiry_hours))
                 .with_message(format!(
                     "this instance keeps shares for at most {} hours, so `expires_in_hours` \
                      cannot be cleared",
-                    state.config().share.max_expiry_hours
-                )));
-            }
-            Change::Set(None)
-        }
-        Some(Some(lifetime)) => Change::Set(resolve_expiry(&state, Some(lifetime), now)?),
+                    share.max_expiry_hours
+                )),
+        );
+    }
+    Ok(Change::Set(None))
+}
+
+fn uses_change(field: Patch<u32>) -> Result<Change<u32>> {
+    match field {
+        None => Ok(Change::Keep),
+        Some(None) => Ok(Change::Set(None)),
+        Some(Some(0)) => Err(Error::out_of_range("max_uses", Some(1), None).with_message(
+            "`max_uses` must be at least 1; send null for a share that never runs out",
+        )),
+        Some(Some(limit)) => Ok(Change::Set(Some(within_use_limit(limit)?))),
+    }
+}
+
+/// An alias as asked for, normalised.
+///
+/// Refused when it reads as another share's code: `/s/{name}` tries the code
+/// first, so the alias would never be reached, and whoever was given it would
+/// land on somebody else's share.
+async fn alias_change(
+    state: &AppState,
+    field: Patch<String>,
+    source: &str,
+) -> Result<Change<String>> {
+    let Some(wanted) = field else {
+        return Ok(Change::Keep);
     };
-
-    let uses_left = match body.max_uses {
-        None => Change::Keep,
-        Some(None) => Change::Set(None),
-        Some(Some(0)) => {
-            return Err(Error::out_of_range("max_uses", Some(1), None).with_message(
-                "`max_uses` must be at least 1; send null for a share that never runs out",
-            ));
-        }
-        Some(Some(limit)) => Change::Set(Some(within_use_limit(limit)?)),
+    let Some(wanted) = wanted else {
+        return Ok(Change::Set(None));
     };
-
-    let password_hash = if body.remove_password {
-        Change::Set(None)
-    } else {
-        match supplied {
-            None => Change::Keep,
-            Some(password) => Change::Set(Some(
-                password::hash(password, state.config().auth.hashing).await?,
-            )),
-        }
+    let Some(alias) = gate::normalised_alias(&wanted) else {
+        return Err(Error::invalid("alias", "alias").with_message(format!(
+            "`alias` must be {} to {} letters, digits and single hyphens between them",
+            gate::MIN_ALIAS,
+            gate::MAX_ALIAS
+        )));
     };
-
-    state
-        .shares
-        .update_settings(share.id, expires_at, uses_left, password_hash, now)
-        .await?;
-
-    // Read back instead of patching the copy in hand, so the response reports
-    // what the database holds.
-    let share = state
-        .shares
-        .find_by_id(share.id)
-        .await?
-        .ok_or(Error::NotFound)?;
-    let content = state.shares.content_of(&share).await?;
-    Ok(Json(ShareResponse::from_share(&share, &content, None)))
+    if gate::reads_as_a_code(state, &alias, source).await? {
+        return Err(Error::new(ErrorCode::AliasTaken));
+    }
+    Ok(Change::Set(Some(alias)))
 }
 
 /// Which role a share should be charged to.
@@ -2175,6 +2523,9 @@ struct Ingest<'a> {
     /// Whose ceilings apply, and not always the caller's. A management token
     /// lets an account-less uploader append to a member's share.
     owner: Option<&'a User>,
+    /// A tighter limit on this file than its owner's: the one a request link
+    /// sets.
+    most: Option<u64>,
     /// One reading of the clock, shared by the whole request.
     now: OffsetDateTime,
 }
@@ -2195,6 +2546,7 @@ async fn ingest_into<'a>(
         id,
         kind,
         owner,
+        most,
         now,
     } = request;
     // Where the bytes end up follows what they are, not how many there are. A
@@ -2212,7 +2564,9 @@ async fn ingest_into<'a>(
     // The caller's own limit: `server.max_body_bytes`, or something narrower.
     // Read here, not in the handler, so the direct and resumable paths share
     // one definition of "too big for you".
-    let limit = max_file_bytes(state, owner).await?;
+    let limit = max_file_bytes(state, owner)
+        .await?
+        .min(most.unwrap_or(u64::MAX));
     // What is left of the instance's allowance, checked as the body arrives
     // and not only up front. The caller need not send a `Content-Length`, and a
     // chunked upload past the line should stop at the line.
@@ -2500,50 +2854,43 @@ pub(crate) fn object_key(id: ShareId, created_at: OffsetDateTime) -> String {
 /// # Errors
 ///
 /// Returns [`Error`] if no unused code can be found or the insert fails.
-pub(crate) async fn create_from_file(
+pub(crate) async fn create_from_upload(
     state: &AppState,
-    user_id: Option<UserId>,
+    upload: &Upload,
     file: NewFile,
-    encryption: Option<Encryption>,
     now: OffsetDateTime,
 ) -> Result<ShareResponse> {
-    let management_secret = user_id.is_none().then(Secret::generate_session);
-    let role_id = charged_role(state, user_id).await?;
+    // A deposit's sender gets a token as well as somebody anonymous does: the
+    // account it belongs to is not theirs.
+    let sender = upload.deposit.is_some() || upload.user_id.is_none();
+    let management_secret = sender.then(Secret::generate_session);
+    let blank = blank_share(ShareId::generate(), ShareKind::File, now);
     let share = Share {
-        id: ShareId::generate(),
-        code: RetrievalCode::parse("0000").unwrap_or_else(|_| unreachable!("four zeroes parse")),
-        user_id,
-        role_id,
-        kind: ShareKind::File,
-        encryption,
-        password_hash: None,
-        use_limit: None,
-        use_count: 0,
+        user_id: upload.user_id,
+        role_id: charged_role(state, upload.user_id).await?,
+        encryption: upload.encryption.clone(),
         expires_at: resolve_expiry(state, None, now)?,
-        disabled_at: None,
-        title: None,
-        sealed_details: None,
-        og_config: None,
         management_token_hash: management_secret.as_ref().map(Secret::digest),
-        view_count: 0,
-        copy_count: 0,
-        bytes_served: 0,
-        bytes_redirected: 0,
-        last_accessed_at: None,
-        created_at: now,
-        updated_at: now,
+        ..match upload.deposit.clone() {
+            Some(deposit) => deposited(blank, deposit),
+            None => blank,
+        }
     };
     let content = NewContent::File(file);
     // A resumable upload is finished by whichever request sent its last part,
-    // so there is no one request to place it by; the owner is still known.
-    let actor = user_id.map_or_else(Actor::anonymous, Actor::user);
+    // so there is no one request to place it by; the owner is still known,
+    // except for a deposit, whose owner did not send it.
+    let actor = match upload.user_id {
+        Some(user_id) if !sender => Actor::user(user_id),
+        _ => Actor::anonymous(),
+    };
     let share = insert_with_fresh_code(state, share, &content, actor, &Request::none()).await?;
-    let stored = state.shares.content_of(&share).await?;
-    Ok(ShareResponse::from_share(
+    ShareResponse::read(
+        state,
         &share,
-        &stored,
         management_secret.map(|secret| secret.expose().to_owned()),
-    ))
+    )
+    .await
 }
 
 /// The share as its owner sees it, for the response to a finished upload.
@@ -2564,8 +2911,7 @@ pub(crate) async fn describe_for_owner(
         .find_by_id(share_id)
         .await?
         .ok_or(Error::NotFound)?;
-    let content = state.shares.content_of(&share).await?;
-    Ok(ShareResponse::from_share(&share, &content, None))
+    ShareResponse::read(state, &share, None).await
 }
 
 /// Inserts the share, trying another code each time one is already taken.
@@ -2620,7 +2966,7 @@ async fn insert_with_fresh_code(
     ))
 }
 
-fn generate_code(length: usize) -> Result<RetrievalCode> {
+pub(crate) fn generate_code(length: usize) -> Result<RetrievalCode> {
     let mut entropy = vec![0_u8; length];
     crate::auth::secret::fill_random(&mut entropy);
     Ok(RetrievalCode::from_entropy(&entropy)?)
@@ -2632,7 +2978,11 @@ fn generate_code(length: usize) -> Result<RetrievalCode> {
 /// `Content-Disposition` when the share is downloaded, and a CR or LF would end
 /// the header and let the caller append one of their own. Stripping would also
 /// work, but silently renaming an upload is worse than refusing it.
-fn checked_label(value: Option<String>, field: &'static str, max: usize) -> Result<Option<String>> {
+pub(crate) fn checked_label(
+    value: Option<String>,
+    field: &'static str,
+    max: usize,
+) -> Result<Option<String>> {
     let Some(value) = value else {
         return Ok(None);
     };
@@ -2653,12 +3003,42 @@ fn checked_label(value: Option<String>, field: &'static str, max: usize) -> Resu
     Ok(Some(value))
 }
 
+/// Checks a message: length, and that it holds nothing but text and line
+/// breaks.
+///
+/// Unlike a label it never reaches a header, so a line break is safe and is
+/// what makes an address or a list readable. Every way of writing one is kept
+/// as `\n`, so the length a person sees is the length that is counted.
+pub(crate) fn checked_message(value: Option<String>) -> Result<Option<String>> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let value = value.replace("\r\n", "\n").replace('\r', "\n");
+    let value = value.trim();
+    if value.is_empty() {
+        return Ok(None);
+    }
+    if value.chars().count() > MAX_MESSAGE {
+        return Err(Error::new(ErrorCode::ValueLength)
+            .with_detail("field", "message")
+            .with_detail("max", MAX_MESSAGE)
+            .with_message(format!(
+                "`message` must be at most {MAX_MESSAGE} characters"
+            )));
+    }
+    if value.chars().any(|c| c.is_control() && c != '\n') {
+        return Err(Error::invalid("message", "no_control_characters")
+            .with_message("`message` must not contain control characters other than line breaks"));
+    }
+    Ok(Some(value.to_owned()))
+}
+
 /// Reads the optional share password from `X-Share-Password`.
 ///
 /// A header, not a query parameter. Query strings end up in access logs,
 /// in shell history and in the `Referer` sent to whatever the page links to
 /// next.
-fn share_password(headers: &HeaderMap) -> Result<Option<Password>> {
+pub(crate) fn share_password(headers: &HeaderMap) -> Result<Option<Password>> {
     let Some(raw) = gate::presented_password(headers) else {
         return Ok(None);
     };
@@ -2684,13 +3064,6 @@ fn claimed_content_type(headers: &HeaderMap) -> Option<String> {
         .filter(|value| !value.is_empty() && value.chars().count() <= MAX_TEXT_FIELD)
         .filter(|value| !value.chars().any(char::is_control))
         .map(str::to_owned)
-}
-
-fn management_token(headers: &HeaderMap) -> Option<Secret> {
-    headers
-        .get("x-share-management-token")
-        .and_then(|value| value.to_str().ok())
-        .map(Secret::from_client)
 }
 
 /// A lifetime as a request gave it: an amount in hours or in minutes.
@@ -2901,6 +3274,8 @@ pub struct PublicShareResponse {
 
     /// Display name.
     pub title: Option<String>,
+    /// A short note from whoever shared it. May hold line breaks.
+    pub message: Option<String>,
     /// The title and a note's language, sealed, on an encrypted share.
     pub sealed_details: Option<String>,
     /// Every file this share holds. Empty for text and for a locked share.
@@ -2935,6 +3310,7 @@ impl PublicShareResponse {
                 .map(str::to_owned),
             unlocked: false,
             title: None,
+            message: None,
             sealed_details: None,
             files: Vec::new(),
             language: None,
@@ -2951,6 +3327,7 @@ impl PublicShareResponse {
             has_password: share.needs_password(),
             unlocked: true,
             title: share.title.clone(),
+            message: share.message.clone(),
             sealed_details: share.sealed_details.clone(),
             files: SharedFile::list(content),
             language: match content {
@@ -3011,10 +3388,9 @@ pub struct TicketResponse {
 pub async fn describe(
     State(state): State<AppState>,
     ApiPath(code): ApiPath<String>,
-    ClientAddress(Origin { source, .. }): ClientAddress,
-    headers: HeaderMap,
+    visitor: Visitor,
 ) -> Result<Json<PublicShareResponse>> {
-    let share = gate::open(&state, &code, &source).await?;
+    let share = gate::open(&state, &code, &visitor).await?;
 
     if !share.needs_password() {
         let content = state.shares.content_of(&share).await?;
@@ -3022,10 +3398,10 @@ pub async fn describe(
     }
     // A locked share still answers, so the page can render a password prompt
     // instead of a dead end. It answers only "this exists and wants one".
-    if headers.get(gate::PASSWORD_HEADER).is_none() {
+    if !visitor.headers().contains_key(gate::PASSWORD_HEADER) {
         return Ok(Json(PublicShareResponse::locked(&share)));
     }
-    gate::unlock(&state, &share, &headers, &source).await?;
+    gate::unlock(&state, &share, &visitor).await?;
     // Read only once the password is right, so a wrong guess costs a gate check
     // and nothing more.
     let content = state.shares.content_of(&share).await?;
@@ -3067,19 +3443,18 @@ pub async fn describe(
 pub async fn unlock(
     State(state): State<AppState>,
     ApiPath(code): ApiPath<String>,
-    ClientAddress(Origin { source, .. }): ClientAddress,
-    headers: HeaderMap,
+    visitor: Visitor,
 ) -> Result<Json<TicketResponse>> {
-    let share = gate::open(&state, &code, &source).await?;
+    let share = gate::open(&state, &code, &visitor).await?;
     // The password first, so a wrong guess never costs the share a retrieval.
-    gate::unlock(&state, &share, &headers, &source).await?;
+    gate::unlock(&state, &share, &visitor).await?;
     // And the scan: a ticket for content that cannot be served yet would use up
     // a one-time share for nothing.
     let content = state.shares.content_of(&share).await?;
     crate::scan::release(&state, &content)?;
     crate::upload::blocked::release(&state, &content)?;
 
-    let secret = gate::spend(&state, &share, &headers, &source).await?;
+    let secret = gate::spend(&state, &share, &visitor).await?;
     let expires_at = OffsetDateTime::now_utc().saturating_add(
         time::Duration::try_from(state.config().share.ticket_ttl())
             .unwrap_or_else(|_| time::Duration::days(1)),
@@ -3145,7 +3520,7 @@ pub struct ShareEventRequest {
 )]
 pub async fn record_event(
     State(state): State<AppState>,
-    ClientAddress(Origin { source, .. }): ClientAddress,
+    visitor: Visitor,
     ApiPath(code): ApiPath<String>,
     ApiJson(body): ApiJson<ShareEventRequest>,
 ) -> Result<StatusCode> {
@@ -3169,18 +3544,18 @@ pub async fn record_event(
 
     // Keyed on the source, like the retrieval lookup: what varies is the code,
     // so counting per code would count nothing.
-    if let Decision::Deny { retry_after } = state.throttles.lookup.check(&source) {
-        return Err(Error::TooManyRequests {
-            retry_after_secs: retry_after.as_secs(),
-        });
-    }
+    gate::within_lookups(&state, visitor.source())?;
 
     // Parsed after the throttle so a flood of unparsable codes costs the same
     // as a flood of real ones.
     let Ok(code) = RetrievalCode::parse(&code) else {
         return Ok(StatusCode::NO_CONTENT);
     };
-    if let Some(share) = state.shares.find_by_code(&code).await? {
+    // Nobody but its owner has a deposit's page to look at, and an owner opening
+    // their own is not a view.
+    if let Some(share) = state.shares.find_by_code(&code).await?
+        && !share.private
+    {
         state.shares.record_event(share.id, kind).await?;
     }
     Ok(StatusCode::NO_CONTENT)
@@ -3235,27 +3610,9 @@ pub async fn add_file(
     headers: HeaderMap,
     body: Body,
 ) -> Result<Response> {
-    let code = RetrievalCode::parse(&code).map_err(|_| Error::NotFound)?;
-    let share = state
-        .shares
-        .find_by_code(&code)
-        .await?
-        .ok_or(Error::NotFound)?;
-
     // Adding to another account's share would let a stranger put content behind
-    // its link. The same two proofs the delete route accepts: the management
-    // token the uploader was handed, or being the account that owns it.
-    let owns = current.as_ref().is_some_and(|user| {
-        share.user_id == Some(user.user.id) && user.permissions.allows(Permission::SharesCreate)
-    });
-    let holds_token = share.management_token_hash.as_ref().is_some_and(|stored| {
-        management_token(&headers).is_some_and(|presented| presented.digest() == *stored)
-    });
-    if !owns && !holds_token {
-        // The same answer as a share that is not there, for the same reason
-        // `delete` gives it: otherwise this says which codes exist.
-        return Err(Error::NotFound);
-    }
+    // its link.
+    let (share, claim) = claimed(&state, &code, Deed::Append, current.as_ref(), &headers).await?;
 
     if share.kind != ShareKind::File {
         return Err(Error::new(ErrorCode::ShareIsText));
@@ -3274,10 +3631,7 @@ pub async fn add_file(
     // account-less uploader append to a member's share, and the bytes land
     // there,
     // so it is the owner's ceiling that has to allow them.
-    let owner = match share.user_id {
-        Some(id) => state.users.find_by_id(id).await?,
-        None => None,
-    };
+    let owner = owner_of(&state, &share).await?;
     let (
         Ingested {
             storage,
@@ -3292,6 +3646,7 @@ pub async fn add_file(
             id: ShareId::generate(),
             kind: ShareKind::File,
             owner: owner.as_ref(),
+            most: sender_limit(&state, &share, claim).await?,
             now,
         },
         body,
@@ -3312,12 +3667,155 @@ pub async fn add_file(
     state.shares.append_file(share.id, &file, now).await?;
     state.scan_wake.notify_one();
 
-    let content = state.shares.content_of(&share).await?;
     Ok((
         StatusCode::CREATED,
-        Json(ShareResponse::from_share(&share, &content, None)),
+        Json(ShareResponse::read(&state, &share, None).await?),
     )
         .into_response())
+}
+
+/// The account a share belongs to, or `None` for one that has none.
+pub(crate) async fn owner_of(state: &AppState, share: &Share) -> Result<Option<User>> {
+    match share.user_id {
+        Some(id) => Ok(state.users.find_by_id(id).await?),
+        None => Ok(None),
+    }
+}
+
+/// The request's own file limit, which binds the sender of a deposit and not
+/// the owner adding to what they received.
+pub(crate) async fn sender_limit(
+    state: &AppState,
+    share: &Share,
+    claim: Claim,
+) -> Result<Option<u64>> {
+    if claim == Claim::Token && share.private {
+        return requests::appended_limit(state, share.request_id).await;
+    }
+    Ok(None)
+}
+
+/// The request body of `PUT /shares/{code}/files/{position}/preview`: the image
+/// itself, as bytes. A named type for the reason [`ShareBody`] is one.
+#[derive(Debug, ToSchema)]
+#[schema(value_type = String, format = Binary)]
+pub struct PreviewBody(
+    #[expect(dead_code, reason = "a schema marker; the body is read as a stream")] Vec<u8>,
+);
+
+/// Stores a thumbnail of one file, made by whoever uploaded it.
+///
+/// At most 128 KiB of WebP or JPEG. Which of the two is read from the first
+/// bytes, never from `Content-Type`. One per file: sending another replaces
+/// it. It goes when the file does, and counts against the owner's quota.
+///
+/// The server never makes one itself. Decoding images somebody else chose is a
+/// lot of memory and a lot of attack surface, and the browser that sent the
+/// file has already decoded it.
+///
+/// # Errors
+///
+/// `400` on an encrypted share, whose thumbnail would show what it seals, `404`
+/// when the caller has no such share or the share no such file, `409` when it
+/// holds text or already has all the thumbnails one share may, `413` when it is
+/// too large, `415` when it is neither format.
+#[utoipa::path(
+    put,
+    path = "/shares/{code}/files/{position}/preview",
+    operation_id = "put_file_preview",
+    tag = SHARES_TAG,
+    params(
+        ("code" = String, Path, description = "The share's retrieval code"),
+        ("position" = u32, Path, description = "The file's position in the share, from zero"),
+        ("X-Share-Management-Token" = Option<String>, Header, description = "For a share made without an account, the token handed out at creation"),
+    ),
+    request_body(content = PreviewBody, description = "The image", content_type = "application/octet-stream"),
+    responses(
+        (status = 204, description = "Stored"),
+        (status = 400, description = "Empty, or the share is end-to-end encrypted", body = crate::error::ErrorBody),
+        (status = 404, description = "No share of yours has that code, or it has no such file", body = crate::error::ErrorBody),
+        (status = 409, description = "That share holds text, or holds as many thumbnails as one share may", body = crate::error::ErrorBody),
+        (status = 413, description = "Larger than 128 KiB", body = crate::error::ErrorBody),
+        (status = 415, description = "Neither WebP nor JPEG", body = crate::error::ErrorBody),
+        (status = 507, description = "Out of room; the body says whether that is the account's quota, its role's, or the instance's", body = crate::error::ErrorBody),
+    ),
+    security((), ("session" = []), ("bearer" = [])),
+)]
+pub async fn put_file_preview(
+    State(state): State<AppState>,
+    MaybeUser(current): MaybeUser,
+    ApiPath((code, position)): ApiPath<(String, u32)>,
+    headers: HeaderMap,
+    body: Body,
+) -> Result<StatusCode> {
+    let (share, _) = claimed(&state, &code, Deed::Append, current.as_ref(), &headers).await?;
+    if share.kind != ShareKind::File {
+        return Err(Error::new(ErrorCode::ShareIsText));
+    }
+    if share.encryption.is_some() {
+        return Err(Error::new(ErrorCode::ShareEncrypted).with_message(
+            "an end-to-end encrypted share takes no thumbnails; one would show what it seals",
+        ));
+    }
+    let content = state.shares.content_of(&share).await?;
+    let file = usize::try_from(position)
+        .ok()
+        .and_then(|position| content.files().get(position))
+        .ok_or(Error::NotFound)?;
+
+    let picture = small_body(body, state.config().server.upload_stall()).await?;
+    if picture.is_empty() {
+        return Err(Error::new(ErrorCode::BodyEmpty));
+    }
+    let content_type = picture_type(&picture).ok_or(Error::UnsupportedMediaType)?;
+    // The owner's room, as for a file. Not reserved while it arrives: a few of
+    // these landing together overshoot by less than one upload may.
+    let owner = owner_of(&state, &share).await?;
+    let room = remaining_room(&state, owner.as_ref()).await?;
+    if u64::try_from(picture.len()).unwrap_or(u64::MAX) > room.bytes {
+        return Err(Error::InsufficientStorage(room.tier));
+    }
+
+    let subject = Subject {
+        share_id: share.id,
+        file_id: &file.id,
+    };
+    match state
+        .previews
+        .put(subject, content_type, picture, OffsetDateTime::now_utc())
+        .await?
+    {
+        Stored::Kept => Ok(StatusCode::NO_CONTENT),
+        Stored::Full => Err(Error::new(ErrorCode::SharePreviewsFull)),
+        Stored::NoFile => Err(Error::NotFound),
+    }
+}
+
+/// Reads a thumbnail whole, stopping at the most one may be.
+async fn small_body(mut body: Body, stall: Duration) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    while let Some(chunk) = next_chunk(&mut body, stall).await? {
+        if bytes.len().saturating_add(chunk.len()) > MAX_PREVIEW_BYTES {
+            return Err(Error::new(ErrorCode::PayloadTooLarge)
+                .with_detail("limit_bytes", MAX_PREVIEW_BYTES));
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
+}
+
+/// The media type a thumbnail's first bytes say it is, or `None` for anything
+/// that is not one of the two accepted.
+///
+/// It is served inline from this origin under this type, so what the sender
+/// claimed is not even read: an SVG or a page called `image/webp` would run.
+fn picture_type(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+        return Some("image/webp");
+    }
+    bytes
+        .starts_with(&[0xFF, 0xD8, 0xFF])
+        .then_some("image/jpeg")
 }
 
 /// Metadata for `POST /shares/{code}/files`.

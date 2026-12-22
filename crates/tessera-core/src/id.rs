@@ -222,6 +222,13 @@ declare_id!(
     "share_id"
 );
 
+declare_id!(
+    /// Identifies a request: a link through which people without an account
+    /// send files to the one who made it.
+    RequestId,
+    "request_id"
+);
+
 #[cfg(test)]
 mod tests {
     use proptest::prelude::*;

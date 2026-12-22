@@ -31,14 +31,39 @@
 //! saying "not after this" and a disable is an operator saying "not any more".
 //! A ticket must not outrank either, so a transfer still running when the share
 //! expires stops there.
+//!
+//! # A deposit does not exist, except to its owner
+//!
+//! A share sent through a request link belongs to whoever made the link and is
+//! private until they publish it. Otherwise the link would be free public
+//! hosting: a stranger could upload anything through it and hand out the
+//! address of a page on this server.
+//!
+//! [`find`] is where that is decided, and it is the only way for a public route
+//! to turn a code into a share, so a route written later cannot forget it. It
+//! takes a [`Visitor`], the whole request, because "the owner" and "somebody
+//! the owner's session issued a ticket to" are both answers only the request
+//! can give. To everybody else a deposit is a code that names nothing, down to
+//! being counted as a wrong guess.
 
-use axum::http::HeaderMap;
-use tessera_core::{Password, PasswordPolicy, RetrievalCode};
+use std::convert::Infallible;
+
+use axum::{
+    extract::{FromRequestParts, Query},
+    http::{HeaderMap, request::Parts},
+};
+use serde::Deserialize;
+use tessera_core::{Password, PasswordPolicy, Permission, RetrievalCode};
 use time::OffsetDateTime;
 
 use crate::{
     audit::{Actor, Event, Request, Target, action},
-    auth::{password, secret::Secret, throttle::Decision},
+    auth::{
+        extract::{ClientAddress, MaybeUser},
+        password,
+        secret::Secret,
+        throttle::Decision,
+    },
     db::repository::share::{Availability, Share},
     error::{Error, ErrorCode, Result},
     state::AppState,
@@ -56,8 +81,14 @@ pub const PASSWORD_HEADER: &str = "x-share-password";
 /// what it refuses published a share chosen to be locked with no password at
 /// all. Clients send UTF-8; a browser handed the raw text sends Latin-1, and
 /// both have to give the same password.
+#[must_use]
 pub fn presented_password(headers: &HeaderMap) -> Option<String> {
-    let bytes = headers.get(PASSWORD_HEADER)?.as_bytes();
+    password_in(headers, PASSWORD_HEADER)
+}
+
+/// The same, from the header a request link's password travels in.
+pub(crate) fn password_in(headers: &HeaderMap, name: &str) -> Option<String> {
+    let bytes = headers.get(name)?.as_bytes();
     Some(std::str::from_utf8(bytes).map_or_else(
         |_| bytes.iter().copied().map(char::from).collect(),
         str::to_owned,
@@ -112,6 +143,74 @@ pub enum Ticket {
     Absent,
 }
 
+/// Whoever is asking for a share, with everything they could prove.
+///
+/// The request itself and not an account, because reading who is signed in
+/// costs three queries and only a deposit needs to know. A public download
+/// must not pay for it.
+#[derive(Debug, Clone)]
+pub struct Visitor {
+    parts: Parts,
+    source: String,
+    query_ticket: Option<String>,
+}
+
+/// The one query parameter the gate reads, on whatever route it arrives.
+#[derive(Debug, Default, Deserialize)]
+struct TicketParam {
+    t: Option<String>,
+}
+
+impl FromRequestParts<AppState> for Visitor {
+    type Rejection = Infallible;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> std::result::Result<Self, Self::Rejection> {
+        let ClientAddress(origin) = ClientAddress::from_request_parts(parts, state).await?;
+        // A query that does not read as one has no ticket in it. The route's
+        // own extractor is what complains about it.
+        let query_ticket = Query::<TicketParam>::try_from_uri(&parts.uri)
+            .map(|Query(params)| params.t)
+            .unwrap_or_default();
+        Ok(Self {
+            parts: parts.clone(),
+            source: origin.source,
+            query_ticket,
+        })
+    }
+}
+
+impl Visitor {
+    /// What the request carried.
+    #[must_use]
+    pub const fn headers(&self) -> &HeaderMap {
+        &self.parts.headers
+    }
+
+    /// Where it came from, for the throttles and the records.
+    #[must_use]
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
+    /// Whether this is the account the share belongs to, signed in, or a token
+    /// of theirs that may read shares.
+    async fn owns(&self, state: &AppState, share: &Share) -> Result<bool> {
+        let Some(owner) = share.user_id else {
+            return Ok(false);
+        };
+        let mut parts = self.parts.clone();
+        let MaybeUser(current) = MaybeUser::from_request_parts(&mut parts, state).await?;
+        Ok(current.is_some_and(|current| {
+            current.user.id == owner
+                && !current.user.must_change_password
+                && current.permissions.allows(Permission::SharesRead)
+        }))
+    }
+}
+
 /// Finds a live share, or says why it is not one.
 ///
 /// Does **not** check the password, which costs an Argon2 verification not
@@ -121,55 +220,148 @@ pub enum Ticket {
 ///
 /// `404` when nothing has that code, `410` when it existed and is finished with,
 /// `429` when this source has tried too many codes that do not exist.
-pub async fn open(state: &AppState, code: &str, source: &str) -> Result<Share> {
-    let share = find(state, code, source).await?;
+pub async fn open(state: &AppState, code: &str, visitor: &Visitor) -> Result<Share> {
+    let share = find(state, code, visitor).await?;
     admit(&share, Ticket::Absent)?;
     Ok(share)
 }
 
-/// Finds a share by code without judging whether it may be handed out.
+/// Finds a share by code or alias without judging whether it may be handed out.
 ///
 /// Split from [`open`] for the routes that transfer content: they have to know
 /// whether the caller holds a ticket before the judgement can be made, and
 /// looking the ticket up needs the share. Everything else wants [`open`].
 ///
+/// A deposit is found only for its owner and for a ticket their session was
+/// issued. See the module docs.
+///
 /// # Errors
 ///
 /// `404` when nothing has that code, `429` when this source has tried too many
 /// codes that do not exist.
-pub async fn find(state: &AppState, code: &str, source: &str) -> Result<Share> {
+pub async fn find(state: &AppState, code: &str, visitor: &Visitor) -> Result<Share> {
+    let source = visitor.source();
     // Checked before the lookup, so a refused source costs a comparison rather
     // than a query.
-    let throttles = &state.throttles;
-    if let Decision::Deny { retry_after } = throttles.lookup.check(source) {
-        return Err(Error::TooManyRequests {
-            retry_after_secs: retry_after.as_secs(),
-        });
+    within_lookups(state, source)?;
+
+    if let Some(share) = named(state, code).await?
+        && (!share.private
+            || visitor.owns(state, &share).await?
+            || holds_ticket(state, &share, visitor).await? == Ticket::Held)
+    {
+        return Ok(share);
     }
 
+    // Only a miss counts. A share that exists but has expired is a return visit
+    // to a link that was given out, not a guess.
+    //
+    // A hit does *not* reset the count either: an enumerator holding one code
+    // they know is real could otherwise clear the counter between batches. The
+    // window forgives it instead, which cannot be gamed.
+    //
+    // Somebody else's deposit is a miss like any other. Counting it
+    // differently would answer the question this refuses to.
+    state.throttles.lookup.record_failure(source);
+    // No target, and not the code: a wrong guess names nothing, and the log is
+    // no place to collect what people guessed.
+    Event::failure(action::SHARE_RETRIEVE, Actor::anonymous())
+        .with(serde_json::json!({ "reason": "unknown_code" }))
+        .record_detached(state, &Request::new(source, &HeaderMap::new()));
+    Err(Error::NotFound)
+}
+
+/// Refuses a source that has looked up too many codes that do not exist.
+///
+/// # Errors
+///
+/// `429`, saying when to try again.
+pub(crate) fn within_lookups(state: &AppState, source: &str) -> Result<()> {
+    match state.throttles.lookup.check(source) {
+        Decision::Allow => Ok(()),
+        Decision::Deny { retry_after } => Err(Error::TooManyRequests {
+            retry_after_secs: retry_after.as_secs(),
+        }),
+    }
+}
+
+/// The share for the picture and the meta tags a link preview is made of.
+///
+/// Those describe a share to a crawler, which has no session and no ticket, so
+/// a deposit has none: `None`, as for a code nobody has. Not throttled and not
+/// recorded, since a chat unfurling a link is not somebody opening it.
+pub(crate) async fn glance(state: &AppState, code: &str) -> Option<Share> {
+    named(state, code)
+        .await
+        .ok()
+        .flatten()
+        .filter(|share| !share.private)
+}
+
+/// The share with this code or, failing that, this alias.
+///
+/// Private to the gate: it says nothing about who may see what it finds.
+///
+/// The code first, always. A code is the share's own name and an alias one
+/// somebody chose, so a chosen name must not be able to stand in front of
+/// another share's. Setting one that reads as a code in use is refused for the
+/// same reason. The other order of events, a new random code that happens to
+/// spell a standing alias, is one chance in 32 to the power of its length and
+/// ends with the alias answering for the wrong share only until it is changed.
+async fn named(state: &AppState, name: &str) -> Result<Option<Share>> {
     // An unparsable code and an unused one are the same answer. Distinguishing
     // them would tell someone walking the code space which shapes are worth
     // trying.
-    let found = match RetrievalCode::parse(code) {
-        Ok(code) => state.shares.find_by_code(&code).await?,
-        Err(_) => None,
+    if let Ok(code) = RetrievalCode::parse(name)
+        && let Some(share) = state.shares.find_by_code(&code).await?
+    {
+        return Ok(Some(share));
+    }
+    match normalised_alias(name) {
+        Some(alias) => Ok(state.shares.find_by_alias(&alias).await?),
+        None => Ok(None),
+    }
+}
+
+/// Shortest alias accepted, in characters.
+pub(crate) const MIN_ALIAS: usize = 3;
+/// Longest alias accepted, in characters.
+pub(crate) const MAX_ALIAS: usize = 48;
+
+/// An alias as it is stored, or `None` for something that cannot be one:
+/// `a` to `z`, `0` to `9`, and single hyphens between them.
+///
+/// Case is folded and the ends trimmed, so a link read out loud and typed on a
+/// phone still finds its share.
+pub(crate) fn normalised_alias(raw: &str) -> Option<String> {
+    let alias = raw.trim().to_ascii_lowercase();
+    let usable = (MIN_ALIAS..=MAX_ALIAS).contains(&alias.len())
+        && alias.split('-').all(|word| {
+            !word.is_empty()
+                && word
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+        });
+    usable.then_some(alias)
+}
+
+/// Whether an alias somebody wants reads as the code of an existing share.
+///
+/// Answering that is answering "is this a code", which [`find`] charges for, so
+/// this charges the same: every name that could be a code costs a lookup,
+/// found or not. Otherwise setting aliases would be an unthrottled way to walk
+/// the code space.
+///
+/// # Errors
+///
+/// `429` when this source has looked up too many.
+pub(crate) async fn reads_as_a_code(state: &AppState, alias: &str, source: &str) -> Result<bool> {
+    let Ok(code) = RetrievalCode::parse(alias) else {
+        return Ok(false);
     };
-    let Some(share) = found else {
-        // Only a miss counts. A share that exists but has expired is a return
-        // visit to a link that was given out, not a guess.
-        //
-        // A hit does *not* reset the count either: an enumerator holding one
-        // code they know is real could otherwise clear the counter between
-        // batches. The window forgives it instead, which cannot be gamed.
-        throttles.lookup.record_failure(source);
-        // No target, and not the code: a wrong guess names nothing, and the
-        // log is no place to collect what people guessed.
-        Event::failure(action::SHARE_RETRIEVE, Actor::anonymous())
-            .with(serde_json::json!({ "reason": "unknown_code" }))
-            .record_detached(state, &Request::new(source, &HeaderMap::new()));
-        return Err(Error::NotFound);
-    };
-    Ok(share)
+    within_lookups(state, source)?;
+    state.throttles.lookup.record_failure(source);
+    Ok(state.shares.find_by_code(&code).await?.is_some())
 }
 
 /// Decides whether this caller may have this share, now.
@@ -209,63 +401,94 @@ pub fn admit(share: &Share, ticket: Ticket) -> Result<()> {
 ///
 /// `401` when the share needs a password and the request did not carry the
 /// right one, `429` when too many attempts have failed.
-pub async fn unlock(
-    state: &AppState,
-    share: &Share,
-    headers: &HeaderMap,
-    source: &str,
-) -> Result<()> {
+pub async fn unlock(state: &AppState, share: &Share, visitor: &Visitor) -> Result<()> {
     let Some(stored) = share.password_hash.clone() else {
         return Ok(());
     };
-
-    let throttles = &state.throttles;
+    let source = visitor.source();
+    // The code and never the name that was asked for: a share with an alias has
+    // two, and a counter each would double the guesses at its password.
     let key = format!("{}|{source}", share.code);
-    if let Decision::Deny { retry_after } = throttles.check(&throttles.share, &key, source) {
+    let presented = presented_password(visitor.headers());
+    match check_password(state, stored, presented, &key, source).await? {
+        Answer::Right => Ok(()),
+        Answer::Missing => Err(Error::new(ErrorCode::SharePasswordRequired)),
+        Answer::Wrong => {
+            Event::failure(action::SHARE_RETRIEVE, Actor::anonymous())
+                .on(Target::Share(share.id))
+                .with(serde_json::json!({ "reason": "wrong_password" }))
+                .record_detached(state, &Request::new(source, visitor.headers()));
+            Err(Error::new(ErrorCode::SharePasswordIncorrect))
+        }
+    }
+}
+
+/// What came of checking a password somebody presented.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Answer {
+    /// It is the one.
+    Right,
+    /// There was none, or nothing that could be one.
+    Missing,
+    /// It is not the one.
+    Wrong,
+}
+
+/// Checks a link's password, counting failures under `key`.
+///
+/// One function for shares and for request links, so the two cannot come to
+/// allow different numbers of guesses.
+///
+/// # Errors
+///
+/// `429` when too many attempts have failed under this key.
+pub(crate) async fn check_password(
+    state: &AppState,
+    stored: String,
+    presented: Option<String>,
+    key: &str,
+    source: &str,
+) -> Result<Answer> {
+    let throttles = &state.throttles;
+    if let Decision::Deny { retry_after } = throttles.check(&throttles.share, key, source) {
         return Err(Error::TooManyRequests {
             retry_after_secs: retry_after.as_secs(),
         });
     }
 
-    let presented = presented_password(headers)
-        // See `PRESENTING`: the bounds here are wider than the ones a password
-        // is chosen under, because it was chosen under whatever rule applied
-        // then.
-        .and_then(|raw| Password::parse(raw, PRESENTING).ok());
-
-    let Some(presented) = presented else {
-        throttles.record_failure(&throttles.share, &key, source);
-        return Err(Error::new(ErrorCode::SharePasswordRequired));
+    // See `PRESENTING`: the bounds here are wider than the ones a password is
+    // chosen under, because it was chosen under whatever rule applied then.
+    let Some(presented) = presented.and_then(|raw| Password::parse(raw, PRESENTING).ok()) else {
+        throttles.record_failure(&throttles.share, key, source);
+        return Ok(Answer::Missing);
     };
     if password::verify(presented, stored).await? {
-        throttles.share.reset(&key);
-        Ok(())
+        throttles.share.reset(key);
+        Ok(Answer::Right)
     } else {
-        throttles.record_failure(&throttles.share, &key, source);
-        Event::failure(action::SHARE_RETRIEVE, Actor::anonymous())
-            .on(Target::Share(share.id))
-            .with(serde_json::json!({ "reason": "wrong_password" }))
-            .record_detached(state, &Request::new(source, headers));
-        Err(Error::new(ErrorCode::SharePasswordIncorrect))
+        throttles.record_failure(&throttles.share, key, source);
+        Ok(Answer::Wrong)
     }
 }
 
 /// Spends one of the share's permitted retrievals and issues a ticket.
 ///
 /// This is where a download is counted, so it is where webhooks hear of one.
-/// `headers` and `source` say who it was, for the instance's webhooks.
+/// `visitor` says who it was, for the instance's webhooks.
 ///
 /// # Errors
 ///
 /// `410` when the limit was reached between [`open`] and here. The count is
 /// decided by the database, so two callers racing for the last retrieval get
-/// one winner.
-pub async fn spend(
-    state: &AppState,
-    share: &Share,
-    headers: &HeaderMap,
-    source: &str,
-) -> Result<Secret> {
+/// one winner. `404` for a deposit asked for by anybody but its owner: a ticket
+/// lets its holder read one, and issuing another from it would keep that going
+/// for as long as they liked.
+pub async fn spend(state: &AppState, share: &Share, visitor: &Visitor) -> Result<Secret> {
+    if share.private && !visitor.owns(state, share).await? {
+        return Err(Error::NotFound);
+    }
+    let headers = visitor.headers();
+    let source = visitor.source();
     let now = OffsetDateTime::now_utc();
     if !state.shares.consume(share.id, now).await? {
         return Err(Error::new(ErrorCode::ShareExhausted));
@@ -323,13 +546,8 @@ pub async fn spend(
 /// # Errors
 ///
 /// Returns [`Error`] if the lookup fails.
-pub async fn holds_ticket(
-    state: &AppState,
-    share: &Share,
-    headers: &HeaderMap,
-    from_query: Option<&str>,
-) -> Result<Ticket> {
-    let Some(secret) = ticket_secret(headers, from_query) else {
+pub async fn holds_ticket(state: &AppState, share: &Share, visitor: &Visitor) -> Result<Ticket> {
+    let Some(secret) = ticket_secret(visitor.headers(), visitor.query_ticket.as_deref()) else {
         return Ok(Ticket::Absent);
     };
     let Some(ticket) = state.tickets.find_by_secret(&secret).await? else {
@@ -389,6 +607,20 @@ fn ticket_secret(headers: &HeaderMap, from_query: Option<&str>) -> Option<Secret
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_alias_is_folded_and_kept_to_words_and_single_hyphens() {
+        assert_eq!(
+            normalised_alias(" Vacances-2026 ").as_deref(),
+            Some("vacances-2026")
+        );
+        let too_long = "a".repeat(MAX_ALIAS + 1);
+        for refused in [
+            "ab", "-abc", "abc-", "a--b", "a b c", "été", "a_b_c", "a/b/c", "", &too_long,
+        ] {
+            assert_eq!(normalised_alias(refused), None, "`{refused}`");
+        }
+    }
 
     /// A share password is a second factor on an already-unguessable link, so it
     /// is allowed to be the sort of thing people read out over the phone.

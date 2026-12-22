@@ -3012,9 +3012,10 @@ async fn shortening_a_retention_is_refused_until_it_is_confirmed() {
         .shares
         .update_settings(
             id,
-            tessera_server::db::repository::share::Change::Set(Some(long_ago)),
-            tessera_server::db::repository::share::Change::Keep,
-            tessera_server::db::repository::share::Change::Keep,
+            tessera_server::db::repository::share::ShareChanges {
+                expires_at: tessera_server::db::repository::share::Change::Set(Some(long_ago)),
+                ..Default::default()
+            },
             OffsetDateTime::now_utc(),
         )
         .await
@@ -3068,9 +3069,10 @@ async fn preview_reports_what_a_change_would_destroy() {
         .shares
         .update_settings(
             id,
-            tessera_server::db::repository::share::Change::Set(Some(long_ago)),
-            tessera_server::db::repository::share::Change::Keep,
-            tessera_server::db::repository::share::Change::Keep,
+            tessera_server::db::repository::share::ShareChanges {
+                expires_at: tessera_server::db::repository::share::Change::Set(Some(long_ago)),
+                ..Default::default()
+            },
             OffsetDateTime::now_utc(),
         )
         .await
@@ -3907,9 +3909,10 @@ async fn the_listing_says_when_an_expired_share_goes() {
         .shares
         .update_settings(
             tessera_core::ShareId::parse(expired["id"].as_str().expect("an id")).expect("an id"),
-            tessera_server::db::repository::share::Change::Set(Some(expired_at)),
-            tessera_server::db::repository::share::Change::Keep,
-            tessera_server::db::repository::share::Change::Keep,
+            tessera_server::db::repository::share::ShareChanges {
+                expires_at: tessera_server::db::repository::share::Change::Set(Some(expired_at)),
+                ..Default::default()
+            },
             OffsetDateTime::now_utc(),
         )
         .await

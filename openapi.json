@@ -3609,11 +3609,11 @@
           "request": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ShareRequest",
                 "description": "The request link it was received through. `null` on any other share, and\nonce that request has been deleted."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -3692,8 +3692,8 @@
           "code",
           "path",
           "kind",
-          "files",
           "private",
+          "files",
           "size_bytes",
           "has_password",
           "scanning",

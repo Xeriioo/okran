@@ -22,6 +22,8 @@ use crate::{
         password_reset::PasswordResetRepository,
         pending_registration::PendingRegistrationRepository,
         preference::PreferenceRepository,
+        preview::PreviewRepository,
+        request::RequestRepository,
         role::RoleRepository,
         session::SessionRepository,
         setting::SettingRepository,
@@ -83,6 +85,10 @@ pub struct AppState {
     pub tokens: ApiTokenRepository,
     /// Shares.
     pub shares: ShareRepository,
+    /// Thumbnails of shared files.
+    pub previews: PreviewRepository,
+    /// Links other people send files through.
+    pub requests: RequestRepository,
     /// Download authorisations.
     pub tickets: ShareTicketRepository,
     /// Settings changed from the admin panel.
@@ -415,6 +421,8 @@ impl AppState {
             sessions: SessionRepository::new(db.clone()),
             tokens: ApiTokenRepository::new(db.clone()),
             shares: ShareRepository::new(db.clone()),
+            previews: PreviewRepository::new(db.clone()),
+            requests: RequestRepository::new(db.clone()),
             tickets: ShareTicketRepository::new(db.clone()),
             webhooks: crate::db::repository::webhook::WebhookRepository::new(
                 db.clone(),

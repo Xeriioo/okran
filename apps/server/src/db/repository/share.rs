@@ -4,21 +4,22 @@
 //! to decide "may this be handed out" is decided here, once, so that the three
 //! public routes cannot disagree about it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use sea_orm::{
     ActiveValue::Set,
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, PaginatorTrait as _, QueryFilter as _,
-    QueryOrder as _, QuerySelect as _, QueryTrait as _,
+    QueryOrder as _, QuerySelect as _, QueryTrait as _, TransactionTrait as _,
     sea_query::{Expr, ExprTrait as _, Func, Iden, Query, SelectStatement},
 };
-use tessera_core::{DomainError, RetrievalCode, RoleId, ShareId, ShareTicketId, UserId};
+use tessera_core::{DomainError, RequestId, RetrievalCode, RoleId, ShareId, ShareTicketId, UserId};
 use time::OffsetDateTime;
 
 use crate::{
     auth::secret::Secret,
     db::{
         entity::{
+            file_preview::{self, Entity as FilePreviewEntity},
             file_segment::{self, Entity as FileSegmentEntity},
             file_share::{self, Entity as FileShareEntity},
             share::{self, Entity as ShareEntity},
@@ -155,9 +156,10 @@ impl ShareKind {
 /// Distinct from `Option`, which would mean two things at once here: the value
 /// being written is itself nullable, so `None` cannot also stand for "not
 /// mentioned".
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Change<T> {
     /// The caller did not mention this field.
+    #[default]
     Keep,
     /// Write this, including when it is `None`.
     Set(Option<T>),
@@ -169,6 +171,43 @@ impl<T> Change<T> {
     pub const fn is_set(&self) -> bool {
         matches!(self, Self::Set(_))
     }
+}
+
+/// What an owner wants different about a share. See
+/// [`ShareRepository::update_settings`].
+#[derive(Debug, Clone, Default)]
+pub struct ShareChanges {
+    /// When it stops being served.
+    pub expires_at: Change<OffsetDateTime>,
+    /// Retrievals remaining from now, not a new total.
+    pub uses_left: Change<u32>,
+    /// The hash of its password.
+    pub password_hash: Change<String>,
+    /// Its display name.
+    pub title: Change<String>,
+    /// The words shown with it.
+    pub message: Change<String>,
+    /// Its readable name, already normalised.
+    pub alias: Change<String>,
+    /// Its sealed title, on an encrypted share.
+    pub sealed_details: Change<String>,
+    /// Lets anybody holding the link read a deposit, and stops its sender's
+    /// token from working. There is no way back: whoever read it has read it.
+    pub publish: bool,
+}
+
+/// How [`ShareRepository::update_settings`] ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Updated {
+    /// Every change was written.
+    Done,
+    /// No share has that identifier.
+    Missing,
+    /// A live share has the alias. Nothing was written.
+    AliasTaken,
+    /// It would leave an alias on a share without a password. Nothing was
+    /// written.
+    AliasNeedsPassword,
 }
 
 /// How an end-to-end encrypted share's key is held.
@@ -320,6 +359,10 @@ pub struct FileSegment {
 /// One file in a share.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FilePart {
+    /// Its row, which its thumbnail is kept under.
+    pub id: String,
+    /// Whether its sender gave a thumbnail of it.
+    pub has_preview: bool,
     /// What it was uploaded as.
     pub filename: Option<String>,
     /// The media type, when one was worked out. Recorded, never echoed.
@@ -463,6 +506,7 @@ impl Content {
     fn from_files(
         models: &[file_share::Model],
         segments: &HashMap<String, Vec<FileSegment>>,
+        previewed: &HashSet<String>,
     ) -> Result<Self, ShareRepositoryError> {
         if models.is_empty() {
             return Ok(Self::Gone);
@@ -475,6 +519,8 @@ impl Content {
                     source,
                 };
                 Ok(FilePart {
+                    id: model.id.clone(),
+                    has_preview: previewed.contains(&model.id),
                     filename: model.filename.clone(),
                     content_type: model.content_type.clone(),
                     detected_type: model.detected_type.clone(),
@@ -683,6 +729,21 @@ pub struct Share {
 
     /// Display name.
     pub title: Option<String>,
+    /// A few words shown with it.
+    pub message: Option<String>,
+    /// A readable second name for its link. The database refuses one on a share
+    /// without a password, because a word can be guessed.
+    pub alias: Option<String>,
+
+    /// The request it was sent through. `None` for an ordinary share, and for a
+    /// deposit whose request has been deleted: ask [`private`](Self::private)
+    /// whether something is a deposit, not this.
+    pub request_id: Option<RequestId>,
+    /// Who the sender of a deposit said they were. Nobody checked.
+    pub sender_name: Option<String>,
+    /// Whether this is a deposit its owner has not published, which nobody else
+    /// may read. [`crate::api::gate`] is what enforces it.
+    pub private: bool,
 
     /// How the content was sealed, or `None` for a share the server can read.
     pub encryption: Option<Encryption>,
@@ -735,6 +796,12 @@ impl Share {
     #[must_use]
     pub fn is_expired_at(&self, now: OffsetDateTime) -> bool {
         self.expires_at.is_some_and(|expiry| now >= expiry)
+    }
+
+    /// The name to put in its link: the alias when it has one.
+    #[must_use]
+    pub fn link_name(&self) -> &str {
+        self.alias.as_deref().unwrap_or_else(|| self.code.as_str())
     }
 
     /// Whether a password must be presented before this can be handed out.
@@ -808,6 +875,14 @@ impl Share {
                 .transpose()
                 .map_err(fail.clone())?,
             kind: ShareKind::parse(&model.kind).map_err(fail.clone())?,
+            request_id: model
+                .request_id
+                .as_deref()
+                .map(RequestId::parse)
+                .transpose()
+                .map_err(fail.clone())?,
+            sender_name: model.sender_name,
+            private: model.private,
             encryption: Encryption::from_columns(model.encryption.as_deref(), model.key_salt)
                 .map_err(fail)?,
             sealed_details: model.sealed_details,
@@ -819,6 +894,8 @@ impl Share {
             disabled_at: model.disabled_at,
 
             title: model.title,
+            message: model.message,
+            alias: model.alias,
 
             og_config: model.og_config,
             management_token_hash: model.management_token_hash,
@@ -848,6 +925,11 @@ impl Share {
             disabled_at: Set(self.disabled_at),
 
             title: Set(self.title.clone()),
+            message: Set(self.message.clone()),
+            alias: Set(self.alias.clone()),
+            request_id: Set(self.request_id.map(|id| id.to_string())),
+            sender_name: Set(self.sender_name.clone()),
+            private: Set(self.private),
             encryption: Set(self.encryption.as_ref().map(|e| e.as_str().to_owned())),
             key_salt: Set(self
                 .encryption
@@ -1175,7 +1257,11 @@ impl ShareRepository {
             ShareKind::File => {
                 let files = self.files_of(share.id).await?;
                 let ids: Vec<String> = files.iter().map(|file| file.id.clone()).collect();
-                Content::from_files(&files, &self.segments_of(&ids).await?)
+                Content::from_files(
+                    &files,
+                    &self.segments_of(&ids).await?,
+                    &self.previewed_among(&ids).await?,
+                )
             }
             ShareKind::Text | ShareKind::Link => Ok(self
                 .text_of(share.id)
@@ -1231,6 +1317,7 @@ impl ShareRepository {
             .map(|file| file.id.clone())
             .collect();
         let backends = self.segments_of(&all_files).await?;
+        let previewed = self.previewed_among(&all_files).await?;
 
         let mut resolved = HashMap::with_capacity(shares.len());
         for share in shares {
@@ -1239,6 +1326,7 @@ impl ShareRepository {
                 ShareKind::File => Content::from_files(
                     files_by_share.get(&key).map_or(&[][..], Vec::as_slice),
                     &backends,
+                    &previewed,
                 )?,
                 ShareKind::Text | ShareKind::Link => {
                     texts_by_share.remove(&key).unwrap_or(Content::Gone)
@@ -1330,6 +1418,41 @@ impl ShareRepository {
             });
         }
         Ok(by_file)
+    }
+
+    /// Which of these files have a thumbnail.
+    async fn previewed_among(
+        &self,
+        file_ids: &[String],
+    ) -> Result<HashSet<String>, ShareRepositoryError> {
+        if file_ids.is_empty() {
+            return Ok(HashSet::new());
+        }
+        // The key alone: a listing says which files have a picture, and reading
+        // the pictures to find out would load every one of them.
+        Ok(FilePreviewEntity::find()
+            .select_only()
+            .column(file_preview::Column::FileId)
+            .filter(file_preview::Column::FileId.is_in(file_ids.iter().cloned()))
+            .into_tuple::<String>()
+            .all(&self.connection)
+            .await?
+            .into_iter()
+            .collect())
+    }
+
+    /// Finds a share by its readable name, already normalised.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ShareRepositoryError`] if the query fails or the row is not
+    /// usable.
+    pub async fn find_by_alias(&self, alias: &str) -> Result<Option<Share>, ShareRepositoryError> {
+        let model = ShareEntity::find()
+            .filter(share::Column::Alias.eq(alias))
+            .one(&self.connection)
+            .await?;
+        Ok(model.map(Share::from_model).transpose()?)
     }
 
     /// Finds a share by the code a person typed.
@@ -1531,9 +1654,6 @@ impl ShareRepository {
     /// read-modify-write would let two people editing the same share undo each
     /// other's fields without either seeing a conflict.
     ///
-    /// Returns whether a row matched, so a caller can tell "changed nothing"
-    /// from "no such share".
-    ///
     /// # `uses_left`
     ///
     /// Retrievals remaining from now, not a new total. Written as
@@ -1543,24 +1663,67 @@ impl ShareRepository {
     /// share already opened once retired it before anyone else saw it, and the
     /// sweep then removed its content.
     ///
+    /// # Why the alias rule is in the `WHERE`
+    ///
+    /// "An alias needs a password" spans two columns that two requests can
+    /// change at once: one sets an alias on a share it saw a password on, the
+    /// other removes that password from a share it saw no alias on. Each is
+    /// fine by what it read, and together they publish the content behind a
+    /// guessable word. So the statement asks for what it relies on, and matching
+    /// no row is the refusal.
+    ///
     /// # Errors
     ///
-    /// Returns [`ShareRepositoryError`] if the update fails.
+    /// Returns [`ShareRepositoryError`] if a statement fails for any reason but
+    /// the alias being taken, which is an [`Updated`].
     pub async fn update_settings(
         &self,
         id: ShareId,
-        expires_at: Change<OffsetDateTime>,
-        uses_left: Change<u32>,
-        password_hash: Change<String>,
+        changes: ShareChanges,
         now: OffsetDateTime,
-    ) -> Result<bool, ShareRepositoryError> {
+    ) -> Result<Updated, ShareRepositoryError> {
+        let transaction = self.connection.begin().await?;
         let mut update = ShareEntity::update_many()
             .col_expr(share::Column::UpdatedAt, now.into())
             .filter(share::Column::Id.eq(id.to_string()));
-        if let Change::Set(value) = expires_at {
+
+        match (&changes.alias, &changes.password_hash) {
+            (Change::Set(Some(_)), Change::Set(None)) => return Ok(Updated::AliasNeedsPassword),
+            (Change::Set(Some(_)), Change::Keep) => {
+                update = update.filter(share::Column::PasswordHash.is_not_null());
+            }
+            (Change::Keep, Change::Set(None)) => {
+                update = update.filter(share::Column::Alias.is_null());
+            }
+            _ => {}
+        }
+        if let Change::Set(Some(alias)) = &changes.alias {
+            Self::release_alias(&transaction, alias, id, now).await?;
+        }
+
+        for (column, change) in [
+            (share::Column::PasswordHash, changes.password_hash),
+            (share::Column::Title, changes.title),
+            (share::Column::Message, changes.message),
+            (share::Column::Alias, changes.alias),
+            (share::Column::SealedDetails, changes.sealed_details),
+        ] {
+            if let Change::Set(value) = change {
+                update = update.col_expr(column, value.into());
+            }
+        }
+        if changes.publish {
+            update = update
+                .col_expr(share::Column::Private, false.into())
+                .col_expr(
+                    share::Column::ManagementTokenHash,
+                    Option::<String>::None.into(),
+                );
+        }
+        if let Change::Set(value) = changes.expires_at {
             update = update.col_expr(share::Column::ExpiresAt, value.into());
         }
-        match uses_left {
+        match changes.uses_left {
             Change::Keep => {}
             Change::Set(None) => {
                 update = update.col_expr(share::Column::UseLimit, Option::<i32>::None.into());
@@ -1581,10 +1744,57 @@ impl ShareRepository {
                 );
             }
         }
-        if let Change::Set(value) = password_hash {
-            update = update.col_expr(share::Column::PasswordHash, value.into());
+
+        match update.exec(&transaction).await {
+            Ok(result) if result.rows_affected > 0 => {
+                transaction.commit().await?;
+                Ok(Updated::Done)
+            }
+            Ok(_) => {
+                transaction.rollback().await?;
+                Ok(if self.find_by_id(id).await?.is_some() {
+                    Updated::AliasNeedsPassword
+                } else {
+                    Updated::Missing
+                })
+            }
+            Err(error) => {
+                transaction.rollback().await?;
+                // `alias` is the only unique column this writes.
+                match error.sql_err() {
+                    Some(sea_orm::SqlErr::UniqueConstraintViolation(_)) => Ok(Updated::AliasTaken),
+                    _ => Err(error.into()),
+                }
+            }
         }
-        Ok(update.exec(&self.connection).await?.rows_affected > 0)
+    }
+
+    /// Takes a name back from a share nobody can open any more.
+    ///
+    /// A share that ended keeps its row for a while, and a good word should not
+    /// stay out of use for as long. A live holder does not match and keeps it,
+    /// which the unique index then reports to whoever is asking.
+    async fn release_alias(
+        connection: &impl sea_orm::ConnectionTrait,
+        alias: &str,
+        except: ShareId,
+        now: OffsetDateTime,
+    ) -> Result<(), ShareRepositoryError> {
+        // The three ways `Share::availability_at` calls a share finished. A
+        // removed one is among them: only the content of the first two is ever
+        // removed while the row stays.
+        let dead = sea_orm::Condition::any()
+            .add(share::Column::DisabledAt.is_not_null())
+            .add(share::Column::ExpiresAt.lte(now))
+            .add(Expr::col(share::Column::UseCount).gte(Expr::col(share::Column::UseLimit)));
+        ShareEntity::update_many()
+            .col_expr(share::Column::Alias, Option::<String>::None.into())
+            .filter(share::Column::Alias.eq(alias))
+            .filter(share::Column::Id.ne(except.to_string()))
+            .filter(dead)
+            .exec(connection)
+            .await?;
+        Ok(())
     }
 
     /// How much this instance has sent out, over every share it still has.
@@ -1709,14 +1919,17 @@ impl ShareRepository {
     /// Any object in the blob store does **not**: no database action reaches
     /// it, so that is the caller's responsibility.
     ///
+    /// Returns whether this call removed it, since only that one may give a
+    /// deposit's place back to its request.
+    ///
     /// # Errors
     ///
     /// Returns [`ShareRepositoryError`] if the delete fails.
-    pub async fn delete(&self, id: ShareId) -> Result<(), ShareRepositoryError> {
-        ShareEntity::delete_by_id(id.to_string())
+    pub async fn delete(&self, id: ShareId) -> Result<bool, ShareRepositoryError> {
+        let removed = ShareEntity::delete_by_id(id.to_string())
             .exec(&self.connection)
             .await?;
-        Ok(())
+        Ok(removed.rows_affected > 0)
     }
 
     /// Shares that have ended, by time or by use, and whose end the webhooks
@@ -1878,6 +2091,13 @@ impl ShareRepository {
             .filter(file_share::Column::ShareId.eq(id.to_string()))
             .exec(&self.connection)
             .await?;
+        // After the rows above say "gone", never before: storing a thumbnail
+        // asks them first, so one arriving now is either already here to be
+        // deleted or refused. See `PreviewRepository::put`.
+        FilePreviewEntity::delete_many()
+            .filter(file_preview::Column::ShareId.eq(id.to_string()))
+            .exec(&self.connection)
+            .await?;
         // Text's content *is* its row, so removing the row removes the content.
         // There is no separate marker to keep in step.
         TextShareEntity::delete_by_id(id.to_string())
@@ -1914,8 +2134,9 @@ impl ShareRepository {
     ///
     /// Returns [`ShareRepositoryError`] if a query fails.
     pub async fn stored_bytes(&self, scope: Scope) -> Result<u64, ShareRepositoryError> {
-        // Two tables, because content lives on the table that owns it. A file's
-        // size is a column; text's size is the length of its row.
+        // Three tables, because content lives on the table that owns it. A
+        // file's size is a column, and so is a thumbnail's; text's size is the
+        // length of its row.
         //
         // `length()`, not `CHAR_LENGTH()`. The column is a blob on every
         // dialect (BLOB, bytea, LONGBLOB) and `length()` is the one spelling
@@ -1958,7 +2179,26 @@ impl ShareRepository {
             .one(&self.connection)
             .await?
             .flatten();
-        let total = files.unwrap_or(0).saturating_add(texts.unwrap_or(0));
+        let previews: Option<i64> = FilePreviewEntity::find()
+            .apply_if(owned_shares(scope), |query, owned| {
+                query.filter(file_preview::Column::ShareId.in_subquery(owned))
+            })
+            .select_only()
+            .column_as(
+                total::bytes(
+                    self.connection.get_database_backend(),
+                    Expr::col(file_preview::Column::SizeBytes),
+                ),
+                "total",
+            )
+            .into_tuple()
+            .one(&self.connection)
+            .await?
+            .flatten();
+        let total = files
+            .unwrap_or(0)
+            .saturating_add(texts.unwrap_or(0))
+            .saturating_add(previews.unwrap_or(0));
         Ok(u64::try_from(total).unwrap_or(0))
     }
 

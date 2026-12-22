@@ -413,8 +413,8 @@ fn share_code(path: &str) -> Option<&str> {
 /// For requests no route matched, which the fallback answers. The routes that
 /// did match are logged by their pattern and never get here. A code is the
 /// segment after `s` (a share page, in any locale) or after `shares` (the
-/// API): loose on purpose, since a path no route knows is a guess or a stale
-/// link, and either may still hold a real code.
+/// API), and after `r` and `requests` for a request link's: loose on purpose, since a path no route
+/// knows is a guess or a stale link, and either may still hold a real code.
 #[must_use]
 pub fn loggable_path(path: &str) -> std::borrow::Cow<'_, str> {
     let mut after_code_prefix = false;
@@ -428,7 +428,7 @@ pub fn loggable_path(path: &str) -> std::borrow::Cow<'_, str> {
             } else {
                 segment
             };
-            after_code_prefix = matches!(segment, "s" | "shares");
+            after_code_prefix = matches!(segment, "s" | "shares" | "r" | "requests");
             segment
         })
         .collect();
@@ -863,6 +863,8 @@ mod tests {
     #[case::below_a_share("/s/ABC123/nonsense", "/s/{code}/nonsense")]
     #[case::the_api("/api/v1/shares/ABC123/nonsense", "/api/v1/shares/{code}/nonsense")]
     #[case::nothing_after("/s/", "/s/")]
+    #[case::request_page("/fr/r/ABC123", "/fr/r/{code}")]
+    #[case::the_requests_api("/api/v1/requests/ABC123/x", "/api/v1/requests/{code}/x")]
     fn share_codes_are_kept_out_of_logged_paths(#[case] path: &str, #[case] logged: &str) {
         assert_eq!(loggable_path(path), logged);
     }
