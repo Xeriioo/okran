@@ -1,21 +1,25 @@
 import { cn } from "@tessera/ui/lib/utils";
 import { useReducedMotion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
-import { DOT, clamp, createLoop } from "./dots/canvas";
+import { DOT, clamp, createLoop, mix } from "./dots/canvas";
 
-/** The leading end of a moving bar, in dots. */
-const COLUMNS = 26;
-const ROWS = 2;
-/** Dots per second. Two rows at different speeds never line up into a pattern. */
-const SPEEDS = [15, 11];
+/** Rows of dots in a bar that is filling. */
+const ROWS = 3;
+/** How far ahead of the solid part dots land, in columns. */
+const REACH = 26;
+/** How long a dot takes to reach its place, and from how many columns back. */
+const FLIGHT_MS = 380;
+const FLIGHT = 10;
+/** Seconds for the front to cover most of the way to the latest report. */
+const CATCH_UP = 0.35;
 /** Dots move whole places, so more frames than this would draw the same picture. */
-const FRAME_MS = 1000 / 24;
+const FRAME_MS = 1000 / 30;
 
 /**
- * A thin bar whose leading end breaks up into dots, like the surface above it.
- * With `live` they stream off its end for as long as something is being sent,
- * so the bar is seen to work even while the number stands still.
+ * A thin bar in dots, like the surface above it. With `live` it grows from left
+ * to right one dot at a time: each leaves the solid part and settles at random
+ * just ahead of it, and the solid part closes up behind them.
  */
 export function DitherBar({
   fraction,
@@ -26,25 +30,30 @@ export function DitherBar({
   live?: boolean;
   name: string;
 }) {
-  const moving = !useReducedMotion() && live;
+  const filling = !useReducedMotion() && live;
   return (
-    <div className="relative my-1.5 h-1 overflow-hidden rounded-full bg-tile">
+    <div
+      className={cn(
+        "relative my-1.5 overflow-hidden rounded-full bg-tile",
+        filling ? "h-1.5" : "h-1"
+      )}
+    >
       <progress
         aria-label={name}
         className="sr-only"
         max={100}
         value={Math.floor(fraction * 100)}
       />
-      <div
-        className={cn(
-          "absolute inset-0 transition-transform",
-          // Reports come a few times a second; an even pace joins them into one
-          moving ? "duration-500 ease-linear" : "duration-300 ease-out"
-        )}
-        style={{ transform: `translateX(${(fraction - 1) * 100}%)` }}
-      >
-        {moving ? <Stream /> : <Tip />}
-      </div>
+      {filling ? (
+        <Filling fraction={fraction} />
+      ) : (
+        <div
+          className="absolute inset-0 transition-transform duration-300 ease-out"
+          style={{ transform: `translateX(${(fraction - 1) * 100}%)` }}
+        >
+          <Tip />
+        </div>
+      )}
     </div>
   );
 }
@@ -67,8 +76,9 @@ function Tip() {
   );
 }
 
-function Stream() {
+function Filling({ fraction }: { fraction: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const target = useEffectEvent(() => fraction);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -76,56 +86,92 @@ function Stream() {
     if (!(canvas && context)) {
       return;
     }
+    let front = 0;
     let last = 0;
-    const loop = createLoop(canvas, (now) => {
-      if (now - last >= FRAME_MS) {
-        last = now;
-        paint(context, now / 1000);
+    /** When each dot set off for its place; 0 while it has not. */
+    let left = new Float64Array(0);
+
+    const sizer = new ResizeObserver(() => {
+      const columns = Math.max(1, Math.round(canvas.clientWidth / DOT));
+      if (canvas.width !== columns) {
+        canvas.width = columns;
+        left = new Float64Array(columns * ROWS);
       }
+    });
+    sizer.observe(canvas);
+
+    const loop = createLoop(canvas, (now) => {
+      const elapsed = now - last;
+      if (elapsed < FRAME_MS) {
+        return true;
+      }
+      last = now;
+      const wanted = target();
+      // Sent again from the start
+      if (wanted < front - 0.02) {
+        front = wanted;
+        left.fill(0);
+      }
+      const step = Math.min(elapsed, 100) / 1000;
+      front = mix(front, wanted, 1 - Math.exp((-3 * step) / CATCH_UP));
+      paint(context, left, front, now);
       return true;
     });
     loop.wake();
-    return () => loop.stop();
+    return () => {
+      loop.stop();
+      sizer.disconnect();
+    };
   }, []);
 
-  // Ahead of what is sent, so the solid part stays the true measure: the dots
-  // are there from the first byte, and a full bar is solid to its end
+  // One pixel a dot, enlarged: the browser keeps them square
   return (
-    <>
-      <div className="absolute inset-0 bg-foreground" />
-      {/* One pixel a dot, enlarged: the browser keeps them square */}
-      <canvas
-        aria-hidden="true"
-        className="absolute inset-y-0 left-full -ml-px h-full text-foreground [image-rendering:pixelated]"
-        height={ROWS}
-        ref={canvasRef}
-        style={{ width: COLUMNS * DOT }}
-        width={COLUMNS}
-      />
-    </>
+    <canvas
+      aria-hidden="true"
+      className="absolute inset-0 size-full text-foreground [image-rendering:pixelated]"
+      height={ROWS}
+      ref={canvasRef}
+    />
   );
 }
 
-/** Dots leave the solid part, travel right and thin out on the way. */
-function paint(context: CanvasRenderingContext2D, seconds: number) {
-  context.clearRect(0, 0, COLUMNS, ROWS);
+function paint(
+  context: CanvasRenderingContext2D,
+  left: Float64Array,
+  front: number,
+  now: number
+) {
+  const { width } = context.canvas;
+  context.clearRect(0, 0, width, ROWS);
   context.fillStyle = getComputedStyle(context.canvas).color;
-  // The end of the solid part breathes, or it would read as a fixed edge
-  const solid = 0.1 + 0.1 * Math.sin(seconds * 2.6);
-  for (let row = 0; row < ROWS; row += 1) {
-    const travelled = Math.floor(seconds * (SPEEDS[row] ?? 12));
-    for (let column = 0; column < COLUMNS; column += 1) {
-      const along = (column / COLUMNS - solid) / (1 - solid);
-      const density = clamp(1 - along) ** 1.4;
-      if (scatter(column - travelled, row) < density) {
+  // Solid up to what is really sent; the dots are ahead of it
+  const solid = front * width;
+  const beat = Math.floor(now / 140);
+
+  for (let index = 0; index < left.length; index += 1) {
+    const column = Math.floor(index / ROWS);
+    const row = index % ROWS;
+    // Squared, so most places fill just before the solid part gets there
+    const ahead = column - solid;
+    if (ahead >= scatter(index) ** 2 * REACH) {
+      // The places about to be taken glint, so a slow upload is not a still one
+      if (ahead < REACH && scatter(index + beat * 7919) < 0.12) {
+        context.globalAlpha = 0.28;
         context.fillRect(column, row, 1, 1);
       }
+      continue;
     }
+    left[index] ||= now;
+    const flown = clamp((now - (left[index] ?? now)) / FLIGHT_MS);
+    const still = (1 - flown) ** 3;
+    context.globalAlpha = mix(1, 0.35, still);
+    context.fillRect(column - Math.round(still * FLIGHT), row, 1, 1);
   }
+  context.globalAlpha = 1;
 }
 
-/** A number between 0 and 1 that belongs to a dot, wherever it has got to. */
-function scatter(dot: number, row: number): number {
-  const wave = Math.sin(dot * 127.1 + row * 311.7) * 43_758.545;
+/** A number between 0 and 1 that belongs to a place, the same on every frame. */
+function scatter(place: number): number {
+  const wave = Math.sin(place * 127.1 + 311.7) * 43_758.545;
   return wave - Math.floor(wave);
 }

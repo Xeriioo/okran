@@ -69,8 +69,7 @@ The site's Header lives in the `_site` layout, not in `__root`, because the admi
 
 - **`/` (Anonymous Mode)** — The main interface for all users. Three upload tabs: File, Code (syntax highlighting), Link. No authentication gate.
 - **`/login/`** — Login and sign-up form. Supports email/password and Google OAuth. Linked from the sign-up prompt on the home page.
-- **`/s/$code/`** — Public share link retrieval. Any visitor can access this with a valid code; used to download or retrieve the shared content.
-  Several files with photos open as a gallery (`gallery.tsx`, `file-viewer.tsx`); PDFs are painted by PDF.js, loaded only when needed (`lib/pdf/open-pdf.ts`). Thumbnails are made in the sender's browser (`lib/thumbnail.ts`), never for an encrypted share.
+- **`/s/$code/`** — Public share link retrieval. Any visitor can access this with a valid code; used to download or retrieve the shared content. Several files with photos open as a gallery (`gallery.tsx`, `file-viewer.tsx`); PDFs are painted by PDF.js, loaded only when needed (`lib/pdf/open-pdf.ts`). Thumbnails are made in the sender's browser (`lib/thumbnail.ts`), never for an encrypted share.
 - **`/r/$code/`** — A request link: files are dropped here for whoever made it, without an account. Made from the home page's Receive tab (signed in only), listed in `/shares`. What arrives is a share owned by the requester with `private: true`, which only they can open until it is published.
 - **`/admin/*`** — The admin panel. Every page gates itself on a permission (see Admin Panel).
 
