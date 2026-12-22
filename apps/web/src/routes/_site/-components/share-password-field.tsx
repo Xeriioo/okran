@@ -7,7 +7,7 @@ import {
 import { Input } from "@tessera/ui/components/input";
 import { toast } from "@tessera/ui/components/toast";
 import type { ShareSettings } from "@tessera/upload";
-import { ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { apiErrorMessage } from "@/lib/api-error";
@@ -97,14 +97,11 @@ export function SharePasswordField({
   return (
     <Collapsible onOpenChange={handleOpenChange} open={open}>
       <CollapsibleTrigger
-        className="group flex w-full items-center justify-between gap-2 text-current"
+        className="group flex w-full items-center justify-between gap-2"
         render={<button aria-label={label} type="button" />}
       >
-        <span className="flex items-center gap-2 font-medium text-xs/relaxed">
-          <Lock className="size-3.5" />
-          {label}
-        </span>
-        <ChevronDown className="size-3.5 text-current/60 transition-transform group-data-panel-open:rotate-180" />
+        <span className="font-medium text-sm">{label}</span>
+        <ChevronDown className="size-3.5 text-muted-foreground transition-transform group-data-panel-open:rotate-180" />
       </CollapsibleTrigger>
 
       <CollapsibleContent>
@@ -135,7 +132,7 @@ export function SharePasswordField({
                     ? m.upload_result_password_hide()
                     : m.upload_result_password_show()
                 }
-                className="-translate-y-1/2 absolute top-1/2 right-1.5 text-current/60 hover:text-current"
+                className="-translate-y-1/2 absolute top-1/2 right-1.5 text-muted-foreground hover:text-foreground"
                 onClick={() => setShowPassword((value) => !value)}
                 type="button"
               >

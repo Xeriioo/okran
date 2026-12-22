@@ -16,7 +16,7 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-4">
+    <section className="space-y-5 p-4 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="font-medium text-base">{title}</h2>
@@ -31,18 +31,16 @@ export function Section({
   );
 }
 
-/** Dashed box for a list section with no items yet. */
-export function EmptyBox({
-  icon,
-  children,
-}: {
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
+/** Related sections on one surface, ruled apart. A section that renders nothing leaves no gap. */
+export function SectionGroup({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-10 text-muted-foreground text-sm">
-      {icon}
+    <div className="divide-y overflow-hidden rounded-lg border bg-card empty:hidden">
       {children}
     </div>
   );
+}
+
+/** The line a list section shows while it has no items. */
+export function EmptyLine({ children }: { children: React.ReactNode }) {
+  return <p className="text-muted-foreground text-sm">{children}</p>;
 }

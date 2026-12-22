@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { GlassBackground } from "@/components/glass-background";
-
 import { VerifyEmailCard } from "./-components/verify-email-card";
 
 /**
@@ -23,7 +21,6 @@ function RouteComponent() {
 
   return (
     <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <GlassBackground />
       <div className="w-full max-w-sm">
         <VerifyEmailCard token={token} />
       </div>

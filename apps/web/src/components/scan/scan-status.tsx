@@ -15,8 +15,7 @@ type ShareResponse = components["schemas"]["ShareResponse"];
  * What the malware scanner made of a share, for its uploader. Nothing when
  * scanning is off: there is nothing to say.
  *
- * Colours are explicit, not theme tokens, because it sits on the upload
- * overlay as well as on cards, and must read as a warning on both.
+ * Colours are explicit, since the theme has no tokens for safe and waiting.
  */
 export function ScanStatus({
   share,

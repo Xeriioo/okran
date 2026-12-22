@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@tessera/ui/components/select";
-import { Separator } from "@tessera/ui/components/separator";
 
 import { InterfaceThemeField } from "@/components/interface-theme-field";
 import { LOCALE_LABELS, getLocale, setLocale } from "@/lib/locale";
@@ -24,29 +23,21 @@ import { useAppearanceStore } from "@/stores/appearance";
 
 import { AccentColorField } from "./accent-color-field";
 import { AppThemeField } from "./app-theme-field";
+import { Section, SectionGroup } from "./section";
 
 export function PreferencesTab() {
   return (
-    <div className="space-y-8">
-      <div className="space-y-4">
-        <h2 className="font-medium text-muted-foreground text-sm">
-          {m.user_prefs_general()}
-        </h2>
+    <SectionGroup>
+      <Section title={m.user_prefs_general()}>
         <LanguageField />
         <TimeFormatField />
-      </div>
-
-      <Separator />
-
-      <div className="space-y-6">
-        <h2 className="font-medium text-muted-foreground text-sm">
-          {m.user_prefs_appearance()}
-        </h2>
+      </Section>
+      <Section title={m.user_prefs_appearance()}>
         <InterfaceThemeField />
         <AppThemeField />
         <AccentColorField />
-      </div>
-    </div>
+      </Section>
+    </SectionGroup>
   );
 }
 

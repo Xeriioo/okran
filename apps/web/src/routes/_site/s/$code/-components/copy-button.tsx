@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 
 import { copyText } from "@/lib/copy-text";
 import * as m from "@/paraglide/messages";
-
-import { StubButton } from "./stub-button";
+import { StubButton } from "@/routes/_site/-components/stub-button";
 
 const COPIED_MS = 2000;
 

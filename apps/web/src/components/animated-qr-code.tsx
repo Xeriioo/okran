@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { encode } from "uqr";
 
 // Spec requires a 4-module quiet zone around the symbol.
@@ -32,24 +32,8 @@ interface AnimatedQRCodeProps {
   bgColor?: string;
   /** Pop the modules in on mount; off renders the finished code at once. */
   animated?: boolean;
-  /** Delay before the ripple starts, in seconds, counted from when `play` turns on. */
+  /** Delay before the ripple starts, in seconds. */
   delay?: number;
-  /** Holds the modules hidden until true, so the ripple can wait for its container to show. */
-  play?: boolean;
-  /**
-   * A wave already moving across the screen (viewport px) that the ripple should
-   * continue: it starts at the code's point nearest the wave's centre, at the
-   * moment `arrival(distance)` (seconds after `play`) says the wave gets there.
-   * Without it the ripple starts from the centre after `delay`.
-   */
-  wave?: { x: number; y: number; arrival: (distance: number) => number };
-}
-
-/** Where the ripple starts, in module coordinates, and when, in seconds. */
-interface RippleStart {
-  x: number;
-  y: number;
-  at: number;
 }
 
 interface Cell {
@@ -62,8 +46,7 @@ interface Cell {
 /**
  * A QR code whose modules pop in as a ripple. Drawn on a canvas: the code has
  * several hundred modules, and animating each as its own element cost phones
- * most of every frame in style recalculation, while the ripple usually plays
- * during the upload reveal.
+ * most of every frame in style recalculation.
  */
 export function AnimatedQRCode({
   value,
@@ -71,8 +54,6 @@ export function AnimatedQRCode({
   bgColor = "#ffffff",
   animated = true,
   delay = 0,
-  play = true,
-  wave,
 }: AnimatedQRCodeProps) {
   const reduced = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -90,41 +71,14 @@ export function AnimatedQRCode({
   const total = count + QUIET_ZONE * 2;
   const centre = (count - 1) / 2;
   const still = Boolean(reduced) || !animated;
-  // With a wave, unknown until measured; the modules hold still until then
-  const [start, setStart] = useState<RippleStart | null>(
-    wave ? null : { at: delay, x: centre, y: centre }
-  );
-
-  // Measured as play turns on, before paint, so the modules never animate from
-  // a stale start
-  useLayoutEffect(() => {
-    const canvas = canvasRef.current;
-    if (!(play && wave && canvas)) {
-      return;
-    }
-    const rect = canvas.getBoundingClientRect();
-    const nearestX = Math.min(Math.max(wave.x, rect.left), rect.right);
-    const nearestY = Math.min(Math.max(wave.y, rect.top), rect.bottom);
-    const scale = total / rect.width;
-    setStart({
-      at: wave.arrival(Math.hypot(nearestX - wave.x, nearestY - wave.y)),
-      x: (nearestX - rect.left) * scale - QUIET_ZONE,
-      y: (nearestY - rect.top) * scale - QUIET_ZONE,
-    });
-    // Only the moment play turns on matters; the wave is fixed by then
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play]);
-
   const cells = useMemo<Cell[]>(
     () =>
       dark.map(({ x, y }) => ({
-        delay: start
-          ? start.at + Math.hypot(x - start.x, y - start.y) * RIPPLE_STEP
-          : 0,
+        delay: delay + Math.hypot(x - centre, y - centre) * RIPPLE_STEP,
         x,
         y,
       })),
-    [dark, start]
+    [centre, dark, delay]
   );
 
   useEffect(() => {
@@ -191,11 +145,8 @@ export function AnimatedQRCode({
       draw(Number.POSITIVE_INFINITY);
       return;
     }
-    // Before play (or before the wave is measured) the modules stay hidden.
+    // The first frame comes later: until then the modules stay hidden.
     draw(Number.NEGATIVE_INFINITY);
-    if (!(play && start)) {
-      return;
-    }
 
     let frame = 0;
     const began = performance.now();
@@ -206,7 +157,7 @@ export function AnimatedQRCode({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [bgColor, cells, count, play, size, start, still, total]);
+  }, [bgColor, cells, count, size, still, total]);
 
   return (
     <>

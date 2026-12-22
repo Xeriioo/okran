@@ -5,12 +5,17 @@ import { useEffect, useState } from "react";
 import { useShareTicket } from "@/hooks/use-share";
 import { buildTransferUrl } from "@/lib/api/share";
 import * as m from "@/paraglide/messages";
+import { SheetHero } from "@/routes/_site/-components/file-sheet";
+import { StubButton } from "@/routes/_site/-components/stub-button";
+import {
+  Ticket,
+  TicketBody,
+  TicketHeading,
+  TicketStub,
+} from "@/routes/_site/-components/ticket";
 
-import { SheetHero } from "./file-sheet";
 import { OneTimeNotice } from "./one-time-notice";
 import { ShareTerms } from "./share-terms";
-import { StubButton } from "./stub-button";
-import { Ticket, TicketBody, TicketHeading, TicketStub } from "./ticket";
 
 type PublicShare = components["schemas"]["PublicShareResponse"];
 

@@ -1,8 +1,4 @@
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconInbox,
-} from "@tabler/icons-react";
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
 import { buttonVariants } from "@tessera/ui/components/button";
@@ -101,9 +97,11 @@ export function MyShares({ page }: { page: number }) {
 
   if (rows.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-10 text-muted-foreground text-sm">
-        <IconInbox size={20} />
-        {m.shares_empty()}
+      <div className="flex flex-col items-center gap-4 rounded-lg border bg-card px-6 py-14">
+        <p className="text-muted-foreground text-sm">{m.shares_empty()}</p>
+        <Link className={buttonVariants()} to="/">
+          {m.upload_choose_files()}
+        </Link>
       </div>
     );
   }
@@ -129,7 +127,7 @@ export function MyShares({ page }: { page: number }) {
           shares={rows}
         />
       </div>
-      <div className="hidden md:block">
+      <div className="hidden overflow-hidden rounded-lg border bg-card md:block">
         <SharesTable
           onDelete={(share) => setDeleting([share])}
           onManage={handleManage}

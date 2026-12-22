@@ -3,13 +3,6 @@ import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useRegister } from "@tessera/auth/hooks";
 import { Button, buttonVariants } from "@tessera/ui/components/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
-import {
   Field,
   FieldDescription,
   FieldError,
@@ -18,10 +11,10 @@ import {
 } from "@tessera/ui/components/field";
 import { Input } from "@tessera/ui/components/input";
 import { cn } from "@tessera/ui/lib/utils";
-import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
+import { AuthCard } from "@/components/auth-card";
 import { PasswordRequirements } from "@/components/password-requirements";
 import { useCapabilities } from "@/hooks/use-capabilities";
 import { usePasswordBreach } from "@/hooks/use-password-breach";
@@ -30,7 +23,6 @@ import { apiErrorMessage } from "@/lib/api-error";
 import { registerSchemaFor } from "@/lib/api/auth-schema";
 import type { RegisterFormValues } from "@/lib/api/auth-schema";
 import { isBreachedPasswordError } from "@/lib/api/password-policy";
-import { containerVariants, itemVariants } from "@/lib/motion";
 import * as m from "@/paraglide/messages";
 
 /** Importing Route directly would create a cycle with index.tsx (as in login-form). */
@@ -137,181 +129,135 @@ export function RegisterForm({
   }
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <motion.div
-        animate="visible"
-        initial="hidden"
-        variants={containerVariants}
-      >
-        <motion.div variants={itemVariants}>
-          <Card className="border-border/60 bg-card/60 shadow-2xl shadow-black/5 backdrop-blur-2xl">
-            <CardHeader>
-              <motion.div
-                className="mb-2 flex items-center gap-2"
-                variants={itemVariants}
-              >
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/60" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {m.status_receiving_open()}
-                </span>
-              </motion.div>
-              <motion.div variants={itemVariants}>
-                <CardTitle className="font-medium text-xl tracking-tight">
-                  {m.auth_create_account_title()}
-                </CardTitle>
-              </motion.div>
-              <motion.div variants={itemVariants}>
-                <CardDescription>
-                  {m.auth_sign_up_description()}
-                </CardDescription>
-              </motion.div>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={onSubmit}>
-                <FieldGroup>
-                  {/*
+    <AuthCard
+      className={className}
+      {...props}
+      description={m.auth_sign_up_description()}
+      title={m.auth_create_account_title()}
+    >
+      <form onSubmit={onSubmit}>
+        <FieldGroup>
+          {/*
                     At the top: it decides whether one can register at all,
                     and finding a missing code after filling in the rest is
                     the worst order. Not drawn when registration is open.
                   */}
-                  {requireInvite && (
-                    <motion.div variants={itemVariants}>
-                      <Controller
-                        control={control}
-                        name="inviteCode"
-                        render={({ field, fieldState }) => (
-                          <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor="invite-code">
-                              {m.auth_invite_code()}
-                            </FieldLabel>
-                            <Input
-                              {...field}
-                              aria-invalid={fieldState.invalid}
-                              autoComplete="off"
-                              id="invite-code"
-                            />
-                            <FieldDescription>
-                              {m.auth_invite_description()}
-                            </FieldDescription>
-                            {fieldState.invalid && (
-                              <FieldError errors={[fieldState.error]} />
-                            )}
-                          </Field>
-                        )}
-                      />
-                    </motion.div>
+          {requireInvite && (
+            <Controller
+              control={control}
+              name="inviteCode"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="invite-code">
+                    {m.auth_invite_code()}
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    aria-invalid={fieldState.invalid}
+                    autoComplete="off"
+                    id="invite-code"
+                  />
+                  <FieldDescription>
+                    {m.auth_invite_description()}
+                  </FieldDescription>
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
                   )}
-                  <motion.div variants={itemVariants}>
-                    <Controller
-                      control={control}
-                      name="username"
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="username">
-                            {m.auth_username()}
-                          </FieldLabel>
-                          <Input
-                            {...field}
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="username"
-                            id="username"
-                            placeholder="alice"
-                          />
-                          {fieldState.invalid && (
-                            <FieldError errors={[fieldState.error]} />
-                          )}
-                        </Field>
-                      )}
-                    />
-                  </motion.div>
-                  <motion.div variants={itemVariants}>
-                    <Controller
-                      control={control}
-                      name="email"
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="email">
-                            {m.auth_email()}
-                          </FieldLabel>
-                          <Input
-                            {...field}
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="email"
-                            id="email"
-                            placeholder="m@example.com"
-                            type="email"
-                          />
-                          {fieldState.invalid && (
-                            <FieldError errors={[fieldState.error]} />
-                          )}
-                        </Field>
-                      )}
-                    />
-                  </motion.div>
-                  <motion.div variants={itemVariants}>
-                    <Controller
-                      control={control}
-                      name="password"
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="password">
-                            {m.auth_password()}
-                          </FieldLabel>
-                          <Input
-                            {...field}
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="new-password"
-                            id="password"
-                            type="password"
-                          />
-                          <PasswordRequirements
-                            breached={breached}
-                            invalid={fieldState.invalid}
-                            policy={policy}
-                            value={field.value}
-                          />
-                          {fieldState.error?.type === "server" && !breached && (
-                            <FieldError errors={[fieldState.error]} />
-                          )}
-                        </Field>
-                      )}
-                    />
-                  </motion.div>
-                  <motion.div variants={itemVariants}>
-                    <Field>
-                      {formError && <FieldError>{formError}</FieldError>}
-                      <motion.div whileTap={{ scale: 0.98 }}>
-                        <Button
-                          className="w-full"
-                          disabled={registerAccount.isPending}
-                          type="submit"
-                        >
-                          {registerAccount.isPending
-                            ? m.auth_creating_account()
-                            : m.auth_create_account()}
-                        </Button>
-                      </motion.div>
-                      <FieldDescription className="text-center">
-                        {m.auth_already_have_account()}{" "}
-                        <Link
-                          className="underline-offset-4 hover:underline"
-                          to="/login"
-                        >
-                          {m.auth_sign_in_link()}
-                        </Link>
-                      </FieldDescription>
-                    </Field>
-                  </motion.div>
-                </FieldGroup>
-              </form>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </motion.div>
-    </div>
+                </Field>
+              )}
+            />
+          )}
+
+          <Controller
+            control={control}
+            name="username"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="username">{m.auth_username()}</FieldLabel>
+                <Input
+                  {...field}
+                  aria-invalid={fieldState.invalid}
+                  autoComplete="username"
+                  id="username"
+                  placeholder="alice"
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="email"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="email">{m.auth_email()}</FieldLabel>
+                <Input
+                  {...field}
+                  aria-invalid={fieldState.invalid}
+                  autoComplete="email"
+                  id="email"
+                  placeholder="m@example.com"
+                  type="email"
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="password"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="password">{m.auth_password()}</FieldLabel>
+                <Input
+                  {...field}
+                  aria-invalid={fieldState.invalid}
+                  autoComplete="new-password"
+                  id="password"
+                  type="password"
+                />
+                <PasswordRequirements
+                  breached={breached}
+                  invalid={fieldState.invalid}
+                  policy={policy}
+                  value={field.value}
+                />
+                {fieldState.error?.type === "server" && !breached && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+
+          <Field>
+            {formError && <FieldError>{formError}</FieldError>}
+
+            <Button
+              className="w-full"
+              disabled={registerAccount.isPending}
+              type="submit"
+            >
+              {registerAccount.isPending
+                ? m.auth_creating_account()
+                : m.auth_create_account()}
+            </Button>
+
+            <FieldDescription className="text-center">
+              {m.auth_already_have_account()}{" "}
+              <Link className="underline-offset-4 hover:underline" to="/login">
+                {m.auth_sign_in_link()}
+              </Link>
+            </FieldDescription>
+          </Field>
+        </FieldGroup>
+      </form>
+    </AuthCard>
   );
 }
 
@@ -322,34 +268,19 @@ function RegistrationPending({
   ...props
 }: React.ComponentProps<"div"> & { email: string }) {
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <motion.div
-        animate="visible"
-        initial="hidden"
-        variants={containerVariants}
+    <AuthCard
+      className={className}
+      {...props}
+      description={m.auth_register_pending_description({ email })}
+      title={m.auth_register_pending_title()}
+    >
+      <Link
+        className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+        to="/login"
       >
-        <motion.div variants={itemVariants}>
-          <Card className="border-border/60 bg-card/60 shadow-2xl shadow-black/5 backdrop-blur-2xl">
-            <CardHeader>
-              <CardTitle className="font-medium text-xl tracking-tight">
-                {m.auth_register_pending_title()}
-              </CardTitle>
-              <CardDescription>
-                {m.auth_register_pending_description({ email })}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link
-                className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-                to="/login"
-              >
-                {m.auth_back_to_login()}
-              </Link>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </motion.div>
-    </div>
+        {m.auth_back_to_login()}
+      </Link>
+    </AuthCard>
   );
 }
 
@@ -359,33 +290,18 @@ function RegistrationClosed({
   ...props
 }: React.ComponentProps<"div">) {
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <motion.div
-        animate="visible"
-        initial="hidden"
-        variants={containerVariants}
+    <AuthCard
+      className={className}
+      {...props}
+      description={m.auth_registration_closed_description()}
+      title={m.auth_registration_closed_title()}
+    >
+      <Link
+        className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+        to="/login"
       >
-        <motion.div variants={itemVariants}>
-          <Card className="border-border/60 bg-card/60 shadow-2xl shadow-black/5 backdrop-blur-2xl">
-            <CardHeader>
-              <CardTitle className="font-medium text-xl tracking-tight">
-                {m.auth_registration_closed_title()}
-              </CardTitle>
-              <CardDescription>
-                {m.auth_registration_closed_description()}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link
-                className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-                to="/login"
-              >
-                {m.auth_back_to_login()}
-              </Link>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </motion.div>
-    </div>
+        {m.auth_back_to_login()}
+      </Link>
+    </AuthCard>
   );
 }

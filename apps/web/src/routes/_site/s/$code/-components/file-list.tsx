@@ -4,9 +4,13 @@ import { cn } from "@tessera/ui/lib/utils";
 import { Download } from "lucide-react";
 
 import * as m from "@/paraglide/messages";
+import {
+  extensionOf,
+  fileKindOf,
+  splitPath,
+} from "@/routes/_site/-components/file-kind";
+import { FileSheet } from "@/routes/_site/-components/file-sheet";
 
-import { extensionOf, fileKindOf, splitPath } from "./file-kind";
-import { FileSheet } from "./file-sheet";
 import { useScrollFade } from "./use-scroll-fade";
 
 export interface ListedFile {

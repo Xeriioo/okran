@@ -1,49 +1,42 @@
 import { Input } from "@tessera/ui/components/input";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import * as m from "@/paraglide/messages";
 
-import { QuickSubmitButton } from "./quick-submit-button";
-import type { SubmitStatus } from "./use-submit-transition";
-
 interface LinkUploadFormProps {
-  status: SubmitStatus;
-  progress: number;
-  onSubmit: (el: HTMLButtonElement | null, payload: { url: string }) => void;
+  /** The submit button sits on the ticket's stub and points here by id. */
+  id: string;
+  onSubmit: (payload: { url: string }) => void;
   /** Prefill, from a share sheet. */
   initialUrl?: string;
 }
 
 export function LinkUploadForm({
-  status,
-  progress,
+  id,
   onSubmit,
   initialUrl = "",
 }: LinkUploadFormProps) {
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const [url, setUrl] = useState(initialUrl);
 
-  const handleSubmit = () => {
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
     if (url.trim().length > 0) {
-      onSubmit(buttonRef.current, { url: url.trim() });
+      onSubmit({ url: url.trim() });
     }
   };
 
   return (
-    <div className="flex items-center gap-3">
+    <form id={id} onSubmit={handleSubmit}>
       <Input
+        aria-label={m.upload_tab_link()}
+        autoComplete="off"
+        className="h-12 px-3.5 text-base"
         onChange={(event) => setUrl(event.target.value)}
         placeholder={m.upload_link_placeholder()}
+        required
         type="url"
         value={url}
       />
-      <QuickSubmitButton
-        label={m.upload_shorten_link()}
-        onClick={handleSubmit}
-        progress={progress}
-        ref={buttonRef}
-        status={status}
-      />
-    </div>
+    </form>
   );
 }

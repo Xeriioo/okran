@@ -2,19 +2,11 @@ import { Link } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { useSession } from "@tessera/auth/hooks";
 import { buttonVariants } from "@tessera/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
-import { motion } from "motion/react";
 import { useEffect, useRef } from "react";
 
+import { AuthCard } from "@/components/auth-card";
 import { useConfirmEmailVerification } from "@/hooks/use-account";
 import { apiErrorMessage } from "@/lib/api-error";
-import { containerVariants, itemVariants } from "@/lib/motion";
 import * as m from "@/paraglide/messages";
 
 type ErrorBody = components["schemas"]["ErrorBody"];
@@ -51,40 +43,24 @@ export function VerifyEmailCard({ token }: { token: string | undefined }) {
   );
 
   return (
-    <motion.div animate="visible" initial="hidden" variants={containerVariants}>
-      <motion.div variants={itemVariants}>
-        <Card className="border-border/60 bg-card/60 shadow-2xl shadow-black/5 backdrop-blur-2xl">
-          <CardHeader>
-            <CardTitle className="font-medium text-xl tracking-tight">
-              {title}
-            </CardTitle>
-            <CardDescription aria-live="polite">{description}</CardDescription>
-          </CardHeader>
-          {confirm.isPending ? null : (
-            <CardContent>
-              {/* The mail is often opened on another device; signed out there,
-                 go to sign-in, not account settings. */}
-              {session ? (
-                <Link
-                  className={buttonVariants({ className: "w-full" })}
-                  search={{ tab: "account" }}
-                  to="/user"
-                >
-                  {m.user_verify_email_to_account()}
-                </Link>
-              ) : (
-                <Link
-                  className={buttonVariants({ className: "w-full" })}
-                  to="/login"
-                >
-                  {m.auth_sign_in()}
-                </Link>
-              )}
-            </CardContent>
-          )}
-        </Card>
-      </motion.div>
-    </motion.div>
+    <AuthCard description={description} title={title}>
+      {confirm.isPending ? null : <NextStep signedIn={Boolean(session)} />}
+    </AuthCard>
+  );
+}
+
+/** The mail is often opened on another device; signed out there, go to sign-in, not account settings. */
+function NextStep({ signedIn }: { signedIn: boolean }) {
+  const className = buttonVariants({ className: "w-full" });
+
+  return signedIn ? (
+    <Link className={className} search={{ tab: "account" }} to="/user">
+      {m.user_verify_email_to_account()}
+    </Link>
+  ) : (
+    <Link className={className} to="/login">
+      {m.auth_sign_in()}
+    </Link>
   );
 }
 

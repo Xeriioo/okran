@@ -19,7 +19,7 @@ import { apiErrorMessage } from "@/lib/api-error";
 import { oidcErrorMessage, startLink } from "@/lib/api/identity-provider";
 import * as m from "@/paraglide/messages";
 
-import { EmptyBox, Section } from "./section";
+import { EmptyLine, Section } from "./section";
 
 /** Importing Route directly would create an import cycle with index.tsx (as in login-form). */
 const routeApi = getRouteApi("/_site/user/");
@@ -93,16 +93,14 @@ export function IdentitiesSection() {
   if (enabled.length === 0 && orphaned.length === 0) {
     return (
       <IdentitiesShell>
-        <EmptyBox icon={<IconLink size={20} />}>
-          {m.user_identities_none_configured()}
-        </EmptyBox>
+        <EmptyLine>{m.user_identities_none_configured()}</EmptyLine>
       </IdentitiesShell>
     );
   }
 
   return (
     <IdentitiesShell>
-      <ul className="space-y-3">
+      <ul className="divide-y">
         {enabled.map((provider) => (
           <IdentityRow
             displayName={provider.display_name}
@@ -196,7 +194,7 @@ function IdentityRow({
   return (
     /* flex-wrap as in session-row: full-width button on its own line on phones,
        inline on desktop. */
-    <li className="flex flex-wrap items-start gap-x-3 gap-y-3 rounded-lg border p-3">
+    <li className="flex flex-wrap items-start gap-x-3 gap-y-3 py-3">
       <span className="mt-0.5 shrink-0 text-muted-foreground">
         <ProviderIcon provider={provider} size={18} />
       </span>

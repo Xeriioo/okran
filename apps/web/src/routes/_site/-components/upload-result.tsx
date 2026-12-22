@@ -18,7 +18,6 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
-import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 
 import { AnimatedQRCode } from "@/components/animated-qr-code";
@@ -34,35 +33,16 @@ import { useShareKeysStore } from "@/stores/share-keys";
 
 import { ShareSettingsPanel, expiresAtFrom } from "./share-settings-panel";
 import type { ShareSettingsSnapshot } from "./share-settings-panel";
-import { revealArrival } from "./use-submit-transition";
-import type { Origin } from "./use-submit-transition";
-
-/**
- * Background for blocks on the overlay. The overlay sits on --melt, not
- * background/card, so shades come from currentColor at low opacity: each
- * mode's --melt-foreground turns that into darkening or lightening by itself,
- * with no separate dark: variants.
- */
-const PANEL = "rounded-lg border border-current/15 bg-current/5";
+import { StubButton } from "./stub-button";
+import { Ticket, TicketBody, TicketHeading, TicketStub } from "./ticket";
 
 interface UploadResultProps {
   onReset: () => void;
-  /** Where the circular reveal grows from, so the QR ripple can pick up its edge. */
-  origin: Origin;
   result: UploadResultData;
-  /**
-   * Stays mounted while collapsing and only fades its content, so tearing down the
-   * subtree does not stall the first frame
-   */
-  visible: boolean;
 }
 
-export function UploadResult({
-  onReset,
-  origin,
-  result,
-  visible,
-}: UploadResultProps) {
+/** The finished ticket, in place of the one that was filled in: the link to hand over, then its settings. */
+export function UploadResult({ onReset, result }: UploadResultProps) {
   const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -162,130 +142,102 @@ export function UploadResult({
   };
 
   return (
-    <motion.div
-      animate={visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 0 }}
-      className="flex w-full max-w-sm flex-col items-center gap-6 text-center text-melt-foreground p-2"
-      initial={{ opacity: 0, y: 12 }}
-      transition={
-        visible
-          ? { duration: 0.4, ease: [0.16, 1, 0.3, 1] }
-          : { duration: 0.15, ease: "linear" }
-      }
-    >
-      {/*
-        The QR code stays dark on white: some scanners cannot read an inverted
-        one. In dark mode the white square stands as its own card, edged by the
-        outer ring, instead of darkening with the theme.
-      */}
-      <div className="overflow-hidden rounded-xl bg-white ring-1 ring-current/15 dark:shadow-black/40 dark:shadow-lg mt-24">
-        {/* The ripple starts where, and when, the reveal's edge reaches the code */}
-        <AnimatedQRCode
-          play={visible}
-          wave={{
-            arrival: (distance) => revealArrival(origin, distance),
-            x: origin.x,
-            y: origin.y,
-          }}
-          size={176}
-          value={result.shortUrl}
-        />
-      </div>
-
-      <div className="flex w-full min-w-0 flex-col gap-1">
-        <p className="flex w-full min-w-0 items-center justify-center gap-1 font-medium">
-          <span className="min-w-0 truncate pl-2">{result.fileName}</span>
+    <Ticket>
+      <TicketBody>
+        <div className="flex justify-center border-b bg-muted/60 py-7 dark:bg-background/40">
+          {/*
+            The QR code stays dark on white: some scanners cannot read an
+            inverted one, so in dark mode it keeps its own white square.
+          */}
+          <div className="overflow-hidden rounded-xl bg-white ring-1 ring-foreground/10">
+            <AnimatedQRCode size={168} value={result.shortUrl} />
+          </div>
+        </div>
+        <TicketHeading title={result.fileName}>
           {result.encrypted && (
-            <LockKeyhole
-              aria-label={m.share_encrypted_badge()}
-              className="size-4 shrink-0 text-green-500"
-            />
+            <p className="flex items-center gap-1.5">
+              <LockKeyhole aria-hidden="true" className="size-3.5" />
+              {m.share_encrypted_badge()}
+            </p>
           )}
-        </p>
-        {!scan && (
-          <p className="text-current/70 text-xs">{m.upload_result_ready()}</p>
+          {!scan && <p>{m.upload_result_ready()}</p>}
+        </TicketHeading>
+        {scan && (
+          <div className="px-5 pb-5 sm:px-6">
+            <ScanStatus share={scan} />
+          </div>
         )}
-      </div>
-
-      {scan && <ScanStatus className="w-full" share={scan} />}
-
-      <div className={`flex w-full items-center gap-2 px-3 py-2 ${PANEL}`}>
-        <span className="flex-1 truncate text-left font-mono text-xs">
+      </TicketBody>
+      <TicketStub>
+        {/* Copying takes the whole link, even where the end of it is cut off */}
+        <p
+          className="truncate text-center font-mono text-sm"
+          title={result.shortUrl}
+        >
           {result.shortUrl}
-        </span>
-        {canShare && (
-          <Button
-            aria-label={m.upload_result_share()}
-            className="shrink-0 text-current hover:bg-current/10 hover:text-current"
-            onClick={handleShare}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <Share2 />
-          </Button>
-        )}
-        <Button
-          className="shrink-0 text-current hover:bg-current/10 hover:text-current"
-          nativeButton={false}
-          render={
-            <a
-              aria-label={m.upload_result_open()}
-              href={result.shortUrl}
-              rel="noopener"
-              target="_blank"
-            />
-          }
-          size="icon-sm"
-          variant="ghost"
-        >
-          <IconExternalLink />
-        </Button>
-        <Button
-          aria-label={m.share_copy()}
-          className="shrink-0 text-current hover:bg-current/10 hover:text-current"
+        </p>
+        <StubButton
+          icon={copied ? <Check /> : <Copy />}
+          label={copied ? m.share_copied() : m.share_copy()}
           onClick={handleCopy}
-          size="icon-sm"
-          type="button"
-          variant="ghost"
-        >
-          {copied ? <Check /> : <Copy />}
-        </Button>
-      </div>
-
-      <div className={`w-full p-3 text-left ${PANEL}`}>
-        <ShareSettingsPanel
-          code={result.code}
-          initial={{
-            burnAfterReading: result.maxUses === 1,
-            expiresInMinutes: result.expiresInMinutes,
-            hasPassword: result.hasPassword,
-            passwordIsKey: result.passwordIsKey,
-          }}
-          managementToken={result.managementToken}
-          onChange={handleSettingsChange}
         />
-      </div>
+        <div className="flex gap-2">
+          {canShare && (
+            <Button
+              className="h-10 flex-1"
+              onClick={handleShare}
+              type="button"
+              variant="outline"
+            >
+              <Share2 />
+              {m.upload_result_share()}
+            </Button>
+          )}
+          <Button
+            className="h-10 flex-1"
+            nativeButton={false}
+            render={
+              <a href={result.shortUrl} rel="noopener" target="_blank">
+                <IconExternalLink />
+                {m.upload_result_open()}
+              </a>
+            }
+            variant="outline"
+          />
+        </div>
+        <div className="mt-1.5 border-t pt-5">
+          <ShareSettingsPanel
+            code={result.code}
+            initial={{
+              burnAfterReading: result.maxUses === 1,
+              expiresInMinutes: result.expiresInMinutes,
+              hasPassword: result.hasPassword,
+              passwordIsKey: result.passwordIsKey,
+            }}
+            managementToken={result.managementToken}
+            onChange={handleSettingsChange}
+          />
+        </div>
+      </TicketStub>
 
-      <div className="flex w-full items-center gap-2">
+      <div className="mt-3 flex items-center justify-between gap-2">
         <Button
-          className="flex-1 border-current/25 text-current hover:bg-current/10 hover:text-current"
+          className="h-10"
           onClick={onReset}
           type="button"
-          variant="outline"
+          variant="ghost"
         >
           <RotateCcw />
           {m.upload_result_upload_another()}
         </Button>
-
         <Button
-          aria-label={m.upload_result_delete()}
-          className="shrink-0 border-current/25 text-current hover:bg-destructive/20 hover:text-destructive"
+          className="h-10 text-muted-foreground hover:text-destructive"
           onClick={() => setConfirmingDelete(true)}
-          size="icon"
           type="button"
-          variant="outline"
+          variant="ghost"
         >
           <Trash2 />
+          {m.upload_result_delete()}
         </Button>
         <ResponsiveDialog
           alert
@@ -324,6 +276,6 @@ export function UploadResult({
           </ResponsiveDialogContent>
         </ResponsiveDialog>
       </div>
-    </motion.div>
+    </Ticket>
   );
 }

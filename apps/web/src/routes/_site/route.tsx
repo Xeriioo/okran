@@ -28,6 +28,11 @@ function SiteLayout() {
 
   return (
     <>
+      {/* One quiet surface behind every public page, so cards and tickets stand off it */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-muted/50 dark:bg-background"
+      />
       <Header />
       <PageTransition className="min-w-0" transitionKey={pathname}>
         <Outlet />

@@ -1,4 +1,3 @@
-import { IconSettings, IconUserCircle } from "@tabler/icons-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Tabs, TabsList, TabsTrigger } from "@tessera/ui/components/tabs";
 import { z } from "zod";
@@ -42,20 +41,12 @@ function UserPage() {
 
   return (
     <PageShell>
-      <PageHeader
-        description={m.user_page_description()}
-        icon={<IconUserCircle size={20} />}
-        title={m.user_page_title()}
-      />
+      <PageHeader title={m.user_page_title()} />
 
       <Tabs className="mt-6" onValueChange={handleTabChange} value={tab}>
         <TabsList>
-          <TabsTrigger value="account">
-            <IconUserCircle size={16} />
-            {m.user_tab_account()}
-          </TabsTrigger>
+          <TabsTrigger value="account">{m.user_tab_account()}</TabsTrigger>
           <TabsTrigger value="preferences">
-            <IconSettings size={16} />
             {m.user_tab_preferences()}
           </TabsTrigger>
         </TabsList>

@@ -1,4 +1,3 @@
-import { IconShare } from "@tabler/icons-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
@@ -29,11 +28,7 @@ function SharesPage() {
 
   return (
     <PageShell>
-      <PageHeader
-        description={m.shares_page_description()}
-        icon={<IconShare size={20} />}
-        title={m.shares_page_title()}
-      />
+      <PageHeader title={m.shares_page_title()} />
       <div className="mt-6">
         <MyShares page={page} />
       </div>

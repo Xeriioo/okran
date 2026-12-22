@@ -81,7 +81,7 @@ function ShareCard({
   return (
     <li
       className={cn(
-        "relative rounded-xl border bg-card transition-colors focus-within:ring-2 focus-within:ring-ring active:bg-muted/40",
+        "relative rounded-lg border bg-card transition-colors focus-within:ring-2 focus-within:ring-ring active:bg-muted/40",
         dead && "border-dashed bg-muted/30",
         selected && "border-solid border-primary bg-muted/50"
       )}
@@ -97,7 +97,7 @@ function ShareCard({
           <div className="flex items-start gap-2">
             <Link
               className={cn(
-                "min-w-0 flex-1 truncate font-medium outline-none after:absolute after:inset-0 after:rounded-xl",
+                "min-w-0 flex-1 truncate font-medium outline-none after:absolute after:inset-0 after:rounded-lg",
                 !name && "font-mono text-lg",
                 dead && "text-muted-foreground"
               )}

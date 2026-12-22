@@ -1,6 +1,5 @@
 import { Label } from "@tessera/ui/components/label";
 import { Switch } from "@tessera/ui/components/switch";
-import { MapPinOff } from "lucide-react";
 
 import * as m from "@/paraglide/messages";
 
@@ -31,10 +30,9 @@ export function MetadataField({
   onChange: (keep: boolean) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3 border-border/60 border-t py-3">
+    <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="upload-keep-metadata">
-          <MapPinOff className="size-3.5 text-sky-500" />
+        <Label className="text-sm" htmlFor="upload-keep-metadata">
           {m.upload_keep_metadata()}
         </Label>
         <Switch

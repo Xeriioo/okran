@@ -6,30 +6,16 @@ import type * as React from "react";
 import * as m from "@/paraglide/messages";
 
 /**
- * Shared header for the signed-in pages: an icon, title and description, and a
- * way back to the upload page on the right. These pages are reached from the
- * account menu, and the logo alone does not say it leads home.
+ * Shared header for the signed-in pages: a title and a way back to the
+ * upload page on the right. These pages are reached from the account menu, and the logo
+ * alone does not say it leads home.
  */
-export function PageHeader({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description?: string;
-}) {
+export function PageHeader({ title }: { title: string }) {
   return (
     <header className="flex items-center gap-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted/40 text-muted-foreground">
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <h1 className="font-semibold text-xl">{title}</h1>
-        {description ? (
-          <p className="text-muted-foreground text-sm">{description}</p>
-        ) : null}
-      </div>
+      <h1 className="min-w-0 flex-1 font-semibold text-xl tracking-tight">
+        {title}
+      </h1>
       <Link
         aria-label={m.share_back_home()}
         className={buttonVariants({

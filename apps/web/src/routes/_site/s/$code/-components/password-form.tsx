@@ -5,8 +5,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 
 import * as m from "@/paraglide/messages";
-
-import { StubButton } from "./stub-button";
+import { StubButton } from "@/routes/_site/-components/stub-button";
 
 /**
  * Share passwords have no fixed length (the backend only requires at least 4

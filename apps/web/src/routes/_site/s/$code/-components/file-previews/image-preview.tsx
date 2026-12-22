@@ -1,8 +1,8 @@
 import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
+import { FileHero } from "@/routes/_site/-components/file-sheet";
 import type { FilePreviewProps } from "@/routes/_site/s/$code/-components/file-previews/types";
-import { FileHero } from "@/routes/_site/s/$code/-components/file-sheet";
 
 /**
  * The picture edge to edge. The frame takes its shape once it is known, and never

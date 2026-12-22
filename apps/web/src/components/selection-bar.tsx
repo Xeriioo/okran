@@ -9,8 +9,8 @@ import * as m from "@/paraglide/messages";
 /**
  * Bulk delete bar, shared by "My shares" and the admin "All shares".
  *
- * Wide screens: fixed above the table and always present, so ticking the first
- * row does not push the table down.
+ * Wide screens: a fixed-height row above the table, so ticking the first row
+ * does not push the table down. Its actions appear with the selection.
  * Narrow screens: hidden until something is ticked, then floats at the bottom
  * within thumb reach. The list must leave `pb-24` below itself, or the bar
  * covers the last card.
@@ -64,17 +64,18 @@ export function SelectionBar({
         deadIds={deadIds}
         selection={selection}
       />
-      <Button
-        className="ml-auto"
-        disabled={count === 0}
-        onClick={onDelete}
-        size="sm"
-        type="button"
-        variant="destructive"
-      >
-        <IconTrash />
-        {m.selection_delete()}
-      </Button>
+      {count > 0 && (
+        <Button
+          className="ml-auto"
+          onClick={onDelete}
+          size="sm"
+          type="button"
+          variant="destructive"
+        >
+          <IconTrash />
+          {m.selection_delete()}
+        </Button>
+      )}
     </section>
   );
 }

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
 import { SvgImage } from "@/components/svg-image";
+import { FileHero } from "@/routes/_site/-components/file-sheet";
 import { PreviewPlaceholder } from "@/routes/_site/s/$code/-components/file-previews/preview-placeholder";
 import type { FilePreviewProps } from "@/routes/_site/s/$code/-components/file-previews/types";
-import { FileHero } from "@/routes/_site/s/$code/-components/file-sheet";
 
 /**
  * The download endpoint sends octet-stream + nosniff, so a browser will not draw it

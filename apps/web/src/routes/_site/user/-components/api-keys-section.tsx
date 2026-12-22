@@ -20,7 +20,7 @@ import { apiErrorMessage } from "@/lib/api-error";
 import * as m from "@/paraglide/messages";
 
 import { CreateApiKeyDialogBody } from "./create-api-key-dialog";
-import { EmptyBox, Section } from "./section";
+import { EmptyLine, Section } from "./section";
 
 export function ApiKeysSection() {
   const tokens = useTokens();
@@ -52,14 +52,10 @@ export function ApiKeysSection() {
     }
     const active = tokens.data.filter((token) => !token.revoked_at);
     if (active.length === 0) {
-      return (
-        <EmptyBox icon={<IconKey size={20} />}>
-          {m.user_api_keys_empty()}
-        </EmptyBox>
-      );
+      return <EmptyLine>{m.user_api_keys_empty()}</EmptyLine>;
     }
     return (
-      <ul className="space-y-3">
+      <ul className="divide-y">
         {active.map((token) => (
           <ApiKeyRow
             formatDate={formatDate}
@@ -115,7 +111,7 @@ function ApiKeyRow({
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <li className="flex flex-wrap items-start gap-x-3 gap-y-3 rounded-lg border p-3">
+    <li className="flex flex-wrap items-start gap-x-3 gap-y-3 py-3">
       <span className="mt-0.5 shrink-0 text-muted-foreground">
         <IconKey size={18} />
       </span>

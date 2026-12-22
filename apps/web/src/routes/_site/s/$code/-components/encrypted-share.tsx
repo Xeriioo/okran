@@ -19,6 +19,15 @@ import {
 import { canSaveStreams, openSaveTarget } from "@/lib/download/save-stream";
 import { zipLength, zipStream } from "@/lib/download/zip";
 import * as m from "@/paraglide/messages";
+import { FileHero, SheetHero } from "@/routes/_site/-components/file-sheet";
+import { StubButton } from "@/routes/_site/-components/stub-button";
+import {
+  Ticket,
+  TicketBody,
+  TicketHeading,
+  TicketSkeleton,
+  TicketStub,
+} from "@/routes/_site/-components/ticket";
 
 import { CopyButton } from "./copy-button";
 import { DownloadButton } from "./download-button";
@@ -26,19 +35,10 @@ import { FileList } from "./file-list";
 import { PreviewPlaceholder } from "./file-previews/preview-placeholder";
 import { resolveFilePreview } from "./file-previews/registry";
 import type { FilePreviewComponent } from "./file-previews/types";
-import { FileHero, SheetHero } from "./file-sheet";
 import { OneTimeNotice } from "./one-time-notice";
 import { ShareTerms } from "./share-terms";
 import { StatusCard } from "./status-card";
-import { StubButton } from "./stub-button";
 import { TextPreview } from "./text-preview";
-import {
-  Ticket,
-  TicketBody,
-  TicketHeading,
-  TicketSkeleton,
-  TicketStub,
-} from "./ticket";
 import type { TextContent } from "./use-text-content";
 import { useTextContent } from "./use-text-content";
 

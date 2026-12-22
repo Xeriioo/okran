@@ -236,8 +236,8 @@ export function SpeedTestRunner({
 
   return (
     <div className="flex flex-col items-center gap-8">
-      <section className="w-full overflow-hidden rounded-3xl border border-border/60 bg-card/60 shadow-black/5 shadow-xl backdrop-blur-2xl">
-        <div className="grid grid-cols-2 divide-x divide-border/60">
+      <section className="w-full overflow-hidden rounded-lg border bg-card">
+        <div className="grid grid-cols-2 divide-x">
           <SpeedResult
             active={phase === "download"}
             icon={<IconArrowDown className="size-4" />}
@@ -255,7 +255,7 @@ export function SpeedTestRunner({
             value={results.uploadMbps}
           />
         </div>
-        <dl className="flex items-center justify-center gap-8 border-border/60 border-t px-4 py-3 text-sm">
+        <dl className="flex items-center justify-center gap-8 border-t px-4 py-3 text-sm">
           <SmallResult
             active={latencyRunning}
             label={m.speed_latency()}
@@ -276,21 +276,15 @@ export function SpeedTestRunner({
               aria-label={
                 phase === "done" ? m.speed_run_again() : m.speed_start()
               }
-              className="relative flex size-28 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground text-xl tracking-wide shadow-lg shadow-primary/30 outline-none transition-transform hover:scale-105 focus-visible:ring-4 focus-visible:ring-primary/40 active:scale-95"
+              className="flex size-28 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground text-xl outline-none transition-[background-color,scale] hover:bg-primary/90 focus-visible:ring-4 focus-visible:ring-primary/40 active:scale-[0.97]"
               onClick={handleStart}
               type="button"
             >
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 animate-ping rounded-full bg-primary/25 [animation-duration:2.4s]"
-              />
-              <span className="relative">
-                {phase === "done" ? (
-                  <IconRefresh className="size-9" />
-                ) : (
-                  m.speed_go()
-                )}
-              </span>
+              {phase === "done" ? (
+                <IconRefresh className="size-9" />
+              ) : (
+                m.speed_go()
+              )}
             </button>
           )
         }
@@ -382,18 +376,12 @@ function SpeedResult({
     <div className="flex flex-col gap-3 p-5">
       <span
         className={cn(
-          "flex items-center gap-1.5 font-medium text-muted-foreground text-xs uppercase tracking-widest transition-colors",
+          "flex items-center gap-1.5 font-medium text-muted-foreground text-sm transition-colors",
           active && "text-primary"
         )}
       >
         {icon}
         {label}
-        {active && (
-          <span
-            aria-hidden="true"
-            className="size-1.5 animate-pulse rounded-full bg-primary"
-          />
-        )}
       </span>
       <span className="flex items-baseline gap-1.5">
         <span

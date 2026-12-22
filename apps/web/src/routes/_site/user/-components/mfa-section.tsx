@@ -62,7 +62,7 @@ export function MfaSection() {
     }
     const { totp_enabled: enabled, recovery_codes_left: left } = status.data;
     return (
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-3 rounded-lg border p-3">
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-3">
         <span className="mt-0.5 shrink-0 text-muted-foreground">
           {enabled ? (
             <IconShieldCheck size={18} />

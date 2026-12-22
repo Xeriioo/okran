@@ -2,18 +2,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { useConfirmRegistration } from "@tessera/auth/hooks";
 import { buttonVariants } from "@tessera/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
 import { cn } from "@tessera/ui/lib/utils";
-import { motion } from "motion/react";
 import { useEffect, useMemo, useRef } from "react";
 
-import { containerVariants, itemVariants } from "@/lib/motion";
+import { AuthCard } from "@/components/auth-card";
 import * as m from "@/paraglide/messages";
 
 type ErrorCode = components["schemas"]["ErrorBody"]["code"];
@@ -99,46 +91,24 @@ export function RegisterConfirmForm({
   }, [token, confirmRegistration.isError, confirmRegistration.error]);
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <motion.div
-        animate="visible"
-        initial="hidden"
-        variants={containerVariants}
-      >
-        <motion.div variants={itemVariants}>
-          <Card className="border-border/60 bg-card/60 shadow-2xl shadow-black/5 backdrop-blur-2xl">
-            <CardHeader>
-              <motion.div variants={itemVariants}>
-                <CardTitle className="font-medium text-xl tracking-tight">
-                  {content
-                    ? content.title
-                    : m.auth_register_confirm_pending_title()}
-                </CardTitle>
-              </motion.div>
-              <motion.div variants={itemVariants}>
-                <CardDescription>
-                  {content
-                    ? content.description
-                    : m.auth_register_confirm_pending_description()}
-                </CardDescription>
-              </motion.div>
-            </CardHeader>
-            {content ? (
-              <CardContent>
-                <Link
-                  className={cn(
-                    buttonVariants({ variant: "outline" }),
-                    "w-full"
-                  )}
-                  to="/register"
-                >
-                  {m.auth_register_confirm_retry()}
-                </Link>
-              </CardContent>
-            ) : null}
-          </Card>
-        </motion.div>
-      </motion.div>
-    </div>
+    <AuthCard
+      className={className}
+      {...props}
+      description={
+        content
+          ? content.description
+          : m.auth_register_confirm_pending_description()
+      }
+      title={content ? content.title : m.auth_register_confirm_pending_title()}
+    >
+      {content ? (
+        <Link
+          className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+          to="/register"
+        >
+          {m.auth_register_confirm_retry()}
+        </Link>
+      ) : null}
+    </AuthCard>
   );
 }

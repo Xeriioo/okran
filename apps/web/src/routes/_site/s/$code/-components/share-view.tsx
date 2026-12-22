@@ -4,21 +4,21 @@ import { useState } from "react";
 import { usePasswordKey } from "@/hooks/use-password-key";
 import { useShare } from "@/hooks/use-share";
 import * as m from "@/paraglide/messages";
-
-import { EncryptedShare } from "./encrypted-share";
-import { SheetHero } from "./file-sheet";
-import { LinkShare } from "./link-share";
-import { PasswordForm } from "./password-form";
-import { RevealedShare } from "./revealed-share";
-import { StatusCard } from "./status-card";
-import { StubButton } from "./stub-button";
+import { SheetHero } from "@/routes/_site/-components/file-sheet";
+import { StubButton } from "@/routes/_site/-components/stub-button";
 import {
   Ticket,
   TicketBody,
   TicketHeading,
   TicketSkeleton,
   TicketStub,
-} from "./ticket";
+} from "@/routes/_site/-components/ticket";
+
+import { EncryptedShare } from "./encrypted-share";
+import { LinkShare } from "./link-share";
+import { PasswordForm } from "./password-form";
+import { RevealedShare } from "./revealed-share";
+import { StatusCard } from "./status-card";
 
 interface ApiError {
   status?: number;

@@ -79,7 +79,11 @@ export function Header() {
       )}
     >
       <div className="flex items-center justify-between gap-2 p-3 sm:p-4">
-        <Link to="/" className="flex shrink-0 items-center">
+        <Link
+          aria-label={m.header_home()}
+          className="flex shrink-0 items-center"
+          to="/"
+        >
           <Logo className="size-8" />
         </Link>
         <div className="flex shrink-0 items-center gap-2">
@@ -168,10 +172,10 @@ export function Header() {
             </DropdownMenu>
           ) : (
             <Link
+              aria-label={m.auth_sign_in()}
+              className={buttonVariants({ size: "icon", variant: "outline" })}
+              title={m.auth_sign_in()}
               to="/login"
-              className={cn(
-                buttonVariants({ size: "icon", variant: "outline" })
-              )}
             >
               <IconLogin size={20} />
             </Link>

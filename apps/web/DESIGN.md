@@ -169,7 +169,7 @@ Tessera uses minimal shadows and prefers tonal layering. Depth is conveyed prima
 ### Shadow Vocabulary
 
 - **No default shadows.** The interface is flat by default, relying on color and borders for depth. Hover states may use subtle color shifts (opacity changes via color-mix or hover:bg-opacity) rather than shadows.
-- **Optional: Animated accents.** Glass-background gradients (e.g., primary/35 with blur-[110px]) add visual interest without structural shadows.
+- **No gradients or glows.** Public pages sit on one flat `muted/50` surface; the ticket shape carries the identity.
 
 ## Shapes
 
