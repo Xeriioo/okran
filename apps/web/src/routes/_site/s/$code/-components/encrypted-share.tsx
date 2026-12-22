@@ -1,26 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import type { components } from "@tessera/api/schema";
 import { ShareKey, openBytes, ready } from "@tessera/crypto";
-import { Button } from "@tessera/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
-import { Skeleton } from "@tessera/ui/components/skeleton";
 import { toast } from "@tessera/ui/components/toast";
 import { formatBytes } from "@tessera/ui/lib/format";
-import {
-  Download,
-  Eye,
-  FileIcon,
-  FileText,
-  Flame,
-  KeyRound,
-  Link2Off,
-  LockKeyhole,
-} from "lucide-react";
+import { languageLabel } from "@tessera/upload/languages";
+import { Eye } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useShareTicket } from "@/hooks/use-share";
@@ -36,11 +20,27 @@ import { canSaveStreams, openSaveTarget } from "@/lib/download/save-stream";
 import { zipLength, zipStream } from "@/lib/download/zip";
 import * as m from "@/paraglide/messages";
 
+import { CopyButton } from "./copy-button";
+import { DownloadButton } from "./download-button";
+import { FileList } from "./file-list";
+import { PreviewPlaceholder } from "./file-previews/preview-placeholder";
 import { resolveFilePreview } from "./file-previews/registry";
 import type { FilePreviewComponent } from "./file-previews/types";
-import { ShareMeta } from "./share-meta";
+import { FileHero, SheetHero } from "./file-sheet";
+import { OneTimeNotice } from "./one-time-notice";
+import { ShareTerms } from "./share-terms";
 import { StatusCard } from "./status-card";
+import { StubButton } from "./stub-button";
 import { TextPreview } from "./text-preview";
+import {
+  Ticket,
+  TicketBody,
+  TicketHeading,
+  TicketSkeleton,
+  TicketStub,
+} from "./ticket";
+import type { TextContent } from "./use-text-content";
+import { useTextContent } from "./use-text-content";
 
 type PublicShare = components["schemas"]["PublicShareResponse"];
 
@@ -90,19 +90,19 @@ export function EncryptedShare({
     return (
       <StatusCard
         description={m.share_decrypt_failed()}
-        icon={<LockKeyhole className="size-5" />}
+        mark="key"
         title={m.share_bad_key_title()}
       />
     );
   }
   if (!opened) {
-    return <Skeleton className="h-48 w-full max-w-xl rounded-xl" />;
+    return <TicketSkeleton />;
   }
   if (opened.status === "missing") {
     return (
       <StatusCard
         description={m.share_needs_full_link_description()}
-        icon={<Link2Off className="size-5" />}
+        mark="link"
         title={m.share_needs_full_link_title()}
       />
     );
@@ -111,14 +111,15 @@ export function EncryptedShare({
     return (
       <StatusCard
         description={m.share_bad_key_description()}
-        icon={<KeyRound className="size-5" />}
+        mark="key"
         title={m.share_bad_key_title()}
       />
     );
   }
 
+  const Opened = data.kind === "text" ? SealedText : SealedFiles;
   return (
-    <OpenedShareCard
+    <Opened
       code={code}
       data={data}
       opened={opened.share}
@@ -154,129 +155,111 @@ function openWithKey(data: PublicShare, passwordKey?: ShareKey): Opening {
   }
 }
 
-function OpenedShareCard({
-  code,
-  data,
-  opened,
-  password,
-  shareKey,
-}: {
+interface OpenedProps {
   code: string;
   data: PublicShare;
   opened: OpenedShare;
   password?: string;
   shareKey: ShareKey;
-}) {
-  const isText = data.kind === "text";
-  const plainTotal = opened.files.reduce(
-    (total, file) => total + file.plainBytes,
-    0
-  );
-
-  return (
-    <div className="w-full max-w-xl animate-in fade-in duration-200">
-      <Card className="w-full border-border/60 bg-card/60 shadow-2xl shadow-black/5 backdrop-blur-2xl">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            {isText ? (
-              <FileText className="size-5" />
-            ) : (
-              <FileIcon className="size-5" />
-            )}
-          </div>
-          <CardTitle
-            className="w-full min-w-0 truncate font-medium text-xl tracking-tight"
-            title={openedTitle(opened, isText)}
-          >
-            {openedTitle(opened, isText)}
-          </CardTitle>
-          <ShareMeta
-            expiresAt={data.expires_at}
-            sizeBytes={isText ? null : plainTotal}
-            usesRemaining={data.uses_remaining}
-          />
-          <p className="flex items-center gap-1 text-muted-foreground text-xs">
-            <LockKeyhole className="size-3.5 text-green-500" />
-            {m.share_encrypted_badge()}
-          </p>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {isText ? (
-            <SealedTextBody
-              code={code}
-              language={opened.language}
-              oneTime={data.uses_remaining === 1}
-              password={password}
-              shareKey={shareKey}
-            />
-          ) : (
-            <SealedFilesBody
-              code={code}
-              oneTime={data.uses_remaining === 1}
-              opened={opened}
-              password={password}
-              shareKey={shareKey}
-            />
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function openedTitle(opened: OpenedShare, isText: boolean) {
-  const [single] = opened.files;
-  if (opened.title) {
-    return opened.title;
-  }
-  if (opened.files.length === 1 && single) {
-    return baseName(single.path);
-  }
-  return isText ? m.share_untitled_text() : m.share_untitled();
 }
 
 /**
  * A note. A one-time one waits for a click: fetching it spends the only
  * retrieval, the same as a plain share's.
  */
-function SealedTextBody({
+function SealedText({ code, data, opened, password, shareKey }: OpenedProps) {
+  const oneTime = data.uses_remaining === 1;
+  const [requested, setRequested] = useState(false);
+  const hidden = oneTime && !requested;
+  const ticket = useShareTicket(code, password, !hidden);
+  const { content, failed } = useSealedText({
+    code,
+    language: opened.language,
+    shareKey,
+    ticket: ticket.data?.ticket,
+  });
+  const language =
+    opened.language && opened.language !== "plaintext"
+      ? languageLabel(opened.language)
+      : null;
+  const copyable =
+    !ticket.isError &&
+    (content.status === "loading" || content.status === "ready");
+
+  return (
+    <Ticket width={hidden ? "narrow" : "text"}>
+      <TicketBody>
+        {hidden && <SheetHero mark="note" />}
+        <TicketHeading title={opened.title || m.share_untitled_text()}>
+          {language && <p>{language}</p>}
+        </TicketHeading>
+        {!hidden && (
+          <TextPreview
+            content={ticket.isError ? { status: "error" } : content}
+            errorMessage={failed ? m.share_decrypt_failed() : undefined}
+            language={opened.language}
+          />
+        )}
+      </TicketBody>
+      <TicketStub>
+        {hidden && (
+          <>
+            <OneTimeNotice>{m.share_one_time_text()}</OneTimeNotice>
+            <StubButton
+              icon={<Eye />}
+              label={m.share_view_text()}
+              onClick={() => setRequested(true)}
+            />
+          </>
+        )}
+        {!hidden && copyable && (
+          <CopyButton text={content.status === "ready" ? content.code : null} />
+        )}
+        <ShareTerms
+          encrypted
+          expiresAt={data.expires_at}
+          usesRemaining={data.uses_remaining}
+        />
+      </TicketStub>
+    </Ticket>
+  );
+}
+
+/** A sealed note, fetched whole and opened here: `/raw` will not serve it. */
+function useSealedText({
   code,
   language,
-  oneTime,
-  password,
   shareKey,
+  ticket,
 }: {
   code: string;
   language?: string;
-  oneTime: boolean;
-  password?: string;
   shareKey: ShareKey;
-}) {
-  const [requested, setRequested] = useState(false);
-  const ticket = useShareTicket(code, password, !oneTime || requested);
-
-  if (oneTime && !requested) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-md border border-border/60 bg-muted/20 p-8 text-center">
-        <Flame className="size-8 text-muted-foreground" />
-        <p className="text-muted-foreground text-sm">
-          {m.share_one_time_text()}
-        </p>
-        <Button onClick={() => setRequested(true)} type="button">
-          <Eye />
-          {m.share_view_text()}
-        </Button>
-      </div>
-    );
-  }
-  return (
-    <SealedText
-      code={code}
-      language={language}
-      shareKey={shareKey}
-      ticket={ticket.data?.ticket}
-    />
-  );
+  ticket?: string;
+}): { content: TextContent; failed: boolean } {
+  const text = useQuery({
+    enabled: ticket !== undefined,
+    queryFn: async () => {
+      const response = await fetch(
+        buildTransferUrl(code, "download", ticket as string)
+      );
+      if (!response.ok) {
+        throw new Error(`download failed: ${response.status}`);
+      }
+      const sealed = new Uint8Array(await response.arrayBuffer());
+      return new Blob([openBytes(shareKey, sealed) as BlobPart], {
+        type: "text/plain;charset=utf-8",
+      });
+    },
+    queryKey: ["sealed-text", code],
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  const url = useObjectUrl(text.data);
+  const content = useTextContent({ language, sizeBytes: text.data?.size, url });
+  return {
+    content: text.isError ? { status: "error" } : content,
+    failed: text.isError,
+  };
 }
 
 /** Which preview a file gets, if any. Kept in an object so the component is not made during render. */
@@ -292,19 +275,8 @@ function previewFor(
   return Component ? { Component, file } : null;
 }
 
-function SealedFilesBody({
-  code,
-  oneTime,
-  opened,
-  password,
-  shareKey,
-}: {
-  code: string;
-  oneTime: boolean;
-  opened: OpenedShare;
-  password?: string;
-  shareKey: ShareKey;
-}) {
+function SealedFiles({ code, data, opened, password, shareKey }: OpenedProps) {
+  const oneTime = data.uses_remaining === 1;
   const [single] = opened.files;
   const several = opened.files.length > 1;
   const preview = previewFor(single, several, oneTime);
@@ -352,126 +324,87 @@ function SealedFilesBody({
     );
   };
 
+  const handleDownloadListed = (index: number) => {
+    const file = opened.files.find((entry) => entry.index === index);
+    if (file) {
+      handleDownloadFile(file);
+    }
+  };
+
   return (
-    <>
-      {preview && (
-        <SealedPreview
-          code={code}
-          file={preview.file}
-          preview={preview}
-          shareKey={shareKey}
-          ticket={ticket.data?.ticket}
+    <Ticket width={preview || several ? "media" : "narrow"}>
+      <TicketBody>
+        {preview && !ticket.isError && (
+          <SealedPreview
+            code={code}
+            file={preview.file}
+            preview={preview}
+            shareKey={shareKey}
+            ticket={ticket.data?.ticket}
+          />
+        )}
+        {single && !several && (!preview || ticket.isError) && (
+          <FileHero filename={baseName(single.path)} />
+        )}
+        <TicketHeading title={filesTitle(opened)}>
+          <p>{filesDetails(opened)}</p>
+        </TicketHeading>
+        {several && (
+          <FileList
+            disabled={busy}
+            files={opened.files.map((file) => ({
+              id: file.index,
+              path: file.path,
+              sizeBytes: file.plainBytes,
+            }))}
+            onDownload={handleDownloadListed}
+          />
+        )}
+      </TicketBody>
+      <TicketStub>
+        {oneTime && <OneTimeNotice>{m.share_one_time_file()}</OneTimeNotice>}
+        {single && (
+          <DownloadButton
+            all={several}
+            onClick={() =>
+              several ? handleDownloadAll() : handleDownloadFile(single)
+            }
+            state={busy ? "decrypting" : "idle"}
+          />
+        )}
+        <ShareTerms
+          encrypted
+          expiresAt={data.expires_at}
+          usesRemaining={data.uses_remaining}
         />
-      )}
-
-      {several && (
-        <ul className="flex max-h-64 flex-col divide-y divide-border/60 overflow-y-auto rounded-md border border-border/60">
-          {opened.files.map((file) => (
-            <li
-              className="flex items-center justify-between gap-2 px-3 py-2"
-              key={file.index}
-            >
-              <span className="min-w-0 truncate text-sm">{file.path}</span>
-              <span className="flex shrink-0 items-center gap-2">
-                <span className="text-muted-foreground text-xs">
-                  {formatBytes(file.plainBytes)}
-                </span>
-                <Button
-                  aria-label={m.share_download()}
-                  disabled={busy}
-                  onClick={() => handleDownloadFile(file)}
-                  size="icon-sm"
-                  type="button"
-                  variant="ghost"
-                >
-                  <Download />
-                </Button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {!(preview || several) && (
-        <div className="flex flex-col items-center gap-2 rounded-md border border-border/60 bg-muted/20 p-8 text-center">
-          {oneTime ? (
-            <Flame className="size-8 text-muted-foreground" />
-          ) : (
-            <FileIcon className="size-8 text-muted-foreground" />
-          )}
-          <p className="text-muted-foreground text-sm">
-            {oneTime ? m.share_one_time_file() : m.share_no_preview()}
-          </p>
-        </div>
-      )}
-
-      {single && (
-        <Button
-          className="w-full"
-          disabled={busy}
-          onClick={() =>
-            several ? handleDownloadAll() : handleDownloadFile(single)
-          }
-          type="button"
-        >
-          <Download />
-          {downloadLabel(busy, several)}
-        </Button>
-      )}
-
-      {busy && (
-        <p className="text-center text-muted-foreground text-xs">
-          {m.share_join_keep_open()}
-        </p>
-      )}
-    </>
+      </TicketStub>
+    </Ticket>
   );
 }
 
-/** A sealed note, fetched whole and opened here: `/raw` will not serve it. */
-function SealedText({
-  code,
-  language,
-  shareKey,
-  ticket,
-}: {
-  code: string;
-  language?: string;
-  shareKey: ShareKey;
-  ticket?: string;
-}) {
-  const text = useQuery({
-    enabled: ticket !== undefined,
-    queryFn: async () => {
-      const response = await fetch(
-        buildTransferUrl(code, "download", ticket as string)
-      );
-      if (!response.ok) {
-        throw new Error(`download failed: ${response.status}`);
-      }
-      const sealed = new Uint8Array(await response.arrayBuffer());
-      return new Blob([openBytes(shareKey, sealed) as BlobPart], {
-        type: "text/plain;charset=utf-8",
-      });
-    },
-    queryKey: ["sealed-text", code],
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  const url = useObjectUrl(text.data);
+function filesTitle(opened: OpenedShare): string {
+  const [single] = opened.files;
+  if (opened.title) {
+    return opened.title;
+  }
+  return opened.files.length === 1 && single
+    ? baseName(single.path)
+    : m.share_file_count({ count: opened.files.length });
+}
 
-  if (text.isError) {
-    return (
-      <p className="text-center text-destructive text-sm">
-        {m.share_decrypt_failed()}
-      </p>
+/** What the title leaves out: how many files or which one, and how big. */
+function filesDetails(opened: OpenedShare): string {
+  const [first] = opened.files;
+  const total = opened.files.reduce((sum, file) => sum + file.plainBytes, 0);
+  const parts = [formatBytes(total)];
+  if (opened.title && first) {
+    parts.unshift(
+      opened.files.length > 1
+        ? m.share_file_count({ count: opened.files.length })
+        : baseName(first.path)
     );
   }
-  if (!(url && text.data)) {
-    return <Skeleton className="h-48 w-full rounded-md" />;
-  }
-  return (
-    <TextPreview language={language} sizeBytes={text.data.size} url={url} />
-  );
+  return parts.join(" · ");
 }
 
 /** One file opened into memory and shown, the way a plain share's preview is. */
@@ -502,13 +435,16 @@ function SealedPreview({
 
   if (blob.isError) {
     return (
-      <p className="text-center text-destructive text-sm">
-        {m.share_decrypt_failed()}
-      </p>
+      <>
+        <FileHero filename={name} />
+        <p className="px-5 pt-4 text-destructive text-sm sm:px-6">
+          {m.share_decrypt_failed()}
+        </p>
+      </>
     );
   }
   if (!url) {
-    return <Skeleton className="h-48 w-full rounded-md" />;
+    return <PreviewPlaceholder />;
   }
   return <preview.Component filename={name} url={url} />;
 }
@@ -580,11 +516,4 @@ function downloadBlob(name: string, blob: Blob) {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-function downloadLabel(busy: boolean, several: boolean) {
-  if (busy) {
-    return m.share_decrypting();
-  }
-  return several ? m.share_download_all() : m.share_download();
 }

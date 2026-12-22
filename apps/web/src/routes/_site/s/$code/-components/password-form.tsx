@@ -1,10 +1,12 @@
-import { Button } from "@tessera/ui/components/button";
-import { Field, FieldError, FieldGroup } from "@tessera/ui/components/field";
+import { Field, FieldError } from "@tessera/ui/components/field";
 import { Input } from "@tessera/ui/components/input";
 import { Eye, EyeOff } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 
 import * as m from "@/paraglide/messages";
+
+import { StubButton } from "./stub-button";
 
 /**
  * Share passwords have no fixed length (the backend only requires at least 4
@@ -31,52 +33,55 @@ export function PasswordForm({
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <FieldGroup>
-        <Field data-invalid={error}>
-          <div className="relative">
-            <Input
-              aria-invalid={error}
-              aria-label={m.share_password_placeholder()}
-              autoComplete="off"
-              autoFocus
-              className="pr-8"
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={m.share_password_placeholder()}
-              type={showPassword ? "text" : "password"}
-              value={password}
-            />
-            <button
-              aria-label={
-                showPassword
-                  ? m.upload_result_password_hide()
-                  : m.upload_result_password_show()
-              }
-              className="-translate-y-1/2 absolute top-1/2 right-2 text-current/60 hover:text-current"
-              onClick={() => setShowPassword((value) => !value)}
-              type="button"
-            >
-              {showPassword ? (
-                <EyeOff className="size-3.5" />
-              ) : (
-                <Eye className="size-3.5" />
-              )}
-            </button>
-          </div>
-          {error && (
-            <FieldError className="text-center">
-              {m.share_password_incorrect()}
-            </FieldError>
-          )}
-        </Field>
-        <Button
-          className="w-full"
-          disabled={pending || password.length === 0}
-          type="submit"
+    <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+      <Field data-invalid={error}>
+        <motion.div
+          animate={{ x: error ? [0, -6, 5, -3, 0] : 0 }}
+          className="relative"
+          transition={{ duration: 0.32, ease: "easeOut" }}
         >
-          {pending ? (pendingLabel ?? m.share_unlocking()) : m.share_unlock()}
-        </Button>
-      </FieldGroup>
+          {/* 16px text: iOS zooms the page into any input smaller than that */}
+          <Input
+            aria-invalid={error}
+            aria-label={m.share_password_placeholder()}
+            autoComplete="off"
+            autoFocus
+            className="h-12 rounded-lg pr-12 pl-3.5 text-base"
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder={m.share_password_placeholder()}
+            type={showPassword ? "text" : "password"}
+            value={password}
+          />
+          <button
+            aria-label={
+              showPassword
+                ? m.upload_result_password_hide()
+                : m.upload_result_password_show()
+            }
+            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            onClick={() => setShowPassword((value) => !value)}
+            type="button"
+          >
+            {showPassword ? (
+              <EyeOff className="size-4.5" />
+            ) : (
+              <Eye className="size-4.5" />
+            )}
+          </button>
+        </motion.div>
+        {error && (
+          <FieldError className="text-sm">
+            {m.share_password_incorrect()}
+          </FieldError>
+        )}
+      </Field>
+      <StubButton
+        disabled={pending || password.length === 0}
+        label={
+          pending ? (pendingLabel ?? m.share_unlocking()) : m.share_unlock()
+        }
+        type="submit"
+      />
     </form>
   );
 }
