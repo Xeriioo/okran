@@ -4,6 +4,7 @@ import { languageLabel } from "@tessera/upload/languages";
 import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { DotReveal } from "@/components/dots/dot-reveal";
 import { Panel, PanelTop, PanelHeading, PanelBase } from "@/components/panel";
 import type { PanelWidth } from "@/components/panel";
 import { PanelButton } from "@/components/panel-button";
@@ -101,6 +102,7 @@ export function RevealedShare({
             code={code}
             failed={ticket.isError}
             files={data.files}
+            launched={state === "started"}
             plan={plan}
             ticket={ticket.data?.ticket}
           />
@@ -259,12 +261,15 @@ function FileFront({
   code,
   failed,
   files,
+  launched,
   plan,
   ticket,
 }: {
   code: string;
   failed: boolean;
   files: PublicShare["files"];
+  /** The download just started. */
+  launched: boolean;
   plan: PreviewPlan;
   ticket?: string;
 }) {
@@ -273,17 +278,19 @@ function FileFront({
     return null;
   }
   if (files.length > 1) {
-    return <TileHero mark="archive" />;
+    return <TileHero launched={launched} mark="archive" />;
   }
   const filename = file.filename ?? "";
   if (plan.type !== "file" || failed) {
-    return <FileHero filename={filename} />;
+    return <FileHero filename={filename} launched={launched} />;
   }
   return ticket ? (
-    <plan.Component
-      filename={filename}
-      url={buildTransferUrl(code, "download", ticket)}
-    />
+    <DotReveal launched={launched}>
+      <plan.Component
+        filename={filename}
+        url={buildTransferUrl(code, "download", ticket)}
+      />
+    </DotReveal>
   ) : (
     <PreviewPlaceholder />
   );

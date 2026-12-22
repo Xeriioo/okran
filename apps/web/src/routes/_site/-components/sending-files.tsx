@@ -10,21 +10,12 @@ import { EASE_OUT } from "@/lib/motion";
 import * as m from "@/paraglide/messages";
 
 import { FileTile, tileMarkOf } from "./file-tile";
+import { sendingAt } from "./sending-at";
+import { useTransferRate } from "./transfer-rate";
+import type { TransferRate } from "./transfer-rate";
 
 /** Rows on screen at once. With more files the list follows the one being sent. */
 const LISTED = 4;
-
-/**
- * Where the upload stands, from its overall percentage. Files go one at a time
- * and each weighs the same in it, so the whole part is the number of files
- * sent and the remainder is how far the current one is.
- */
-export function sendingAt(progress: number, count: number) {
-  const position = (Math.min(Math.max(progress, 0), 100) / 100) * count;
-  // The last file's 100% can land a hair under a whole number
-  const index = Math.floor(position + 1e-6);
-  return { fraction: Math.max(0, position - index), index };
-}
 
 /** The files on their way, each with its own progress, and what stopped them if they were. */
 export function SendingFiles({
@@ -43,6 +34,7 @@ export function SendingFiles({
   progress: number;
 }) {
   const { fraction, index: current } = sendingAt(progress, files.length);
+  const rate = useTransferRate(progress, files, failure === null);
   const start = Math.max(0, Math.min(current - 1, files.length - LISTED));
   const shown = files.slice(start, start + LISTED);
   const hidden = files.length - start - shown.length;
@@ -89,6 +81,7 @@ export function SendingFiles({
                   failed={stopped}
                   file={entry.file}
                   fraction={index === current ? fraction : null}
+                  rate={rate}
                 />
                 {index < current && <SentMark />}
                 {stopped && (
@@ -150,11 +143,13 @@ function SendingRow({
   failed,
   file,
   fraction,
+  rate,
 }: {
   failed: boolean;
   file: File;
   /** How far this file is, or `null` while it is not the one being sent. */
   fraction: number | null;
+  rate: TransferRate | null;
 }) {
   const moving = failed ? null : fraction;
   const detail =
@@ -190,14 +185,37 @@ function SendingRow({
       )}
       <span
         className={cn(
-          "text-sm tabular-nums leading-5",
+          "flex min-w-0 justify-between gap-3 text-sm tabular-nums leading-5",
           failed ? "text-destructive" : "text-muted-foreground"
         )}
       >
-        {failed ? m.upload_failed() : detail}
+        <span className="truncate">{failed ? m.upload_failed() : detail}</span>
+        {moving !== null && rate && (
+          <span className="shrink-0">
+            <span className="max-sm:hidden">
+              {m.upload_speed({ size: formatBytes(rate.bytesPerSecond) })}
+              {" · "}
+            </span>
+            {timeLeft(rate.secondsLeft)}
+          </span>
+        )}
       </span>
     </div>
   );
+}
+
+function timeLeft(seconds: number): string {
+  if (seconds < 60) {
+    return m.upload_seconds_left({ count: Math.max(1, Math.ceil(seconds)) });
+  }
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 60) {
+    return m.upload_minutes_left({ count: minutes });
+  }
+  return m.upload_hours_left({
+    hours: Math.floor(minutes / 60),
+    minutes: minutes % 60,
+  });
 }
 
 function SentMark() {
