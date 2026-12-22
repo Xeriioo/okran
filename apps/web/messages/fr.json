@@ -140,7 +140,7 @@
   "share_untitled_code": "Extrait {language}",
   "share_untitled_text": "Extrait de texte",
   "share_uses_remaining": "Ouvertures restantes : {count}",
-  "share_expires_at": "Expire le {date}",
+  "share_expires_at": "Expire {date}",
   "share_file_count": "{count} fichiers",
   "share_download": "Télécharger",
   "share_download_started": "Téléchargement lancé",
