@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use sea_orm::{
     ActiveValue::Set,
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, PaginatorTrait as _, QueryFilter as _,
-    QueryOrder as _, QuerySelect as _, QueryTrait as _, TransactionTrait as _,
+    QueryOrder as _, QuerySelect as _, QueryTrait as _,
     sea_query::{Expr, ExprTrait as _, Func, Iden, Query, SelectStatement},
 };
 use tessera_core::{DomainError, RequestId, RetrievalCode, RoleId, ShareId, ShareTicketId, UserId};
@@ -1672,6 +1672,16 @@ impl ShareRepository {
     /// guessable word. So the statement asks for what it relies on, and matching
     /// no row is the refusal.
     ///
+    /// # Why a dead holder is looked for last
+    ///
+    /// Taking the name back first, in one transaction with the claim, reads
+    /// better and deadlocks on MySQL: an `UPDATE` that finds no holder still
+    /// locks the gap in the index where one would be, two claims both get that
+    /// lock, and each then waits for the other's to insert. Different names
+    /// share a gap too. So the claim goes first and alone, and only a name that
+    /// turns out to be held is worth asking about. Whoever takes it back is the
+    /// one who tries again, and the unique index still decides.
+    ///
     /// # Errors
     ///
     /// Returns [`ShareRepositoryError`] if a statement fails for any reason but
@@ -1682,7 +1692,6 @@ impl ShareRepository {
         changes: ShareChanges,
         now: OffsetDateTime,
     ) -> Result<Updated, ShareRepositoryError> {
-        let transaction = self.connection.begin().await?;
         let mut update = ShareEntity::update_many()
             .col_expr(share::Column::UpdatedAt, now.into())
             .filter(share::Column::Id.eq(id.to_string()));
@@ -1697,9 +1706,10 @@ impl ShareRepository {
             }
             _ => {}
         }
-        if let Change::Set(Some(alias)) = &changes.alias {
-            Self::release_alias(&transaction, alias, id, now).await?;
-        }
+        let claimed = match &changes.alias {
+            Change::Set(Some(alias)) => Some(alias.clone()),
+            _ => None,
+        };
 
         for (column, change) in [
             (share::Column::PasswordHash, changes.password_hash),
@@ -1745,41 +1755,50 @@ impl ShareRepository {
             }
         }
 
-        match update.exec(&transaction).await {
-            Ok(result) if result.rows_affected > 0 => {
-                transaction.commit().await?;
-                Ok(Updated::Done)
-            }
-            Ok(_) => {
-                transaction.rollback().await?;
-                Ok(if self.find_by_id(id).await?.is_some() {
-                    Updated::AliasNeedsPassword
-                } else {
-                    Updated::Missing
-                })
-            }
-            Err(error) => {
-                transaction.rollback().await?;
-                // `alias` is the only unique column this writes.
-                match error.sql_err() {
-                    Some(sea_orm::SqlErr::UniqueConstraintViolation(_)) => Ok(Updated::AliasTaken),
-                    _ => Err(error.into()),
-                }
-            }
+        let first = self.apply(id, update.clone()).await?;
+        if first == Updated::AliasTaken
+            && let Some(alias) = claimed
+            && self.release_alias(&alias, id, now).await?
+        {
+            return self.apply(id, update).await;
+        }
+        Ok(first)
+    }
+
+    /// Runs the statement [`update_settings`](Self::update_settings) built, and
+    /// says what came of it.
+    async fn apply(
+        &self,
+        id: ShareId,
+        update: sea_orm::UpdateMany<ShareEntity>,
+    ) -> Result<Updated, ShareRepositoryError> {
+        match update.exec(&self.connection).await {
+            Ok(result) if result.rows_affected > 0 => Ok(Updated::Done),
+            Ok(_) => Ok(if self.find_by_id(id).await?.is_some() {
+                Updated::AliasNeedsPassword
+            } else {
+                Updated::Missing
+            }),
+            // `alias` is the only unique column this writes.
+            Err(error) => match error.sql_err() {
+                Some(sea_orm::SqlErr::UniqueConstraintViolation(_)) => Ok(Updated::AliasTaken),
+                _ => Err(error.into()),
+            },
         }
     }
 
-    /// Takes a name back from a share nobody can open any more.
+    /// Takes a name back from a share nobody can open any more. `false` when
+    /// there was none to take it from.
     ///
     /// A share that ended keeps its row for a while, and a good word should not
     /// stay out of use for as long. A live holder does not match and keeps it,
     /// which the unique index then reports to whoever is asking.
     async fn release_alias(
-        connection: &impl sea_orm::ConnectionTrait,
+        &self,
         alias: &str,
         except: ShareId,
         now: OffsetDateTime,
-    ) -> Result<(), ShareRepositoryError> {
+    ) -> Result<bool, ShareRepositoryError> {
         // The three ways `Share::availability_at` calls a share finished. A
         // removed one is among them: only the content of the first two is ever
         // removed while the row stays.
@@ -1787,14 +1806,14 @@ impl ShareRepository {
             .add(share::Column::DisabledAt.is_not_null())
             .add(share::Column::ExpiresAt.lte(now))
             .add(Expr::col(share::Column::UseCount).gte(Expr::col(share::Column::UseLimit)));
-        ShareEntity::update_many()
+        let released = ShareEntity::update_many()
             .col_expr(share::Column::Alias, Option::<String>::None.into())
             .filter(share::Column::Alias.eq(alias))
             .filter(share::Column::Id.ne(except.to_string()))
             .filter(dead)
-            .exec(connection)
+            .exec(&self.connection)
             .await?;
-        Ok(())
+        Ok(released.rows_affected > 0)
     }
 
     /// How much this instance has sent out, over every share it still has.
