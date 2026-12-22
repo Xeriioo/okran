@@ -188,11 +188,11 @@ fn card_headers(etag: &str) -> [(header::HeaderName, String); 3] {
 /// Computed from the inputs to the drawing, not the drawing itself, so a
 /// returning unfurler costs a lookup and two digests instead of a render.
 ///
-/// All three inputs go in. The preview is the text. The layout belongs to the
+/// Every input goes in. The preview is the text. The layout belongs to the
 /// operator, and changing it changes every card on the instance. The code is
 /// drawn on the card, so two otherwise identical shares still produce different
 /// images; leaving it out would let a crawler holding one be told the other had
-/// not changed.
+/// not changed. The design is this build's own, and an upgrade can change it.
 #[cfg(feature = "og-images")]
 fn card_etag(preview: &crate::api::preview::Preview, code: &str, layout: &str) -> String {
     use std::fmt::Write as _;
@@ -200,6 +200,7 @@ fn card_etag(preview: &crate::api::preview::Preview, code: &str, layout: &str) -
     use sha2::{Digest as _, Sha256};
 
     let mut digest = Sha256::new();
+    digest.update([crate::og::DESIGN]);
     digest.update(preview.fingerprint());
     // Lengths as well as contents, so a code that ends where a layout begins
     // cannot be the same stream of bytes as some other pair.

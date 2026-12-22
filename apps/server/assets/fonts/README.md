@@ -1,23 +1,29 @@
 # Fonts embedded for OG images
 
 `og.rs` renders link-preview cards, and a card is drawn on a server that has no
-system fonts to borrow — a scratch container has none at all. These five faces
-are compiled into the binary so a fresh install draws a correct card before
-anyone has configured anything.
+system fonts to borrow — a scratch container has none at all. These faces are
+compiled into the binary so a fresh install draws a correct card before anyone
+has configured anything.
 
 Which faces, and why these, is recorded in #9. What follows is what is here and
 what it costs; the coverage argument is in the issue.
 
 | File | Size | Covers |
 | --- | --- | --- |
-| `DejaVuSans.woff2` | 0.25 MB | Latin, Cyrillic, Greek, some Arabic and Hebrew |
-| `DejaVuSans-Bold.woff2` | 0.23 MB | the same, bold — every heading on a card is bold |
+| `Geist.woff2` | 0.07 MB | Latin, Cyrillic: the site's own face, every weight |
+| `DejaVuSans.woff2` | 0.25 MB | Greek, some Arabic and Hebrew, what Geist lacks |
+| `DejaVuSans-Bold.woff2` | 0.23 MB | the same, bold, for layouts that ask for it |
 | `DroidSansFallback.woff2` | 1.41 MB | CJK ideographs, kana, bopomofo |
 | `NotoSansKR-hangul.woff2` | 0.95 MB | Hangul, all 11 172 precomposed syllables |
 | `NotoEmoji.woff2` | 0.45 MB | 1 503 emoji, monochrome |
-| `DejaVuSansMono.woff2` | 0.14 MB | the code block on a note's card |
+| `GeistMono.woff2` | 0.07 MB | the retrieval code, and the lines on a note's card |
+| `DejaVuSansMono.woff2` | 0.14 MB | what Geist Mono lacks |
 
-Total 3.43 MB.
+Total 3.56 MB.
+
+The table is in lookup order, which is the order of `og::FACES`. Geist comes
+first because it is the face of the page a card links to. A layout that names no
+family gets it too; one that asks for `DejaVu Sans` still gets DejaVu.
 
 ## Why there is a monospace face
 
@@ -47,6 +53,10 @@ They are `woff2` conversions of faces packaged by Debian and Google Fonts,
 made with `fontTools`. Nothing is subset except the Korean one, which is Noto
 Sans CJK KR reduced to Hangul, the two jamo blocks, and the won sign.
 
+The two Geist files are the variable fonts Google Fonts carries (Geist 1.800,
+Geist Mono 1.701), converted whole. One file holds weights 100 to 900, so there
+is no separate bold.
+
 ```
 pip install fonttools brotli
 python - <<'PY'
@@ -59,6 +69,7 @@ PY
 
 ## Licences
 
+- Geist and Geist Mono: SIL Open Font License 1.1, see `Geist.LICENSE.txt`
 - DejaVu — see `DejaVu.LICENSE.txt` (Bitstream Vera and Arev, both permissive)
 - Droid Sans Fallback — see `DroidSansFallback.LICENSE.txt` (Apache 2.0)
 - Noto Sans KR and Noto Emoji — SIL Open Font License 1.1, see `Noto.LICENSE.txt`

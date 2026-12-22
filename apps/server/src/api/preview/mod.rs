@@ -63,12 +63,9 @@ pub enum Card {
         /// When it expires, and how many downloads are left.
         footer: String,
     },
-    /// Password-protected. Only a title the uploader typed themselves appears.
-    Locked {
-        /// Whether there was a title. Without one the headline is our own
-        /// placeholder sentence, and the card renders it muted to show that.
-        named: bool,
-    },
+    /// Password-protected. Only a title the uploader typed themselves appears,
+    /// and it is the preview's own, so there is nothing to carry here.
+    Locked,
     /// Expired, exhausted, or switched off.
     Gone,
 }
@@ -111,9 +108,7 @@ impl Preview {
                     .clone()
                     .unwrap_or_else(|| said.locked_title.to_owned()),
                 said.locked_description.to_owned(),
-                Card::Locked {
-                    named: share.title.is_some(),
-                },
+                Card::Locked,
             ),
             // After the password check, so a locked encrypted share reveals no
             // more than any other locked share, size included.
@@ -263,10 +258,7 @@ impl Preview {
                     field(chip.as_bytes());
                 }
             }
-            Card::Locked { named } => {
-                field(b"locked");
-                field(&[u8::from(*named)]);
-            }
+            Card::Locked => field(b"locked"),
             Card::Gone => field(b"gone"),
         }
 
@@ -750,7 +742,6 @@ mod tests {
             !said.contains("severance"),
             "a title is not permission to publish the file name: {said}"
         );
-        assert!(said.contains("named: true"));
     }
 
     /// Expired or collected reveals nothing about what it was either. "The 24.8
@@ -800,11 +791,7 @@ mod tests {
         locked.password_hash = Some("$argon2id$...".to_owned());
         let locked = Preview::of(&locked, &content(), OffsetDateTime::now_utc(), Language::En)
             .with_snippet(text, Some("ts"));
-        assert!(
-            matches!(locked.card, Card::Locked { .. }),
-            "{:?}",
-            locked.card
-        );
+        assert!(matches!(locked.card, Card::Locked), "{:?}", locked.card);
         assert!(
             !format!("{:?}", locked.card).contains("hunter2"),
             "a locked note's body reached its card: {:?}",

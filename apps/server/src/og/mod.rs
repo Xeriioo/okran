@@ -39,6 +39,7 @@
 //! preview in the browser and the real thing here.
 
 pub mod cache;
+mod card;
 pub mod code;
 pub mod layout;
 
@@ -53,6 +54,14 @@ use crate::api::preview::{Card, Preview};
 pub const WIDTH: u32 = 1200;
 /// See [`WIDTH`].
 pub const HEIGHT: u32 = 630;
+
+/// Which design the built-in card is on.
+///
+/// Part of every card's entity tag. The rest of the tag is what the card says,
+/// so without this a crawler that saw a share before the design changed would be
+/// told its old picture is still the current one. Raise it with any change to
+/// the look of the card or to [`FACES`].
+pub const DESIGN: u8 = 2;
 
 /// Something went wrong drawing a card.
 ///
@@ -95,14 +104,20 @@ impl std::fmt::Debug for Cards {
 
 /// The embedded fonts, in lookup order.
 ///
-/// Latin first, so a mostly-ASCII name is set in the font designed for it;
-/// each fallback covers what the ones before it do not.
+/// The site's own face first, so a mostly-Latin name looks as it does on the
+/// page; each fallback covers what the ones before it do not. The names of the
+/// families stay what they were, so a stored layout asking for `DejaVu Sans`
+/// still gets it.
 ///
 /// Named as well as embedded, because `GET /fonts/{name}` also serves
 /// [`FACES`]. An editor rendering the same card in a browser needs the same
 /// fonts in the same order, or its wrapping and glyphs differ from what this
 /// server produces, which is exactly what the operator is checking.
-pub const FACES: [(&str, &[u8]); 6] = [
+pub const FACES: [(&str, &[u8]); 8] = [
+    (
+        "Geist.woff2",
+        include_bytes!("../../assets/fonts/Geist.woff2"),
+    ),
     (
         "DejaVuSans.woff2",
         include_bytes!("../../assets/fonts/DejaVuSans.woff2"),
@@ -126,6 +141,10 @@ pub const FACES: [(&str, &[u8]); 6] = [
     // Code is set in a monospace face, and not only because it looks right:
     // indentation on a card is drawn as padding measured in character widths,
     // a number only when every character is the same width.
+    (
+        "GeistMono.woff2",
+        include_bytes!("../../assets/fonts/GeistMono.woff2"),
+    ),
     (
         "DejaVuSansMono.woff2",
         include_bytes!("../../assets/fonts/DejaVuSansMono.woff2"),
@@ -178,10 +197,10 @@ impl Cards {
         custom: &str,
     ) -> Result<Vec<u8>, CardError> {
         let markup = if custom.trim().is_empty() {
-            layout(preview, code)
+            card::markup(preview, code)
         } else if let Err(refused) = layout::check(custom) {
             tracing::warn!(%refused, "the configured card layout is no longer allowed; drawing the built-in one");
-            layout(preview, code)
+            card::markup(preview, code)
         } else {
             layout::fill(custom, &placeholder_values(preview, code))
         };
@@ -238,7 +257,7 @@ fn placeholder_values<'a>(
             values.insert("size", chips.join(" · "));
             values.insert("footer", footer.clone());
         }
-        Card::Locked { .. } => {
+        Card::Locked => {
             values.insert("label", said.label_locked.to_owned());
             values.insert("footer", said.locked_footer.to_owned());
         }
@@ -261,275 +280,6 @@ pub fn placeholder_values_for_test(
     code: &str,
 ) -> std::collections::BTreeMap<&'static str, String> {
     placeholder_values(preview, code)
-}
-
-/// The card's palette, kept together so the three states cannot drift apart.
-mod ink {
-    /// The ground.
-    pub(super) const GROUND: &str = "#0a0605";
-    /// The one accent, on everything that is ours and not the share's.
-    pub(super) const ACCENT: &str = "#d94f2b";
-    /// Body text.
-    pub(super) const TEXT: &str = "#ffffff";
-    /// The footer line, and anything the reader does not need to read first.
-    pub(super) const QUIET: &str = "#b4a9a5";
-    /// A share that is gone, or a headline standing in for one that is absent.
-    pub(super) const FADED: &str = "#6b615e";
-    /// The chips behind the size and the file count.
-    pub(super) const CHIP: &str = "#1c1614";
-}
-
-fn layout(preview: &Preview, code: &str) -> String {
-    let code = escape(code);
-    let headline = escape(preview.title());
-    let said = preview.words();
-    let (label, label_ink, headline_ink, body, footer) = match &preview.card {
-        Card::Open {
-            label,
-            chips,
-            footer,
-            expires: _,
-            // A note with one took the branch above; this arm is the file card.
-            snippet: _,
-        } => (
-            *label,
-            ink::ACCENT,
-            ink::TEXT,
-            chip_row(chips),
-            escape(footer),
-        ),
-        Card::Sealed { chips, footer } => (
-            said.label_sealed,
-            ink::ACCENT,
-            // The headline is our own sentence, not the uploader's, so it is
-            // drawn like a missing title.
-            ink::FADED,
-            chip_row(chips),
-            escape(footer),
-        ),
-        Card::Locked { named } => (
-            said.label_locked,
-            ink::ACCENT,
-            // An absent title is drawn quietly: it is our stand-in sentence, not
-            // something the uploader wrote.
-            if *named { ink::TEXT } else { ink::FADED },
-            String::new(),
-            escape(said.locked_footer),
-        ),
-        Card::Gone => (
-            said.label_gone,
-            ink::FADED,
-            ink::FADED,
-            String::new(),
-            escape(said.gone_footer),
-        ),
-    };
-    // A note with a snippet gets its own arrangement: the code is the picture,
-    // so it takes the middle and the headline shrinks to a line above it.
-    // Fitted into the shared shell it overflows, and what a 630-pixel card
-    // drops off the bottom is the retrieval code.
-    if let Card::Open {
-        label,
-        snippet: Some(snippet),
-        footer,
-        ..
-    } = &preview.card
-    {
-        return note_layout(
-            label,
-            &headline,
-            snippet,
-            &escape(footer),
-            &code,
-            said.and_more,
-        );
-    }
-
-    let mark = match &preview.card {
-        Card::Open { .. } => mark(ink::ACCENT, icon::DOCUMENT),
-        Card::Sealed { .. } => mark(ink::ACCENT, icon::SEALED),
-        Card::Locked { .. } => mark(ink::ACCENT, icon::LOCK),
-        Card::Gone => mark(ink::FADED, icon::GONE),
-    };
-
-    format!(
-        r#"<div style="width:{WIDTH}px;height:{HEIGHT}px;background:{ground};display:flex;flex-direction:column;justify-content:space-between;padding:64px;color:{text};font-family:DejaVu Sans">
-  <div style="display:flex;align-items:center;gap:16px">
-    <div style="width:40px;height:24px;background:{accent}"></div>
-    <div style="font-size:24px;font-weight:700">Tessera</div>
-  </div>
-  <div style="display:flex;align-items:center;gap:40px">
-    {mark}
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div style="font-size:20px;font-weight:700;color:{label_ink};letter-spacing:2px">{label}</div>
-      <div style="font-size:52px;font-weight:700;color:{headline_ink}">{headline}</div>
-      {body}
-    </div>
-  </div>
-  <div style="display:flex;align-items:flex-end;justify-content:space-between">
-    <div style="font-size:22px;color:{quiet}">{footer}</div>
-    <div style="border:2px dashed {accent};border-radius:12px;padding:20px 32px;font-size:36px;font-weight:700;letter-spacing:4px">{code}</div>
-  </div>
-</div>"#,
-        ground = ink::GROUND,
-        text = ink::TEXT,
-        accent = ink::ACCENT,
-        quiet = ink::QUIET,
-    )
-}
-
-fn chip_row(chips: &[String]) -> String {
-    if chips.is_empty() {
-        return String::new();
-    }
-    let mut boxes = String::new();
-    for chip in chips {
-        use std::fmt::Write as _;
-        // A push, not `map().collect()`. Clippy prefers this to a `format!`
-        // per item, and the loop reads the same.
-        let _ = write!(
-            boxes,
-            r#"<div style="background:{chip_ink};border-radius:999px;padding:10px 20px;font-size:22px">{text}</div>"#,
-            chip_ink = ink::CHIP,
-            text = escape(chip),
-        );
-    }
-    format!(r#"<div style="display:flex;gap:12px">{boxes}</div>"#)
-}
-
-/// The card a text share gets: its own code, large, with everything else small.
-fn note_layout(
-    label: &str,
-    headline: &str,
-    snippet: &code::Snippet,
-    footer: &str,
-    code_text: &str,
-    and_more: &str,
-) -> String {
-    let language = escape(&snippet.language);
-    format!(
-        r#"<div style="width:{WIDTH}px;height:{HEIGHT}px;background:{ground};display:flex;flex-direction:column;justify-content:space-between;padding:48px 56px;color:{text};font-family:DejaVu Sans">
-  <div style="display:flex;align-items:center;justify-content:space-between">
-    <div style="display:flex;align-items:center;gap:16px">
-      <div style="width:40px;height:24px;background:{accent}"></div>
-      <div style="font-size:24px;font-weight:700">Tessera</div>
-    </div>
-    <div style="font-size:20px;color:{quiet}">{language}</div>
-  </div>
-  <div style="display:flex;flex-direction:column;gap:10px">
-    <div style="font-size:18px;font-weight:700;color:{accent};letter-spacing:2px">{label}</div>
-    <div style="font-size:32px;font-weight:700">{headline}</div>
-  </div>
-  {block}
-  <div style="display:flex;align-items:center;justify-content:space-between">
-    <div style="font-size:20px;color:{quiet}">{footer}</div>
-    <div style="border:2px dashed {accent};border-radius:10px;padding:12px 20px;font-size:26px;font-weight:700;letter-spacing:3px">{code_text}</div>
-  </div>
-</div>"#,
-        ground = ink::GROUND,
-        text = ink::TEXT,
-        accent = ink::ACCENT,
-        quiet = ink::QUIET,
-        block = code_block(snippet, and_more),
-    )
-}
-
-/// The first lines of a note, coloured, as a block of line boxes.
-///
-/// One `div` per line because takumi lays out with flexbox, where the newlines
-/// inside a `<pre>` are whitespace and the whole snippet would come out as a
-/// single line running off the card.
-fn code_block(snippet: &code::Snippet, and_more: &str) -> String {
-    use std::fmt::Write as _;
-
-    let mut lines = String::new();
-    for line in &snippet.lines {
-        let mut runs = String::new();
-        for (colour, text) in &line.runs {
-            // Spaces become non-breaking ones: indentation is made of spaces,
-            // and a layout engine that collapses them turns nine lines of code
-            // into a left-aligned wall.
-            let text = escape(text).replace(' ', "\u{a0}");
-            let _ = write!(runs, r#"<span style="color:{colour}">{text}</span>"#);
-        }
-        if runs.is_empty() {
-            // A blank line still needs a box, or the lines below it move up.
-            r#"<span style="color:#00000000">.</span>"#.clone_into(&mut runs);
-        }
-        // Indentation as padding, at the width of one monospace character at
-        // this size. `ch` units would say it better, but the layout engine
-        // takes pixels.
-        let pad = line.indent * 13;
-        let _ = write!(
-            lines,
-            r#"<div style="height:30px;display:flex;padding-left:{pad}px">{runs}</div>"#
-        );
-    }
-
-    let more = if snippet.truncated {
-        format!(
-            r#"<div style="font-size:20px;color:{faded};margin-top:8px">{and_more}</div>"#,
-            faded = ink::FADED,
-            and_more = escape(and_more),
-        )
-    } else {
-        String::new()
-    };
-
-    format!(
-        r#"<div style="display:flex;flex-direction:column;background:{chip};border-radius:12px;padding:20px 24px;font-size:21px;font-family:DejaVu Sans Mono">{lines}{more}</div>"#,
-        chip = ink::CHIP,
-    )
-}
-
-/// The icon beside the headline, framed.
-///
-/// Inline SVG, not an icon font or an image: takumi rasterises the subtree
-/// itself, so the card still needs nothing outside the binary.
-fn mark(colour: &str, shapes: &str) -> String {
-    format!(
-        r#"<div style="width:88px;height:88px;flex-shrink:0;border:2px solid {colour};border-radius:16px;display:flex;align-items:center;justify-content:center">
-  <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="{colour}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{shapes}</svg>
-</div>"#
-    )
-}
-
-/// The shapes inside each mark, on a 24-unit grid.
-///
-/// Lucide's, the set the web app uses, so the card and the page it links to
-/// look consistent.
-mod icon {
-    /// `file-text`.
-    pub(super) const DOCUMENT: &str = r#"<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>"#;
-    /// `lock`.
-    pub(super) const LOCK: &str = r#"<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>"#;
-    /// `shield-check`. Not the padlock: a sealed share has no password, and
-    /// its promise is that this server cannot read it.
-    pub(super) const SEALED: &str = r#"<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>"#;
-    /// `file-x`.
-    pub(super) const GONE: &str = r#"<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m14.5 12.5-5 5"/><path d="m9.5 12.5 5 5"/>"#;
-}
-
-/// Escapes text going into the layout.
-///
-/// The same hole [`crate::api::preview`] escapes for, one parser along: the
-/// title and file name came from whoever made the share and are spliced into
-/// HTML that `takumi` will parse. An unescaped `"` ends the style attribute and
-/// the rest of the name becomes markup. On a picture that is a broken card
-/// and not script execution, but a name may not restructure the layout.
-fn escape(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for character in value.chars() {
-        match character {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            other => out.push(other),
-        }
-    }
-    out
 }
 
 #[cfg(test)]

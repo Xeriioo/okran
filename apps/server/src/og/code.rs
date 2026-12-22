@@ -16,20 +16,19 @@
 //! waits for it is a crawler, so it is not worth a cache. See the module docs
 //! above for the same argument about the cards themselves.
 
-use std::sync::OnceLock;
+use std::{str::FromStr as _, sync::OnceLock};
 
 use syntect::{
     easy::HighlightLines,
-    highlighting::{Style, Theme},
+    highlighting::{Color, ScopeSelectors, Style, StyleModifier, Theme, ThemeItem, ThemeSettings},
     parsing::SyntaxSet,
     util::LinesWithEndings,
 };
 
 /// Lines shown on the card.
 ///
-/// Seven, not the nine the design draws: nine at a readable size overflows 630
-/// pixels once the header and the footer have taken theirs, and what overflows
-/// is the retrieval code, the one thing the card must show.
+/// Seven at a size a phone can show, and one more to say there are others. Any
+/// more would run over the retrieval code, the one thing the card must show.
 const LINES: usize = 7;
 /// Characters kept from any one line. A minified file is one line of fifty
 /// thousand characters, and shaping all of it to draw the first eighty is time
@@ -42,16 +41,67 @@ const COLUMNS: usize = 96;
 /// doing it per request would dominate the render it is part of.
 fn assets() -> &'static (SyntaxSet, Theme) {
     static ASSETS: OnceLock<(SyntaxSet, Theme)> = OnceLock::new();
-    ASSETS.get_or_init(|| {
-        let syntaxes = two_face::syntax::extra_newlines();
-        // Nord: a dark theme whose greys sit close to the card's own ground, so
-        // the code block reads as part of the card, not a screenshot pasted
-        // onto it.
-        let theme = two_face::theme::extra()
-            .get(two_face::theme::EmbeddedThemeName::Nord)
-            .clone();
-        (syntaxes, theme)
-    })
+    ASSETS.get_or_init(|| (two_face::syntax::extra_newlines(), theme()))
+}
+
+/// What everything without a colour of its own is drawn in.
+const PLAIN: Color = rgb(0xd4, 0xd4, 0xd4);
+
+/// The colours of the share page, which highlights with shiki's `dark-plus`.
+///
+/// Written out because `two-face` does not carry that theme, and the snippet on
+/// the card is the top of the one the reader is about to open. The order means
+/// nothing: the most specific scope wins.
+const COLOURS: [(&str, Color); 9] = [
+    ("comment", rgb(0x6a, 0x99, 0x55)),
+    ("string", rgb(0xce, 0x91, 0x78)),
+    ("constant.numeric", rgb(0xb5, 0xce, 0xa8)),
+    (
+        "storage, constant.language, variable.language, entity.name.tag, keyword.operator.new",
+        rgb(0x56, 0x9c, 0xd6),
+    ),
+    ("keyword", rgb(0xc5, 0x86, 0xc0)),
+    ("keyword.operator", PLAIN),
+    (
+        "entity.name.function, support.function, variable.function",
+        rgb(0xdc, 0xdc, 0xaa),
+    ),
+    (
+        "entity.name.type, entity.name.class, support.type, support.class",
+        rgb(0x4e, 0xc9, 0xb0),
+    ),
+    (
+        "variable, meta.object-literal.key, entity.other.attribute-name",
+        rgb(0x9c, 0xdc, 0xfe),
+    ),
+];
+
+const fn rgb(r: u8, g: u8, b: u8) -> Color {
+    Color { r, g, b, a: 0xff }
+}
+
+fn theme() -> Theme {
+    Theme {
+        settings: ThemeSettings {
+            foreground: Some(PLAIN),
+            ..ThemeSettings::default()
+        },
+        scopes: COLOURS
+            .iter()
+            .filter_map(|(scopes, colour)| {
+                // A selector that will not parse costs its colour, not the card.
+                // A test keeps every one of them parsing.
+                Some(ThemeItem {
+                    scope: ScopeSelectors::from_str(scopes).ok()?,
+                    style: StyleModifier {
+                        foreground: Some(*colour),
+                        ..StyleModifier::default()
+                    },
+                })
+            })
+            .collect(),
+        ..Theme::default()
+    }
 }
 
 /// One line of the snippet, as coloured runs.
@@ -111,9 +161,10 @@ pub fn highlight(text: &str, hint: Option<&str>) -> Snippet {
         // A line that will not parse is drawn without colour, not dropped.
         // Losing the fourth line of a snippet silently would be worse
         // than showing it plain.
-        let mut runs = highlighter
-            .highlight_line(&clipped, syntaxes)
-            .map_or_else(|_| vec![(quiet(), clipped.clone())], |ranges| runs(&ranges));
+        let mut runs = highlighter.highlight_line(&clipped, syntaxes).map_or_else(
+            |_| vec![(hex(PLAIN), clipped.clone())],
+            |ranges| runs(&ranges),
+        );
         let indent = take_indent(&mut runs);
         lines.push(Line { indent, runs });
     }
@@ -138,13 +189,7 @@ fn runs(ranges: &[(Style, &str)]) -> Vec<(String, String)> {
     ranges
         .iter()
         .filter(|(_, text)| !text.is_empty())
-        .map(|(style, text)| {
-            let colour = format!(
-                "#{:02x}{:02x}{:02x}",
-                style.foreground.r, style.foreground.g, style.foreground.b
-            );
-            ((colour), (*text).to_owned())
-        })
+        .map(|(style, text)| (hex(style.foreground), (*text).to_owned()))
         .collect()
 }
 
@@ -181,9 +226,8 @@ fn take_indent(runs: &mut Vec<(String, String)>) -> usize {
     indent
 }
 
-/// The colour a line falls back to when it will not parse.
-fn quiet() -> String {
-    "#c0c5ce".to_owned()
+fn hex(colour: Color) -> String {
+    format!("#{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b)
 }
 
 #[cfg(test)]
@@ -234,6 +278,23 @@ mod tests {
                 .len()
                 > 1,
             "everything came out one colour: {colours:?}"
+        );
+    }
+
+    /// A selector that does not parse is skipped without a word, so a typo in
+    /// the table would only show as a snippet missing a colour.
+    #[test]
+    fn every_colour_reaches_the_theme() {
+        assert_eq!(theme().scopes.len(), COLOURS.len());
+
+        let snippet = highlight("const x: number = 1;\n", Some("ts"));
+        assert!(
+            snippet.lines[0]
+                .runs
+                .iter()
+                .any(|(colour, text)| colour == "#b5cea8" && text == "1"),
+            "the number is not in the share page's colour: {:?}",
+            snippet.lines[0].runs
         );
     }
 
