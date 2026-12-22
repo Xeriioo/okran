@@ -4,7 +4,7 @@ name: binaries
 # the archives `release.yml` attaches to a GitHub Release:
 #
 #   tess-<platform>.tar.gz            linux-x86_64, linux-aarch64,
-#   tessera-server-<platform>.tar.gz  macos-x86_64, macos-aarch64
+#   tessera-server-<platform>.tar.gz  linux-x86_64, linux-aarch64
 #   tess-windows-x86_64.zip           the CLI only; the server runs in Docker there
 #   tessera-extension-chrome.zip      the browser extension, to load unpacked
 #   tessera-extension-firefox.zip
@@ -148,14 +148,6 @@ jobs:
             runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
             server: true
-          - platform: macos-aarch64
-            runner: macos-15
-            target: aarch64-apple-darwin
-            server: true
-          - platform: macos-x86_64
-            runner: macos-15
-            target: x86_64-apple-darwin
-            server: true
           - platform: windows-x86_64
             runner: windows-2025
             target: x86_64-pc-windows-msvc
@@ -217,7 +209,6 @@ jobs:
           ls -l dist
 
       - name: Smoke test
-        if: runner.os != 'macOS' || matrix.target == 'aarch64-apple-darwin'
         run: |
           "target/$TARGET/release/tess" --version
           if [ "$SERVER" = true ]; then
