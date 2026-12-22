@@ -100,6 +100,9 @@ erDiagram
   TEXT encryption
   TEXT key_salt
   TEXT sealed_name
+  TEXT request_id FK
+  TEXT sender_name
+  INTEGER private
 }
 ```
 

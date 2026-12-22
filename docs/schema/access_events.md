@@ -85,6 +85,11 @@ erDiagram
   TEXT key_salt
   TEXT sealed_details
   TEXT end_announced_at
+  TEXT message
+  TEXT alias
+  TEXT request_id FK
+  TEXT sender_name
+  INTEGER private
 }
 ```
 

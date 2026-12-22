@@ -5156,7 +5156,7 @@ export interface components {
              *     link, until `PATCH /shares/{code}` publishes it. Everyone else gets `404`.
              */
             private: boolean;
-            request?: null | components["schemas"]["ShareRequest"];
+            request?: components["schemas"]["ShareRequest"] | null;
             /**
              * @description The threat's name for `infected`; `encrypted` or `too_large` for
              *     `skipped`.

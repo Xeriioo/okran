@@ -2,7 +2,7 @@
 
 ## Description
 
-One share, whatever it holds. The code, the password, the counters and the expiry live here because those rules do not depend on the content. The content does not: it is in `file_shares` and `text_shares`, because a share can hold several files and a column cannot hold several. `role_id` is the role at the moment of upload, `guest` for anonymous, so changing somebody's role later does not retroactively change who an old share counted against. `user_id` being empty means either anonymous or an uploader whose account was deleted, and nothing tells the two apart. `bytes_served` counts bytes that left this process, not bytes that arrived: a proxy in front inflates it by whatever it holds, and a request a CDN answered is never seen at all. `bytes_redirected` is what downloads sent to the store asked for: requested, not delivered, and kept apart from `bytes_served`, which counts only what left this process.
+One share, whatever it holds. The code, the password, the counters and the expiry live here because those rules do not depend on the content. The content does not: it is in `file_shares` and `text_shares`, because a share can hold several files and a column cannot hold several. `role_id` is the role at the moment of upload, `guest` for anonymous, so changing somebody's role later does not retroactively change who an old share counted against. `user_id` being empty means either anonymous or an uploader whose account was deleted, and nothing tells the two apart. `bytes_served` counts bytes that left this process, not bytes that arrived: a proxy in front inflates it by whatever it holds, and a request a CDN answered is never seen at all. `bytes_redirected` is what downloads sent to the store asked for: requested, not delivered, and kept apart from `bytes_served`, which counts only what left this process. `private` marks a deposit, something received through a request link: only its owner can read it until they publish it. It is not read off `request_id`, which is emptied when the request is deleted, because deleting a link must not publish what came through it. `alias` is a readable second name, unique, and only ever on a share with a password.
 
 <details>
 <summary><strong>Table Definition</strong></summary>
@@ -42,7 +42,7 @@ CREATE TABLE shares (
 
     created_at     TEXT    NOT NULL,
     updated_at     TEXT    NOT NULL
-, copy_count INTEGER NOT NULL DEFAULT 0, bytes_served INTEGER NOT NULL DEFAULT 0, role_id TEXT REFERENCES roles (id) ON DELETE SET NULL, bytes_redirected INTEGER NOT NULL DEFAULT 0, encryption TEXT, key_salt TEXT, sealed_details TEXT, end_announced_at TEXT)
+, copy_count INTEGER NOT NULL DEFAULT 0, bytes_served INTEGER NOT NULL DEFAULT 0, role_id TEXT REFERENCES roles (id) ON DELETE SET NULL, bytes_redirected INTEGER NOT NULL DEFAULT 0, encryption TEXT, key_salt TEXT, sealed_details TEXT, end_announced_at TEXT, message TEXT, alias TEXT, request_id TEXT REFERENCES requests (id) ON DELETE SET NULL, sender_name TEXT, private INTEGER NOT NULL DEFAULT FALSE)
 ```
 
 </details>
@@ -51,7 +51,7 @@ CREATE TABLE shares (
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | TEXT |  | false | [share_tickets](share_tickets.md) [file_shares](file_shares.md) [text_shares](text_shares.md) [uploads](uploads.md) [access_events](access_events.md) |  |  |
+| id | TEXT |  | false | [share_tickets](share_tickets.md) [file_shares](file_shares.md) [text_shares](text_shares.md) [uploads](uploads.md) [access_events](access_events.md) [file_previews](file_previews.md) |  |  |
 | code | TEXT |  | false |  |  |  |
 | user_id | TEXT |  | true |  | [users](users.md) |  |
 | kind | TEXT |  | false |  |  |  |
@@ -75,14 +75,20 @@ CREATE TABLE shares (
 | key_salt | TEXT |  | true |  |  |  |
 | sealed_details | TEXT |  | true |  |  |  |
 | end_announced_at | TEXT |  | true |  |  |  |
+| message | TEXT |  | true |  |  |  |
+| alias | TEXT |  | true |  |  |  |
+| request_id | TEXT |  | true |  | [requests](requests.md) |  |
+| sender_name | TEXT |  | true |  |  |  |
+| private | INTEGER | FALSE | false |  |  |  |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | id | PRIMARY KEY | PRIMARY KEY (id) |
-| - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (role_id) REFERENCES roles (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
-| - (Foreign key ID: 1) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
+| - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (request_id) REFERENCES requests (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
+| - (Foreign key ID: 1) | FOREIGN KEY | FOREIGN KEY (role_id) REFERENCES roles (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
+| - (Foreign key ID: 2) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
 | sqlite_autoindex_shares_2 | UNIQUE | UNIQUE (code) |
 | sqlite_autoindex_shares_1 | PRIMARY KEY | PRIMARY KEY (id) |
 
@@ -90,6 +96,8 @@ CREATE TABLE shares (
 
 | Name | Definition |
 | ---- | ---------- |
+| idx_shares_request | CREATE INDEX idx_shares_request ON shares (request_id) |
+| idx_shares_alias | CREATE UNIQUE INDEX idx_shares_alias ON shares (alias) |
 | idx_shares_end_announced | CREATE INDEX idx_shares_end_announced ON shares (end_announced_at, expires_at) |
 | idx_shares_role | CREATE INDEX idx_shares_role ON shares (role_id) |
 | idx_shares_created | CREATE INDEX idx_shares_created ON shares (created_at) |
@@ -108,8 +116,10 @@ erDiagram
 "text_shares" |o--|| "shares" : ""
 "uploads" }o--o| "shares" : ""
 "access_events" }o--|| "shares" : ""
+"file_previews" }o--|| "shares" : ""
 "shares" }o--o| "users" : ""
 "shares" }o--o| "roles" : ""
+"shares" }o--o| "requests" : ""
 
 "shares" {
   TEXT id PK
@@ -136,6 +146,11 @@ erDiagram
   TEXT key_salt
   TEXT sealed_details
   TEXT end_announced_at
+  TEXT message
+  TEXT alias
+  TEXT request_id FK
+  TEXT sender_name
+  INTEGER private
 }
 "share_tickets" {
   TEXT id PK
@@ -182,6 +197,9 @@ erDiagram
   TEXT encryption
   TEXT key_salt
   TEXT sealed_name
+  TEXT request_id FK
+  TEXT sender_name
+  INTEGER private
 }
 "access_events" {
   TEXT id PK
@@ -189,6 +207,14 @@ erDiagram
   TEXT occurred_at
   TEXT ip_address
   TEXT user_agent
+}
+"file_previews" {
+  TEXT file_id PK
+  TEXT share_id FK
+  TEXT content_type
+  INTEGER size_bytes
+  BLOB content
+  TEXT created_at
 }
 "users" {
   TEXT id PK
@@ -214,6 +240,21 @@ erDiagram
   TEXT updated_at
   INTEGER quota_bytes
   INTEGER max_file_bytes
+}
+"requests" {
+  TEXT id PK
+  TEXT code
+  TEXT user_id FK
+  TEXT title
+  TEXT message
+  TEXT password_hash
+  INTEGER max_deposits
+  INTEGER deposit_count
+  INTEGER max_file_bytes
+  TEXT closed_at
+  TEXT expires_at
+  TEXT created_at
+  TEXT updated_at
 }
 ```
 
