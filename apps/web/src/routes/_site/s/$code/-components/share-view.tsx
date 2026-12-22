@@ -83,7 +83,7 @@ export function ShareView({ code }: { code: string }) {
         action={
           <StubButton
             label={m.share_back_home()}
-            onClick={() => navigate({ to: "/" })}
+            onClick={() => navigate({ to: "/s" })}
             variant="secondary"
           />
         }
