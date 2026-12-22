@@ -2,6 +2,7 @@ import type { components } from "@tessera/api/schema";
 
 import { accepted, apiError, request, send } from "./context";
 import type { Context, ErrorBody } from "./context";
+import { answerHeaders } from "./share-api";
 import type { ShareQuery, ShareResponse, UploadOptions } from "./share-api";
 
 export type UploadSessionResponse = components["schemas"]["UploadResponse"];
@@ -132,7 +133,7 @@ export async function uploadResumable(
     query,
     existingCode,
     managementToken,
-    options.signal
+    options
   );
   return runResumableUpload(
     file,
@@ -206,7 +207,7 @@ async function createUploadSession(
   query: ShareQuery,
   existingCode: string | undefined,
   managementToken: string | undefined,
-  signal: AbortSignal | undefined
+  options: UploadOptions
 ): Promise<UploadSessionResponse> {
   const params = new URLSearchParams();
   // The only parameters `/uploads` takes; the rest of a share's details go on
@@ -216,6 +217,8 @@ async function createUploadSession(
     "encryption",
     "key_salt",
     "sealed_name",
+    "request",
+    "sender_name",
   ] as const) {
     const value = query[key];
     if (value !== undefined) {
@@ -233,12 +236,13 @@ async function createUploadSession(
   if (managementToken) {
     headers["X-Upload-Token"] = managementToken;
   }
+  Object.assign(headers, answerHeaders(options.request));
 
   const response = await accepted(
     await request(context, `/api/v1/uploads${search ? `?${search}` : ""}`, {
       headers,
       method: "POST",
-      signal,
+      signal: options.signal,
     }),
     "Upload session failed"
   );

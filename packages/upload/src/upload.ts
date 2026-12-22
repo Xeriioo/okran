@@ -102,9 +102,10 @@ async function uploadFile(
   const title = folderName
     ? truncateChars(folderName, MAX_TITLE_CHARS)
     : undefined;
-  const sealing = options.encryption
-    ? await prepareSealing(options.encryption)
-    : undefined;
+  const sealing =
+    options.encryption && !options.request
+      ? await prepareSealing(options.encryption)
+      : undefined;
   // One file at a time, as it is sent: a folder of photos is not held in memory
   const firstFile = await cleaned(first.file, options);
   let share = await uploadOneFile(
@@ -122,8 +123,14 @@ async function uploadFile(
             first.path || first.file.name
           ),
         }
-      : { filename: first.path || first.file.name, title },
+      : {
+          filename: first.path || first.file.name,
+          request: options.request?.code,
+          sender_name: options.request?.senderName,
+          title,
+        },
     {
+      request: options.request,
       onProgress: (percent) => reportProgress(0, percent),
       signal: options.signal,
     },

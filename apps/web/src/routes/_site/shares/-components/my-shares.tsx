@@ -214,6 +214,7 @@ function toManaged(share: Share): ManagedShare {
       passwordIsKey: share.encryption === "password",
     },
     keyMissing: share.encryption === "link" && !key,
+    private: share.private,
     shortUrl: key ? `${result.shortUrl}#${key}` : result.shortUrl,
     title: shareName(share) ?? result.fileName,
     words:

@@ -48,6 +48,8 @@ export interface ShareSettings {
   message?: string | null;
   /** The readable end of the link, `null` for the code again. Needs a password. */
   alias?: string | null;
+  /** Opens something received through a request link to anybody with its link. */
+  publish?: true;
 }
 
 export interface UploadOptions {
@@ -68,6 +70,19 @@ export interface UploadOptions {
    * without one. Never asked for a sealed share: the server could look at it.
    */
   thumbnail?: (file: File) => Promise<Blob | null>;
+  /**
+   * Answers somebody's request link instead of making a share of one's own: what
+   * is sent belongs to whoever asked. Only for files, and never sealed, since
+   * they would have no key.
+   */
+  request?: RequestAnswer;
+}
+
+export interface RequestAnswer {
+  code: string;
+  password?: string;
+  /** How the sender calls themselves. Nobody checks it. */
+  senderName?: string;
 }
 
 export interface ShareQuery {
@@ -75,6 +90,9 @@ export interface ShareQuery {
   kind?: "link";
   filename?: string;
   title?: string;
+  /** The request link being answered. */
+  request?: string;
+  sender_name?: string;
   language?: string;
   expires_in_hours?: number;
   max_uses?: number;
@@ -182,6 +200,9 @@ export async function updateShare(
         ? null
         : settings.expiresInMinutes;
   }
+  if (settings.publish) {
+    body.publish = true;
+  }
   if ("maxUses" in settings) {
     body.max_uses = settings.maxUses ?? null;
   }
@@ -241,6 +262,15 @@ export async function putThumbnail(
   }
 }
 
+/** The password of a request link, for the call that creates the share. */
+export function answerHeaders(
+  answer: RequestAnswer | undefined
+): Record<string, string> {
+  return answer?.password
+    ? { "X-Request-Password": passwordHeader(answer.password) }
+    : {};
+}
+
 function buildSharePath(query: ShareQuery, basePath: string): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -267,6 +297,7 @@ export async function createShare(
   if (managementToken) {
     headers["X-Share-Management-Token"] = managementToken;
   }
+  Object.assign(headers, answerHeaders(options.request));
   const response = await send(context, {
     body,
     headers,

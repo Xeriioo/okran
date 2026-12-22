@@ -1,4 +1,4 @@
-import { IconCheck, IconExternalLink } from "@tabler/icons-react";
+import { IconCheck } from "@tabler/icons-react";
 import { Button } from "@tessera/ui/components/button";
 import {
   ResponsiveDialog,
@@ -10,29 +10,20 @@ import {
 } from "@tessera/ui/components/responsive-dialog";
 import { toast } from "@tessera/ui/components/toast";
 import type { UploadResultData } from "@tessera/upload";
-import {
-  Check,
-  Copy,
-  LockKeyhole,
-  RotateCcw,
-  Share2,
-  Trash2,
-} from "lucide-react";
+import { LockKeyhole, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { AnimatedQRCode } from "@/components/animated-qr-code";
 import { Panel, PanelTop, PanelHeading, PanelBase } from "@/components/panel";
-import { PanelButton } from "@/components/panel-button";
 import { ScanStatus } from "@/components/scan/scan-status";
 import { useManagedShare } from "@/hooks/use-managed-share";
 import { apiErrorMessage } from "@/lib/api-error";
-import { copyText } from "@/lib/copy-text";
 import { uploader } from "@/lib/uploader";
 import * as m from "@/paraglide/messages";
 import { useRecentSharesStore } from "@/stores/recent-shares";
-import { useShareStore } from "@/stores/share";
 import { useShareKeysStore } from "@/stores/share-keys";
 
+import { HandOver } from "./hand-over";
 import {
   ShareSettingsPanel,
   expiresAtFrom,
@@ -50,7 +41,6 @@ interface UploadResultProps {
 export function UploadResult({ onReset, result }: UploadResultProps) {
   const [link, setLink] = useState(result.shortUrl);
   const [title, setTitle] = useState(result.title || nameOf(result));
-  const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const remember = useRecentSharesStore((state) => state.remember);
@@ -67,8 +57,6 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
     result.scanState === null
       ? null
       : (live.data ?? { scan_detail: null, scan_state: result.scanState });
-  const canShare = useShareStore((state) => state.canShare);
-  const share = useShareStore((state) => state.share);
 
   const rememberKey = useShareKeysStore((state) => state.remember);
   // An anonymous upload's management token exists only on this screen and is
@@ -110,28 +98,6 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
       shortUrl,
       usesRemaining: snapshot.burnAfterReading ? 1 : null,
     });
-  };
-
-  const handleCopy = async () => {
-    if (!(await copyText(link))) {
-      return;
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
-  const handleShare = async () => {
-    const outcome = await share({
-      title,
-      url: link,
-    });
-    if (outcome.status === "failed") {
-      toast.add({
-        description: apiErrorMessage(outcome.error, m.common_try_again()),
-        title: m.upload_result_share_failed(),
-        type: "error",
-      });
-    }
   };
 
   const handleDelete = async () => {
@@ -218,35 +184,7 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
             {link}
           </p>
         </div>
-        <PanelButton
-          icon={copied ? <Check /> : <Copy />}
-          label={copied ? m.share_copied() : m.share_copy()}
-          onClick={handleCopy}
-        />
-        <div className="flex gap-2">
-          {canShare && (
-            <Button
-              className="h-10 flex-1 rounded-xl"
-              onClick={handleShare}
-              type="button"
-              variant="outline"
-            >
-              <Share2 />
-              {m.upload_result_share()}
-            </Button>
-          )}
-          <Button
-            className="h-10 flex-1 rounded-xl"
-            nativeButton={false}
-            render={
-              <a href={link} rel="noopener noreferrer" target="_blank">
-                <IconExternalLink />
-                {m.upload_result_open()}
-              </a>
-            }
-            variant="outline"
-          />
-        </div>
+        <HandOver title={title} url={link} />
         <div className="mt-1.5 border-t pt-5">
           <ShareSettingsPanel
             code={result.code}

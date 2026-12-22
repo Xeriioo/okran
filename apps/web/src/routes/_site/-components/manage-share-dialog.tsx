@@ -40,6 +40,8 @@ export interface ManagedShare {
    * the bare link, which cannot open the share.
    */
   keyMissing?: boolean;
+  /** Received through a request link, and not opened to anybody else. */
+  private?: boolean;
   /** Absent when it cannot have any: a link, or an encrypted share. */
   words?: Words;
 }
@@ -182,6 +184,7 @@ function ManageShareContent({
   onForget,
 }: ContentProps) {
   const [shortUrl, setShortUrl] = useState(share.shortUrl);
+  const [isPrivate, setIsPrivate] = useState(share.private === true);
   const [confirming, setConfirming] = useState(false);
   const [confirmingForget, setConfirmingForget] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -200,6 +203,21 @@ function ManageShareContent({
       });
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    setIsPrivate(false);
+    try {
+      await uploader.updateShare(share.code, { publish: true });
+      onSettingsChange?.(share.code, share.initial);
+    } catch (error) {
+      setIsPrivate(true);
+      toast.add({
+        description: apiErrorMessage(error, m.common_try_again()),
+        title: m.upload_result_update_failed(),
+        type: "error",
+      });
     }
   };
 
@@ -285,17 +303,31 @@ function ManageShareContent({
 
   return (
     <>
-      <ShareHeader share={{ ...share, shortUrl }} />
+      <ShareHeader share={{ ...share, shortUrl }}>
+        {share.words && (
+          <div className="-mx-2.5 -mt-1.5 pr-6 text-left">
+            <ShareWords
+              code={share.code}
+              initial={share.words}
+              managementToken={share.managementToken}
+              onSaved={(words) => onWordsChange?.(share.code, words)}
+              placeholder={share.title}
+            />
+          </div>
+        )}
+      </ShareHeader>
 
-      {share.words && (
-        <div className="-mx-2.5">
-          <ShareWords
-            code={share.code}
-            initial={share.words}
-            managementToken={share.managementToken}
-            onSaved={(words) => onWordsChange?.(share.code, words)}
-            placeholder={share.title}
-          />
+      {isPrivate && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>{m.shares_private()}</span>
+          <Button
+            onClick={handlePublish}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            {m.shares_publish()}
+          </Button>
         </div>
       )}
 
@@ -386,7 +418,14 @@ function GoneShareContent({ share, onClose, onForget }: ContentProps) {
   );
 }
 
-function ShareHeader({ share }: { share: ManagedShare }) {
+function ShareHeader({
+  children,
+  share,
+}: {
+  /** The title as a field, in place of the one that is only read. */
+  children?: ReactNode;
+  share: ManagedShare;
+}) {
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const canShare = useShareStore((state) => state.canShare);
@@ -416,9 +455,10 @@ function ShareHeader({ share }: { share: ManagedShare }) {
 
   return (
     <ResponsiveDialogHeader>
-      <ResponsiveDialogTitle className="truncate pr-6">
+      <ResponsiveDialogTitle className={children ? "sr-only" : "truncate pr-6"}>
         {share.title}
       </ResponsiveDialogTitle>
+      {children}
       <ResponsiveDialogDescription className="flex items-center gap-1">
         <span className="min-w-0 truncate font-mono text-xs">
           {share.shortUrl}

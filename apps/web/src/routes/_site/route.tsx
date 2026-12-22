@@ -22,8 +22,8 @@ export const Route = createFileRoute("/_site")({
   component: SiteLayout,
 });
 
-/** `/s`, where a code is typed, and `/s/<code>`. */
-const SHARE_PAGE = /^\/s(?:\/|$)/u;
+/** `/s`, where a code is typed, `/s/<code>`, and `/r/<code>` where files are asked for. */
+const SHARE_PAGE = /^\/[rs](?:\/|$)/u;
 
 function SiteLayout() {
   const pathname = useRouterState({
