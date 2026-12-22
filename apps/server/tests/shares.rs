@@ -315,6 +315,56 @@ async fn a_password_is_recorded_but_never_returned() {
     assert_eq!(share["has_password"], true);
 }
 
+/// An accented password was once dropped on the way in, which published the
+/// share with no password. Set in one encoding, it opens in the other: the
+/// apps send UTF-8, a browser given the raw text sends Latin-1.
+#[tokio::test]
+async fn a_password_outside_ascii_locks_the_share() {
+    let app = TestApp::ready().await;
+    let utf8 = "été2026".as_bytes();
+    let latin1 = b"\xe9t\xe92026".as_slice();
+
+    for (set, presented) in [(utf8, latin1), (latin1, utf8)] {
+        let response = expect_status(
+            app.send(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/v1/shares")
+                    .header("x-share-password", set),
+                Body::from("secret"),
+            )
+            .await,
+            StatusCode::CREATED,
+        )
+        .await;
+        let share: serde_json::Value =
+            serde_json::from_str(&body_string(response).await).expect("json");
+        assert_eq!(share["has_password"], true);
+
+        let unlock = format!(
+            "/api/v1/shares/{}/unlock",
+            share["code"].as_str().expect("a code")
+        );
+        for (password, expected) in [
+            (b"ete2026".as_slice(), StatusCode::UNAUTHORIZED),
+            (presented, StatusCode::OK),
+        ] {
+            expect_status(
+                app.send(
+                    Request::builder()
+                        .method(Method::POST)
+                        .uri(&unlock)
+                        .header("x-share-password", password),
+                    Body::empty(),
+                )
+                .await,
+                expected,
+            )
+            .await;
+        }
+    }
+}
+
 #[tokio::test]
 async fn a_listing_shows_only_the_callers_own_shares() {
     let app = TestApp::ready().await;

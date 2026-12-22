@@ -50,6 +50,20 @@ use crate::{
 /// shell history, and the `Referer` a page sends to whatever it links to next.
 pub const PASSWORD_HEADER: &str = "x-share-password";
 
+/// Reads [`PASSWORD_HEADER`] as text, `None` only when it was not sent.
+///
+/// Not `HeaderValue::to_str`, which refuses anything outside ASCII: dropping
+/// what it refuses published a share chosen to be locked with no password at
+/// all. Clients send UTF-8; a browser handed the raw text sends Latin-1, and
+/// both have to give the same password.
+pub fn presented_password(headers: &HeaderMap) -> Option<String> {
+    let bytes = headers.get(PASSWORD_HEADER)?.as_bytes();
+    Some(std::str::from_utf8(bytes).map_or_else(
+        |_| bytes.iter().copied().map(char::from).collect(),
+        str::to_owned,
+    ))
+}
+
 /// Header carrying a download authorisation.
 pub const TICKET_HEADER: &str = "x-share-ticket";
 
@@ -213,9 +227,7 @@ pub async fn unlock(
         });
     }
 
-    let presented = headers
-        .get(PASSWORD_HEADER)
-        .and_then(|value| value.to_str().ok())
+    let presented = presented_password(headers)
         // See `PRESENTING`: the bounds here are wider than the ones a password
         // is chosen under, because it was chosen under whatever rule applied
         // then.
