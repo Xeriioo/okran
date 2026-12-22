@@ -29,6 +29,8 @@ export interface AdminNavGroup {
   items: AdminNavItem[];
 }
 
+export const SETTINGS_URL = "/admin/settings";
+
 /**
  * The admin pages, grouped the way the sidebar shows them. Shared with the
  * command menu so the two never list different pages.
@@ -37,9 +39,8 @@ export interface AdminNavGroup {
  * only spares the user a page that would redirect them. The real authorisation
  * is each route's `beforeLoad` plus the server's checks.
  *
- * The dozen or so settings tabs are not listed; the settings page switches them
- * with its own grouped menu, and the command menu adds them from
- * `settingsNavGroups()`.
+ * The dozen or so settings tabs are not listed: the sidebar opens them under
+ * "Settings" and the command menu adds them, both from `settingsNavGroups()`.
  */
 function adminNavGroups(): AdminNavGroup[] {
   return [
@@ -113,7 +114,7 @@ function adminNavGroups(): AdminNavGroup[] {
           icon: <IconSettings />,
           permission: PERMISSIONS.settingsRead,
           title: m.nav_settings(),
-          url: "/admin/settings",
+          url: SETTINGS_URL,
         },
       ],
       title: m.admin_nav_group_manage(),

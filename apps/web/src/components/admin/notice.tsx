@@ -27,6 +27,7 @@ export function Notice({
   return (
     <div
       className={cn("flex max-w-[80ch] gap-2 text-sm", className)}
+      data-slot="notice"
       role={tone === "info" ? undefined : "alert"}
     >
       <span

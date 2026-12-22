@@ -15,10 +15,14 @@ import {
   SelectValue,
 } from "@tessera/ui/components/select";
 import { Switch } from "@tessera/ui/components/switch";
+import { Textarea } from "@tessera/ui/components/textarea";
 import { cn } from "@tessera/ui/lib/utils";
-import type * as React from "react";
+import type { ReactNode } from "react";
 import type { ControllerRenderProps, FieldValues, Path } from "react-hook-form";
 
+import type { NoticeTone } from "@/components/admin/notice";
+import { Notice } from "@/components/admin/notice";
+import { ALERT_TEXT } from "@/components/admin/tone";
 import * as m from "@/paraglide/messages";
 
 interface FieldStateLike {
@@ -26,13 +30,41 @@ interface FieldStateLike {
   error?: { message?: string };
 }
 
+/** An invalid row keeps its label in ink: the message and the input's edge are enough. */
+const ROW = "gap-x-8 data-[invalid=true]:text-foreground";
+
+/** The left side of a row: what the setting is, what it does, what is wrong with it. */
+function RowText({
+  id,
+  label,
+  description,
+  error,
+}: {
+  id?: string;
+  label: ReactNode;
+  description?: ReactNode;
+  error?: { message?: string };
+}) {
+  return (
+    <FieldContent className="min-w-0">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      {description && (
+        <FieldDescription className="max-w-[62ch] text-pretty">
+          {description}
+        </FieldDescription>
+      )}
+      {error && <FieldError className={ALERT_TEXT} errors={[error]} />}
+    </FieldContent>
+  );
+}
+
 /**
  * One setting row: title and description on the left, a narrow control on the right
  * (number, switch, select).
  *
  * Side by side only inside `FieldGroup`, a container query that puts them in a row when
- * the card is wide enough and stacks them on phones. Fields that need width, such as
- * URLs or multi-line text, use `TextField` instead.
+ * there is room and stacks them on phones. Fields that need width, such as URLs or
+ * multi-line text, use `WideRow` instead.
  */
 export function SettingRow({
   id,
@@ -44,19 +76,22 @@ export function SettingRow({
 }: {
   id?: string;
   label: string;
-  description?: React.ReactNode;
+  description?: ReactNode;
   error?: { message?: string };
   /** Width of the control column, `w-48` by default. */
   controlClassName?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <Field data-invalid={error !== undefined} orientation="responsive">
-      <FieldContent>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        {description && <FieldDescription>{description}</FieldDescription>}
-        {error && <FieldError errors={[error]} />}
-      </FieldContent>
+    <Field
+      className={cn(
+        ROW,
+        "@md/field-group:has-[>[data-slot=field-content]]:items-center"
+      )}
+      data-invalid={error !== undefined}
+      orientation="responsive"
+    >
+      <RowText description={description} error={error} id={id} label={label} />
       <div
         className={cn(
           "flex shrink-0 flex-col gap-1 @md/field-group:w-48",
@@ -65,6 +100,41 @@ export function SettingRow({
       >
         {children}
       </div>
+    </Field>
+  );
+}
+
+/**
+ * A row whose control needs width. It only goes side by side in a wide group, so in a
+ * dialog or a side panel the input keeps the full width.
+ */
+export function WideRow({
+  id,
+  label,
+  description,
+  error,
+  align = "center",
+  children,
+}: {
+  id?: string;
+  label: ReactNode;
+  description?: ReactNode;
+  error?: { message?: string };
+  /** `start` for a control taller than one line. */
+  align?: "center" | "start";
+  children: ReactNode;
+}) {
+  return (
+    <Field
+      className={cn(
+        ROW,
+        "@2xl/field-group:grid @2xl/field-group:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]",
+        align === "center" && "@2xl/field-group:items-center"
+      )}
+      data-invalid={error !== undefined}
+    >
+      <RowText description={description} error={error} id={id} label={label} />
+      <div className="min-w-0">{children}</div>
     </Field>
   );
 }
@@ -82,12 +152,16 @@ export function TextField<TValues extends FieldValues>({
   fieldState: FieldStateLike;
   id: string;
   label: string;
-  description?: React.ReactNode;
+  description?: ReactNode;
   placeholder?: string;
 }) {
   return (
-    <Field data-invalid={fieldState.invalid}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <WideRow
+      description={description}
+      error={fieldState.invalid ? fieldState.error : undefined}
+      id={id}
+      label={label}
+    >
       <Input
         {...field}
         aria-invalid={fieldState.invalid}
@@ -95,9 +169,47 @@ export function TextField<TValues extends FieldValues>({
         placeholder={placeholder}
         value={field.value ?? ""}
       />
-      {description && <FieldDescription>{description}</FieldDescription>}
-      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-    </Field>
+    </WideRow>
+  );
+}
+
+/** Several lines of text: a description, or a list with one entry per line (`mono`). */
+export function TextAreaField<TValues extends FieldValues>({
+  field,
+  fieldState,
+  id,
+  label,
+  description,
+  placeholder,
+  rows,
+  mono = false,
+}: {
+  field: ControllerRenderProps<TValues, Path<TValues>>;
+  fieldState: FieldStateLike;
+  id: string;
+  label: string;
+  description?: ReactNode;
+  placeholder?: string;
+  rows: number;
+  mono?: boolean;
+}) {
+  return (
+    <WideRow
+      align="start"
+      description={description}
+      error={fieldState.invalid ? fieldState.error : undefined}
+      id={id}
+      label={label}
+    >
+      <Textarea
+        {...field}
+        aria-invalid={fieldState.invalid}
+        className={mono ? "font-mono" : undefined}
+        id={id}
+        placeholder={placeholder}
+        rows={rows}
+      />
+    </WideRow>
   );
 }
 
@@ -122,11 +234,22 @@ export function SealedField<TValues extends FieldValues>({
   label: string;
   /** Whether the server has a value for this key. */
   isSet: boolean;
-  description?: React.ReactNode;
+  description?: ReactNode;
 }) {
   return (
-    <Field data-invalid={fieldState.invalid}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <WideRow
+      description={
+        <>
+          {isSet
+            ? m.settings_form_fields_sealed_description_set()
+            : m.settings_form_fields_sealed_description_unset()}
+          {description && <> {description}</>}
+        </>
+      }
+      error={fieldState.invalid ? fieldState.error : undefined}
+      id={id}
+      label={label}
+    >
       <Input
         {...field}
         aria-invalid={fieldState.invalid}
@@ -140,14 +263,7 @@ export function SealedField<TValues extends FieldValues>({
         type="password"
         value={field.value ?? ""}
       />
-      <FieldDescription>
-        {isSet
-          ? m.settings_form_fields_sealed_description_set()
-          : m.settings_form_fields_sealed_description_unset()}
-        {description && <> {description}</>}
-      </FieldDescription>
-      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-    </Field>
+    </WideRow>
   );
 }
 
@@ -160,14 +276,14 @@ export function SwitchField<TValues extends FieldValues>({
   field: ControllerRenderProps<TValues, Path<TValues>>;
   id: string;
   label: string;
-  description?: React.ReactNode;
+  description?: ReactNode;
 }) {
   return (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        {description && <FieldDescription>{description}</FieldDescription>}
-      </FieldContent>
+    <Field
+      className={cn(ROW, "has-[>[data-slot=field-content]]:items-center")}
+      orientation="horizontal"
+    >
+      <RowText description={description} id={id} label={label} />
       <Switch
         checked={field.value === true}
         id={id}
@@ -191,7 +307,7 @@ export function SelectField<TValues extends FieldValues>({
   fieldState: FieldStateLike;
   id: string;
   label: string;
-  description?: React.ReactNode;
+  description?: ReactNode;
   options: readonly { value: string; label: string }[];
   placeholder?: string;
 }) {
@@ -228,8 +344,8 @@ export function SelectField<TValues extends FieldValues>({
 
 /**
  * A notice inside a form. `warning` means "this setting will cause trouble", `danger`
- * means "saving this locks you out", `info` is extra explanation. One component so the
- * forms stop hand-rolling their own with mismatched colors and spacing.
+ * means "saving this locks you out", `info` is extra explanation. In a `FieldGroup` it
+ * belongs to the row above it.
  */
 export function SettingsNotice({
   tone = "info",
@@ -237,37 +353,14 @@ export function SettingsNotice({
   icon,
   children,
 }: {
-  tone?: "info" | "warning" | "danger";
+  tone?: NoticeTone;
   title?: string;
-  icon?: React.ReactNode;
-  children?: React.ReactNode;
+  icon?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        "flex gap-3 rounded-lg border p-3 text-sm",
-        tone === "info" && "border-border bg-muted/40",
-        tone === "warning" && "border-amber-500/40 bg-amber-500/10",
-        tone === "danger" && "border-destructive/50 bg-destructive/10"
-      )}
-      role={tone === "info" ? undefined : "alert"}
-    >
-      {icon && (
-        <span
-          className={cn(
-            "mt-0.5 shrink-0 [&_svg]:size-4",
-            tone === "warning" && "text-amber-600 dark:text-amber-500",
-            tone === "danger" && "text-destructive",
-            tone === "info" && "text-muted-foreground"
-          )}
-        >
-          {icon}
-        </span>
-      )}
-      <div className="flex min-w-0 flex-col gap-1">
-        {title && <p className="font-medium">{title}</p>}
-        {children && <div className="text-muted-foreground">{children}</div>}
-      </div>
-    </div>
+    <Notice icon={icon} title={title} tone={tone}>
+      {children}
+    </Notice>
   );
 }
