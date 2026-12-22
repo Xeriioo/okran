@@ -274,7 +274,7 @@
   "shares_loading": "Chargement…",
   "shares_col_code": "Code",
   "shares_col_name": "Nom",
-  "shares_name_more_files": "{name} et d’autres (fichiers : {count})",
+  "shares_name_more_files": "{name} + {count}",
   "shares_col_created": "Création",
   "shares_col_accessed": "Dernière récupération",
   "shares_col_expires": "Expiration",

@@ -52,7 +52,7 @@ export function shareName(share: Share): string | null {
   }
   return share.files.length > 1
     ? m.shares_name_more_files({
-        count: share.files.length,
+        count: share.files.length - 1,
         name: first.filename,
       })
     : first.filename;
