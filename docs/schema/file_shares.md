@@ -31,7 +31,7 @@ CREATE TABLE file_shares (
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | TEXT |  | false | [file_segments](file_segments.md) |  |  |
+| id | TEXT |  | false | [file_segments](file_segments.md) [file_previews](file_previews.md) |  |  |
 | share_id | TEXT |  | false |  | [shares](shares.md) |  |
 | position | INTEGER | 0 | false |  |  |  |
 | filename | TEXT |  | true |  |  |  |
@@ -67,6 +67,7 @@ CREATE TABLE file_shares (
 erDiagram
 
 "file_segments" |o--|| "file_shares" : ""
+"file_previews" |o--|| "file_shares" : ""
 "file_shares" }o--|| "shares" : ""
 
 "file_shares" {
@@ -91,6 +92,14 @@ erDiagram
   TEXT object_key
   INTEGER offset_bytes
   INTEGER length_bytes
+  TEXT created_at
+}
+"file_previews" {
+  TEXT file_id PK
+  TEXT share_id FK
+  TEXT content_type
+  INTEGER size_bytes
+  BLOB content
   TEXT created_at
 }
 "shares" {
@@ -118,6 +127,11 @@ erDiagram
   TEXT key_salt
   TEXT sealed_details
   TEXT end_announced_at
+  TEXT message
+  TEXT alias
+  TEXT request_id FK
+  TEXT sender_name
+  INTEGER private
 }
 ```
 

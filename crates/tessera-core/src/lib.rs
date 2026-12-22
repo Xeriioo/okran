@@ -52,8 +52,8 @@ pub use crate::{
     error::DomainError,
     id::{
         AccessEventId, ApiTokenId, AuditEventId, EmailVerificationId, InviteId,
-        PasswordResetTokenId, PendingRegistrationId, RoleId, SessionId, ShareId, ShareTicketId,
-        UploadId, UserId, WebhookDeliveryId, WebhookId,
+        PasswordResetTokenId, PendingRegistrationId, RequestId, RoleId, SessionId, ShareId,
+        ShareTicketId, UploadId, UserId, WebhookDeliveryId, WebhookId,
     },
     password::{Password, PasswordPolicy},
     permission::{Permission, PermissionSet},

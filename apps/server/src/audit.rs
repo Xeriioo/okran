@@ -42,7 +42,7 @@ use axum::{
     http::{HeaderMap, header, request::Parts},
 };
 use serde_json::Value;
-use tessera_core::{ApiTokenId, InviteId, RoleId, ShareId, UserId};
+use tessera_core::{ApiTokenId, InviteId, RequestId, RoleId, ShareId, UserId};
 use time::OffsetDateTime;
 
 use crate::{
@@ -67,6 +67,12 @@ pub mod action {
     pub const SHARE_DELETE: &str = "share.delete";
     /// An administrator removed somebody's share.
     pub const SHARE_ADMIN_DELETE: &str = "share.admin_delete";
+    /// A request link was made.
+    pub const REQUEST_CREATE: &str = "request.create";
+    /// A request link was changed, closed or opened again.
+    pub const REQUEST_UPDATE: &str = "request.update";
+    /// A request link was removed by its owner.
+    pub const REQUEST_DELETE: &str = "request.delete";
     /// Someone signed in, or tried to.
     pub const AUTH_LOGIN: &str = "auth.login";
     /// Someone signed out.
@@ -105,6 +111,9 @@ pub mod action {
         SHARE_DOWNLOAD,
         SHARE_DELETE,
         SHARE_ADMIN_DELETE,
+        REQUEST_CREATE,
+        REQUEST_UPDATE,
+        REQUEST_DELETE,
         AUTH_LOGIN,
         AUTH_LOGOUT,
         SETTINGS_UPDATE,
@@ -196,6 +205,8 @@ impl Actor {
 pub enum Target {
     /// A share.
     Share(ShareId),
+    /// A request link.
+    Request(RequestId),
     /// An account.
     User(UserId),
     /// A role.
@@ -212,6 +223,7 @@ impl Target {
     fn split(self) -> (&'static str, String) {
         match self {
             Self::Share(id) => ("share", id.to_string()),
+            Self::Request(id) => ("request", id.to_string()),
             Self::User(id) => ("user", id.to_string()),
             Self::Role(id) => ("role", id.to_string()),
             Self::Invite(id) => ("invite", id.to_string()),
@@ -222,7 +234,15 @@ impl Target {
 }
 
 /// Every target type, for a filter to check against.
-pub const TARGET_TYPES: &[&str] = &["share", "user", "role", "invite", "setting", "api_token"];
+pub const TARGET_TYPES: &[&str] = &[
+    "share",
+    "request",
+    "user",
+    "role",
+    "invite",
+    "setting",
+    "api_token",
+];
 
 /// Where a request came from, as far as it says.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

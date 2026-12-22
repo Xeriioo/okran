@@ -77,6 +77,9 @@ mod m20261019_000001_logs_permission;
 mod m20261023_000001_detected_type;
 mod m20261023_000002_webhooks;
 mod m20261111_000001_audit_events;
+mod m20261222_000001_share_aliases;
+mod m20261222_000002_file_previews;
+mod m20261222_000003_requests;
 
 use sea_orm_migration::{prelude::*, sea_orm::DbBackend};
 
@@ -144,6 +147,9 @@ impl MigratorTrait for Migrator {
             Box::new(m20261023_000001_detected_type::Migration),
             Box::new(m20261023_000002_webhooks::Migration),
             Box::new(m20261111_000001_audit_events::Migration),
+            Box::new(m20261222_000001_share_aliases::Migration),
+            Box::new(m20261222_000002_file_previews::Migration),
+            Box::new(m20261222_000003_requests::Migration),
         ]
     }
 }

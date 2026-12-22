@@ -29,7 +29,7 @@ CREATE TABLE users (
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | TEXT |  | false | [users](users.md) [sessions](sessions.md) [api_tokens](api_tokens.md) [shares](shares.md) [password_reset_tokens](password_reset_tokens.md) [uploads](uploads.md) [identities](identities.md) [credentials](credentials.md) [auth_flows](auth_flows.md) [user_preferences](user_preferences.md) [email_verifications](email_verifications.md) [totp_authenticators](totp_authenticators.md) [recovery_codes](recovery_codes.md) [mfa_challenges](mfa_challenges.md) [passkeys](passkeys.md) [webauthn_challenges](webauthn_challenges.md) [device_authorizations](device_authorizations.md) [webhooks](webhooks.md) |  |  |
+| id | TEXT |  | false | [users](users.md) [sessions](sessions.md) [api_tokens](api_tokens.md) [shares](shares.md) [password_reset_tokens](password_reset_tokens.md) [uploads](uploads.md) [identities](identities.md) [credentials](credentials.md) [auth_flows](auth_flows.md) [user_preferences](user_preferences.md) [email_verifications](email_verifications.md) [totp_authenticators](totp_authenticators.md) [recovery_codes](recovery_codes.md) [mfa_challenges](mfa_challenges.md) [passkeys](passkeys.md) [webauthn_challenges](webauthn_challenges.md) [device_authorizations](device_authorizations.md) [webhooks](webhooks.md) [requests](requests.md) |  |  |
 | username | TEXT |  | false |  |  |  |
 | email | TEXT |  | false |  |  |  |
 | must_change_password | INTEGER | 0 | false |  |  |  |
@@ -85,6 +85,7 @@ erDiagram
 "webauthn_challenges" }o--o| "users" : ""
 "device_authorizations" }o--o| "users" : ""
 "webhooks" }o--o| "users" : ""
+"requests" }o--|| "users" : ""
 "users" }o--o| "roles" : ""
 
 "users" {
@@ -151,6 +152,11 @@ erDiagram
   TEXT key_salt
   TEXT sealed_details
   TEXT end_announced_at
+  TEXT message
+  TEXT alias
+  TEXT request_id FK
+  TEXT sender_name
+  INTEGER private
 }
 "password_reset_tokens" {
   TEXT id PK
@@ -176,6 +182,9 @@ erDiagram
   TEXT encryption
   TEXT key_salt
   TEXT sealed_name
+  TEXT request_id FK
+  TEXT sender_name
+  INTEGER private
 }
 "identities" {
   TEXT provider PK
@@ -275,6 +284,21 @@ erDiagram
   TEXT format
   TEXT secret
   TEXT created_at
+}
+"requests" {
+  TEXT id PK
+  TEXT code
+  TEXT user_id FK
+  TEXT title
+  TEXT message
+  TEXT password_hash
+  INTEGER max_deposits
+  INTEGER deposit_count
+  INTEGER max_file_bytes
+  TEXT closed_at
+  TEXT expires_at
+  TEXT created_at
+  TEXT updated_at
 }
 "roles" {
   TEXT id PK

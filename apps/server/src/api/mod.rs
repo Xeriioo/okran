@@ -52,6 +52,8 @@ pub mod preferences;
 pub mod preview;
 pub mod public;
 pub mod pwned;
+pub mod requests;
+pub mod rights;
 pub mod scanner;
 pub mod sealed;
 pub mod sessions;
@@ -128,6 +130,9 @@ pub const ADMIN_TAG: &str = "admin";
 /// Tag grouping share creation and management.
 pub const SHARES_TAG: &str = "shares";
 
+/// Tag for the endpoints that ask other people for files.
+pub const REQUESTS_TAG: &str = "requests";
+
 /// Tag for the endpoints a user uses on their own preferences.
 pub const PREFERENCES_TAG: &str = "preferences";
 
@@ -174,6 +179,7 @@ pub const API_PREFIX: &str = "/api/v1";
         (name = SESSIONS_TAG, description = "Seeing and ending your own sign-ins"),
         (name = ADMIN_TAG, description = "Administering the instance"),
         (name = SHARES_TAG, description = "Creating and managing shares"),
+        (name = REQUESTS_TAG, description = "Asking people without an account to send you files"),
         (name = PREFERENCES_TAG, description = "A person's own preferences"),
         (name = WEBHOOKS_TAG, description = "Being told when your shares are created, downloaded or expire"),
     ),
@@ -336,6 +342,7 @@ fn versioned_routes() -> OpenApiRouter<AppState> {
         .merge(device_routes())
         .merge(admin_routes())
         .merge(share_routes())
+        .merge(request_routes())
         .merge(upload_routes())
 }
 
@@ -389,6 +396,18 @@ fn share_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(shares::unlock))
         .routes(routes!(shares::record_event))
         .routes(routes!(shares::add_file))
+        .routes(routes!(shares::put_file_preview))
+}
+
+/// Request links. What is sent through one goes to the share and upload routes.
+fn request_routes() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(requests::list, requests::create))
+        .routes(routes!(
+            requests::describe,
+            requests::update,
+            requests::delete
+        ))
 }
 
 /// The storage backends, under `/admin/storage`.

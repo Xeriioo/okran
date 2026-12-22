@@ -8,7 +8,7 @@ use sea_orm::{
     QueryOrder as _, QuerySelect as _, QueryTrait as _, TransactionTrait as _,
     sea_query::{Expr, SimpleExpr},
 };
-use tessera_core::{RoleId, ShareId, UploadId, UserId};
+use tessera_core::{RequestId, RoleId, ShareId, UploadId, UserId};
 use time::OffsetDateTime;
 
 use crate::{
@@ -126,6 +126,18 @@ pub struct Upload {
     pub segments: Vec<Segment>,
     /// When the sweep may remove it.
     pub expires_at: OffsetDateTime,
+    /// Set when the share this becomes is a deposit.
+    pub deposit: Option<DepositSession>,
+}
+
+/// What a session opened through a request link carries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DepositSession {
+    /// The request whose place it holds, or `None` once that was deleted. What
+    /// arrives is still a deposit then, and still private.
+    pub request_id: Option<RequestId>,
+    /// Who the sender said they were.
+    pub sender_name: Option<String>,
 }
 
 impl Upload {
@@ -204,6 +216,19 @@ impl Upload {
             multipart_id: segment.multipart_id,
             segments,
             expires_at: model.expires_at,
+            deposit: if model.private {
+                Some(DepositSession {
+                    request_id: model
+                        .request_id
+                        .as_deref()
+                        .map(RequestId::parse)
+                        .transpose()
+                        .map_err(fail)?,
+                    sender_name: model.sender_name,
+                })
+            } else {
+                None
+            },
         })
     }
 }
@@ -236,6 +261,8 @@ pub struct NewUpload {
     pub backend: String,
     /// The store's multipart identifier, when there is one.
     pub multipart_id: Option<String>,
+    /// Set when it came through a request link and holds one of its places.
+    pub deposit: Option<DepositSession>,
 }
 
 /// The restriction that limits open sessions to one scope, or `None` for the
@@ -306,6 +333,16 @@ impl UploadRepository {
             created_at: Set(now),
             updated_at: Set(now),
             expires_at: Set(expires_at),
+            request_id: Set(new
+                .deposit
+                .as_ref()
+                .and_then(|deposit| deposit.request_id)
+                .map(|id| id.to_string())),
+            sender_name: Set(new
+                .deposit
+                .as_ref()
+                .and_then(|deposit| deposit.sender_name.clone())),
+            private: Set(new.deposit.is_some()),
         })
         .exec(&transaction)
         .await?;
@@ -354,6 +391,7 @@ impl UploadRepository {
                 multipart_id: new.multipart_id.clone(),
             }],
             expires_at,
+            deposit: new.deposit.clone(),
         })
     }
 
@@ -467,14 +505,18 @@ impl UploadRepository {
     ///
     /// The parts go with it through `ON DELETE CASCADE`.
     ///
+    /// Returns whether this call removed it. A session holding a place in a
+    /// request gives it back when it goes, and a sweep and a client can both
+    /// decide it is over; only the one that found the row may do that.
+    ///
     /// # Errors
     ///
     /// Returns [`UploadRepositoryError`] if the delete fails.
-    pub async fn delete(&self, id: UploadId) -> Result<(), UploadRepositoryError> {
-        UploadEntity::delete_by_id(id.to_string())
+    pub async fn delete(&self, id: UploadId) -> Result<bool, UploadRepositoryError> {
+        let removed = UploadEntity::delete_by_id(id.to_string())
             .exec(&self.connection)
             .await?;
-        Ok(())
+        Ok(removed.rows_affected > 0)
     }
 
     /// Sessions the sweep may remove, oldest first.

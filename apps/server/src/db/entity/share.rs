@@ -39,6 +39,12 @@ pub struct Model {
 
     /// Display name, shown on the share page and in the OG image.
     pub title: Option<String>,
+    /// A few words shown with it.
+    pub message: Option<String>,
+    /// A readable second name for the link. Only ever set beside a password;
+    /// see the migration.
+    #[sea_orm(unique)]
+    pub alias: Option<String>,
 
     /// `link` or `password` for an end-to-end encrypted share, `None` for one
     /// the server can read. See the migration.
@@ -71,6 +77,15 @@ pub struct Model {
     /// When webhooks were told it ended, or `None` while it has not or they
     /// have not been yet.
     pub end_announced_at: Option<TimeDateTimeWithTimeZone>,
+
+    /// The request this was sent through, or `None` for an ordinary share and
+    /// for a deposit whose request has been deleted.
+    pub request_id: Option<String>,
+    /// Who the sender of a deposit said they were. Nobody checked.
+    pub sender_name: Option<String>,
+    /// Whether only the owner may read it. See the migration for why this is
+    /// not read off `request_id`.
+    pub private: bool,
 }
 
 /// No relations declared; the foreign keys are enforced by the database.

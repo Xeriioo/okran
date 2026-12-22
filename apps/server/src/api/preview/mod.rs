@@ -137,7 +137,13 @@ impl Preview {
                     // exist to prevent.
                     ShareKind::Link => said.shared_link.to_owned(),
                 }),
-                facts.description(),
+                // What the sender wrote says more than a size does. On one
+                // line, because a meta tag is one. Only in this arm: a locked
+                // share keeps its message to itself, as it does its page.
+                share.message.as_deref().map_or_else(
+                    || facts.description(),
+                    |message| message.split_whitespace().collect::<Vec<_>>().join(" "),
+                ),
                 Card::Open {
                     label: match share.kind {
                         ShareKind::File if content.files().len() > 1 => said.label_folder,
@@ -579,6 +585,11 @@ pub mod testing {
             expires_at: Some(OffsetDateTime::now_utc() + time::Duration::days(3)),
             disabled_at: None,
             title: None,
+            message: None,
+            alias: None,
+            request_id: None,
+            sender_name: None,
+            private: false,
             encryption: None,
             sealed_details: None,
             og_config: None,
@@ -599,10 +610,11 @@ pub mod testing {
 /// Not [`crate::api::gate::open`], which refuses expired shares and counts
 /// misses against the lookup limit. Neither fits here: a crawler following a
 /// dead link should get a page that explains itself, and must not be able to
-/// exhaust a limit meant for code guessing.
+/// exhaust a limit meant for code guessing. The gate still does the finding,
+/// through `gate::glance`, so a deposit is described to
+/// nobody.
 pub async fn lookup(state: &AppState, code: &str) -> Option<(Share, Content)> {
-    let code = tessera_core::RetrievalCode::parse(code).ok()?;
-    let share = state.shares.find_by_code(&code).await.ok().flatten()?;
+    let share = crate::api::gate::glance(state, code).await?;
     let content = state.shares.content_of(&share).await.ok()?;
     Some((share, content))
 }
@@ -619,6 +631,8 @@ mod tests {
     /// name and the size from.
     fn content() -> Content {
         Content::Files(vec![FilePart {
+            id: "file".to_owned(),
+            has_preview: false,
             segments: Vec::new(),
             filename: None,
             content_type: None,
@@ -633,6 +647,8 @@ mod tests {
     /// The same, with a name on the one file.
     fn named(filename: &str) -> Content {
         Content::Files(vec![FilePart {
+            id: "file".to_owned(),
+            has_preview: false,
             segments: Vec::new(),
             filename: Some(filename.to_owned()),
             content_type: None,
@@ -681,6 +697,20 @@ mod tests {
         assert_eq!(*label, "FICHIER PARTAGÉ");
         assert_eq!(expires.as_deref(), Some("expire dans 2 jours"));
         assert_eq!(footer, "expire dans 2 jours · 5 récupérations restantes");
+    }
+
+    /// A message takes the place of the description, and only on a share anybody
+    /// with the link may open.
+    #[test]
+    fn a_message_describes_an_open_share_and_no_other() {
+        let mut share = testing::share(ShareKind::File);
+        share.message = Some("The photos\n\nfrom Sunday".to_owned());
+        let preview = Preview::of(&share, &content(), OffsetDateTime::now_utc(), Language::En);
+        assert_eq!(preview.description, "The photos from Sunday");
+
+        share.password_hash = Some("argon2-something".to_owned());
+        let said = everything_said(&share, &content());
+        assert!(!said.contains("photos"), "a locked share said: {said}");
     }
 
     /// The size is a chip on the card, so the footer does not say it again.
@@ -883,6 +913,11 @@ mod tests {
             expires_at: None,
             disabled_at: None,
             title: None,
+            message: None,
+            alias: None,
+            request_id: None,
+            sender_name: None,
+            private: false,
             encryption: None,
             sealed_details: None,
             og_config: None,

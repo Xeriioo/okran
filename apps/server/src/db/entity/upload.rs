@@ -44,6 +44,12 @@ pub struct Model {
     pub updated_at: TimeDateTimeWithTimeZone,
     /// When the sweep may remove it.
     pub expires_at: TimeDateTimeWithTimeZone,
+    /// The request whose place this session holds, while it holds one.
+    pub request_id: Option<String>,
+    /// Who the sender said they were, for the share this becomes.
+    pub sender_name: Option<String>,
+    /// Whether what this becomes is readable by its owner alone.
+    pub private: bool,
 }
 
 /// No relations declared: the foreign key is enforced by the database, and
