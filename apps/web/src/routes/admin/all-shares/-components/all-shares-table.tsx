@@ -2,7 +2,6 @@ import { IconTrash } from "@tabler/icons-react";
 import { Button } from "@tessera/ui/components/button";
 import { Checkbox } from "@tessera/ui/components/checkbox";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -12,12 +11,13 @@ import {
 import { formatBytes } from "@tessera/ui/lib/format";
 import { cn } from "@tessera/ui/lib/utils";
 
+import { AdminTable, RowActions } from "@/components/admin/admin-table";
 import {
   ShareAuditLink,
   useCanReadAudit,
 } from "@/components/admin/audit-log-link";
 import { PurgeDate } from "@/components/admin/purge-date";
-import { ShareStatusBadge } from "@/components/admin/share-status-badge";
+import { ShareStatus } from "@/components/admin/share-status";
 import { SelectAllCheckbox } from "@/components/selection-bar";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import type { RowSelection } from "@/hooks/use-row-selection";
@@ -52,11 +52,11 @@ export function AllSharesTable({
   const canReadAudit = useCanReadAudit();
 
   return (
-    <Table>
+    <AdminTable>
       <TableHeader>
         <TableRow>
           {selection && (
-            <TableHead className="w-10">
+            <TableHead className="w-9">
               <SelectAllCheckbox selection={selection} />
             </TableHead>
           )}
@@ -96,11 +96,11 @@ export function AllSharesTable({
                 </TableCell>
               )}
               <TableCell
-                className={cn("max-w-64 truncate", !dead && "font-medium")}
+                className={cn("max-w-72 truncate", !dead && "font-medium")}
               >
                 {label}
               </TableCell>
-              <TableCell className="text-muted-foreground">
+              <TableCell className="max-w-40 truncate text-muted-foreground">
                 {ownerLabel(share)}
               </TableCell>
               <TableCell
@@ -111,21 +111,21 @@ export function AllSharesTable({
               >
                 {sizeLabel(share)}
               </TableCell>
-              <TableCell className="text-right tabular-nums text-muted-foreground">
+              <TableCell className="text-right text-muted-foreground tabular-nums">
                 {formatBytes(share.bytes_served)}
               </TableCell>
-              <TableCell className="text-muted-foreground">
+              <TableCell className="text-muted-foreground tabular-nums">
                 {formatDate(share.created_at)}
               </TableCell>
               <TableCell>
-                <span className="flex flex-col items-start gap-1">
-                  <ShareStatusBadge share={share} />
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <ShareStatus share={share} />
                   <PurgeDate share={share} />
                 </span>
               </TableCell>
               {(selection || canReadAudit) && (
                 <TableCell>
-                  <span className="flex items-center justify-end gap-1">
+                  <RowActions>
                     <ShareAuditLink shareId={share.id} />
                     {selection && (
                       <Button
@@ -138,13 +138,13 @@ export function AllSharesTable({
                         <IconTrash />
                       </Button>
                     )}
-                  </span>
+                  </RowActions>
                 </TableCell>
               )}
             </TableRow>
           );
         })}
       </TableBody>
-    </Table>
+    </AdminTable>
   );
 }

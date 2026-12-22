@@ -1,17 +1,12 @@
 import {
-  IconDotsVertical,
   IconHome,
   IconLanguage,
   IconLogout,
+  IconSelector,
+  IconUserCircle,
 } from "@tabler/icons-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useLogout, useSession } from "@tessera/auth/hooks";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@tessera/ui/components/avatar";
-import { Badge } from "@tessera/ui/components/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +27,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@tessera/ui/components/sidebar";
+import { cn } from "@tessera/ui/lib/utils";
 
 import { accountRoleLabel, isUnassigned } from "@/lib/admin/permissions";
 import { LOCALE_LABELS, getLocale, setLocale } from "@/lib/locale";
@@ -64,19 +60,14 @@ export function NavUser() {
               <SidebarMenuButton className="aria-expanded:bg-muted" size="lg" />
             }
           >
-            <Avatar className="size-8 rounded-lg grayscale">
-              <AvatarImage alt={account.username} src="" />
-              <AvatarFallback className="rounded-lg">
-                {initials(account.username)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
+            <IconUserCircle className="size-5! text-muted-foreground group-data-[collapsible=icon]:mx-auto" />
+            <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
               <span className="truncate font-medium">{account.username}</span>
-              <span className="truncate text-xs text-foreground/70">
+              <span className="truncate text-xs text-muted-foreground">
                 {account.email}
               </span>
             </div>
-            <IconDotsVertical className="ml-auto size-4" />
+            <IconSelector className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
@@ -85,31 +76,19 @@ export function NavUser() {
             sideOffset={4}
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <Avatar className="size-8">
-                    <AvatarImage alt={account.username} src="" />
-                    <AvatarFallback className="rounded-lg">
-                      {initials(account.username)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">
-                      {account.username}
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {account.email}
-                    </span>
-                  </div>
-                </div>
-              </DropdownMenuLabel>
-              <div className="px-2 pb-1.5">
-                <Badge
-                  variant={isUnassigned(account) ? "outline" : "secondary"}
+              <DropdownMenuLabel className="grid gap-0.5 font-normal text-sm leading-tight">
+                <span className="truncate font-medium text-foreground">
+                  {account.username}
+                </span>
+                <span
+                  className={cn(
+                    "truncate text-xs text-muted-foreground",
+                    isUnassigned(account) && "italic"
+                  )}
                 >
                   {accountRoleLabel(account)}
-                </Badge>
-              </div>
+                </span>
+              </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             {/* Back to the home page */}
@@ -156,8 +135,4 @@ export function NavUser() {
       </SidebarMenuItem>
     </SidebarMenu>
   );
-}
-
-function initials(name: string): string {
-  return name.slice(0, 2).toUpperCase();
 }

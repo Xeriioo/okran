@@ -36,16 +36,16 @@ export function AdminShell({
       style={
         {
           "--header-height": "calc(var(--spacing) * 12)",
-          "--sidebar-width": "calc(var(--spacing) * 72)",
+          "--sidebar-width": "calc(var(--spacing) * 58)",
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" />
-      <SidebarInset>
+      <AppSidebar />
+      <SidebarInset className="min-w-0">
         <SiteHeader crumbs={crumbs} />
         <div className="flex flex-1 flex-col">
           <PageTransition
-            className="@container/main flex flex-1 flex-col gap-6 px-4 py-4 md:py-6 lg:px-6"
+            className="@container/main flex w-full max-w-[90rem] flex-1 flex-col gap-6 px-4 py-5 lg:px-6"
             transitionKey={section}
           >
             {children}

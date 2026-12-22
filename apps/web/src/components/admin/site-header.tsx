@@ -10,7 +10,6 @@ import {
   BreadcrumbSeparator,
 } from "@tessera/ui/components/breadcrumb";
 import { Button, buttonVariants } from "@tessera/ui/components/button";
-import { Separator } from "@tessera/ui/components/separator";
 import { SidebarTrigger } from "@tessera/ui/components/sidebar";
 import { cn } from "@tessera/ui/lib/utils";
 import { Fragment, useState } from "react";
@@ -40,13 +39,9 @@ export function SiteHeader({ crumbs }: { crumbs: Crumb[] }) {
   const parent = crumbs.at(-2);
 
   return (
-    <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center border-b bg-background/95 transition-[width,height] ease-linear supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur md:rounded-t-xl">
+    <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center border-b bg-background">
       <div className="flex w-full min-w-0 items-center gap-1 px-4 lg:gap-2 lg:px-6">
-        <SidebarTrigger className="-ml-1 max-md:size-9" />
-        <Separator
-          className="mx-2 h-4 data-vertical:self-auto"
-          orientation="vertical"
-        />
+        <SidebarTrigger className="-ml-2 text-muted-foreground max-md:size-9" />
 
         <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
           {parent && (
@@ -122,7 +117,7 @@ function SearchButton({ onClick }: { onClick: () => void }) {
       >
         <IconSearch />
         <span className="flex-1 text-left">{m.admin_command_title()}</span>
-        <kbd className="pointer-events-none rounded border bg-muted px-1.5 font-mono text-xs text-muted-foreground">
+        <kbd className="pointer-events-none font-mono text-xs text-muted-foreground">
           {isMac() ? "⌘K" : "Ctrl K"}
         </kbd>
       </Button>

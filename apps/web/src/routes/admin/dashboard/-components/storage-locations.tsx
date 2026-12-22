@@ -1,20 +1,27 @@
-import { IconDatabase, IconServer } from "@tabler/icons-react";
-import { Badge } from "@tessera/ui/components/badge";
-import { ScrollArea } from "@tessera/ui/components/scroll-area";
+import { IconPlugConnectedX } from "@tabler/icons-react";
+import { Link } from "@tanstack/react-router";
+import type { components } from "@tessera/api/schema";
+import { Skeleton } from "@tessera/ui/components/skeleton";
 import { formatBytes, formatNumber } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
 
+import { LoadError } from "@/components/admin/list-state";
+import { Notice } from "@/components/admin/notice";
+import { Section, SECTION_LINK } from "@/components/admin/section";
 import {
-  SegmentedUsageBar,
-  segmentOpacity,
   UsageBar,
+  UsedBytes,
   usagePercent,
+  WARN_PERCENT,
 } from "@/components/admin/usage-bar";
+import { useStats } from "@/hooks/admin/use-stats";
+import { useStorageBackends } from "@/hooks/admin/use-storage-backends";
 import { getLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
 
+type Backend = components["schemas"]["BackendResponse"];
+
 /** Where content lives: a backend, or the database itself. */
-export interface StorageLocation {
+interface StorageLocation {
   kind: "backend" | "database";
   name: string;
   usedBytes: number;
@@ -28,149 +35,222 @@ export interface StorageLocation {
 }
 
 /**
- * Every storage location: a segmented bar on top for where the instance's content
- * lives, and below it one card per location, one per row, with its own state and usage.
+ * Where the instance's content is stored, a row for each place.
  *
- * The card's bar is always drawn, but what it compares depends on the limit: its own
- * capacity when there is one (changing color past 80% / 95%, as `UsageBar` does),
- * otherwise the instance total, since a ratio of "unlimited" means nothing. The text
- * under the bar always says which, so it is never a guess.
+ * Needs `/admin/storage/backends` (`settings:read`), so the caller mounts it only for
+ * accounts that hold it.
  */
-export function StorageLocations({
-  locations,
-}: {
-  locations: StorageLocation[];
-}) {
+export function StorageLocations() {
+  const backends = useStorageBackends();
+  const stats = useStats();
+
+  return (
+    <Section
+      action={
+        <Link className={SECTION_LINK} to="/admin/settings/storage">
+          {m.dashboard_storage_manage()}
+        </Link>
+      }
+      title={m.dashboard_storage_title()}
+    >
+      {backends.isPending && <Skeleton className="h-16" />}
+      {backends.isError && (
+        <LoadError>{m.settings_storage_backends_load_error()}</LoadError>
+      )}
+      {backends.data && (
+        <>
+          <BackendNotices backends={backends.data} />
+          <LocationList
+            locations={buildLocations(backends.data, stats.data?.stored_bytes)}
+          />
+        </>
+      )}
+    </Section>
+  );
+}
+
+/**
+ * Each backend, plus the database.
+ *
+ * Text and files under `share.inline_threshold_bytes` are stored in the database, on
+ * no backend, but count toward the total. No endpoint reports that figure, so it is
+ * derived as total minus backends. Uploads in progress are already on a backend but
+ * not yet in the total, which can make it negative; it is then treated as 0 and not
+ * drawn.
+ */
+function buildLocations(
+  backends: Backend[],
+  storedBytes: number | undefined
+): StorageLocation[] {
+  const locations: StorageLocation[] = backends.map((backend) => ({
+    capacityBytes: backend.capacity_bytes ?? null,
+    directAccess: backend.direct_access,
+    isDefault: backend.is_default,
+    kind: "backend",
+    name: backend.name,
+    reachable: backend.reachable,
+    readOnly: backend.read_only,
+    usedBytes: backend.used_bytes,
+  }));
+  if (storedBytes === undefined) {
+    return locations;
+  }
+  const onBackends = backends.reduce(
+    (sum, backend) => sum + backend.used_bytes,
+    0
+  );
+  const inDatabase = storedBytes - onBackends;
+  if (inDatabase > 0) {
+    locations.push({
+      capacityBytes: null,
+      kind: "database",
+      name: m.dashboard_storage_database(),
+      usedBytes: inDatabase,
+    });
+  }
+  return locations;
+}
+
+function LocationList({ locations }: { locations: StorageLocation[] }) {
   const total = locations.reduce(
     (sum, location) => sum + location.usedBytes,
     0
   );
+  const isSplit = total > 0 && locations.length > 1;
 
   return (
-    <div className="flex flex-col gap-4">
-      {total > 0 && (
-        // Decorative only: every card states its usage, so screen readers need not hear the ratio.
-        <SegmentedUsageBar segments={locations} />
-      )}
-      {/*
-        With many locations the cards would make the row tall and stretch the trend chart
-        beside it, so the list scrolls by itself. max-h goes on the viewport: it is
-        size-full, and with no fixed height above it a percentage cannot resolve, so on
-        Root it would not scroll; a fixed h would leave a gap with only two locations.
-        The height cuts mid-card (80px cards, 8px gaps) so half a card hints at more;
-        cutting near a card's bottom edge looks like a broken layout.
-      */}
-      <ScrollArea className="**:data-[slot=scroll-area-viewport]:max-h-60">
-        <ul className="flex flex-col gap-2 pe-3">
-          {locations.map((location, index) => (
-            <LocationCard
-              index={index}
-              key={location.name}
-              location={location}
-              total={total}
-            />
-          ))}
-        </ul>
-      </ScrollArea>
-    </div>
+    <ul className="divide-y border-t">
+      {locations.map((location) => (
+        <LocationRow
+          isSplit={isSplit}
+          key={location.name}
+          location={location}
+          total={total}
+        />
+      ))}
+    </ul>
   );
 }
 
-function LocationCard({
+function LocationRow({
   location,
-  index,
+  isSplit,
   total,
 }: {
   location: StorageLocation;
-  index: number;
+  /** Whether content is in more than one place, so shares of the total mean something. */
+  isSplit: boolean;
   total: number;
 }) {
-  const locale = getLocale();
-  const { capacityBytes } = location;
-  const unreachable = location.reachable === false;
-  const Icon = location.kind === "database" ? IconDatabase : IconServer;
-  const sharePercent = total > 0 ? usagePercent(location.usedBytes, total) : 0;
+  const { capacityBytes, usedBytes } = location;
+  const detail = locationDetail(location, isSplit, total);
 
-  // Every card has the same structure (title row, bar, caption, one line each) so they
-  // are the same height: badge and name share a line without wrapping, and the name is
-  // what gets truncated.
   return (
-    <li
-      className={cn(
-        "relative flex items-start gap-3 overflow-hidden rounded-lg border bg-muted/30 py-3 ps-4 pe-3",
-        unreachable && "border-destructive/50 bg-destructive/5"
-      )}
-    >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-        <Icon className="size-4 text-muted-foreground" />
-      </span>
-
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-medium text-sm">{location.name}</span>
-          <span className="flex shrink-0 gap-1">
-            {location.isDefault && (
-              <Badge variant="outline">
-                {m.settings_storage_backends_default_badge()}
-              </Badge>
-            )}
-            {unreachable && (
-              <Badge variant="destructive">
-                {m.settings_storage_backends_unreachable_badge()}
-              </Badge>
-            )}
-            {location.readOnly && (
-              <Badge variant="secondary">
-                {m.settings_storage_backends_read_only_badge()}
-              </Badge>
-            )}
-            {location.directAccess && (
-              <Badge variant="secondary">
-                {m.settings_storage_backends_direct_access_badge()}
-              </Badge>
-            )}
-          </span>
-          <span className="ms-auto shrink-0 text-muted-foreground text-xs tabular-nums">
-            <span className="font-medium text-foreground text-sm">
-              {formatBytes(location.usedBytes)}
-            </span>
-            {" / "}
-            {capacityBytes === null
-              ? m.settings_storage_backends_capacity_unlimited()
-              : formatBytes(capacityBytes)}
-          </span>
-        </div>
-
-        {capacityBytes === null ? (
-          <div
-            aria-hidden
-            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-          >
-            <div
-              className="h-full rounded-full bg-primary transition-[width]"
-              style={{
-                opacity: segmentOpacity(index),
-                width: `${Math.min(sharePercent, 100)}%`,
-              }}
-            />
-          </div>
-        ) : (
-          <UsageBar total={capacityBytes} used={location.usedBytes} />
-        )}
-
-        <span className="truncate text-muted-foreground text-xs">
+    <li className="flex flex-col gap-1.5 py-2.5 text-sm">
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="truncate font-medium">{location.name}</span>
+        <span className="shrink-0 text-muted-foreground tabular-nums">
+          <UsedBytes total={capacityBytes} used={usedBytes} />
+          {" / "}
           {capacityBytes === null
-            ? m.dashboard_storage_location_of_total({
-                percent: formatNumber(sharePercent, locale),
-              })
-            : m.dashboard_storage_location_of_capacity({
-                percent: formatNumber(
-                  usagePercent(location.usedBytes, capacityBytes),
-                  locale
-                ),
-              })}
+            ? m.settings_storage_backends_capacity_unlimited()
+            : formatBytes(capacityBytes)}
         </span>
       </div>
+      {capacityBytes !== null && (
+        <UsageBar total={capacityBytes} used={usedBytes} />
+      )}
+      {(detail.length > 0 || location.reachable === false) && (
+        <p className="text-muted-foreground text-xs">
+          {location.reachable === false && (
+            <span className="font-medium text-foreground">
+              {m.settings_storage_backends_unreachable_badge()}
+              {detail.length > 0 && " · "}
+            </span>
+          )}
+          {detail.join(" · ")}
+        </p>
+      )}
     </li>
+  );
+}
+
+/** What sets this location apart. "Default" means something only beside another one. */
+function locationDetail(
+  location: StorageLocation,
+  isSplit: boolean,
+  total: number
+): string[] {
+  if (location.kind === "database") {
+    return [m.dashboard_storage_backends_note()];
+  }
+  const locale = getLocale();
+  const { capacityBytes, usedBytes } = location;
+  const detail: string[] = [];
+  if (capacityBytes !== null) {
+    detail.push(
+      m.dashboard_storage_location_of_capacity({
+        percent: formatNumber(usagePercent(usedBytes, capacityBytes), locale),
+      })
+    );
+  } else if (isSplit) {
+    detail.push(
+      m.dashboard_storage_location_of_total({
+        percent: formatNumber(usagePercent(usedBytes, total), locale),
+      })
+    );
+  }
+  if (location.isDefault && isSplit) {
+    detail.push(m.settings_storage_backends_default_badge());
+  }
+  if (location.readOnly) {
+    detail.push(m.settings_storage_backends_read_only_badge());
+  }
+  if (location.directAccess) {
+    detail.push(m.settings_storage_backends_direct_access_badge());
+  }
+  return detail;
+}
+
+/**
+ * Unreachable backends first: their shares all answer 503 while everything else looks
+ * normal, so without a flag no one notices. Nearly full ones next.
+ */
+function BackendNotices({ backends }: { backends: Backend[] }) {
+  const unreachable = backends.filter((backend) => !backend.reachable);
+  const nearlyFull = backends.filter(
+    (backend) =>
+      backend.capacity_bytes !== null &&
+      backend.capacity_bytes !== undefined &&
+      usagePercent(backend.used_bytes, backend.capacity_bytes) >= WARN_PERCENT
+  );
+
+  if (unreachable.length === 0 && nearlyFull.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {unreachable.map((backend) => (
+        <Notice
+          icon={<IconPlugConnectedX />}
+          key={`unreachable-${backend.name}`}
+          tone="danger"
+        >
+          {m.dashboard_storage_backend_unreachable({ name: backend.name })}
+        </Notice>
+      ))}
+      {nearlyFull.map((backend) => (
+        <Notice key={`full-${backend.name}`} tone="warning">
+          {m.dashboard_storage_backend_nearly_full({
+            name: backend.name,
+            percent: usagePercent(
+              backend.used_bytes,
+              backend.capacity_bytes ?? 0
+            ),
+          })}
+        </Notice>
+      ))}
+    </div>
   );
 }

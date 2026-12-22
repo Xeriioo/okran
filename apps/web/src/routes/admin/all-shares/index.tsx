@@ -1,12 +1,5 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useSession } from "@tessera/auth/hooks";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
 import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
@@ -16,10 +9,10 @@ import {
   ListSkeleton,
 } from "@/components/admin/list-state";
 import { Pager } from "@/components/admin/pager";
-import { DeadSharesNote } from "@/components/dead-shares-note";
 import { SelectAllRow, SelectionBar } from "@/components/selection-bar";
 import { useAllShares } from "@/hooks/admin/use-all-shares";
 import { useRowSelection } from "@/hooks/use-row-selection";
+import type { RowSelection } from "@/hooks/use-row-selection";
 import { isDeadShare } from "@/lib/admin/admin-shares";
 import type { AdminShare } from "@/lib/admin/admin-shares";
 import { PAGE_SIZE, pageSearchSchema } from "@/lib/admin/page-search";
@@ -92,75 +85,64 @@ function AllSharesComponent() {
 
   return (
     <>
-      <Card className="ring-foreground/10">
-        <CardHeader>
-          <CardTitle>{m.all_shares_card_title()}</CardTitle>
-          <CardDescription>
-            {shares.data
-              ? m.all_shares_card_description_total({
-                  total: shares.data.meta.total,
-                })
-              : m.all_shares_card_description_empty()}
-          </CardDescription>
-        </CardHeader>
-        <CardContent
-          className={cn(
-            "space-y-4",
-            selection.selected.length > 0 && "max-md:pb-24"
-          )}
-        >
-          {shares.isPending && <ListSkeleton />}
-          {shares.isError && (
-            <ListError
-              isRetrying={shares.isFetching}
-              message={m.all_shares_load_error()}
-              onRetry={() => shares.refetch()}
-            />
-          )}
-          {shares.data && rows.length === 0 && (
-            <ListEmpty>{m.all_shares_empty()}</ListEmpty>
-          )}
-          {rows.length > 0 && (
-            <>
+      <div
+        className={cn(
+          "flex flex-col gap-3",
+          selection.selected.length > 0 && "max-md:pb-24"
+        )}
+      >
+        <SummaryBar
+          deadIds={deadIds}
+          onDelete={handleDeleteSelected}
+          selection={rows.length > 0 ? rowSelection : null}
+          total={shares.data?.meta.total}
+        />
+        {shares.isPending && <ListSkeleton />}
+        {shares.isError && (
+          <ListError
+            isRetrying={shares.isFetching}
+            message={m.all_shares_load_error()}
+            onRetry={() => shares.refetch()}
+          />
+        )}
+        {shares.data && rows.length === 0 && (
+          <ListEmpty>{m.all_shares_empty()}</ListEmpty>
+        )}
+        {rows.length > 0 && (
+          <>
+            <div className="md:hidden">
               {rowSelection && (
-                <SelectionBar
-                  deadIds={deadIds}
-                  onDelete={handleDeleteSelected}
-                  selection={rowSelection}
-                />
+                <SelectAllRow deadIds={deadIds} selection={rowSelection} />
               )}
-              <div className="md:hidden">
-                {rowSelection && (
-                  <SelectAllRow deadIds={deadIds} selection={rowSelection} />
-                )}
-                <AllSharesList
-                  onDelete={(share) => setDeleting([share])}
-                  selection={rowSelection}
-                  shares={rows}
-                />
-              </div>
-              <div className="hidden md:block">
-                <AllSharesTable
-                  onDelete={(share) => setDeleting([share])}
-                  selection={rowSelection}
-                  shares={rows}
-                />
-              </div>
-            </>
-          )}
-          {deadIds.length > 0 && (
-            <DeadSharesNote>{m.all_shares_dead_note()}</DeadSharesNote>
-          )}
-          {shares.data && (
-            <Pager
-              page={page}
-              pageSize={PAGE_SIZE}
-              to="/admin/all-shares"
-              total={shares.data.meta.total}
-            />
-          )}
-        </CardContent>
-      </Card>
+              <AllSharesList
+                onDelete={(share) => setDeleting([share])}
+                selection={rowSelection}
+                shares={rows}
+              />
+            </div>
+            <div className="hidden md:block">
+              <AllSharesTable
+                onDelete={(share) => setDeleting([share])}
+                selection={rowSelection}
+                shares={rows}
+              />
+            </div>
+          </>
+        )}
+        {deadIds.length > 0 && (
+          <p className="max-w-[90ch] text-pretty text-muted-foreground text-xs">
+            {m.all_shares_dead_note()}
+          </p>
+        )}
+        {shares.data && (
+          <Pager
+            page={page}
+            pageSize={PAGE_SIZE}
+            to="/admin/all-shares"
+            total={shares.data.meta.total}
+          />
+        )}
+      </div>
 
       {canDelete && (
         <DeleteShareDialog
@@ -174,5 +156,45 @@ function AllSharesComponent() {
         />
       )}
     </>
+  );
+}
+
+/**
+ * How many shares there are. On wide screens it gives way to the selection's own bar,
+ * on the same line, so ticking a row moves nothing.
+ */
+function SummaryBar({
+  deadIds,
+  onDelete,
+  selection,
+  total,
+}: {
+  deadIds: string[];
+  onDelete: () => void;
+  /** `null` when there is nothing to select, or no permission to act on it. */
+  selection: RowSelection | null;
+  /** Missing until the first page has loaded. */
+  total?: number;
+}) {
+  return (
+    <div className="flex flex-col gap-3 md:min-h-10 md:flex-row md:items-center">
+      <p
+        className={cn(
+          "min-h-5 text-muted-foreground text-sm tabular-nums",
+          selection && selection.selected.length > 0 && "md:hidden"
+        )}
+      >
+        {total !== undefined && m.all_shares_summary({ total })}
+      </p>
+      {selection && (
+        <div className="md:flex-1 md:[&_button:disabled]:hidden md:[&_section]:justify-end">
+          <SelectionBar
+            deadIds={deadIds}
+            onDelete={onDelete}
+            selection={selection}
+          />
+        </div>
+      )}
+    </div>
   );
 }

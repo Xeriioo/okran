@@ -46,7 +46,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="h-12 justify-center py-0">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -56,13 +56,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               }
               tooltip="Tessera Admin"
             >
-              <Logo className="size-7! shrink-0" />
-              <span className="font-semibold text-base">Tessera Admin</span>
+              <Logo className="size-6! shrink-0" />
+              <span className="font-semibold text-sm">Tessera Admin</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="gap-0 pt-1">
         <NavMain groups={groups} />
         <SidebarGroup className="mt-auto">
           <SidebarGroupContent>
@@ -70,6 +70,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               {helpLinks().map((link) => (
                 <SidebarMenuItem key={link.url}>
                   <SidebarMenuButton
+                    className="gap-2.5 text-muted-foreground max-md:h-10"
                     render={
                       <a
                         aria-label={link.title}
@@ -90,7 +91,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="border-t">
         <NavUser />
       </SidebarFooter>
     </Sidebar>

@@ -1,16 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSession } from "@tessera/auth/hooks";
+import { cn } from "@tessera/ui/lib/utils";
 
-import { Stagger, StaggerItem } from "@/components/admin/stagger";
 import { hasPermission, PERMISSIONS } from "@/lib/admin/permissions";
 import { requirePermission } from "@/lib/admin/route-guard";
 import * as m from "@/paraglide/messages";
 
 import { ConfigSummary } from "./-components/config-summary";
-import { RecentSharesTable } from "./-components/recent-shares-table";
+import { NoQuotaWarning } from "./-components/no-quota-warning";
+import { RecentShares } from "./-components/recent-shares";
 import { ScannerNotice } from "./-components/scanner-notice";
-import { StatsCards } from "./-components/stats-cards";
-import { StorageOverview } from "./-components/storage-overview";
+import { StatsStrip } from "./-components/stats-strip";
+import { StorageLocations } from "./-components/storage-locations";
 import { TrendChart } from "./-components/trend-chart";
 
 export const Route = createFileRoute("/admin/dashboard/")({
@@ -25,47 +26,43 @@ export const Route = createFileRoute("/admin/dashboard/")({
 });
 
 /**
- * Entry needs only `stats:read`. Settings and all shares need their own permissions,
- * and a block the user cannot see is not drawn: it would only be a card that failed to
- * load. When one is missing, the other card in its row fills the width.
+ * What needs attention first, then the figures, then what happened (left) and where
+ * it is stored and how the instance is set up (right). The two columns are
+ * independent, so a short trend does not leave a hole beside a long list.
  *
- * Two columns only from xl up: the recent shares table is truncated in three fifths of
- * an lg width.
+ * Entry needs only `stats:read`. Settings and all shares need their own permissions,
+ * and a block the user cannot see is not drawn. Without `settings:read` the right
+ * column has nothing in it and the left one takes the width.
  */
 function DashboardComponent() {
   const { data: account } = useSession();
   const canReadSettings = hasPermission(account, PERMISSIONS.settingsRead);
   const canReadShares = hasPermission(account, PERMISSIONS.sharesReadAny);
-  const bothLower = canReadSettings && canReadShares;
 
   return (
-    <Stagger className="flex flex-col gap-6">
+    <>
       {canReadSettings && <ScannerNotice />}
-      <StaggerItem>
-        <StatsCards />
-      </StaggerItem>
-      <StaggerItem className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-        <div className="xl:col-span-3">
+      <div className="flex flex-col gap-3">
+        <StatsStrip />
+        {canReadSettings && <NoQuotaWarning />}
+      </div>
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-x-10 gap-y-8",
+          canReadSettings && "xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]"
+        )}
+      >
+        <div className="flex min-w-0 flex-col gap-8">
           <TrendChart />
+          {canReadShares && <RecentShares />}
         </div>
-        <div className="xl:col-span-2">
-          <StorageOverview canReadSettings={canReadSettings} />
-        </div>
-      </StaggerItem>
-      {(canReadShares || canReadSettings) && (
-        <StaggerItem className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-          {canReadShares && (
-            <div className={bothLower ? "xl:col-span-3" : "xl:col-span-5"}>
-              <RecentSharesTable />
-            </div>
-          )}
-          {canReadSettings && (
-            <div className={bothLower ? "xl:col-span-2" : "xl:col-span-5"}>
-              <ConfigSummary />
-            </div>
-          )}
-        </StaggerItem>
-      )}
-    </Stagger>
+        {canReadSettings && (
+          <div className="flex min-w-0 flex-col gap-8">
+            <StorageLocations />
+            <ConfigSummary />
+          </div>
+        )}
+      </div>
+    </>
   );
 }

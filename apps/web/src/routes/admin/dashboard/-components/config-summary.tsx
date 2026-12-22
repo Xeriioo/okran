@@ -1,16 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
-import { Badge } from "@tessera/ui/components/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
 import { Skeleton } from "@tessera/ui/components/skeleton";
 import { formatBytes, formatNumber } from "@tessera/ui/lib/format";
 
+import { LoadError } from "@/components/admin/list-state";
+import { Section } from "@/components/admin/section";
 import { useSettings } from "@/hooks/admin/use-settings";
 import { useStats } from "@/hooks/admin/use-stats";
 import { getLocale } from "@/lib/locale";
@@ -113,32 +107,24 @@ export function ConfigSummary() {
   const context: FormatContext = { liveInvites: stats.data?.live_invites };
 
   return (
-    <Card className="h-full ring-foreground/10">
-      <CardHeader>
-        <CardTitle>{m.dashboard_config_title()}</CardTitle>
-        <CardDescription>{m.dashboard_config_description()}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {settings.isPending && <Skeleton className="h-64" />}
-        {settings.isError && (
-          <p className="text-destructive text-sm">
-            {m.dashboard_config_load_error()}
-          </p>
-        )}
-        {settings.data && (
-          <dl className="divide-y divide-border">
-            {ROWS.map((row) => (
-              <ConfigRow
-                key={row.key}
-                context={context}
-                row={row}
-                setting={byKey.get(row.key)}
-              />
-            ))}
-          </dl>
-        )}
-      </CardContent>
-    </Card>
+    <Section title={m.dashboard_config_title()}>
+      {settings.isPending && <Skeleton className="h-72" />}
+      {settings.isError && (
+        <LoadError>{m.dashboard_config_load_error()}</LoadError>
+      )}
+      {settings.data && (
+        <dl className="divide-y border-t">
+          {ROWS.map((row) => (
+            <ConfigRow
+              key={row.key}
+              context={context}
+              row={row}
+              setting={byKey.get(row.key)}
+            />
+          ))}
+        </dl>
+      )}
+    </Section>
   );
 }
 
@@ -155,7 +141,7 @@ function ConfigRow({
   const label = row.label();
 
   return (
-    <div className="flex items-center justify-between gap-4 py-2.5 text-sm first:pt-0 last:pb-0">
+    <div className="flex items-baseline justify-between gap-4 py-2 text-sm">
       <dt className="text-muted-foreground">
         {row.to ? (
           <Link
@@ -168,13 +154,15 @@ function ConfigRow({
           label
         )}
       </dt>
-      <dd className="flex items-center gap-2 text-right font-medium tabular-nums">
-        {setting?.refusal === "fixed_at_boot" && (
-          <Badge variant="outline">{m.dashboard_config_fixed_badge()}</Badge>
-        )}
+      <dd className="text-right tabular-nums">
         {setting
           ? row.format(setting.value, context)
           : m.common_dash_placeholder()}
+        {setting?.refusal === "fixed_at_boot" && (
+          <span className="block text-muted-foreground text-xs">
+            {m.dashboard_config_fixed_badge()}
+          </span>
+        )}
       </dd>
     </div>
   );
