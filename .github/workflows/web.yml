@@ -1,17 +1,7 @@
 name: web
 
-# Separate from `rust.yml` and outside the Rust pipeline for the same reason
-# that one says: the two toolchains share no cache, no dependency graph and no
-# failure modes, so a frontend change should not wait on a Rust rebuild.
-#
-# No `paths:` filter here — unlike `rust.yml`, which needs `dorny/paths-filter`
-# because Cargo has no package graph GitHub Actions can query. Turborepo does:
-# `turbo run ... --affected` walks that graph itself (a `packages/ui` change
-# marks every app that depends on it, not every app in the repo), so the
-# workflow triggers on every push/PR and lets `--affected` decide per package
-# rather than this file guessing from glob patterns. That is also why a commit
-# touching only a package with no `build`/`check-types`/`test` tasks of its own
-# does not run `web` work for nothing: `--affected` finds nothing to run for it.
+# Keep the required check on every PR, but skip Node setup for Rust-only
+# changes. Turbo selects the affected packages within the JS workspace.
 on:
   push:
     branches: [main]
@@ -40,17 +30,36 @@ jobs:
       web: ${{ steps.affected.outputs.web }}
       extension: ${{ steps.affected.outputs.extension }}
     steps:
-      # `fetch-depth: 0` — full history, not the default shallow clone.
-      # `--affected` below works by asking git for the merge base against
-      # main; a shallow clone may not contain it, and turbo then falls back to
-      # treating everything as affected, which is silently the same cost this
-      # change exists to avoid.
+      # Fetch the PR base or the previous push even for multi-commit diffs.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
+      # The runner has a detached merge commit and may not have a local
+      # branch called main. Use the event's SHA for both Turbo commands.
+      - name: Select web changes
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! base=$(git rev-parse --verify --quiet "${BASE}^{commit}"); then
+            echo "No comparison base. Checking all packages."
+          else
+            if git diff --quiet "$base" HEAD -- . \
+              ':!apps/cli/**' ':!apps/dev/**' ':!apps/server/**' ':!crates/**' \
+              ':!Cargo.*' ':(top,exclude,glob)*.toml' ':!.cargo/**' ':!.config/**' ':(top,exclude,glob)*.md'; then
+              echo "No frontend changes."
+              exit 0
+            fi
+            echo "TURBO_SCM_BASE=$base" >> "$GITHUB_ENV"
+            echo "TURBO_SCM_HEAD=HEAD" >> "$GITHUB_ENV"
+          fi
+          echo "web=true" >> "$GITHUB_OUTPUT"
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.scope.outputs.web == 'true'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.scope.outputs.web == 'true'
         with:
           node-version: 24
           cache: pnpm
@@ -59,10 +68,12 @@ jobs:
       # never declared: it refuses to update the lock file, so the install fails
       # instead of quietly resolving from the store.
       - run: pnpm install --frozen-lockfile
+        if: steps.scope.outputs.web == 'true'
 
       # `rust.yml` checks openapi.json against the server; this checks the
       # client types against openapi.json, the half that `tsc` cannot catch.
       - name: Fail if the client types drifted
+        if: steps.scope.outputs.web == 'true'
         run: |
           pnpm web:api:generate
           if ! git diff --exit-code -- packages/api/src/schema.d.ts; then
@@ -70,24 +81,19 @@ jobs:
             exit 1
           fi
 
-      # `--affected` asks turbo's own package graph which packages actually
-      # changed — direct edits or a changed internal dependency — instead of
-      # this file's own guess at which globs matter. On `pull_request` it
-      # diffs against the PR's base ref; on `push` to main, against the
-      # previous commit. A run with nothing affected still passes: there is
-      # simply nothing for these tasks to do.
-      #
       # Order matters, and it is the reason this job did not exist for so
       # long. `paraglide`'s runtime and `routeTree.gen.ts` are produced by
       # Vite plugins at build time and are both gitignored, so on a fresh
       # checkout `tsc` cannot resolve `@/paraglide/runtime.js` and reports a
       # dozen errors that say nothing about the code. Build first, then check.
-      - run: pnpm turbo run build --affected
+      - run: pnpm turbo run build ${TURBO_SCM_BASE:+--affected}
+        if: steps.scope.outputs.web == 'true'
 
       # The point of this job. `vite build` hands the file to esbuild, which
       # strips types without checking them — a build that passes says nothing
       # about whether the types are right.
-      - run: pnpm turbo run check-types --affected
+      - run: pnpm turbo run check-types ${TURBO_SCM_BASE:+--affected}
+        if: steps.scope.outputs.web == 'true'
 
       # Format and lint, from the root vite.config.ts. apps/docs is a separate
       # git submodule (tessera-docs) with its own config; Vite+ uses the root
@@ -97,11 +103,13 @@ jobs:
       # either way, so narrowing its input would only add bookkeeping for no
       # saved work.
       - run: pnpm exec vp check
+        if: steps.scope.outputs.web == 'true'
 
       # Unit tests of pure functions (language detection, byte formatting, how
       # PATCH requests are built, the extension's translations). No browser
       # needed, so they are quick; last, as the final gate.
-      - run: pnpm turbo run test --affected --filter=web --filter=@tessera/auth --filter=@tessera/crypto --filter=@tessera/upload --filter=extension
+      - run: pnpm turbo run test ${TURBO_SCM_BASE:+--affected} --filter=web --filter=@tessera/auth --filter=@tessera/crypto --filter=@tessera/upload --filter=extension
+        if: steps.scope.outputs.web == 'true'
 
       # Bundle size only means anything for a package that just built — a
       # `dist` from an unrelated earlier run would report stale numbers as
@@ -116,26 +124,22 @@ jobs:
       # main that built neither, a docs-only merge, then failed here.
       - name: Which apps are affected
         id: affected
+        if: steps.scope.outputs.web == 'true'
         run: |
+          set -o pipefail
           for app in web extension; do
-            count=$(pnpm turbo query affected --packages "$app" \
-              | sed -n '/^{/,$p' \
-              | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>process.stdout.write(String(JSON.parse(s).data.affectedPackages.length)))')
-            if [ "$count" -gt 0 ]; then
-              echo "${app}=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "${app}=false" >> "$GITHUB_OUTPUT"
+            affected=true
+            if [ -n "$TURBO_SCM_BASE" ]; then
+              affected=$(pnpm turbo query affected --base "$TURBO_SCM_BASE" --head "$TURBO_SCM_HEAD" --packages "$app" \
+                | sed -n '/^{/,$p' | jq -er '.data.affectedPackages.length | numbers | (. > 0) | tostring')
             fi
+            echo "$app=$affected" >> "$GITHUB_OUTPUT"
           done
 
       # The baseline is this PR's diff against main: main.txt is cached by the
       # commit that pushed it, so the restore always reflects main's tip.
-      #
-      # Restored on main pushes too, not only PRs: `--affected` means a push
-      # that did not touch `web` never regenerates `web/main.txt`, and without
-      # this restore the save step below would cache that push's baseline
-      # missing it entirely.
       - name: Restore main's bundle-size baseline
+        if: steps.affected.outputs.web == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
