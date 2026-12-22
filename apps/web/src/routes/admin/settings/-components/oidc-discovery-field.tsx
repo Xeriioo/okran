@@ -12,7 +12,7 @@ import type { ReadResult } from "@/lib/admin/oidc-discovery";
 import { readDiscovery } from "@/lib/admin/oidc-discovery";
 import * as m from "@/paraglide/messages";
 
-import { SettingsNotice } from "./form-fields";
+import { ROW_LABEL, SettingsNotice } from "./form-fields";
 
 /**
  * Paste a discovery URL, have the server read the document once, and fill the fields
@@ -77,7 +77,7 @@ export function OidcDiscoveryField({
   return (
     <div className="space-y-3">
       <Field>
-        <FieldLabel htmlFor="oidc-discovery-url">
+        <FieldLabel className={ROW_LABEL} htmlFor="oidc-discovery-url">
           {m.settings_oidc_discovery_field_url_label()}
         </FieldLabel>
         <div className="flex flex-col gap-2 sm:flex-row">

@@ -17,7 +17,8 @@ export function AdminTable({
     <div className="-mx-2.5">
       <Table
         className={cn(
-          "[&_tr]:border-0 [&_thead_tr]:hover:bg-transparent",
+          // A selected row rises to the upper layer, where its tile still shows
+          "[&_tr]:border-0 [&_thead_tr]:hover:bg-transparent [&_tr[data-state=selected]]:bg-raised",
           "[&_th]:h-9 [&_th]:px-3 [&_th]:font-medium [&_th]:text-[0.8125rem] [&_th]:text-muted-foreground",
           "[&_td]:h-15 [&_td]:px-3 [&_td]:py-2",
           "[&_tr>*:first-child]:pl-2.5 [&_tr>*:last-child]:pr-2.5",

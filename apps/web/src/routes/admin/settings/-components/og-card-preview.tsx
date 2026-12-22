@@ -15,6 +15,8 @@ import { CARD_STATES, SAMPLE_TITLE } from "@/lib/admin/og-card";
 import type { CardState, SiteLanguage } from "@/lib/admin/og-card";
 import * as m from "@/paraglide/messages";
 
+import { ROW_LABEL } from "./form-fields";
+
 interface OgCardPreviewProps {
   layout: string;
   language: SiteLanguage;
@@ -96,7 +98,7 @@ export function OgCardPreview({ layout, language }: OgCardPreviewProps) {
       )}
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="og-sample-title">
+        <Label className={ROW_LABEL} htmlFor="og-sample-title">
           {m.settings_og_sample_title_label()}
         </Label>
         <Input

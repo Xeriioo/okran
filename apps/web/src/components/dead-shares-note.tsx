@@ -7,8 +7,8 @@ import { IconInfoCircle } from "@tabler/icons-react";
  * The two pages need different depth, so the text comes from the caller. "My
  * shares" only needs to know they disappear on their own and can be deleted
  * sooner. The admin page needs to know the files no longer use space and why
- * the record stays (`share.retain_after_death_hours`); each row's removal date
- * is shown next to its status by `PurgeDate`.
+ * the record stays (`share.retain_after_death_hours`); each row says when it
+ * goes.
  */
 export function DeadSharesNote({ children }: { children: React.ReactNode }) {
   return (

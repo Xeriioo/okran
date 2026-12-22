@@ -39,9 +39,9 @@ export function ScannerStatusCard() {
         <LoadError>{m.settings_scanner_status_load_error()}</LoadError>
       )}
       {scanner.data && (
-        <>
+        <div className="mt-1.5 flex flex-col gap-2">
           <Reachability scanner={scanner.data} />
-          <dl className="mt-2 flex flex-col text-sm">
+          <dl className="flex flex-col text-sm">
             <Count
               label={m.settings_scanner_status_pending()}
               value={formatNumber(scanner.data.pending, locale)}
@@ -51,7 +51,7 @@ export function ScannerStatusCard() {
               value={formatNumber(scanner.data.deferred, locale)}
             />
           </dl>
-        </>
+        </div>
       )}
     </SettingsCard>
   );

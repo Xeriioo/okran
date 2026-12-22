@@ -170,7 +170,7 @@ function SectionRow({
     <li className="flex min-h-15 flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={ROW_TITLE}>{section.title}</span>
-        <span className={ROW_DETAIL}>
+        <span className={cn(ROW_DETAIL, "whitespace-normal")}>
           {m.settings_reset_count({ count: section.keys.length })}
           {section.secrets > 0 &&
             ` · ${m.settings_reset_secrets({ count: section.secrets })}`}

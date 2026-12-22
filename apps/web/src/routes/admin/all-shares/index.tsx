@@ -197,7 +197,16 @@ function SummaryBar({
         {total !== undefined && m.all_shares_summary({ total })}
       </p>
       {selection && (
-        <div className="md:flex-1 md:[&_button:disabled]:hidden md:[&_section]:justify-end">
+        // The shared bar in the console's shapes: its delete button is a chip in red
+        // ink, not a red block.
+        <div
+          className={cn(
+            "md:flex-1 md:[&_button:disabled]:hidden md:[&_section]:justify-end",
+            "[&_[data-slot=button]]:h-8.5 [&_[data-slot=button]]:rounded-[0.8125rem] [&_[data-slot=button]]:px-3 [&_[data-slot=button]]:font-normal [&_[data-slot=button]]:text-sm [&_[data-slot=button]]:pointer-coarse:h-10 [&_[data-slot=button]_svg]:size-4!",
+            "[&_[data-slot=button]:last-child]:border-border [&_[data-slot=button]:last-child]:bg-transparent [&_[data-slot=button]:last-child]:hover:bg-destructive/10",
+            "max-md:[&_section]:rounded-[1.125rem] max-md:[&_section]:bg-raised"
+          )}
+        >
           <SelectionBar
             deadIds={deadIds}
             onDelete={onDelete}

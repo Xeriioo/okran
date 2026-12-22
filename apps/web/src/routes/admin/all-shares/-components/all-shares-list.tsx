@@ -79,7 +79,7 @@ function ShareRow({
       className={cn(
         "relative -mx-2.5 flex items-center gap-3.5 rounded-[0.8125rem] px-2.5 py-2.5",
         onSelectedChange && "has-[label:active]:bg-muted/50",
-        selected && "bg-muted"
+        selected && "bg-raised"
       )}
     >
       {onSelectedChange && (

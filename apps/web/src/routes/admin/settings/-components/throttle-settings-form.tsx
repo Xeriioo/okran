@@ -304,7 +304,7 @@ function CounterRowBody({
       id={`throttle-${counter}-attempts`}
       label={copy.title}
     >
-      <div className="grid grid-cols-[7rem_1fr] gap-2">
+      <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-2 max-[24rem]:grid-cols-1">
         <NumberInput
           ariaLabel={m.settings_throttle_form_attempts_aria({
             name: copy.title,

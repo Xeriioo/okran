@@ -92,7 +92,7 @@ export function StorageRow({
         )}
         {problem ? (
           <p
-            className="line-clamp-2 text-pretty text-destructive text-sm"
+            className="line-clamp-3 text-pretty text-destructive text-sm"
             role="alert"
             title={problemTitle}
           >

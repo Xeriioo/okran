@@ -46,7 +46,7 @@ export function StorageBackendEditorDialog({
 
   return (
     <ResponsiveDialog onOpenChange={onOpenChange} open={open}>
-      <ResponsiveDialogContent className="sm:max-w-lg">
+      <ResponsiveDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         {/* Keyed so switching backends remounts the form with new initial values. */}
         {open && (
           <StorageBackendEditorForm
