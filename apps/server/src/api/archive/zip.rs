@@ -64,6 +64,13 @@ pub struct Entry {
     pub crc: u32,
 }
 
+/// The general purpose flags of every entry.
+///
+/// Bit 3: sizes and CRC come after the data, in a descriptor, since both are
+/// unknown when the header goes out. Bit 11: the name is UTF-8. Without it a
+/// reader falls back to a legacy code page and `été.txt` comes out garbled.
+const FLAGS: u16 = (1 << 3) | (1 << 11);
+
 /// The bytes of a store-mode entry header, and what follows it.
 #[must_use]
 pub fn local_header(name: &str) -> Bytes {
@@ -71,9 +78,7 @@ pub fn local_header(name: &str) -> Bytes {
     let mut out = BytesMut::with_capacity(30 + name.len());
     out.put_u32_le(0x0403_4b50); // local file header
     out.put_u16_le(20); // version needed: 2.0
-    // Bit 3: sizes and CRC come after the data, in a descriptor. Set because
-    // both are unknown when this header goes out.
-    out.put_u16_le(0b1000);
+    out.put_u16_le(FLAGS);
     out.put_u16_le(0); // stored
     out.put_u16_le(0); // modification time
     out.put_u16_le(0); // modification date
@@ -112,7 +117,7 @@ pub fn central_directory(entries: &[(Entry, u64)]) -> Bytes {
         out.put_u32_le(0x0201_4b50); // central directory header
         out.put_u16_le(20); // version made by
         out.put_u16_le(20); // version needed
-        out.put_u16_le(0b1000); // same flag as the local header
+        out.put_u16_le(FLAGS); // same as the local header
         out.put_u16_le(0); // stored
         out.put_u16_le(0);
         out.put_u16_le(0);

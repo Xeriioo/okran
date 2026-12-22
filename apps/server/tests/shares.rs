@@ -540,6 +540,32 @@ async fn a_body_past_the_limit_is_refused() {
     );
 }
 
+/// A JSON body has its own limit, far below the one for files, because it is
+/// read into memory before anyone has signed in.
+#[tokio::test]
+async fn a_huge_json_body_is_refused_whatever_the_file_limit_is() {
+    let app = TestApp::with_config(|config| {
+        config.server.max_body_bytes = 64 * 1024 * 1024;
+    })
+    .await;
+
+    let body = serde_json::json!({
+        "identifier": "someone",
+        "password": "x".repeat(2 * 1024 * 1024),
+    });
+    let response = app
+        .send(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/login")
+                .header(header::CONTENT_TYPE, "application/json"),
+            Body::from(body.to_string()),
+        )
+        .await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(body_json(response).await["code"], "invalid_body");
+}
+
 /// The contract promises that every non-2xx response is an `ErrorBody` a client
 /// can branch on. axum's own extractors do not keep that promise: they reject
 /// with plain text, and with statuses of their own choosing including `422` and
@@ -1885,6 +1911,38 @@ async fn a_one_time_share_survives_the_unlock_that_emptied_it() {
     // And it bought nothing for anyone else: the share really is spent.
     let refused = app.get(&format!("/s/{code}/raw")).await;
     assert_eq!(refused.status(), StatusCode::GONE);
+}
+
+/// The sweep runs every hour, and nothing stops it running between an unlock
+/// and the download it paid for. The content has to stay until the ticket runs
+/// out, and go after that.
+#[tokio::test]
+async fn the_sweep_waits_for_a_ticket_still_in_use() {
+    let app = TestApp::with_config(|config| config.share.inline_threshold_bytes = 16).await;
+    let body = vec![7_u8; 4096];
+    let share = upload(&app, "?filename=once.bin&max_uses=1", &body).await;
+    let code = share["code"].as_str().expect("a code").to_owned();
+    let ticket = unlock(&app, &code).await;
+
+    let now = OffsetDateTime::now_utc();
+    tessera_server::maintenance::sweep_once(&app.state, now).await;
+    expect_status(
+        app.get(&format!("/s/{code}/download?t={ticket}")).await,
+        StatusCode::OK,
+    )
+    .await;
+
+    let later = now + time::Duration::hours(25);
+    tessera_server::maintenance::sweep_once(&app.state, later).await;
+    assert_eq!(
+        app.state
+            .shares
+            .total_stored_bytes()
+            .await
+            .expect("a total"),
+        0,
+        "nobody can collect it any more, so it must not stay in storage"
+    );
 }
 
 /// The reason a ticket exists at all. A transfer is many requests (`Range`, a
