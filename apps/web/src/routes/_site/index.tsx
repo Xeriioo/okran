@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { useSharedDraft } from "@/hooks/use-shared-draft";
+import { requireUploadAccess } from "@/lib/route-guard";
 
 import { UploadPanel } from "./-components/upload-panel";
 
@@ -13,6 +14,8 @@ const homeSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_site/")({
+  beforeLoad: ({ context, location }) =>
+    requireUploadAccess(context.queryClient, location.href),
   component: HomeComponent,
   validateSearch: homeSearchSchema,
 });
