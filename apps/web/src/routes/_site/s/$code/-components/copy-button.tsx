@@ -1,7 +1,7 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { StubButton } from "@/components/stub-button";
+import { PanelButton } from "@/components/panel-button";
 import { copyText } from "@/lib/copy-text";
 import * as m from "@/paraglide/messages";
 
@@ -30,7 +30,7 @@ export function CopyButton({
   };
 
   return (
-    <StubButton
+    <PanelButton
       disabled={text === null}
       icon={copied ? <Check /> : <Copy />}
       label={copied ? m.share_copied() : m.share_copy()}

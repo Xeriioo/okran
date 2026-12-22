@@ -89,7 +89,7 @@ export function ShareExpiryField({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <Label className="text-sm" htmlFor="share-result-expiry">
+        <Label className="font-normal text-sm" htmlFor="share-result-expiry">
           {m.upload_settings_expiry_label()}
         </Label>
         <Select onValueChange={handleSelect} value={String(minutes ?? NEVER)}>

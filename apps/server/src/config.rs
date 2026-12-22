@@ -574,7 +574,7 @@ impl Default for AppearanceConfig {
             // who set their system to dark has already chosen.
             mode: Mode::System,
             theme: Theme::Default,
-            accent: Accent::Orange,
+            accent: Accent::Ink,
         }
     }
 }

@@ -5,8 +5,8 @@ import { LockKeyhole, ShieldAlert, ShieldEllipsis } from "lucide-react";
 import { isExpired } from "@/lib/expiry-label";
 import * as m from "@/paraglide/messages";
 
-import { fileKindOf } from "../../-components/file-kind";
-import type { SheetMark } from "../../-components/file-sheet";
+import { tileMarkOf } from "../../-components/file-tile";
+import type { TileMark } from "../../-components/file-tile";
 
 export type Share = components["schemas"]["ShareResponse"];
 
@@ -58,8 +58,8 @@ export function shareName(share: Share): string | null {
     : first.filename;
 }
 
-/** What the sheet beside its name shows, which says what kind of share it is without a word for it. */
-export function shareMark(share: Share): SheetMark {
+/** What the icon beside its name shows, which says what kind of share it is without a word for it. */
+export function shareMark(share: Share): TileMark {
   if (share.encryption) {
     return "locked";
   }
@@ -72,7 +72,7 @@ export function shareMark(share: Share): SheetMark {
   if (share.files.length > 1) {
     return "archive";
   }
-  return fileKindOf(share.files[0]?.filename ?? "");
+  return tileMarkOf(share.files[0]?.filename ?? "");
 }
 
 /** Why it can no longer be retrieved. Nothing for a live share: the normal state needs no label. */

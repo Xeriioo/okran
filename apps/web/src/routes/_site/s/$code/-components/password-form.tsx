@@ -4,7 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 
-import { StubButton } from "@/components/stub-button";
+import { PanelButton } from "@/components/panel-button";
 import * as m from "@/paraglide/messages";
 
 /**
@@ -74,7 +74,7 @@ export function PasswordForm({
           </FieldError>
         )}
       </Field>
-      <StubButton
+      <PanelButton
         disabled={pending || password.length === 0}
         label={
           pending ? (pendingLabel ?? m.share_unlocking()) : m.share_unlock()

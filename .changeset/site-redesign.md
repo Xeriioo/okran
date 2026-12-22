@@ -3,4 +3,6 @@
 "web": minor
 ---
 
-The upload page, the result of an upload, sign-in, account, shares and the other public pages now match the redesigned share page. Uploading starts on the same ticket the recipient will open, each file shows its own progress, and an upload can be cancelled, or tried again when it fails. The result puts the code to read aloud first, above the link, its QR code and its settings. Sign-in, password reset, device and code pages are tickets too. My shares shows what each share is at a glance and how long it has left. The account page groups its sections in panels with simple rows. The coloured background shapes, glass effects and glows are gone, and codes longer than eight characters fit small phones.
+The whole site has a new look: neutral greys, the Geist typeface and panels in two layers, what you share on top and what goes with it below. Files are dropped on a surface that gives way under them, then listed underneath, each with its own progress, and an upload can be cancelled, or tried again when it fails. Every kind of file has its icon, on the upload page, the share page and in My shares. The result shows the QR code, then the code to read aloud, the link and its settings. My shares shows how long each share has left.
+
+The default accent is now `ink`, the text colour. The seven colours, orange included, are still there to pick in the appearance settings. The coloured background shapes, glass effects and glows are gone, and codes longer than eight characters fit small phones.

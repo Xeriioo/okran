@@ -29,6 +29,7 @@ export const APPEARANCE_THEMES = [
 
 /** `appearance.accent`: accent colours. */
 export const APPEARANCE_ACCENTS = [
+  "ink",
   "violet",
   "rose",
   "orange",
@@ -54,7 +55,7 @@ export interface SiteAppearance {
  * server's `Config::default()`.
  */
 export const FALLBACK_APPEARANCE: SiteAppearance = {
-  accent: "orange",
+  accent: "ink",
   mode: "system",
   theme: "default",
 };

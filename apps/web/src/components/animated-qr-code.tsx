@@ -11,8 +11,8 @@ const MODULE_SIZE = 1.02;
 // Near-black with a trace of the accent, so it reads as printed ink and costs
 // a scanner no contrast. The plain hex is the fallback for browsers without
 // relative colour syntax.
-const INK_START = "oklch(from var(--primary) 0.24 0.02 h)";
-const INK_END = "oklch(from var(--primary) 0.2 0.02 h)";
+const INK_START = "oklch(from var(--primary) 0.24 min(c, 0.02) h)";
+const INK_END = "oklch(from var(--primary) 0.2 min(c, 0.02) h)";
 const INK_START_FALLBACK = "#1f1f1f";
 const INK_END_FALLBACK = "#111111";
 

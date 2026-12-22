@@ -30,22 +30,22 @@ export function MetadataField({
   onChange: (keep: boolean) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-2">
-        <Label className="text-sm" htmlFor="upload-keep-metadata">
-          {m.upload_keep_metadata()}
-        </Label>
-        <Switch
-          checked={keep}
-          id="upload-keep-metadata"
-          onCheckedChange={onChange}
-        />
-      </div>
-      {keep || (
-        <p className="text-muted-foreground text-xs">
-          {m.upload_keep_metadata_hint()}
-        </p>
-      )}
+    <div
+      className="flex items-center justify-between gap-2"
+      title={m.upload_keep_metadata_hint()}
+    >
+      <Label className="font-normal text-sm" htmlFor="upload-keep-metadata">
+        {m.upload_keep_metadata()}
+      </Label>
+      <p className="sr-only" id="upload-keep-metadata-hint">
+        {m.upload_keep_metadata_hint()}
+      </p>
+      <Switch
+        aria-describedby="upload-keep-metadata-hint"
+        checked={keep}
+        id="upload-keep-metadata"
+        onCheckedChange={onChange}
+      />
     </div>
   );
 }

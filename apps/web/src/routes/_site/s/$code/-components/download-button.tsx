@@ -1,6 +1,6 @@
 import { Check, Download, LoaderCircle } from "lucide-react";
 
-import { StubButton } from "@/components/stub-button";
+import { PanelButton } from "@/components/panel-button";
 import * as m from "@/paraglide/messages";
 
 export type DownloadState =
@@ -31,7 +31,7 @@ export function DownloadButton({
   const inTab = state === "joining" || state === "decrypting";
   return (
     <>
-      <StubButton
+      <PanelButton
         disabled={busy}
         icon={<StateIcon busy={busy} started={state === "started"} />}
         label={labelOf(state, all)}

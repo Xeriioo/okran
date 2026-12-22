@@ -1,18 +1,18 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { StubButton } from "@/components/stub-button";
 import {
-  Ticket,
-  TicketBody,
-  TicketHeading,
-  TicketSkeleton,
-  TicketStub,
-} from "@/components/ticket";
+  Panel,
+  PanelTop,
+  PanelHeading,
+  PanelSkeleton,
+  PanelBase,
+} from "@/components/panel";
+import { PanelButton } from "@/components/panel-button";
 import { usePasswordKey } from "@/hooks/use-password-key";
 import { useShare } from "@/hooks/use-share";
 import * as m from "@/paraglide/messages";
-import { SheetHero } from "@/routes/_site/-components/file-sheet";
+import { TileHero } from "@/routes/_site/-components/file-tile";
 
 import { EncryptedShare } from "./encrypted-share";
 import { LinkShare } from "./link-share";
@@ -33,7 +33,7 @@ export function ShareView({ code }: { code: string }) {
   // Only the first lookup. While a password is being checked the form stays up,
   // or a wrong one would come back to an empty field.
   if (share.isPending && password === undefined) {
-    return <TicketSkeleton />;
+    return <PanelSkeleton />;
   }
 
   const status =
@@ -49,7 +49,7 @@ export function ShareView({ code }: { code: string }) {
       return (
         <StatusCard
           action={
-            <StubButton
+            <PanelButton
               label={m.share_back_home()}
               onClick={() => navigate({ to: "/s" })}
               variant="secondary"
@@ -65,23 +65,22 @@ export function ShareView({ code }: { code: string }) {
       return (
         <StatusCard
           action={
-            <StubButton
+            <PanelButton
               label={m.share_back_home()}
               onClick={() => navigate({ to: "/s" })}
-              variant="ghost"
+              variant="secondary"
             />
           }
           description={m.share_gone_description()}
           mark="waiting"
           title={m.share_gone_title()}
-          torn
         />
       );
     }
     return (
       <StatusCard
         action={
-          <StubButton
+          <PanelButton
             label={m.share_back_home()}
             onClick={() => navigate({ to: "/s" })}
             variant="secondary"
@@ -159,21 +158,21 @@ function LockedCard({
   pending: boolean;
 }) {
   return (
-    <Ticket>
-      <TicketBody>
-        <SheetHero mark="locked" />
-        <TicketHeading title={m.share_locked_title()}>
+    <Panel>
+      <PanelTop>
+        <TileHero mark="locked" />
+        <PanelHeading title={m.share_locked_title()}>
           <p>{m.share_locked_description()}</p>
-        </TicketHeading>
-      </TicketBody>
-      <TicketStub>
+        </PanelHeading>
+      </PanelTop>
+      <PanelBase>
         <PasswordForm
           error={error && !deriving}
           onSubmit={onSubmit}
           pending={pending || deriving}
           pendingLabel={deriving ? m.share_deriving_key() : undefined}
         />
-      </TicketStub>
-    </Ticket>
+      </PanelBase>
+    </Panel>
   );
 }

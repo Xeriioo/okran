@@ -79,7 +79,7 @@ export function LoginForm({
   // cannot be read it shows anyway: a missing link is harder to notice than an
   // extra one.
   const canRegister = capabilities?.registration !== "closed";
-  // Without any of these the ticket has nothing to put on its stub
+  // Without any of these the card has nothing to put in its lower layer
   const hasOtherWays =
     canRegister ||
     isPasskeySupported() ||

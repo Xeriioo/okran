@@ -103,7 +103,7 @@ function Source({
     <div
       {...props}
       className={cn(
-        "max-h-[52svh] overflow-auto bg-muted/40 text-[0.8125rem] leading-relaxed dark:bg-background/40 [&_pre]:w-max [&_pre]:min-w-full [&_pre]:bg-transparent! [&_pre]:px-5 [&_pre]:py-4 sm:[&_pre]:px-6",
+        "max-h-[52svh] overflow-auto bg-panel text-[0.8125rem] leading-relaxed [&_pre]:w-max [&_pre]:min-w-full [&_pre]:bg-transparent! [&_pre]:px-5 [&_pre]:py-4 sm:[&_pre]:px-6",
         fade
       )}
       // oxlint-disable-next-line react/no-danger -- trusted output of the Shiki highlighter, not user-supplied HTML
@@ -124,7 +124,7 @@ function RenderedPreview({
     return (
       <SvgImage
         alt={m.code_tab_preview()}
-        className="h-64 rounded-none border-0 bg-muted/40 p-6 sm:h-[min(24rem,52svh)] dark:bg-background/40"
+        className="h-64 rounded-none border-0 bg-panel p-6 sm:h-[min(24rem,52svh)]"
         source={code}
       />
     );

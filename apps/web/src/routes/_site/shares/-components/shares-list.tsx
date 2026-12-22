@@ -5,7 +5,7 @@ import type { RowSelection } from "@/hooks/use-row-selection";
 import { expiryLabel } from "@/lib/expiry-label";
 import * as m from "@/paraglide/messages";
 
-import { FileSheet } from "../../-components/file-sheet";
+import { FileTile } from "../../-components/file-tile";
 import {
   ShareNotes,
   ShareStateLabel,
@@ -87,8 +87,8 @@ function ShareRow({
         className="relative z-10"
         onCheckedChange={onSelectedChange}
       />
-      <FileSheet
-        className={cn("ml-0.5 h-10", dead && "opacity-60")}
+      <FileTile
+        className={cn("ml-0.5", dead && "opacity-60")}
         mark={shareMark(share)}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">

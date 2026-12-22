@@ -100,7 +100,7 @@ export function SharePasswordField({
         className="group flex w-full items-center justify-between gap-2"
         render={<button aria-label={label} type="button" />}
       >
-        <span className="font-medium text-sm">{label}</span>
+        <span className="text-sm">{label}</span>
         <ChevronDown className="size-3.5 text-muted-foreground transition-transform group-data-panel-open:rotate-180" />
       </CollapsibleTrigger>
 

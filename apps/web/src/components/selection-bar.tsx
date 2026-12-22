@@ -39,10 +39,10 @@ export function SelectionBar({
         "flex items-center gap-2",
         // Mobile: floating
         "fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 rounded-xl border bg-popover p-2 pl-4 text-popover-foreground shadow-lg",
-        // Desktop: back in the document flow
+        // Desktop: back in the document flow, or over the table's header but
+        // clear of the select-all box, which stays in reach on the left
         overHeader
-          ? // Clear of the select-all box, which stays in reach on the left
-            "md:absolute md:inset-x-auto md:top-px md:right-px md:bottom-auto md:left-10 md:z-10 md:h-10 md:rounded-none md:rounded-tr-xl md:border-none md:bg-card md:py-0 md:pr-3 md:pl-2 md:shadow-none"
+          ? "md:absolute md:inset-x-auto md:top-px md:right-px md:bottom-auto md:left-10 md:z-10 md:h-10 md:rounded-none md:rounded-tr-xl md:border-none md:bg-card md:py-0 md:pr-3 md:pl-2 md:shadow-none"
           : "md:static md:min-h-10 md:border-none md:bg-transparent md:p-0 md:shadow-none",
         count === 0 && (overHeader ? "hidden" : "max-md:hidden")
       )}

@@ -114,7 +114,10 @@ export function ShareSettingsPanel({
       />
 
       <div className="flex items-center justify-between gap-2">
-        <Label className="text-sm" htmlFor="share-result-burn-after-reading">
+        <Label
+          className="font-normal text-sm"
+          htmlFor="share-result-burn-after-reading"
+        >
           {m.upload_settings_burn_after_reading()}
         </Label>
         <Switch
@@ -125,9 +128,7 @@ export function ShareSettingsPanel({
       </div>
 
       {initial.passwordIsKey ? (
-        <p className="font-medium text-sm">
-          {m.upload_result_password_is_key()}
-        </p>
+        <p className="text-sm">{m.upload_result_password_is_key()}</p>
       ) : (
         <SharePasswordField
           code={code}

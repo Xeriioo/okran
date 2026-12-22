@@ -21,7 +21,7 @@ import { expiresAtFrom } from "./share-settings-panel";
 const COLLAPSED_COUNT = 3;
 
 /**
- * Below the home page upload ticket: shares this browser uploaded anonymously
+ * Below the home page upload panel: shares this browser uploaded anonymously
  * and still holds a management token for.
  *
  * Once the result screen is closed, this is the only way back for an

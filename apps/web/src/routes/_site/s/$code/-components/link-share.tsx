@@ -2,17 +2,12 @@ import type { components } from "@tessera/api/schema";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { StubButton } from "@/components/stub-button";
-import {
-  Ticket,
-  TicketBody,
-  TicketHeading,
-  TicketStub,
-} from "@/components/ticket";
+import { Panel, PanelTop, PanelHeading, PanelBase } from "@/components/panel";
+import { PanelButton } from "@/components/panel-button";
 import { useShareTicket } from "@/hooks/use-share";
 import { buildTransferUrl } from "@/lib/api/share";
 import * as m from "@/paraglide/messages";
-import { SheetHero } from "@/routes/_site/-components/file-sheet";
+import { TileHero } from "@/routes/_site/-components/file-tile";
 
 import { OneTimeNotice } from "./one-time-notice";
 import { ShareTerms } from "./share-terms";
@@ -62,18 +57,18 @@ export function LinkShare({
   };
 
   return (
-    <Ticket>
-      <TicketBody>
-        <SheetHero mark="link" />
-        <TicketHeading title={data.title || m.share_link_title()}>
+    <Panel>
+      <PanelTop>
+        <TileHero mark="link" />
+        <PanelHeading title={data.title || m.share_link_title()}>
           <p>{m.share_link_description()}</p>
-        </TicketHeading>
-      </TicketBody>
-      <TicketStub>
+        </PanelHeading>
+      </PanelTop>
+      <PanelBase>
         {data.uses_remaining === 1 && (
           <OneTimeNotice>{m.share_one_time_text()}</OneTimeNotice>
         )}
-        <StubButton
+        <PanelButton
           disabled={going}
           icon={<ArrowUpRight />}
           label={going ? m.share_link_redirecting() : m.share_link_go()}
@@ -83,7 +78,7 @@ export function LinkShare({
           expiresAt={data.expires_at}
           usesRemaining={data.uses_remaining}
         />
-      </TicketStub>
-    </Ticket>
+      </PanelBase>
+    </Panel>
   );
 }

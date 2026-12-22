@@ -40,7 +40,7 @@ export function encryptionChoice(
 }
 
 /**
- * The end-to-end encryption switches on the upload ticket. Decided before the
+ * The end-to-end encryption switches on the upload panel. Decided before the
  * upload, unlike expiry and password, since the bytes are sealed on the way
  * out. The server never sees the password, so its length is checked here.
  */
@@ -62,7 +62,7 @@ export function EncryptionField({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <Label className="text-sm" htmlFor="upload-encrypt">
+        <Label className="font-normal text-sm" htmlFor="upload-encrypt">
           {m.upload_encrypt()}
         </Label>
         <Switch
@@ -80,7 +80,10 @@ export function EncryptionField({
               : m.upload_encrypt_link_hint()}
           </p>
           <div className="flex items-center justify-between gap-2">
-            <Label className="text-sm" htmlFor="upload-encrypt-password">
+            <Label
+              className="font-normal text-sm"
+              htmlFor="upload-encrypt-password"
+            >
               {m.upload_encrypt_use_password()}
             </Label>
             <Switch

@@ -34,7 +34,7 @@ import {
   EDITOR_DEBOUNCE_MS,
   MermaidDiagram,
 } from "@/components/mermaid/mermaid-diagram";
-import { StubButton } from "@/components/stub-button";
+import { PanelButton } from "@/components/panel-button";
 import { SvgImage } from "@/components/svg-image";
 import { readPasteSource } from "@/lib/paste-source";
 import * as m from "@/paraglide/messages";
@@ -196,7 +196,7 @@ const EXPANDED_EDITOR_HEIGHT = "65vh";
 const MAX_PASTED_FILE_BYTES = 1_000_000;
 
 interface CodeUploadFormProps {
-  /** The submit button sits on the ticket's stub and points here by id. */
+  /** The submit button sits on the lower layer of the panel and points here by id. */
   id: string;
   onSubmit: (payload: {
     content: string;
@@ -486,7 +486,7 @@ export function CodeUploadForm({
           ) : (
             renderEditor(EXPANDED_EDITOR_HEIGHT)
           )}
-          <StubButton label={m.upload_send_snippet()} onClick={submit} />
+          <PanelButton label={m.upload_send_snippet()} onClick={submit} />
         </DialogContent>
       </Dialog>
     </form>

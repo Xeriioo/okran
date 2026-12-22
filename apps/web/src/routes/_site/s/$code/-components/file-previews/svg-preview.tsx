@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { SvgImage } from "@/components/svg-image";
-import { FileHero } from "@/routes/_site/-components/file-sheet";
+import { FileHero } from "@/routes/_site/-components/file-tile";
 import { PreviewPlaceholder } from "@/routes/_site/s/$code/-components/file-previews/preview-placeholder";
 import type { FilePreviewProps } from "@/routes/_site/s/$code/-components/file-previews/types";
 
@@ -46,7 +46,7 @@ export function SvgPreview({ filename, url }: FilePreviewProps) {
   return (
     <SvgImage
       alt={filename}
-      className="h-64 rounded-none border-0 border-b bg-muted/60 p-6 sm:h-[min(24rem,56svh)] dark:bg-background/40"
+      className="h-64 rounded-none border-0 border-b bg-panel p-6 sm:h-[min(24rem,56svh)]"
       source={state.blob}
     />
   );

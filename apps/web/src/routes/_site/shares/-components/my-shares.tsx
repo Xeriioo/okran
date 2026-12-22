@@ -180,9 +180,7 @@ export function MyShares({ page }: { page: number }) {
 function SharesSkeleton() {
   return (
     <div className="fade-in animate-in fill-mode-both divide-y rounded-xl border bg-card delay-300 duration-300">
-      <p className="sr-only" role="status">
-        {m.shares_loading()}
-      </p>
+      <output className="sr-only">{m.shares_loading()}</output>
       {["w-48", "w-64", "w-40", "w-56"].map((width) => (
         <div className="flex h-16 items-center gap-3.5 px-4" key={width}>
           <Skeleton className="h-9 w-7" />

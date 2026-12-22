@@ -1,4 +1,4 @@
-import { IconExternalLink } from "@tabler/icons-react";
+import { IconCheck, IconExternalLink } from "@tabler/icons-react";
 import { Button } from "@tessera/ui/components/button";
 import {
   ResponsiveDialog,
@@ -21,14 +21,9 @@ import {
 import { useEffect, useState } from "react";
 
 import { AnimatedQRCode } from "@/components/animated-qr-code";
+import { Panel, PanelTop, PanelHeading, PanelBase } from "@/components/panel";
+import { PanelButton } from "@/components/panel-button";
 import { ScanStatus } from "@/components/scan/scan-status";
-import { StubButton } from "@/components/stub-button";
-import {
-  Ticket,
-  TicketBody,
-  TicketHeading,
-  TicketStub,
-} from "@/components/ticket";
 import { useManagedShare } from "@/hooks/use-managed-share";
 import { apiErrorMessage } from "@/lib/api-error";
 import { copyText } from "@/lib/copy-text";
@@ -46,7 +41,7 @@ interface UploadResultProps {
   result: UploadResultData;
 }
 
-/** The finished ticket, in place of the one that was filled in: the link to hand over, then its settings. */
+/** The finished panel, in place of the one that was filled in: the link to hand over, then its settings. */
 export function UploadResult({ onReset, result }: UploadResultProps) {
   const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -147,33 +142,38 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
   };
 
   return (
-    <Ticket>
-      <TicketBody>
-        <div className="flex justify-center border-b bg-muted/60 py-7 dark:bg-background/40">
+    <Panel>
+      <PanelTop>
+        <div className="flex justify-center pt-8" data-tile-hero>
           {/*
             The QR code stays dark on white: some scanners cannot read an
             inverted one, so in dark mode it keeps its own white square.
           */}
-          <div className="overflow-hidden rounded-xl bg-white ring-1 ring-foreground/10">
+          <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-foreground/8">
             <AnimatedQRCode size={168} value={result.shortUrl} />
           </div>
         </div>
-        <TicketHeading title={result.fileName}>
+        <PanelHeading title={result.fileName}>
           {result.encrypted && (
             <p className="flex items-center gap-1.5">
               <LockKeyhole aria-hidden="true" className="size-3.5" />
               {m.share_encrypted_badge()}
             </p>
           )}
-          {!scan && <p>{m.upload_result_ready()}</p>}
-        </TicketHeading>
+          {!scan && (
+            <p className="flex items-center gap-1 text-success">
+              <IconCheck aria-hidden="true" size={15} stroke={2} />
+              {m.upload_result_ready()}
+            </p>
+          )}
+        </PanelHeading>
         {scan && (
           <div className="px-5 pb-5 sm:px-6">
             <ScanStatus share={scan} />
           </div>
         )}
-      </TicketBody>
-      <TicketStub>
+      </PanelTop>
+      <PanelBase>
         <div className="flex min-w-0 flex-col items-center gap-1.5 pt-1 pb-1.5 text-center">
           {/* The code alone cannot open a link that carries its key */}
           {!result.shortUrl.includes("#") && <ShareCode code={result.code} />}
@@ -185,7 +185,7 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
             {result.shortUrl}
           </p>
         </div>
-        <StubButton
+        <PanelButton
           icon={copied ? <Check /> : <Copy />}
           label={copied ? m.share_copied() : m.share_copy()}
           onClick={handleCopy}
@@ -193,7 +193,7 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
         <div className="flex gap-2">
           {canShare && (
             <Button
-              className="h-10 flex-1"
+              className="h-10 flex-1 rounded-xl"
               onClick={handleShare}
               type="button"
               variant="outline"
@@ -203,7 +203,7 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
             </Button>
           )}
           <Button
-            className="h-10 flex-1"
+            className="h-10 flex-1 rounded-xl"
             nativeButton={false}
             render={
               <a href={result.shortUrl} rel="noopener" target="_blank">
@@ -227,7 +227,7 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
             onChange={handleSettingsChange}
           />
         </div>
-      </TicketStub>
+      </PanelBase>
 
       <div className="mt-3 flex items-center justify-between gap-2">
         <Button
@@ -285,15 +285,15 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
           </ResponsiveDialogContent>
         </ResponsiveDialog>
       </div>
-    </Ticket>
+    </Panel>
   );
 }
 
-/** The code as printed on a ticket, in groups of four, to read aloud or type on another device. */
+/** The code in groups of four, to read aloud or type on another device. */
 function ShareCode({ code }: { code: string }) {
   return (
     <p className="flex gap-[0.45em] slashed-zero font-medium font-mono text-3xl leading-tight tracking-wide">
-      {(code.match(/.{1,4}/g) ?? [code]).map((group, index) => (
+      {(code.match(/.{1,4}/gu) ?? [code]).map((group, index) => (
         // Groups of one code can repeat, and never move
         // oxlint-disable-next-line react/no-array-index-key
         <span key={index}>{group}</span>

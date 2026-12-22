@@ -4,7 +4,7 @@ import { useState } from "react";
 import * as m from "@/paraglide/messages";
 
 interface LinkUploadFormProps {
-  /** The submit button sits on the ticket's stub and points here by id. */
+  /** The submit button sits on the lower layer of the panel and points here by id. */
   id: string;
   onSubmit: (payload: { url: string }) => void;
   /** Prefill, from a share sheet. */

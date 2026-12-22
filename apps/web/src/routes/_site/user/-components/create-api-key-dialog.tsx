@@ -268,7 +268,7 @@ function SecretStep({
           {m.user_api_keys_secret_warning()}
         </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
-      <code className="block break-all rounded-lg border bg-muted/40 p-3 font-mono text-sm">
+      <code className="block break-all rounded-lg border bg-panel p-3 font-mono text-sm">
         {secret}
       </code>
       <UploaderConfigs permissions={permissions} secret={secret} />

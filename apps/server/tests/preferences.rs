@@ -272,7 +272,7 @@ async fn changing_the_setting_changes_the_page() {
     let cookie = a_session(&app).await;
 
     let before = body_string(expect_status(app.get("/").await, StatusCode::OK).await).await;
-    assert!(before.contains(r#"data-accent="orange""#), "{before}");
+    assert!(before.contains(r#"data-accent="ink""#), "{before}");
 
     expect_status(
         app.json(

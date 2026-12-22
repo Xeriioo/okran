@@ -15,7 +15,7 @@ import type { RowSelection } from "@/hooks/use-row-selection";
 import { timeUntil } from "@/lib/expiry-label";
 import * as m from "@/paraglide/messages";
 
-import { FileSheet } from "../../-components/file-sheet";
+import { FileTile } from "../../-components/file-tile";
 import {
   ShareNotes,
   ShareStateLabel,
@@ -93,8 +93,11 @@ export function SharesTable({
                   share={share}
                   title={name ?? undefined}
                 >
-                  <FileSheet
-                    className={cn("h-9", dead && "opacity-60")}
+                  <FileTile
+                    className={cn(
+                      "size-9 rounded-[0.75rem]",
+                      dead && "opacity-60"
+                    )}
                     mark={shareMark(share)}
                   />
                   <span className="flex min-w-0 flex-col gap-0.5">

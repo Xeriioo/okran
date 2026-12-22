@@ -5,12 +5,11 @@ import { useEffect, useRef } from "react";
 /** Distance between dots, and the size of one, in CSS pixels. */
 const CELL = 4;
 const DOT = 2;
-/** How far the shade reaches in from the edges: it stops short of the text. */
-const DEPTH = 38;
-/** How far around the pointer the edges answer. */
-const REACH = 170;
-const PULSE_SECONDS = 0.7;
-const PULSE_SPEED = 420;
+/** How far the dent reaches in from the edges, and around the pointer. */
+const DEPTH = 74;
+const REACH = 150;
+const PULSE_SECONDS = 0.9;
+const PULSE_SPEED = 380;
 
 // Ordered dithering: a dot is drawn when the shade is above its threshold, so
 // a gradient becomes a pattern that thins out instead of a blur.
@@ -32,39 +31,68 @@ interface Frame {
   width: number;
 }
 
-function shadeAt(x: number, y: number, frame: Frame): number {
-  const { height, pointer, pulse, strength, width } = frame;
-  const edge = Math.min(x, y, width - x, height - y);
-  const distance = Math.hypot(x - pointer.x, y - pointer.y);
-  let shade = 0;
-  if (strength > 0 && edge < DEPTH) {
-    const near = Math.exp(-(distance * distance) / (2 * REACH * REACH));
-    shade = strength * (1 - edge / DEPTH) * (0.3 + 0.8 * near);
-  }
-  if (pulse !== null) {
-    const ring = 1 - Math.abs(distance - pulse * PULSE_SPEED) / 34;
-    shade = Math.max(shade, ring * (1 - pulse / PULSE_SECONDS) * 0.8);
-  }
-  return shade;
+/** The two sides of a dent: the one turned from the light, and the one facing it. */
+interface Ink {
+  light: string;
+  shadow: string;
 }
 
-function draw(context: CanvasRenderingContext2D, frame: Frame) {
+/**
+ * How far a spot is in shadow (above zero) or in the light (below). The surface
+ * is lit from above, so where it is pressed in, the top and left walls are dark
+ * and the bottom and right ones catch the light.
+ */
+function shadeAt(x: number, y: number, frame: Frame): number {
+  const { height, pointer, pulse, strength, width } = frame;
+  const dx = x - pointer.x;
+  const dy = y - pointer.y;
+  let shade = 0;
+  if (strength > 0) {
+    const near = Math.exp(-(dx * dx + dy * dy) / (2 * REACH * REACH));
+    const dark = Math.max(wall(y), wall(x));
+    const lit = Math.max(wall(height - y), wall(width - x));
+    shade = strength * (0.2 + 0.8 * near) * (1.2 * dark - 0.8 * lit);
+  }
+  if (pulse !== null) {
+    const distance = Math.hypot(dx, dy);
+    const ring = 1 - Math.abs(distance - pulse * PULSE_SPEED) / 40;
+    // One side of the ripple faces the light, the other does not
+    const facing = (dx + dy) / Math.max(distance, 1);
+    shade += Math.max(0, ring) * (1 - pulse / PULSE_SECONDS) * facing * 0.8;
+  }
+  return Math.max(-1, Math.min(1, shade));
+}
+
+function wall(distance: number) {
+  return Math.max(0, 1 - distance / DEPTH) ** 1.4;
+}
+
+function draw(context: CanvasRenderingContext2D, frame: Frame, ink: Ink) {
   context.clearRect(0, 0, frame.width, frame.height);
   for (let row = 0; row * CELL < frame.height; row += 1) {
     for (let column = 0; column * CELL < frame.width; column += 1) {
-      const x = column * CELL + 1;
-      const y = row * CELL + 1;
-      const threshold = BAYER[(row % 4) * 4 + (column % 4)] ?? 1;
-      if (shadeAt(x, y, frame) > threshold) {
-        context.fillRect(x, y, DOT, DOT);
+      const x = column * CELL;
+      const y = row * CELL;
+      const shade = shadeAt(x + CELL / 2, y + CELL / 2, frame);
+      const amount = Math.abs(shade);
+      context.fillStyle = shade > 0 ? ink.shadow : ink.light;
+      if (shade > 0.05) {
+        // A soft body under the dots, so the deep end reads as shadow
+        context.globalAlpha = amount * amount * 0.6;
+        context.fillRect(x, y, CELL, CELL);
+      }
+      if (amount > (BAYER[(row % 4) * 4 + (column % 4)] ?? 1)) {
+        context.globalAlpha = 1;
+        context.fillRect(x + 1, y + 1, DOT, DOT);
       }
     }
   }
 }
 
 /**
- * The surface giving way under a dragged file: dots gather along the edges
- * nearest the pointer, and a ring runs out from where the file was let go.
+ * The surface giving way under a dragged file: its walls darken and catch the
+ * light around the pointer, in dots, and a ripple runs out from where the file
+ * was let go.
  *
  * Draws only while something changes, then stops.
  */
@@ -75,7 +103,7 @@ export function DitherField({
 }: {
   active: boolean;
   className?: string;
-  /** Raise by one to send a ring out. */
+  /** Raise by one to send a ripple out. */
   pulse: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -101,7 +129,11 @@ export function DitherField({
     canvas.width = Math.round(box.width * ratio);
     canvas.height = Math.round(box.height * ratio);
     context.scale(ratio, ratio);
-    context.fillStyle = getComputedStyle(canvas).color;
+    const styles = getComputedStyle(canvas);
+    const ink = {
+      light: styles.getPropertyValue("--dent-light"),
+      shadow: styles.getPropertyValue("--dent-shadow"),
+    };
 
     const goal = active ? 1 : 0;
     const started = performance.now();
@@ -119,13 +151,17 @@ export function DitherField({
       }
       const elapsed = Math.max(0, now - started) / 1000;
       const ringing = dropped && !reduced && elapsed < PULSE_SECONDS;
-      draw(context, {
-        height: box.height,
-        pointer: pointer.current ?? { x: box.width / 2, y: box.height / 2 },
-        pulse: ringing ? elapsed : null,
-        strength: strength.current,
-        width: box.width,
-      });
+      draw(
+        context,
+        {
+          height: box.height,
+          pointer: pointer.current ?? { x: box.width / 2, y: box.height / 2 },
+          pulse: ringing ? elapsed : null,
+          strength: strength.current,
+          width: box.width,
+        },
+        ink
+      );
       // At rest the pointer's own events ask for the next frame
       request =
         ringing || strength.current !== goal ? requestAnimationFrame(paint) : 0;
@@ -156,7 +192,7 @@ export function DitherField({
     <canvas
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute inset-0 size-full text-foreground/35",
+        "pointer-events-none absolute inset-0 size-full [--dent-light:rgb(0_0_0/0.07)] [--dent-shadow:rgb(0_0_0/0.16)] dark:[--dent-light:rgb(255_255_255/0.1)] dark:[--dent-shadow:rgb(0_0_0/0.7)]",
         className
       )}
       ref={canvasRef}
