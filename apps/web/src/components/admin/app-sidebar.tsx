@@ -45,8 +45,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const groups = useAdminNav();
 
   return (
-    <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="h-12 justify-center py-0">
+    // The frame colour and the page's edge come from `AdminShell`.
+    <Sidebar
+      className="border-r-0! [&>[data-slot=sidebar-inner]]:bg-transparent"
+      collapsible="icon"
+      {...props}
+    >
+      <SidebarHeader className="h-14 justify-center pt-2 pb-0">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton

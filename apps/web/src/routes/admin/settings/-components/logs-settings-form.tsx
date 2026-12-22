@@ -20,7 +20,7 @@ import { SelectField, SwitchField } from "./form-fields";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -85,7 +85,7 @@ function LogsSettingsFields({
   });
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
       <SettingsCard
         description={m.settings_logs_card_description()}
         title={m.settings_logs_card_title()}

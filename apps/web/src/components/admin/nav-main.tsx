@@ -76,17 +76,20 @@ export function NavMain({ groups }: { groups: AdminNavGroup[] }) {
   ));
 }
 
-/** The settings tabs, in the same groups as the ⌘K menu, set apart by a gap. */
+/**
+ * The settings tabs, in the same groups as the ⌘K menu, set apart by a gap. The line
+ * on the left hangs from the Settings icon, so the list reads as its children.
+ */
 function SettingsTabs({ onNavigate }: { onNavigate: () => void }) {
   return (
     <nav
       aria-label={m.settings_page_shell_title()}
-      className="mt-1 flex flex-col gap-2"
+      className="mt-0.5 ml-[0.9375rem] flex flex-col gap-1.5 border-sidebar-border border-l py-0.5"
     >
       {settingsNavGroups().map((group) => (
         <SidebarMenuSub
           aria-label={group.title}
-          className="mx-0 ml-4 gap-px border-l-0 py-0 pr-0 pl-2.5"
+          className="mx-0 gap-px border-l-0 py-0 pr-0 pl-2.5"
           key={group.title}
         >
           {group.items.map((item) => (

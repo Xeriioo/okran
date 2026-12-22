@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/site")({
 
 function SiteSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_site_description()}
-      title={m.settings_site_title()}
-    >
+    <SettingsPage>
       <SiteSettingsForm />
     </SettingsPage>
   );

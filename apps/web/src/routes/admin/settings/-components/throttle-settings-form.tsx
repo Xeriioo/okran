@@ -27,7 +27,7 @@ import { SettingRow } from "./form-fields";
 import { NumberField, NumberInput } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -63,7 +63,7 @@ const COUNTER_DEFAULTS: Record<
  */
 function counterGroups(): {
   title: string;
-  description: string;
+  description?: string;
   counters: ThrottleCounter[];
 }[] {
   return [
@@ -74,17 +74,14 @@ function counterGroups(): {
     },
     {
       counters: ["login", "share", "lookup"],
-      description: m.settings_throttle_group_guessing_description(),
       title: m.settings_throttle_group_guessing_title(),
     },
     {
       counters: ["reset", "registration", "verification"],
-      description: m.settings_throttle_group_mail_description(),
       title: m.settings_throttle_group_mail_title(),
     },
     {
       counters: ["pwned"],
-      description: m.settings_throttle_group_other_description(),
       title: m.settings_throttle_group_other_title(),
     },
   ];
@@ -204,7 +201,7 @@ function ThrottleSettingsFields({
   });
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
       {counterGroups().map((group) => (
         <SettingsCard
           description={group.description}
@@ -223,10 +220,7 @@ function ThrottleSettingsFields({
         </SettingsCard>
       ))}
 
-      <SettingsCard
-        description={m.settings_throttle_group_advanced_description()}
-        title={m.settings_throttle_group_advanced_title()}
-      >
+      <SettingsCard title={m.settings_throttle_group_advanced_title()}>
         <FieldGroup>
           <Controller
             control={form.control}

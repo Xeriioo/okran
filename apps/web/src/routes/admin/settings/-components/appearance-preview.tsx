@@ -64,7 +64,6 @@ export function AppearancePreview({
           <span className="rounded-md border px-3 py-1.5 text-xs">
             {m.settings_appearance_preview_cancel()}
           </span>
-          <span className="ml-auto size-4 rounded-full bg-primary" />
         </div>
       </div>
     </div>

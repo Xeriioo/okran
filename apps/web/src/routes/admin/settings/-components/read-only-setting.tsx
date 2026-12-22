@@ -4,7 +4,10 @@ import {
   FieldDescription,
   FieldTitle,
 } from "@tessera/ui/components/field";
+import { cn } from "@tessera/ui/lib/utils";
 import type { ReactNode } from "react";
+
+import { COLUMNS } from "./form-fields";
 
 /**
  * A setting the panel cannot change.
@@ -27,12 +30,15 @@ export function ReadOnlySetting({
 }) {
   return (
     <Field
-      className="gap-x-8 has-[>[data-slot=field-content]]:items-center"
+      className={cn(
+        "gap-x-8 has-[>[data-slot=field-content]]:items-center",
+        COLUMNS
+      )}
       orientation="horizontal"
     >
       <FieldContent className="min-w-0">
         <FieldTitle>{label}</FieldTitle>
-        <FieldDescription className="max-w-[62ch] text-pretty [&_code]:break-all [&_code]:font-mono [&_code]:text-xs">
+        <FieldDescription className="max-w-[62ch] text-pretty [&_code]:wrap-anywhere [&_code]:font-mono [&_code]:text-xs">
           {description}
         </FieldDescription>
       </FieldContent>

@@ -31,7 +31,7 @@ import {
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -133,7 +133,7 @@ function MailSettingsFields({
   const tls = useWatch({ control: form.control, name: "tls" });
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
       {host.trim() === "" && (
         <SettingsNotice
           icon={<IconInfoCircle />}
@@ -144,10 +144,7 @@ function MailSettingsFields({
         </SettingsNotice>
       )}
 
-      <SettingsCard
-        description={m.settings_mail_relay_description()}
-        title={m.settings_mail_relay_title()}
-      >
+      <SettingsCard title={m.settings_mail_relay_title()}>
         <FieldGroup>
           <Controller
             control={form.control}
@@ -210,44 +207,39 @@ function MailSettingsFields({
             </SettingsNotice>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Controller
-              control={form.control}
-              name="username"
-              render={({ field, fieldState }) => (
-                <SealedField
-                  description={m.settings_mail_form_username_description()}
-                  field={field}
-                  fieldState={fieldState}
-                  id="mail-username"
-                  isSet={usernameIsSet}
-                  label={m.settings_mail_form_username_label()}
-                />
-              )}
-            />
+          <Controller
+            control={form.control}
+            name="username"
+            render={({ field, fieldState }) => (
+              <SealedField
+                description={m.settings_mail_form_username_description()}
+                field={field}
+                fieldState={fieldState}
+                id="mail-username"
+                isSet={usernameIsSet}
+                label={m.settings_mail_form_username_label()}
+              />
+            )}
+          />
 
-            <Controller
-              control={form.control}
-              name="password"
-              render={({ field, fieldState }) => (
-                <SealedField
-                  description={m.settings_mail_form_password_description()}
-                  field={field}
-                  fieldState={fieldState}
-                  id="mail-password"
-                  isSet={passwordIsSet}
-                  label={m.settings_mail_form_password_label()}
-                />
-              )}
-            />
-          </div>
+          <Controller
+            control={form.control}
+            name="password"
+            render={({ field, fieldState }) => (
+              <SealedField
+                description={m.settings_mail_form_password_description()}
+                field={field}
+                fieldState={fieldState}
+                id="mail-password"
+                isSet={passwordIsSet}
+                label={m.settings_mail_form_password_label()}
+              />
+            )}
+          />
         </FieldGroup>
       </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_mail_sender_description()}
-        title={m.settings_mail_sender_title()}
-      >
+      <SettingsCard title={m.settings_mail_sender_title()}>
         <FieldGroup>
           <Controller
             control={form.control}
@@ -281,10 +273,7 @@ function MailSettingsFields({
         </FieldGroup>
       </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_mail_links_description()}
-        title={m.settings_mail_links_title()}
-      >
+      <SettingsCard title={m.settings_mail_links_title()}>
         <FieldGroup>
           <Controller
             control={form.control}

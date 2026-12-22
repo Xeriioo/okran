@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/scan")({
 
 function ScanSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_scan_description()}
-      title={m.settings_scan_title()}
-    >
+    <SettingsPage>
       <ScanSettingsForm />
     </SettingsPage>
   );

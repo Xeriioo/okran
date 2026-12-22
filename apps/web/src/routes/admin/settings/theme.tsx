@@ -18,10 +18,7 @@ export const Route = createFileRoute("/admin/settings/theme")({
  */
 function ThemeSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_theme_description()}
-      title={m.settings_theme_title()}
-    >
+    <SettingsPage>
       <AppearanceSettingsForm />
       <SettingsCard
         description={m.settings_theme_personal_description()}

@@ -1,13 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@tessera/api/schema";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@tessera/ui/components/field";
-import { Textarea } from "@tessera/ui/components/textarea";
+import { FieldGroup } from "@tessera/ui/components/field";
 import { Controller, useWatch } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -27,11 +20,11 @@ import {
 } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
-import { SettingsNotice, SwitchField } from "./form-fields";
+import { SettingsNotice, SwitchField, TextAreaField } from "./form-fields";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -138,11 +131,8 @@ function ShareSettingsFields({
   });
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
-      <SettingsCard
-        description={m.settings_share_encryption_description()}
-        title={m.settings_share_encryption_title()}
-      >
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+      <SettingsCard title={m.settings_share_privacy_title()}>
         <FieldGroup>
           <Controller
             control={form.control}
@@ -156,13 +146,23 @@ function ShareSettingsFields({
               />
             )}
           />
+
+          <Controller
+            control={form.control}
+            name="stripMetadata"
+            render={({ field }) => (
+              <SwitchField
+                description={m.settings_share_form_strip_metadata_description()}
+                field={field}
+                id="share-strip-metadata"
+                label={m.settings_share_form_strip_metadata_label()}
+              />
+            )}
+          />
         </FieldGroup>
       </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_share_code_description()}
-        title={m.settings_share_code_title()}
-      >
+      <SettingsCard title={m.settings_share_code_title()}>
         <FieldGroup>
           <Controller
             control={form.control}
@@ -182,10 +182,7 @@ function ShareSettingsFields({
         </FieldGroup>
       </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_share_text_description()}
-        title={m.settings_share_text_title()}
-      >
+      <SettingsCard title={m.settings_share_text_title()}>
         <FieldGroup>
           <Controller
             control={form.control}
@@ -221,63 +218,28 @@ function ShareSettingsFields({
         </FieldGroup>
       </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_share_blocked_description()}
-        title={m.settings_share_blocked_title()}
-      >
+      <SettingsCard title={m.settings_share_blocked_title()}>
         <FieldGroup>
           <Controller
             control={form.control}
             name="blockedExtensions"
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="share-blocked-extensions">
-                  {m.settings_share_form_blocked_extensions_label()}
-                </FieldLabel>
-                <Textarea
-                  {...field}
-                  aria-invalid={fieldState.invalid}
-                  className="font-mono"
-                  id="share-blocked-extensions"
-                  placeholder={"exe\napk\nscr"}
-                  rows={4}
-                />
-                <FieldDescription>
-                  {m.settings_share_form_blocked_extensions_description()}
-                </FieldDescription>
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-        </FieldGroup>
-      </SettingsCard>
-
-      <SettingsCard
-        description={m.settings_share_metadata_description()}
-        title={m.settings_share_metadata_title()}
-      >
-        <FieldGroup>
-          <Controller
-            control={form.control}
-            name="stripMetadata"
-            render={({ field }) => (
-              <SwitchField
-                description={m.settings_share_form_strip_metadata_description()}
+              <TextAreaField
+                description={m.settings_share_form_blocked_extensions_description()}
                 field={field}
-                id="share-strip-metadata"
-                label={m.settings_share_form_strip_metadata_label()}
+                fieldState={fieldState}
+                id="share-blocked-extensions"
+                label={m.settings_share_form_blocked_extensions_label()}
+                mono
+                placeholder={"exe\napk\nscr"}
+                rows={4}
               />
             )}
           />
         </FieldGroup>
       </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_share_lifecycle_description()}
-        title={m.settings_share_lifecycle_title()}
-      >
+      <SettingsCard title={m.settings_share_lifecycle_title()}>
         <FieldGroup>
           <Controller
             control={form.control}

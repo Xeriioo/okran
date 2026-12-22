@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/mail")({
 
 function MailSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_mail_description()}
-      title={m.settings_mail_title()}
-    >
+    <SettingsPage>
       <MailSettingsForm />
     </SettingsPage>
   );

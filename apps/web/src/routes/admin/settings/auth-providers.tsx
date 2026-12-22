@@ -19,10 +19,7 @@ export const Route = createFileRoute("/admin/settings/auth-providers")({
  */
 function AuthProvidersRoute() {
   return (
-    <SettingsPage
-      description={m.settings_auth_providers_description()}
-      title={m.settings_auth_providers_title()}
-    >
+    <SettingsPage>
       <SettingsLoader>
         {(settings) => <ProviderList settings={settings} />}
       </SettingsLoader>

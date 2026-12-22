@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/throttle")({
 
 function ThrottleSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_throttle_description()}
-      title={m.settings_throttle_title()}
-    >
+    <SettingsPage>
       <ThrottleSettingsForm />
     </SettingsPage>
   );

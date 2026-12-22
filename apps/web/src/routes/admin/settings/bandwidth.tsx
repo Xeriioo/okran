@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/bandwidth")({
 
 function BandwidthSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_bandwidth_description()}
-      title={m.settings_bandwidth_title()}
-    >
+    <SettingsPage>
       <BandwidthSettingsForm />
     </SettingsPage>
   );

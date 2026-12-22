@@ -12,10 +12,7 @@ export const Route = createFileRoute("/admin/settings/share")({
 
 function ShareSettingsRoute() {
   return (
-    <SettingsPage
-      description={m.settings_share_description()}
-      title={m.settings_share_title()}
-    >
+    <SettingsPage>
       <ShareSettingsForm />
     </SettingsPage>
   );

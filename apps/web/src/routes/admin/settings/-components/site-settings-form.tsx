@@ -1,13 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@tessera/api/schema";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@tessera/ui/components/field";
-import { Textarea } from "@tessera/ui/components/textarea";
+import { FieldGroup } from "@tessera/ui/components/field";
 import { Controller } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -23,10 +16,10 @@ import type { SiteSettingsValues } from "@/lib/admin/settings-schema";
 import { asEnum, asString } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
-import { SelectField, TextField } from "./form-fields";
+import { SelectField, TextAreaField, TextField } from "./form-fields";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -90,11 +83,8 @@ function SiteSettingsFields({
   });
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
-      <SettingsCard
-        description={m.settings_site_identity_description()}
-        title={m.settings_site_identity_title()}
-      >
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+      <SettingsCard>
         <FieldGroup>
           <Controller
             control={form.control}
@@ -117,41 +107,25 @@ function SiteSettingsFields({
             control={form.control}
             name="description"
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="site-description">
-                  {m.settings_site_form_description_label()}
-                </FieldLabel>
-                <Textarea
-                  {...field}
-                  aria-invalid={fieldState.invalid}
-                  id="site-description"
-                  rows={3}
-                />
-                <FieldDescription>
-                  {m.settings_site_form_description_description({
-                    max: SITE_DESCRIPTION_MAX,
-                  })}
-                </FieldDescription>
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
+              <TextAreaField
+                description={m.settings_site_form_description_description({
+                  max: SITE_DESCRIPTION_MAX,
+                })}
+                field={field}
+                fieldState={fieldState}
+                id="site-description"
+                label={m.settings_site_form_description_label()}
+                rows={3}
+              />
             )}
           />
-        </FieldGroup>
-      </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_site_language_description()}
-        title={m.settings_site_language_title()}
-      >
-        <FieldGroup>
           <Controller
             control={form.control}
             name="language"
             render={({ field, fieldState }) => (
               <SelectField
-                description={m.settings_site_form_language_description()}
+                description={m.settings_site_language_description()}
                 field={field}
                 fieldState={fieldState}
                 id="site-language"

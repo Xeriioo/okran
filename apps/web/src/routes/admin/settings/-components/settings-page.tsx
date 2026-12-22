@@ -7,8 +7,11 @@ import type { ReactNode } from "react";
  * `settings/route.tsx`.
  */
 export function SettingsPage({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-9">{children}</div>;
+  return <div className={SETTINGS_FORM}>{children}</div>;
 }
+
+/** The gap between sections, for a form that spans several of them. */
+export const SETTINGS_FORM = "flex flex-col gap-9";
 
 /**
  * Setting rows on hairlines. A notice belongs to the row above it, so it gets neither

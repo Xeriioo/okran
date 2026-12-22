@@ -22,7 +22,7 @@ import type { ControllerRenderProps, FieldValues, Path } from "react-hook-form";
 
 import type { NoticeTone } from "@/components/admin/notice";
 import { Notice } from "@/components/admin/notice";
-import { ALERT_TEXT } from "@/components/admin/tone";
+import { ALERT_TEXT, INK_SWITCH } from "@/components/admin/tone";
 import * as m from "@/paraglide/messages";
 
 interface FieldStateLike {
@@ -32,6 +32,13 @@ interface FieldStateLike {
 
 /** An invalid row keeps its label in ink: the message and the input's edge are enough. */
 const ROW = "gap-x-8 data-[invalid=true]:text-foreground";
+
+/**
+ * With room, every row has the same two columns, so the controls share one left edge
+ * down the page whatever their own width is.
+ */
+export const COLUMNS =
+  "@2xl/field-group:grid @2xl/field-group:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]";
 
 /** The left side of a row: what the setting is, what it does, what is wrong with it. */
 function RowText({
@@ -78,7 +85,7 @@ export function SettingRow({
   label: string;
   description?: ReactNode;
   error?: { message?: string };
-  /** Width of the control column, `w-48` by default. */
+  /** Width of the control, `w-56` by default. */
   controlClassName?: string;
   children: ReactNode;
 }) {
@@ -86,6 +93,7 @@ export function SettingRow({
     <Field
       className={cn(
         ROW,
+        COLUMNS,
         "@md/field-group:has-[>[data-slot=field-content]]:items-center"
       )}
       data-invalid={error !== undefined}
@@ -94,7 +102,7 @@ export function SettingRow({
       <RowText description={description} error={error} id={id} label={label} />
       <div
         className={cn(
-          "flex shrink-0 flex-col gap-1 @md/field-group:w-48",
+          "flex shrink-0 flex-col gap-1 @md/field-group:w-56",
           controlClassName
         )}
       >
@@ -128,7 +136,7 @@ export function WideRow({
     <Field
       className={cn(
         ROW,
-        "@2xl/field-group:grid @2xl/field-group:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]",
+        COLUMNS,
         align === "center" && "@2xl/field-group:items-center"
       )}
       data-invalid={error !== undefined}
@@ -280,12 +288,17 @@ export function SwitchField<TValues extends FieldValues>({
 }) {
   return (
     <Field
-      className={cn(ROW, "has-[>[data-slot=field-content]]:items-center")}
+      className={cn(
+        ROW,
+        COLUMNS,
+        "has-[>[data-slot=field-content]]:items-center"
+      )}
       orientation="horizontal"
     >
       <RowText description={description} id={id} label={label} />
       <Switch
         checked={field.value === true}
+        className={INK_SWITCH}
         id={id}
         onCheckedChange={field.onChange}
       />
@@ -313,7 +326,6 @@ export function SelectField<TValues extends FieldValues>({
 }) {
   return (
     <SettingRow
-      controlClassName="@md/field-group:w-60"
       description={description}
       error={fieldState.invalid ? fieldState.error : undefined}
       id={id}

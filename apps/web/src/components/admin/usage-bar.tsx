@@ -20,10 +20,6 @@ export function usagePercent(used: number, total: number): number {
   return Math.round((used / total) * 100);
 }
 
-/** The shared track: a hairline inset edge keeps its end visible on any surface. */
-const TRACK =
-  "flex w-full overflow-hidden rounded-[4px] bg-muted ring-1 ring-foreground/8 ring-inset";
-
 /**
  * A usage bar. Do not draw one for something without a limit: a ratio of "unlimited"
  * means nothing.
@@ -46,7 +42,14 @@ export function UsageBar({
   const percent = usagePercent(used, total);
 
   return (
-    <div aria-hidden className={cn(TRACK, size === "lg" ? "h-3" : "h-1.5")}>
+    // The hairline inset edge keeps the end of the track visible on any surface.
+    <div
+      aria-hidden
+      className={cn(
+        "w-full overflow-hidden rounded-[4px] bg-muted ring-1 ring-foreground/8 ring-inset",
+        size === "lg" ? "h-3" : "h-1.5"
+      )}
+    >
       <div
         className={cn(
           "h-full rounded-[4px] bg-foreground/75",
@@ -79,55 +82,5 @@ export function UsedBytes({
     >
       {formatBytes(used)}
     </span>
-  );
-}
-
-/**
- * Ink for one location's segment, dark to light. Color only links a segment to the
- * row that names it; every row states its own numbers, so nothing depends on it.
- */
-export function segmentOpacity(index: number): number {
-  return Math.max(0.8 - index * 0.2, 0.2);
-}
-
-/**
- * Where content lives, as one bar split by location. Callers draw it only when there
- * are at least two locations: a bar with one segment says nothing.
- *
- * Decorative only: every location states its usage elsewhere.
- */
-export function SegmentedUsageBar({
-  segments,
-}: {
-  segments: { name: string; usedBytes: number }[];
-}) {
-  const total = segments.reduce((sum, segment) => sum + segment.usedBytes, 0);
-
-  return (
-    <div aria-hidden className={cn(TRACK, "h-3 gap-0.5 bg-transparent ring-0")}>
-      {segments.map((segment, index) =>
-        segment.usedBytes > 0 ? (
-          <div
-            className="h-full min-w-1 rounded-[2px] bg-foreground"
-            key={segment.name}
-            style={{
-              opacity: segmentOpacity(index),
-              width: `${(segment.usedBytes / total) * 100}%`,
-            }}
-          />
-        ) : null
-      )}
-    </div>
-  );
-}
-
-/** The square that ties a row to its segment. */
-export function SegmentSwatch({ index }: { index: number }) {
-  return (
-    <span
-      aria-hidden
-      className="size-2.5 shrink-0 rounded-[2px] bg-foreground"
-      style={{ opacity: segmentOpacity(index) }}
-    />
   );
 }

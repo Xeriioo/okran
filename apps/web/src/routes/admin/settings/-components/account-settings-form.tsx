@@ -29,7 +29,7 @@ import { GuestAnonymousWarning } from "./guest-anonymous-warning";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
-import { SettingsCard } from "./settings-page";
+import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
@@ -98,7 +98,7 @@ function AccountSettingsFields({
   const defaultRole = useWatch({ control: form.control, name: "defaultRole" });
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={form.submit}>
+    <form className={SETTINGS_FORM} onSubmit={form.submit}>
       <GuestAnonymousWarning defaultRole={defaultRole} fixAt="upload" />
 
       <SettingsCard
@@ -136,10 +136,7 @@ function AccountSettingsFields({
         </FieldGroup>
       </SettingsCard>
 
-      <SettingsCard
-        description={m.settings_account_sessions_description()}
-        title={m.settings_account_sessions_title()}
-      >
+      <SettingsCard title={m.settings_account_sessions_title()}>
         <FieldGroup>
           <Controller
             control={form.control}
