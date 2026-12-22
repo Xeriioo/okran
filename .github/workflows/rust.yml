@@ -193,7 +193,14 @@ jobs:
         run: cargo +nightly fmt "${SCOPE/--workspace/--all}" --check
 
       - name: clippy
-        run: cargo clippy --locked "$SCOPE" --all-targets --all-features -- -D warnings
+        # The client fixture compiles a minimal server. Lint the server in
+        # the full workspace job, where all its features are enabled.
+        run: |
+          args=("$SCOPE")
+          if [ "$FULL" != true ]; then
+            args+=(--no-deps)
+          fi
+          cargo clippy --locked "${args[@]}" --all-targets --all-features -- -D warnings
 
       # `RUSTFLAGS` does not reach rustdoc lints.
       - name: rustdoc
