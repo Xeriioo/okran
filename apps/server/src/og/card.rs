@@ -12,7 +12,7 @@
 //! A card is seen at about 400 pixels wide in a chat on a phone, a third of its size. The smallest
 //! text here, a long snippet's, is 28 pixels, which is nine there.
 
-use super::{HEIGHT, WIDTH, code::Snippet};
+use super::{HEIGHT, WIDTH, code::Snippet, escape};
 use crate::api::preview::{Card, Preview};
 
 /// The palette of the site's dark theme, as the hex this renderer takes.
@@ -321,27 +321,6 @@ mod icon {
             _ => OTHER,
         }
     }
-}
-
-/// Escapes text going into the layout.
-///
-/// The same hole [`crate::api::preview`] escapes for, one parser along: the title and file name
-/// came from whoever made the share and are spliced into HTML that `takumi` will parse. An
-/// unescaped `"` ends the style attribute and the rest of the name becomes markup. On a picture
-/// that is a broken card and not script execution, but a name may not restructure the layout.
-fn escape(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for character in value.chars() {
-        match character {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            other => out.push(other),
-        }
-    }
-    out
 }
 
 #[cfg(test)]

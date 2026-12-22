@@ -282,6 +282,27 @@ pub fn placeholder_values_for_test(
     placeholder_values(preview, code)
 }
 
+/// Escapes text going into the layout.
+///
+/// The same hole [`crate::api::preview`] escapes for, one parser along: the title and file name
+/// came from whoever made the share and are spliced into HTML that `takumi` will parse. An
+/// unescaped `"` ends the style attribute and the rest of the name becomes markup. On a picture
+/// that is a broken card and not script execution, but a name may not restructure the layout.
+fn escape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for character in value.chars() {
+        match character {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
