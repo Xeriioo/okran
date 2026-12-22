@@ -1,158 +1,114 @@
-import { Button } from "@tessera/ui/components/button";
-import { Skeleton } from "@tessera/ui/components/skeleton";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@tessera/ui/components/tabs";
-import { useTheme } from "@tessera/ui/components/theme-provider";
-import { Check, Copy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { cn } from "@tessera/ui/lib/utils";
 
 import { MermaidDiagram } from "@/components/mermaid/mermaid-diagram";
 import { SvgImage } from "@/components/svg-image";
-import { copyText } from "@/lib/copy-text";
 import * as m from "@/paraglide/messages";
 
-const MAX_PREVIEW_BYTES = 200_000;
+import { PreviewPlaceholder } from "./file-previews/preview-placeholder";
+import { useScrollFade } from "./use-scroll-fade";
+import type { TextContent } from "./use-text-content";
+
 /** Languages that can be rendered: shown rendered by default, with a toggle back to the source. */
 const RENDERABLE = new Set(["mermaid", "svg"]);
-/** Languages without a shiki grammar of their own borrow a similar one's highlighting. */
-const HIGHLIGHT_ALIASES: Record<string, string> = { svg: "xml" };
+/** Tabs, runs of spaces and box drawing only line up in a fixed-width font. */
+const ALIGNED = /\t| {3}|[\u2500-\u257F]/u;
 
-type PreviewState =
-  | { status: "loading" }
-  | { status: "too-large" }
-  | { status: "error" }
-  | { status: "ready"; code: string; html: string };
-
+/** The text, edge to edge under the ticket's heading. */
 export function TextPreview({
+  content,
+  errorMessage,
   language,
-  sizeBytes,
-  url,
 }: {
+  content: TextContent;
+  errorMessage?: string;
   language?: string | null;
-  sizeBytes?: number | null;
-  url: string;
 }) {
-  const { resolvedTheme } = useTheme();
-  const isRenderable = RENDERABLE.has(language ?? "");
-  const tooLarge =
-    sizeBytes !== null &&
-    sizeBytes !== undefined &&
-    sizeBytes > MAX_PREVIEW_BYTES;
-  const [state, setState] = useState<PreviewState>(
-    tooLarge ? { status: "too-large" } : { status: "loading" }
-  );
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (tooLarge) {
-      return;
-    }
-
-    const controller = new AbortController();
-    const theme = resolvedTheme === "dark" ? "dark-plus" : "light-plus";
-
-    (async () => {
-      try {
-        const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) {
-          throw new Error(response.statusText);
-        }
-        const code = await response.text();
-        const lang = language || "plaintext";
-        const html = await highlight(
-          code,
-          HIGHLIGHT_ALIASES[lang] ?? lang,
-          theme
-        );
-        setState({ code, html, status: "ready" });
-      } catch {
-        if (!controller.signal.aborted) {
-          setState({ status: "error" });
-        }
-      }
-    })();
-
-    return () => controller.abort();
-  }, [url, language, resolvedTheme, tooLarge]);
-
-  const handleCopy = async () => {
-    if (state.status !== "ready") {
-      return;
-    }
-    if (!(await copyText(state.code))) {
-      return;
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
-  if (state.status === "loading") {
-    return <Skeleton className="h-48 w-full rounded-md" />;
+  if (content.status === "loading") {
+    return (
+      <div className="border-t [&>div]:border-b-0">
+        <PreviewPlaceholder />
+      </div>
+    );
   }
 
-  if (state.status === "too-large" || state.status === "error") {
+  if (content.status !== "ready") {
     return (
-      <p className="rounded-md border border-border/60 bg-muted/30 p-6 text-center text-muted-foreground text-sm">
-        {state.status === "too-large"
+      <p className="border-t px-5 py-6 text-muted-foreground text-sm sm:px-6">
+        {content.status === "too-large"
           ? m.share_preview_too_large()
-          : m.share_preview_failed()}
+          : (errorMessage ?? m.share_preview_failed())}
       </p>
     );
   }
 
-  const copyButton = (
-    <Button
-      aria-label={m.share_copy()}
-      onClick={handleCopy}
-      size="icon-sm"
-      type="button"
-      variant="secondary"
-    >
-      {copied ? <Check /> : <Copy />}
-    </Button>
-  );
-
-  const source = (
-    <div className="group relative">
-      {!isRenderable && (
-        <div className="absolute top-2 right-2 z-10 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-          {copyButton}
-        </div>
-      )}
-      {/* Shiki HTML-escapes the tokenized source when it serializes, so this
-          cannot inject markup. That is what makes it safe here. */}
-      <div
-        className="max-h-96 overflow-auto rounded-md border border-border/60 text-xs [&_pre]:bg-transparent! [&_pre]:p-4"
-        // oxlint-disable-next-line react/no-danger -- trusted output of the Shiki highlighter, not user-supplied HTML
-        dangerouslySetInnerHTML={{ __html: state.html }}
-      />
-    </div>
-  );
-
-  if (!isRenderable) {
-    return source;
+  if (!RENDERABLE.has(language ?? "")) {
+    return (
+      <div className="border-t">
+        <Source content={content} language={language} />
+      </div>
+    );
   }
 
   return (
-    <Tabs defaultValue="preview">
-      <div className="flex items-center justify-between gap-2">
-        <TabsList>
-          <TabsTrigger value="preview">{m.code_tab_preview()}</TabsTrigger>
-          <TabsTrigger value="source">{m.code_tab_edit()}</TabsTrigger>
-        </TabsList>
-        {copyButton}
-      </div>
-      <TabsContent keepMounted value="preview">
-        <RenderedPreview code={state.code} language={language ?? ""} />
+    <Tabs className="gap-0" defaultValue="preview">
+      <TabsList className="mx-5 mb-4 sm:mx-6">
+        <TabsTrigger className="px-3" value="preview">
+          {m.code_tab_preview()}
+        </TabsTrigger>
+        <TabsTrigger className="px-3" value="source">
+          {m.code_tab_edit()}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent className="border-t" keepMounted value="preview">
+        <RenderedPreview code={content.code} language={language ?? ""} />
       </TabsContent>
-      <TabsContent keepMounted value="source">
-        {source}
+      <TabsContent className="border-t" keepMounted value="source">
+        <Source content={content} language={language} />
       </TabsContent>
     </Tabs>
+  );
+}
+
+function Source({
+  content,
+  language,
+}: {
+  content: Extract<TextContent, { status: "ready" }>;
+  language?: string | null;
+}) {
+  const { fade, props } = useScrollFade();
+  const isPlain = !language || language === "plaintext";
+  if (isPlain && !ALIGNED.test(content.code)) {
+    return (
+      <div
+        className={cn(
+          "max-h-[52svh] overflow-auto whitespace-pre-wrap px-5 py-5 text-base leading-relaxed wrap-anywhere sm:px-6",
+          fade
+        )}
+        {...props}
+      >
+        {content.code}
+      </div>
+    );
+  }
+  return (
+    // Shiki HTML-escapes the tokenized source when it serializes, so this
+    // cannot inject markup. That is what makes it safe here.
+    <div
+      {...props}
+      className={cn(
+        "max-h-[52svh] overflow-auto bg-muted/40 text-[0.8125rem] leading-relaxed dark:bg-background/40 [&_pre]:w-max [&_pre]:min-w-full [&_pre]:bg-transparent! [&_pre]:px-5 [&_pre]:py-4 sm:[&_pre]:px-6",
+        fade
+      )}
+      // oxlint-disable-next-line react/no-danger -- trusted output of the Shiki highlighter, not user-supplied HTML
+      dangerouslySetInnerHTML={{ __html: content.html }}
+    />
   );
 }
 
@@ -166,19 +122,18 @@ function RenderedPreview({
   if (language === "svg") {
     // Always through SvgImage (blob + <img>), never into the DOM: scripts in an SVG would run.
     return (
-      <SvgImage alt={m.code_tab_preview()} className="max-h-96" source={code} />
+      <SvgImage
+        alt={m.code_tab_preview()}
+        className="h-64 rounded-none border-0 bg-muted/40 p-6 sm:h-[min(24rem,52svh)] dark:bg-background/40"
+        source={code}
+      />
     );
   }
   return (
-    <MermaidDiagram className="h-96" code={code} title={m.mermaid_diagram()} />
+    <MermaidDiagram
+      className="h-[min(24rem,52svh)] [&_.rounded-md]:rounded-none [&_.rounded-md]:border-0"
+      code={code}
+      title={m.mermaid_diagram()}
+    />
   );
-}
-
-async function highlight(code: string, language: string, theme: string) {
-  const { codeToHtml } = await import("@/lib/shiki");
-  try {
-    return await codeToHtml(code, { lang: language, theme });
-  } catch {
-    return await codeToHtml(code, { lang: "text", theme });
-  }
 }

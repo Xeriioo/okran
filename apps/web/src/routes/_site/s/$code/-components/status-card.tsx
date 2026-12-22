@@ -1,37 +1,34 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
+import { SheetHero } from "./file-sheet";
+import type { SheetMark } from "./file-sheet";
+import { Ticket, TicketBody, TicketHeading, TicketStub } from "./ticket";
 
 /** A share page that has something to say instead of content to show. */
 export function StatusCard({
-  description,
-  icon,
-  title,
   action,
+  description,
+  mark,
+  title,
+  torn = false,
 }: {
-  description: string;
-  icon: React.ReactNode;
-  title: string;
   action?: React.ReactNode;
+  description: string;
+  mark: SheetMark;
+  title: string;
+  /** The share was used up: its stub is gone, and the action sits below the ticket. */
+  torn?: boolean;
 }) {
+  const stub = action && !torn;
+  const plainFoot = torn ? "torn" : "whole";
   return (
-    <div className="w-full max-w-sm animate-in fade-in duration-300">
-      <Card className="w-full border-border/60 bg-card/60 shadow-2xl shadow-black/5 backdrop-blur-2xl">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            {icon}
-          </div>
-          <CardTitle className="font-medium text-xl tracking-tight">
-            {title}
-          </CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        {action && <CardContent>{action}</CardContent>}
-      </Card>
-    </div>
+    <Ticket>
+      <TicketBody foot={stub ? "stub" : plainFoot}>
+        <SheetHero mark={mark} />
+        <TicketHeading title={title}>
+          <p className="text-pretty">{description}</p>
+        </TicketHeading>
+      </TicketBody>
+      {stub && <TicketStub>{action}</TicketStub>}
+      {torn && action && <div className="mt-4">{action}</div>}
+    </Ticket>
   );
 }

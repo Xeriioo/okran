@@ -1,9 +1,9 @@
-import { Skeleton } from "@tessera/ui/components/skeleton";
 import { useEffect, useState } from "react";
 
 import { SvgImage } from "@/components/svg-image";
-import * as m from "@/paraglide/messages";
+import { PreviewPlaceholder } from "@/routes/_site/s/$code/-components/file-previews/preview-placeholder";
 import type { FilePreviewProps } from "@/routes/_site/s/$code/-components/file-previews/types";
+import { FileHero } from "@/routes/_site/s/$code/-components/file-sheet";
 
 /**
  * The download endpoint sends octet-stream + nosniff, so a browser will not draw it
@@ -36,16 +36,18 @@ export function SvgPreview({ filename, url }: FilePreviewProps) {
   }, [url]);
 
   if (state.status === "loading") {
-    return <Skeleton className="h-48 w-full rounded-md" />;
+    return <PreviewPlaceholder />;
   }
 
   if (state.status === "error") {
-    return (
-      <p className="rounded-md border border-border/60 bg-muted/30 p-6 text-center text-muted-foreground text-sm">
-        {m.share_preview_failed()}
-      </p>
-    );
+    return <FileHero filename={filename} />;
   }
 
-  return <SvgImage alt={filename} className="max-h-96" source={state.blob} />;
+  return (
+    <SvgImage
+      alt={filename}
+      className="h-64 rounded-none border-0 border-b bg-muted/60 p-6 sm:h-[min(24rem,56svh)] dark:bg-background/40"
+      source={state.blob}
+    />
+  );
 }

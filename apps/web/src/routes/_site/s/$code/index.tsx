@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { MotionConfig } from "motion/react";
 
 import { GlassBackground } from "@/components/glass-background";
 import { ShareView } from "@/routes/_site/s/$code/-components/share-view";
@@ -11,11 +12,11 @@ function RouteComponent() {
   const { code } = Route.useParams();
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <GlassBackground />
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
+      <div className="flex min-h-svh flex-col items-center justify-center px-4 pt-20 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <ShareView code={code} />
       </div>
-    </>
+    </MotionConfig>
   );
 }
