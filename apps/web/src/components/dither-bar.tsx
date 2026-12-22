@@ -7,19 +7,19 @@ import { DOT, clamp, createLoop, mix } from "./dots/canvas";
 /** Rows of dots in a bar that is filling. */
 const ROWS = 3;
 /** How far ahead of the solid part dots land, in columns. */
-const REACH = 26;
-/** How long a dot takes to reach its place, and from how many columns back. */
-const FLIGHT_MS = 380;
-const FLIGHT = 10;
+const REACH = 44;
+/** How long a dot takes to reach its place, and from how many columns away. */
+const FLIGHT_MS = 420;
+const FLIGHT = 14;
 /** Seconds for the front to cover most of the way to the latest report. */
 const CATCH_UP = 0.35;
 /** Dots move whole places, so more frames than this would draw the same picture. */
 const FRAME_MS = 1000 / 30;
 
 /**
- * A thin bar in dots, like the surface above it. With `live` it grows from left
- * to right one dot at a time: each leaves the solid part and settles at random
- * just ahead of it, and the solid part closes up behind them.
+ * A thin bar in dots, like the surface above it. With `live` it fills one dot
+ * at a time: each comes in from the right and settles on a place of its own,
+ * at random ahead of the solid part, until there are no gaps left.
  */
 export function DitherBar({
   fraction,
@@ -144,18 +144,17 @@ function paint(
   const { width } = context.canvas;
   context.clearRect(0, 0, width, ROWS);
   context.fillStyle = getComputedStyle(context.canvas).color;
-  // Solid up to what is really sent; the dots are ahead of it
-  const solid = front * width;
+  // Empty at 0 and without a gap at 1, whatever the reach
+  const reached = front * (width + REACH);
   const beat = Math.floor(now / 140);
 
   for (let index = 0; index < left.length; index += 1) {
     const column = Math.floor(index / ROWS);
     const row = index % ROWS;
-    // Squared, so most places fill just before the solid part gets there
-    const ahead = column - solid;
-    if (ahead >= scatter(index) ** 2 * REACH) {
+    const turn = column + scatter(index) * REACH;
+    if (turn >= reached) {
       // The places about to be taken glint, so a slow upload is not a still one
-      if (ahead < REACH && scatter(index + beat * 7919) < 0.12) {
+      if (turn < reached + REACH && scatter(index + beat * 7919) < 0.05) {
         context.globalAlpha = 0.28;
         context.fillRect(column, row, 1, 1);
       }
@@ -165,7 +164,7 @@ function paint(
     const flown = clamp((now - (left[index] ?? now)) / FLIGHT_MS);
     const still = (1 - flown) ** 3;
     context.globalAlpha = mix(1, 0.35, still);
-    context.fillRect(column - Math.round(still * FLIGHT), row, 1, 1);
+    context.fillRect(column + Math.round(still * FLIGHT), row, 1, 1);
   }
   context.globalAlpha = 1;
 }
