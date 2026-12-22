@@ -438,7 +438,7 @@ function SealedPreview({
     return (
       <>
         <FileHero filename={name} />
-        <p className="px-5 pt-4 text-destructive text-sm sm:px-6">
+        <p className="px-4 pt-4 text-destructive text-sm sm:px-5">
           {m.share_decrypt_failed()}
         </p>
       </>

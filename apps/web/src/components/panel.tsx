@@ -92,7 +92,7 @@ export function PanelHeading({
   title: string;
 }) {
   return (
-    <header className="flex min-w-0 flex-col gap-0.5 px-5 pt-4 pb-4.5 group-has-data-tile-hero/top:items-center group-has-data-tile-hero/top:gap-1 group-has-data-tile-hero/top:px-6 group-has-data-tile-hero/top:pt-4.5 group-has-data-tile-hero/top:pb-10 group-has-data-tile-hero/top:text-center">
+    <header className="flex min-w-0 flex-col gap-0.5 px-4 pt-4 pb-4.5 sm:px-5 group-has-data-tile-hero/top:items-center group-has-data-tile-hero/top:gap-1 group-has-data-tile-hero/top:px-6 group-has-data-tile-hero/top:pt-4.5 group-has-data-tile-hero/top:pb-10 group-has-data-tile-hero/top:text-center">
       <h1
         className="line-clamp-3 text-balance text-base leading-snug wrap-anywhere"
         title={title}
@@ -100,7 +100,7 @@ export function PanelHeading({
         {title}
       </h1>
       {children && (
-        <div className="text-muted-foreground text-sm tabular-nums">
+        <div className="flex flex-col text-muted-foreground text-sm tabular-nums group-has-data-tile-hero/top:items-center">
           {children}
         </div>
       )}
