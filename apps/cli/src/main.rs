@@ -374,6 +374,7 @@ async fn send_content(mut args: SendArgs) -> Result<()> {
         to: None,
         resume: Some(tessera_cli::resume::default_dir()?),
         leave_out: Vec::new(),
+        skip_previews: false,
         keep_metadata: args.keep_metadata,
     };
     options.check(&content)?;

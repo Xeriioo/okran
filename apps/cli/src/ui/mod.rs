@@ -7,14 +7,16 @@
 
 mod accent;
 mod app;
+mod dots;
 mod draw;
 mod files;
 mod find;
+mod icons;
 mod input;
 mod keys;
-mod motion;
 mod qr;
 mod select;
+mod theme;
 
 use std::{
     io::{Write as _, stdout},
@@ -87,26 +89,18 @@ fn pictures() -> Option<Picker> {
 /// When `[ui.bindings]` does not read, or the terminal cannot be drawn on.
 pub async fn run(launch: Launch) -> Result<()> {
     let keymap = keys::Keymap::new(launch.settings.keys, &launch.settings.bindings)?;
-    let accent = match &launch.settings.accent {
-        Some(name) => {
-            accent::check(name)?;
-            accent::named(name, crate::logo::truecolor())
-        }
-        None => None,
-    };
+    if let Some(name) = &launch.settings.accent {
+        accent::check(name)?;
+    }
+    theme::init(crate::logo::truecolor());
     let browser = files::Browser::new(
         launch.dir,
         launch.settings.show_hidden,
         launch.settings.sort,
     );
-    let mut app = app::App::new(
-        keymap,
-        launch.settings.mouse,
-        browser,
-        launch.client,
-        accent,
-    );
+    let mut app = app::App::new(keymap, launch.settings.mouse, browser, launch.client);
     app.ui = launch.settings;
+    app.apply_accent();
     app.local_offset = launch.local_offset;
 
     let (mut terminal, _screen) = Screen::enter(app.mouse)?;

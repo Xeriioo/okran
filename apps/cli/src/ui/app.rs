@@ -20,6 +20,7 @@ use ratatui::{
 use super::{
     files::{Browser, Row},
     find::Finder,
+    icons::Mark,
     input::Input,
     keys::{Action, Key, Keymap},
     select::Selection,
@@ -231,6 +232,7 @@ pub(crate) struct Form {
     from_marks: bool,
     /// What is being sent, in a line: `3 files · 12.4 MB`.
     pub(crate) summary: String,
+    pub(crate) icon: Mark,
     total: u64,
     pub(crate) encrypt: bool,
     /// The instance offers sealing; when it does not, the switch stays off.
@@ -530,19 +532,17 @@ pub(crate) struct App {
     pub(crate) signing: Option<Job<Reply>>,
     /// What the instance allows, once it has said.
     pub(crate) capabilities: Option<Capabilities>,
-    /// The config file named an accent, which wins over the site's.
-    accent_chosen: bool,
     /// Why the instance could not be reached, the last time it was asked.
     pub(crate) unreachable: Option<String>,
     /// The accent the site gave, for going back to it from the settings.
-    site_accent: Option<ratatui::style::Color>,
+    site_accent: Option<super::theme::Rgb>,
     /// The `[ui]` table as loaded, which the settings change and save.
     pub(crate) ui: crate::config::Ui,
     /// This machine's offset from UTC, for expiry times.
     pub(crate) local_offset: time::UtcOffset,
     /// When the view opened, for what moves by itself.
     pub(crate) started: Instant,
-    /// When the last "Sent" dialog came up, for its stub to be torn off.
+    /// When the last "Sent" dialog came up, for the QR reveal.
     pub(crate) sent_at: Option<Instant>,
     /// How the terminal draws pictures, when it said.
     pub(crate) picker: Option<ratatui_image::picker::Picker>,
@@ -589,9 +589,8 @@ impl App {
         mouse: bool,
         browser: Browser,
         client: Option<Client>,
-        accent: Option<ratatui::style::Color>,
     ) -> Self {
-        let mut app = Self {
+        let app = Self {
             keymap,
             mouse,
             mouse_changed: false,
@@ -612,7 +611,6 @@ impl App {
             requests: FuturesUnordered::new(),
             signing: None,
             capabilities: None,
-            accent_chosen: false,
             site_accent: None,
             unreachable: None,
             ui: crate::config::Ui::default(),
@@ -632,12 +630,16 @@ impl App {
             offsets: Offsets::default(),
             quit: false,
         };
-        if let Some(color) = accent {
-            super::draw::set_accent(color);
-            app.accent_chosen = true;
-        }
         app.look_again();
         app
+    }
+
+    pub(crate) fn apply_accent(&self) {
+        let colour = match self.ui.accent.as_deref() {
+            Some(name) => super::accent::named(name),
+            None => self.site_accent,
+        };
+        super::theme::set_accent(colour);
     }
 
     /// Asks the instance, again, what it allows and how it looks: at start,
@@ -671,10 +673,10 @@ impl App {
             || self.status.is_some()
             || self.dragged.is_some()
             || match self.modal {
-                Some(Modal::Welcome) => true,
+                Some(Modal::Welcome) => self.started.elapsed() < Duration::from_secs(4),
                 Some(Modal::Sent { .. }) => self
                     .sent_at
-                    .is_some_and(|at| at.elapsed() < super::motion::SENT_MOVES),
+                    .is_some_and(|at| at.elapsed() < Duration::from_millis(600)),
                 _ => false,
             }
     }
@@ -1228,9 +1230,20 @@ impl App {
                         .filter_map(|entry| std::fs::metadata(&entry.path).ok())
                         .map(|meta| meta.len())
                         .sum::<u64>();
-                    let what = match entries.as_slice() {
-                        [one] => one.name.clone(),
-                        many => format!("{} files", many.len()),
+                    let what = match paths.as_slice() {
+                        [path] if path.is_dir() => {
+                            let name = path
+                                .file_name()
+                                .unwrap_or(path.as_os_str())
+                                .to_string_lossy();
+                            let count = entries.len();
+                            let unit = if count == 1 { "file" } else { "files" };
+                            format!("{name}/ · {count} {unit}")
+                        }
+                        _ => match entries.as_slice() {
+                            [one] => one.name.clone(),
+                            many => format!("{} files", many.len()),
+                        },
                     };
                     Some((format!("{what} · {}", crate::style::bytes(total)), total))
                 }
@@ -1273,23 +1286,31 @@ impl App {
             capabilities.is_none_or(|can| can.encryption) && !matches!(payload, Payload::Link(_));
         let longest = capabilities.and_then(|can| can.max_expiry_hours);
         let by_default = capabilities.map(|can| match can.default_expiry_hours {
-            Some(hours) => format!("Instance default ({})", lasting(hours)),
-            None => "Instance default (no limit)".to_owned(),
+            Some(hours) => lasting(hours),
+            None => "No limit".to_owned(),
         });
         let Some((summary, total)) = self.summarize(&payload) else {
             return;
         };
-        let mut expiries: Vec<(Option<u64>, String)> = vec![(
-            None,
-            by_default.unwrap_or_else(|| "Instance default".to_owned()),
-        )];
+        let mut expiries: Vec<(Option<u64>, String)> =
+            vec![(None, by_default.unwrap_or_else(|| "Default".to_owned()))];
         expiries.extend(
             [1, 24, 72, 168, 720]
                 .into_iter()
                 .filter(|hours| longest.is_none_or(|longest| *hours <= longest))
                 .map(|hours| (Some(hours), lasting(hours))),
         );
+        let icon = match &payload {
+            Payload::Text { .. } => Mark::Note,
+            Payload::Link(_) => Mark::Link,
+            Payload::Files { paths, .. } => match paths.as_slice() {
+                [path] if path.is_dir() => Mark::Folder,
+                [path] => Mark::of(&path.to_string_lossy()),
+                _ => Mark::Files,
+            },
+        };
         self.modal = Some(Modal::Send(Form {
+            icon,
             payload,
             from_marks,
             summary,
@@ -1404,6 +1425,7 @@ impl App {
                 .map(Expiry::hours),
             max_uses,
             resume: resume::default_dir().ok(),
+            skip_previews: true,
             leave_out,
             keep_metadata: self
                 .capabilities
@@ -1647,14 +1669,8 @@ impl App {
                     _ => None,
                 };
                 self.capabilities = capabilities.ok();
-                self.site_accent = chosen
-                    .or(site)
-                    .and_then(|name| super::accent::named(&name, crate::logo::truecolor()));
-                if !self.accent_chosen
-                    && let Some(color) = self.site_accent
-                {
-                    super::draw::set_accent(color);
-                }
+                self.site_accent = chosen.or(site).as_deref().and_then(super::accent::named);
+                self.apply_accent();
             }
             Reply::Shares(result) => {
                 match &result {
@@ -1901,13 +1917,7 @@ impl App {
                     .checked_sub(1)
                     .and_then(|index| names.get(index))
                     .map(|name| (*name).to_owned());
-                self.accent_chosen = self.ui.accent.is_some();
-                let truecolor = crate::logo::truecolor();
-                let color = match &self.ui.accent {
-                    Some(name) => super::accent::named(name, truecolor),
-                    None => self.site_accent,
-                };
-                super::draw::set_accent(color.unwrap_or_else(|| super::accent::brand(truecolor)));
+                self.apply_accent();
             }
         }
         if let Err(error) = save_ui(&self.ui) {

@@ -88,6 +88,8 @@ pub struct Options {
     pub resume: Option<PathBuf>,
     /// Paths under a directory being sent to leave out of it.
     pub leave_out: Vec<PathBuf>,
+    /// Skip decoding images and uploading thumbnails for the share page.
+    pub skip_previews: bool,
     /// Send photos with their metadata (where they were taken, the camera, the
     /// time) instead of removing it first.
     pub keep_metadata: bool,
@@ -600,7 +602,7 @@ async fn send_files(
         let share = state.share.get_or_insert(share);
         // One file alone is shown whole on its page; it is a list of them that
         // needs small pictures.
-        if sealing.key().is_none() && entries.len() > 1 {
+        if !options.skip_previews && sealing.key().is_none() && entries.len() > 1 {
             let management = management(client, share, options.to.is_some());
             send_thumbnail(client, &share.code, index, management, &entry.path).await;
         }
