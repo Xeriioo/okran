@@ -27,6 +27,8 @@ on:
       - "docs/schema/**"
       - "scripts/schema-docs.py"
       - "packages/crypto/src/wasm/**"
+      - "packages/metadata/src/wasm/**"
+      - ".dockerignore"
       - "scripts/crypto-wasm.sh"
       # The image embeds the SPA, so a frontend change moves its size too.
       # Only `docker` runs for these; the `changes` filters keep the Rust jobs
@@ -75,9 +77,12 @@ jobs:
       pull-requests: read
     timeout-minutes: 5
     outputs:
-      rust: ${{ steps.filter.outputs.rust }}
+      cli: ${{ steps.filter.outputs.cli }}
+      rust: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.server == 'true' || steps.filter.outputs.rust == 'true' }}
+      server: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.server == 'true' }}
+      cli_manifest: ${{ steps.filter.outputs.cli_manifest }}
       features: ${{ steps.filter.outputs.features }}
-      contract: ${{ steps.filter.outputs.contract }}
+      contract: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.server == 'true' || steps.filter.outputs.contract == 'true' }}
       schema: ${{ steps.filter.outputs.schema }}
       image: ${{ steps.filter.outputs.image }}
       workflows: ${{ steps.filter.outputs.workflows }}
@@ -94,24 +99,31 @@ jobs:
           # pass as skipped.
           predicate-quantifier: some-with-excludes
           filters: |
-            rust: &rust
-              - "apps/server/**"
+            # A CLI-only diff scopes Cargo to the client, including its real-server
+            # tests. A mixed diff always gives the wider workspace checks priority.
+            cli:
               - "apps/cli/**"
-              - "apps/dev/**"
+              - "!**/*.md"
+            cli_manifest:
+              - "apps/cli/Cargo.toml"
+            server:
+              - "apps/server/**"
               - "crates/**"
-              - "packages/crypto/src/wasm/**"
-              - "scripts/crypto-wasm.sh"
               - "Cargo.toml"
               - "Cargo.lock"
+              - "rust-toolchain.toml"
+              - ".cargo/**"
+              - ".config/nextest.toml"
+              - ".github/actions/rust/**"
+              - "!**/*.md"
+            rust:
+              - "apps/dev/**"
+              - "packages/crypto/src/wasm/**"
+              - "packages/metadata/src/wasm/**"
+              - "scripts/crypto-wasm.sh"
               - "clippy.toml"
               - "rustfmt.toml"
               - "deny.toml"
-              - "rust-toolchain.toml"
-              - ".cargo/**"
-              - ".config/**"
-              - ".github/actions/**"
-              - ".github/scripts/**"
-              - ".github/workflows/**"
               - "!**/*.md"
             # The powerset only matters when features move, and they are
             # declared in the manifests.
@@ -119,7 +131,11 @@ jobs:
               - "Cargo.toml"
               - "apps/server/Cargo.toml"
               - "crates/*/Cargo.toml"
-            contract: *rust
+            contract:
+              - ".config/schemathesis.toml"
+              - ".github/scripts/fuzz-seed.sh"
+              - "openapi.json"
+              - "!**/*.md"
             # The SPA is embedded in the image.
             image:
               - "apps/server/**"
@@ -132,11 +148,12 @@ jobs:
               - "Cargo.toml"
               - "Cargo.lock"
               - "rust-toolchain.toml"
-              - ".github/actions/**"
-              - ".github/scripts/**"
-              - ".github/workflows/**"
+              - ".dockerignore"
+              - ".github/scripts/image*.py"
+              - ".github/scripts/image*.sh"
               - "!**/*.md"
             schema:
+              - "openapi.json"
               - ".tbls.yml"
               - "docs/schema/**"
               - "scripts/schema-docs.py"
@@ -151,7 +168,10 @@ jobs:
     timeout-minutes: 30
     needs: changes
     if: >-
-      (needs.changes.outputs.rust == 'true' || needs.changes.outputs.schema == 'true')
+      needs.changes.outputs.rust == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.schema == 'true'
+    env:
+      FULL: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.schema == 'true' }}
+      SCOPE: ${{ (needs.changes.outputs.rust == 'true' || needs.changes.outputs.schema == 'true') && '--workspace' || '--package=tessera-cli' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -161,28 +181,32 @@ jobs:
           cache-key: checks
       - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2
         # Must match the wasm-bindgen version pinned in crates/tessera-crypto.
-        with: { tool: "cargo-deny,cargo-machete,wasm-bindgen@0.2.128" }
+        if: env.FULL == 'true' || needs.changes.outputs.cli_manifest == 'true'
+        with:
+          tool: ${{ env.FULL == 'true' && 'cargo-deny,cargo-machete,wasm-bindgen@0.2.128' || 'cargo-deny,cargo-machete' }}
 
       # rustfmt.toml uses nightly-only import grouping.
       - name: Install nightly rustfmt
         run: rustup toolchain install nightly --profile minimal --component rustfmt
 
       - name: fmt
-        run: cargo +nightly fmt --all --check
+        run: cargo +nightly fmt "${SCOPE/--workspace/--all}" --check
 
       - name: clippy
-        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+        run: cargo clippy --locked "$SCOPE" --all-targets --all-features -- -D warnings
 
       # `RUSTFLAGS` does not reach rustdoc lints.
       - name: rustdoc
         env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc --locked --workspace --no-deps --all-features --document-private-items
+        run: cargo doc --locked "$SCOPE" --no-deps --all-features --document-private-items
 
       - name: Regenerate openapi.json
+        if: env.FULL == 'true'
         run: cargo run --locked --bin tessera-openapi
 
       - name: Fail if the contract drifted
+        if: env.FULL == 'true'
         run: |
           if ! git diff --exit-code -- openapi.json; then
             echo "::error::openapi.json is out of date. Run 'pnpm server:openapi' and commit the result."
@@ -190,10 +214,12 @@ jobs:
           fi
 
       - name: Regenerate the schema docs
+        if: env.FULL == 'true'
         run: python3 scripts/schema-docs.py
 
       # `git status`, not `git diff`: a new table adds an untracked file.
       - name: Fail if the schema docs drifted
+        if: env.FULL == 'true'
         run: |
           if [ -n "$(git status --porcelain -- docs/schema)" ]; then
             git status --short -- docs/schema
@@ -202,11 +228,13 @@ jobs:
           fi
 
       - name: Rebuild the browser's wasm modules
+        if: env.FULL == 'true'
         run: |
           rustup target add wasm32-unknown-unknown
           ./scripts/crypto-wasm.sh
 
       - name: Fail if a wasm module drifted
+        if: env.FULL == 'true'
         run: |
           if [ -n "$(git status --porcelain -- packages/crypto/src/wasm packages/metadata/src/wasm)" ]; then
             git status --short -- packages/crypto/src/wasm packages/metadata/src/wasm
@@ -216,13 +244,16 @@ jobs:
 
       # cargo-audit is left out on purpose; see deny.toml.
       - name: security and licences
+        if: env.FULL == 'true' || needs.changes.outputs.cli_manifest == 'true'
         run: cargo deny check
 
       - name: unused dependencies
+        if: env.FULL == 'true' || needs.changes.outputs.cli_manifest == 'true'
         run: cargo machete
 
       # Checks the resolved tree: banned crates can arrive transitively.
       - name: Assert no IO crate reaches tessera-core
+        if: env.FULL == 'true'
         run: |
           cargo tree -p tessera-core --edges normal --prefix none \
             | sed 's/ v[0-9].*//' | sort -u > /tmp/core-deps.txt
@@ -268,7 +299,9 @@ jobs:
     timeout-minutes: 30
     needs: changes
     if: >-
-      needs.changes.outputs.rust == 'true'
+      needs.changes.outputs.rust == 'true' || needs.changes.outputs.cli == 'true'
+    env:
+      SCOPE: ${{ needs.changes.outputs.rust == 'true' && '--workspace' || '--package=tessera-cli' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -279,7 +312,7 @@ jobs:
       - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2
         with: { tool: cargo-nextest }
 
-      - run: cargo nextest run --locked --workspace --profile ci --all-features
+      - run: cargo nextest run --locked "$SCOPE" --profile ci --all-features
 
       # nextest writes under `[store] dir` in `.config/nextest.toml`, which is in
       # the checkout, not `CARGO_TARGET_DIR`.
@@ -299,7 +332,7 @@ jobs:
     timeout-minutes: 30
     needs: changes
     if: >-
-      needs.changes.outputs.rust == 'true'
+      needs.changes.outputs.server == 'true'
     services:
       postgres:
         image: postgres:17-alpine
@@ -357,7 +390,7 @@ jobs:
     timeout-minutes: 30
     needs: changes
     if: >-
-      needs.changes.outputs.rust == 'true'
+      needs.changes.outputs.server == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -59,7 +59,8 @@ url = { version = "2", features = ["serde"] }
 rqrr = "0.11"
 axum = "0.8.9"
 tempfile = "3"
-tessera-server = { path = "../server" }
+# The CLI fixture uses SQLite in memory and a temporary directory.
+tessera-server = { path = "../server", default-features = false, features = ["sqlite", "storage-fs"] }
 
 [lints]
 workspace = true
