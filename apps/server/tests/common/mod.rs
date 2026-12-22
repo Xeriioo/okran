@@ -18,6 +18,7 @@
 
 pub(crate) mod authenticator;
 pub(crate) mod brimming;
+pub(crate) mod sharing;
 
 use std::sync::Arc;
 

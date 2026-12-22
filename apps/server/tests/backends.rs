@@ -34,7 +34,7 @@ mod common;
 use axum::http::StatusCode;
 use common::{
     TestApp, account_lifecycle, body_json, expect_status, passkey_lifecycle,
-    share_repository_round_trip, share_retrieval_lifecycle, two_step_lifecycle,
+    share_repository_round_trip, share_retrieval_lifecycle, sharing, two_step_lifecycle,
 };
 use sea_orm::{ConnectionTrait as _, Statement};
 use tessera_server::{
@@ -178,6 +178,25 @@ async fn shares_round_trip_through_the_repository() {
 async fn a_share_can_be_created_authorised_and_retrieved() {
     let app = TestApp::with_database(&database_url(), ServiceStatus::Ready).await;
     share_retrieval_lifecycle(&app).await;
+}
+
+/// Request links, aliases and thumbnails: a conditional update that has to let
+/// one sender of several through, a unique index two shares race for, and rows
+/// that have to go together. SQLite runs one statement at a time and would hide
+/// a mistake in the first two.
+#[tokio::test]
+#[ignore = "needs a live database; see the module docs"]
+async fn requests_aliases_and_thumbnails_hold() {
+    let app = TestApp::with_database(&database_url(), ServiceStatus::Ready).await;
+    let suffix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs());
+    let suffix = format!("{}{suffix}", expected_backend().as_str());
+    sharing::a_deposit_is_private_until_published(&app, &suffix).await;
+    sharing::the_last_place_goes_to_one_sender(&app, &suffix).await;
+    sharing::an_alias_has_one_holder(&app, &suffix).await;
+    sharing::an_album_gets_its_thumbnails_at_once(&app).await;
+    sharing::thumbnails_leave_with_the_content(&app).await;
 }
 
 /// The quota columns, against a real dialect.
