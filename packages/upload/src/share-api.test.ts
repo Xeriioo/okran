@@ -66,6 +66,14 @@ describe("updateShare", () => {
     expect(body).not.toHaveProperty("remove_password");
   });
 
+  it("a password outside ASCII travels as its UTF-8 bytes", async () => {
+    await updateShare("abc", { password: "été €" });
+    const sent = lastRequest().headers["X-Share-Password"] ?? "";
+    expect(() => new Headers({ "X-Share-Password": sent })).not.toThrow();
+    const bytes = Uint8Array.from(sent, (char) => char.codePointAt(0) ?? 0);
+    expect(new TextDecoder().decode(bytes)).toBe("été €");
+  });
+
   it("removing a password uses the body and sends no password header (the server refuses both together)", async () => {
     await updateShare("abc", { password: undefined });
     const { body, headers } = lastRequest();

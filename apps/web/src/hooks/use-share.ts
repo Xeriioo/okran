@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "@tessera/api";
 import type { components } from "@tessera/api/schema";
+import { passwordHeader } from "@tessera/upload";
 
 type PublicShare = components["schemas"]["PublicShareResponse"];
 type Ticket = components["schemas"]["TicketResponse"];
@@ -44,7 +45,9 @@ export function shareQueryOptions(code: string, password?: string) {
     queryFn: async (): Promise<PublicShare> => {
       const { data, error, response } = await api.GET("/api/v1/shares/{code}", {
         params: {
-          header: password ? { "X-Share-Password": password } : undefined,
+          header: password
+            ? { "X-Share-Password": passwordHeader(password) }
+            : undefined,
           path: { code },
         },
       });
@@ -89,7 +92,9 @@ export function useShareTicket(
         "/api/v1/shares/{code}/unlock",
         {
           params: {
-            header: password ? { "X-Share-Password": password } : undefined,
+            header: password
+              ? { "X-Share-Password": passwordHeader(password) }
+              : undefined,
             path: { code },
           },
         }

@@ -125,6 +125,17 @@ export async function deleteShare(
 }
 
 /**
+ * A share password as `X-Share-Password` carries it: its UTF-8 bytes, one
+ * character each. A header value only takes characters up to U+00FF, so the
+ * raw text of a password with `€` or `œ` in it would make `fetch` throw.
+ */
+export function passwordHeader(password: string): string {
+  return Array.from(new TextEncoder().encode(password), (byte) =>
+    String.fromCodePoint(byte)
+  ).join("");
+}
+
+/**
  * `PATCH /api/v1/shares/{code}` is authorised like DELETE: a signed-in
  * caller, or the `management_token` from an anonymous upload.
  *
@@ -164,7 +175,7 @@ export async function updateShare(
     if (settings.password === undefined) {
       body.remove_password = true;
     } else {
-      headers["X-Share-Password"] = settings.password;
+      headers["X-Share-Password"] = passwordHeader(settings.password);
     }
   }
 

@@ -35,7 +35,7 @@ export type {
   PasteUploadPayload,
   UploadPayload,
 } from "./upload";
-export { minutesUntil } from "./share-api";
+export { minutesUntil, passwordHeader } from "./share-api";
 
 /** Every operation, bound to one instance. */
 export interface Uploader {
