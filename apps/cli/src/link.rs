@@ -16,35 +16,63 @@ pub struct Target {
     pub key: Option<ShareKey>,
 }
 
-/// Reads `input` as a link, or as a code on `server`.
+/// A request link, as a person identified it: a place to send files to.
+#[derive(Debug, Clone)]
+pub struct Request {
+    /// The instance it lives on.
+    pub server: Url,
+    /// Its code.
+    pub code: String,
+}
+
+/// What a link leads to.
+#[derive(Debug)]
+pub enum Place {
+    /// `/s/CODE`: something to fetch.
+    Share(Target),
+    /// `/r/CODE`: someone asking for files.
+    Request(Request),
+}
+
+/// Reads `input` as either kind of link, or as a share's code on `server`.
 ///
 /// # Errors
 ///
-/// [`Error::Usage`] for a link that is not a share's, a key after `#` that does
-/// not decode, or a bare code with no server to look it up on.
-pub fn parse(input: &str, server: Option<&Url>) -> Result<Target> {
+/// [`Error::Usage`] for any other link, a key after `#` that does not decode,
+/// or a bare code with no server to look it up on.
+pub fn place(input: &str, server: Option<&Url>) -> Result<Place> {
+    let input = input.trim();
     let Ok(url) = Url::parse(input) else {
         let server = server.ok_or_else(|| {
             Error::Usage(format!(
                 "`{input}` is not a link; give the whole link, or the code with --server"
             ))
         })?;
-        return Ok(Target {
+        return Ok(Place::Share(Target {
             server: server.clone(),
-            code: input.trim().to_owned(),
+            code: input.to_owned(),
             key: None,
-        });
+        }));
     };
 
     let mut segments = url.path_segments().into_iter().flatten();
-    let code = match (segments.next(), segments.next(), segments.next()) {
-        (Some("s"), Some(code), None) if !code.is_empty() => code.to_owned(),
+    let (is_request, code) = match (segments.next(), segments.next(), segments.next()) {
+        (Some(place @ ("s" | "r")), Some(code), None) if !code.is_empty() => {
+            (place == "r", code.to_owned())
+        }
         _ => {
             return Err(Error::Usage(format!(
                 "`{input}` is not a share link; those look like https://host/s/CODE"
             )));
         }
     };
+    let mut server = url.clone();
+    server.set_path("/");
+    server.set_query(None);
+    server.set_fragment(None);
+    if is_request {
+        return Ok(Place::Request(Request { server, code }));
+    }
     let key = url
         .fragment()
         .filter(|fragment| !fragment.is_empty())
@@ -56,12 +84,41 @@ pub fn parse(input: &str, server: Option<&Url>) -> Result<Target> {
             })
         })
         .transpose()?;
+    Ok(Place::Share(Target { server, code, key }))
+}
 
-    let mut server = url;
-    server.set_path("/");
-    server.set_query(None);
-    server.set_fragment(None);
-    Ok(Target { server, code, key })
+/// Reads `input` as a share's link, or as its code on `server`.
+///
+/// # Errors
+///
+/// As [`place`], and for a request link, which has nothing to fetch.
+pub fn parse(input: &str, server: Option<&Url>) -> Result<Target> {
+    match place(input, server)? {
+        Place::Share(target) => Ok(target),
+        Place::Request(_) => Err(Error::Usage(format!(
+            "`{input}` asks for files and has none to fetch; send to it with \
+             `tess send --to {input} FILE...`"
+        ))),
+    }
+}
+
+/// Reads `input` as a request link, or as its code on `server`.
+///
+/// # Errors
+///
+/// As [`place`], and for a share's link, which takes no files.
+pub fn request(input: &str, server: Option<&Url>) -> Result<Request> {
+    match place(input, server)? {
+        Place::Request(request) => Ok(request),
+        // A code alone does not say which kind it is of.
+        Place::Share(target) if Url::parse(input.trim()).is_err() => Ok(Request {
+            server: target.server,
+            code: target.code,
+        }),
+        Place::Share(_) => Err(Error::Usage(format!(
+            "`{input}` is a share, not a request link; those look like https://host/r/CODE"
+        ))),
+    }
 }
 
 /// An instance as a person names it: a whole URL, or only its host, which
@@ -97,9 +154,34 @@ pub fn to_share(server: &Url, code: &str, key: Option<&ShareKey>) -> String {
     link.to_string()
 }
 
+/// The link to a request, to hand to whoever should answer it.
+#[must_use]
+pub fn to_request(server: &Url, code: &str) -> String {
+    let mut link = server.clone();
+    link.set_path(&format!("/r/{code}"));
+    link.set_query(None);
+    link.set_fragment(None);
+    link.to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_request_link_is_told_from_a_share() {
+        let link = "https://files.example/r/H3GBBRCT";
+        let asked = request(link, None).expect("a request");
+        assert_eq!(asked.code, "H3GBBRCT");
+        assert_eq!(to_request(&asked.server, &asked.code), link);
+        let refusal = parse(link, None).expect_err("nothing to fetch");
+        assert!(refusal.to_string().contains("send --to"), "{refusal}");
+        assert!(request("https://files.example/s/0ZPQ4M7K", None).is_err());
+
+        let server = Url::parse("https://files.example").expect("a url");
+        let bare = request("H3GBBRCT", Some(&server)).expect("a code");
+        assert_eq!(bare.code, "H3GBBRCT");
+    }
 
     #[test]
     fn an_instance_can_be_named_by_its_host() {

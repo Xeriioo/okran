@@ -27,6 +27,7 @@ use super::{
 use crate::{
     Error, Result,
     client::{Capabilities, Client, DeviceSignIn, OwnShare},
+    expiry::Expiry,
     get::{self, Fetched},
     link, login, output, resume,
     send::{self, Content, Options, Sent},
@@ -1396,7 +1397,11 @@ impl App {
         let options = Options {
             encrypt: form.encrypt,
             password: Some(form.password.text().to_owned()).filter(|password| !password.is_empty()),
-            expires_in_hours: form.expiries.get(form.expiry).and_then(|(hours, _)| *hours),
+            expires: form
+                .expiries
+                .get(form.expiry)
+                .and_then(|(hours, _)| *hours)
+                .map(Expiry::hours),
             max_uses,
             resume: resume::default_dir().ok(),
             leave_out,
@@ -1404,6 +1409,7 @@ impl App {
                 .capabilities
                 .as_ref()
                 .is_some_and(|can| !can.strip_metadata),
+            ..Options::default()
         };
         let progress = Rc::new(RefCell::new(Progress {
             all: Some(form.total),
@@ -1416,13 +1422,8 @@ impl App {
         };
         let content = match form.payload {
             Payload::Files { paths, .. } => Content::Files(paths),
-            Payload::Text {
-                body,
-                title,
-                language,
-            } => Content::Text {
+            Payload::Text { body, language, .. } => Content::Note {
                 body: body.into_bytes(),
-                title,
                 language,
             },
             Payload::Link(target) => Content::Link(target),
@@ -1546,7 +1547,7 @@ impl App {
                 }
                 self.shares.stale = true;
                 self.present(Modal::Sent {
-                    link: sent.link,
+                    link: sent.link.unwrap_or_default(),
                     what,
                     skipped: sent.skipped_empty,
                     qr: true,

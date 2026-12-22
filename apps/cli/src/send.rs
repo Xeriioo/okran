@@ -12,9 +12,11 @@ use tokio::io::AsyncReadExt as _;
 
 use crate::{
     Error, Result,
-    client::{Client, Share, Upload},
+    client::{Changes, Client, Share, Upload},
+    expiry::Expiry,
     link,
-    names::{self, SealedName},
+    names::{self, SealedDetails, SealedName},
+    picture,
     resume::{Current, Fingerprint, Job, State, StoredSealing},
 };
 
@@ -27,20 +29,38 @@ pub enum Content {
     /// Files, each under its own name, in one share.
     Files(Vec<PathBuf>),
     /// A note.
-    Note(Vec<u8>),
-    /// A note with what the share page shows for it: a title, and a
-    /// language for its highlighting, both kept only when it is not sealed.
-    Text {
+    Note {
         /// What it says.
         body: Vec<u8>,
-        /// Its name on the share page.
-        title: Option<String>,
-        /// A language as the site names them: `rust`, `python`...
+        /// A language for its highlighting on the share page, as the site
+        /// names them: `rust`, `python`...
         language: Option<String>,
     },
     /// A link that the share sends its visitors on to. Never sealed: the
     /// instance has to read it to redirect.
     Link(String),
+}
+
+impl Content {
+    /// A note in no particular language.
+    #[must_use]
+    pub fn note(body: impl Into<Vec<u8>>) -> Self {
+        Self::Note {
+            body: body.into(),
+            language: None,
+        }
+    }
+}
+
+/// A request link to send to, instead of making a share of one's own.
+#[derive(Debug, Clone, Default)]
+pub struct Recipient {
+    /// The request's code.
+    pub code: String,
+    /// Its password, when it has one.
+    pub password: Option<String>,
+    /// The name to send under, for whoever asked.
+    pub sender: Option<String>,
 }
 
 /// How the share should be made.
@@ -50,10 +70,19 @@ pub struct Options {
     pub encrypt: bool,
     /// A password: the share's, or with `encrypt`, the one its key comes from.
     pub password: Option<String>,
+    /// Its name on the share page. Sealed with the rest when it is sealed.
+    pub title: Option<String>,
+    /// A message shown with it.
+    pub message: Option<String>,
+    /// A readable name for its link, instead of its code. Needs a password.
+    pub alias: Option<String>,
     /// How long it should last.
-    pub expires_in_hours: Option<u64>,
+    pub expires: Option<Expiry>,
     /// How many times it may be retrieved.
     pub max_uses: Option<u32>,
+    /// Who asked for it. What they receive is theirs, so none of the settings
+    /// above go with it.
+    pub to: Option<Recipient>,
     /// Where to record how far a send of files has got, so running it again
     /// after an interruption carries on. `None` keeps nothing.
     pub resume: Option<PathBuf>,
@@ -64,11 +93,62 @@ pub struct Options {
     pub keep_metadata: bool,
 }
 
+impl Options {
+    /// What cannot go together, said before anything is sent.
+    ///
+    /// # Errors
+    ///
+    /// When the options contradict each other or `content`.
+    pub fn check(&self, content: &Content) -> Result<()> {
+        let refuse = |reason: &str| Err(Error::Usage(reason.to_owned()));
+        if self.to.is_some() {
+            if self.encrypt {
+                return refuse(
+                    "a request link takes files the instance can read; send without encryption",
+                );
+            }
+            if self.password.is_some()
+                || self.title.is_some()
+                || self.message.is_some()
+                || self.alias.is_some()
+                || self.expires.is_some()
+                || self.max_uses.is_some()
+            {
+                return refuse(
+                    "what you send to a request belongs to whoever asked, so its title, \
+                     message, name, password and limits are theirs to set",
+                );
+            }
+            if matches!(content, Content::Link(_)) {
+                return refuse("a request link takes files or a note, not a link");
+            }
+        }
+        if self.encrypt && matches!(content, Content::Link(_)) {
+            return refuse(
+                "a link cannot be encrypted: the instance has to read it to send visitors on",
+            );
+        }
+        if self.encrypt && self.message.is_some() {
+            return refuse(
+                "a message is kept where the instance can read it, so it cannot go with an \
+                 encrypted share",
+            );
+        }
+        if self.alias.is_some() && self.password.is_none() {
+            return refuse(
+                "a readable link is easy to guess, so it needs a password in front of it",
+            );
+        }
+        Ok(())
+    }
+}
+
 /// What a finished send gives back.
 #[derive(Debug)]
 pub struct Sent {
     /// The link to hand out: with its key after `#` when the key lives there.
-    pub link: String,
+    /// `None` for what went to a request, which only whoever asked can open.
+    pub link: Option<String>,
     /// The retrieval code alone.
     pub code: String,
     /// Empty files found inside a directory and left out, since a share cannot
@@ -217,50 +297,46 @@ impl Sealing {
 pub async fn send(
     client: &Client,
     content: Content,
-    options: Options,
+    mut options: Options,
     progress: Progress<'_>,
 ) -> Result<Sent> {
-    let mut skipped_empty = 0;
-    let (share, sealing, job) = match content {
-        Content::Note(body) => {
-            let sealing = sealing(&options).await?;
-            (
-                send_note(client, &sealing, body, Vec::new()).await?,
-                sealing,
-                None,
-            )
+    // As the server keeps it, so the link printed is the one it hands out.
+    options.alias = options.alias.map(|alias| alias.trim().to_lowercase());
+    options.check(&content)?;
+    if let Some(alias) = &options.alias {
+        // Asked first: the name is set once everything has been sent, which is
+        // late to hear that it is taken. Losing a race for it is still said then.
+        match client.describe(alias, None).await {
+            Ok(_) => {
+                return Err(Error::Usage(format!(
+                    "`{alias}` is already the name of another share"
+                )));
+            }
+            Err(Error::Server { status: 404, .. }) => {}
+            Err(error) => return Err(error),
         }
-        Content::Text {
+    }
+    let mut skipped_empty = 0;
+    let mut language = None;
+    let (share, sealing, job) = match content {
+        Content::Note {
             body,
-            title,
-            language,
+            language: written_in,
         } => {
             let sealing = sealing(&options).await?;
-            // Sealed, the title and language would need sealing as well;
-            // until that is done here, a sealed note goes without them.
-            let shown = if sealing.key().is_none() {
-                [("title", title), ("language", language)]
-                    .into_iter()
-                    .filter_map(|(name, value)| value.map(|value| (name, value)))
-                    .collect()
+            let share = if let Some(to) = &options.to {
+                send_to_request(client, to, body).await?
             } else {
-                Vec::new()
+                language = written_in;
+                send_note(client, &sealing, body, language.as_ref()).await?
             };
-            (
-                send_note(client, &sealing, body, shown).await?,
-                sealing,
-                None,
-            )
+            (share, sealing, None)
         }
         Content::Link(target) => {
-            if options.encrypt {
-                return Err(Error::Usage(
-                    "a link cannot be encrypted: the instance has to read it to send visitors on"
-                        .to_owned(),
-                ));
-            }
             let query = [("kind", "link".to_owned())];
-            let share = client.create_note(&query, target.into_bytes()).await?;
+            let share = client
+                .create_note(&query, None, target.into_bytes())
+                .await?;
             (share, Sealing::Plain, None)
         }
         Content::Files(paths) => {
@@ -270,27 +346,10 @@ pub async fn send(
         }
     };
 
-    // The password a server checks: the one typed, or for a key that came from
-    // it, the token derived from the key.
-    let password = match &sealing {
-        Sealing::Password { key, .. } => Some(key.access_token()),
-        Sealing::Link(_) | Sealing::Plain => options.password.clone(),
-    };
-    let mut settings = serde_json::Map::new();
-    if let Some(hours) = options.expires_in_hours {
-        settings.insert("expires_in_hours".to_owned(), hours.into());
-    }
-    if let Some(uses) = options.max_uses {
-        settings.insert("max_uses".to_owned(), uses.into());
-    }
-    if password.is_some() || !settings.is_empty() {
+    let settings = settings(&sealing, &options, language)?;
+    if !settings.is_empty() {
         client
-            .update_share(
-                &share.code,
-                share.management_token.as_deref(),
-                password.as_deref(),
-                &settings.into(),
-            )
+            .update_share(&share.code, share.management_token.as_deref(), &settings)
             .await?;
     }
 
@@ -301,11 +360,71 @@ pub async fn send(
         Sealing::Link(key) => Some(key),
         Sealing::Password { .. } | Sealing::Plain => None,
     };
+    let address = options.alias.as_deref().unwrap_or(&share.code);
+    let link = options
+        .to
+        .is_none()
+        .then(|| link::to_share(client.server(), address, key));
     Ok(Sent {
-        link: link::to_share(client.server(), &share.code, key),
+        link,
         code: share.code,
         skipped_empty,
     })
+}
+
+/// What is left to say about a share once its content is in.
+fn settings(sealing: &Sealing, options: &Options, language: Option<String>) -> Result<Changes> {
+    // The password a server checks: the one typed, or for a key that came from
+    // it, the token derived from the key.
+    let password = match sealing {
+        Sealing::Password { key, .. } => Some(key.access_token()),
+        Sealing::Link(_) | Sealing::Plain => options.password.clone(),
+    };
+    let mut changes = Changes::default().password(password);
+    if let Some(key) = sealing.key() {
+        let details = SealedDetails {
+            title: options.title.clone(),
+            language,
+        };
+        if details != SealedDetails::default() {
+            changes = changes.set("sealed_details", Some(names::seal(key, &details)?));
+        }
+    } else if let Some(title) = &options.title {
+        changes = changes.set("title", Some(title.clone()));
+    }
+    if let Some(message) = &options.message {
+        changes = changes.set("message", Some(message.clone()));
+    }
+    if let Some(alias) = &options.alias {
+        changes = changes.set("alias", Some(alias.clone()));
+    }
+    if let Some(expiry) = options.expires {
+        changes = changes.expiry(expiry);
+    }
+    if let Some(uses) = options.max_uses {
+        changes = changes.set("max_uses", Some(uses));
+    }
+    Ok(changes)
+}
+
+/// A note for a request, which only takes files: it goes as one.
+async fn send_to_request(client: &Client, to: &Recipient, body: Vec<u8>) -> Result<Share> {
+    let mut query = to.query();
+    query.push(("filename", "note.txt".to_owned()));
+    client
+        .create_note(&query, to.password.as_deref(), body)
+        .await
+}
+
+impl Recipient {
+    /// What a request making a deposit says about where it goes.
+    fn query(&self) -> Vec<(&'static str, String)> {
+        let mut query = vec![("request", self.code.clone())];
+        if let Some(sender) = &self.sender {
+            query.push(("sender_name", sender.clone()));
+        }
+        query
+    }
 }
 
 async fn sealing(options: &Options) -> Result<Sealing> {
@@ -337,15 +456,17 @@ async fn send_note(
     client: &Client,
     sealing: &Sealing,
     body: Vec<u8>,
-    shown: Vec<(&'static str, String)>,
+    language: Option<&String>,
 ) -> Result<Share> {
-    let body = match sealing.key() {
-        Some(key) => tessera_crypto::seal(key, names::random()?, &body),
-        None => body,
-    };
     let mut query = sealing.query();
-    query.extend(shown);
-    client.create_note(&query, body).await
+    let body = if let Some(key) = sealing.key() {
+        tessera_crypto::seal(key, names::random()?, &body)
+    } else {
+        // Sealed, it goes with the title instead.
+        query.extend(language.map(|language| ("language", language.clone())));
+        body
+    };
+    client.create_note(&query, None, body).await
 }
 
 /// Whether sending `paths` now would carry on an earlier, interrupted send
@@ -369,6 +490,7 @@ pub fn will_resume(client: &Client, paths: &[PathBuf], options: &Options) -> boo
         paths,
         options.encrypt,
         options.password.is_some(),
+        options.to.as_ref().map(|to| to.code.as_str()),
     )
     .ok()
     .and_then(|job| job.load())
@@ -435,6 +557,7 @@ async fn send_files(
                 paths,
                 options.encrypt,
                 options.password.is_some(),
+                options.to.as_ref().map(|to| to.code.as_str()),
             )
         })
         .transpose()?;
@@ -465,6 +588,7 @@ async fn send_files(
         let share = upload_file(
             client,
             &sealing,
+            options.to.as_ref(),
             entry,
             &source,
             fingerprint,
@@ -473,7 +597,13 @@ async fn send_files(
             progress,
         )
         .await?;
-        state.share.get_or_insert(share);
+        let share = state.share.get_or_insert(share);
+        // One file alone is shown whole on its page; it is a list of them that
+        // needs small pictures.
+        if sealing.key().is_none() && entries.len() > 1 {
+            let management = management(client, share, options.to.is_some());
+            send_thumbnail(client, &share.code, index, management, &entry.path).await;
+        }
         state.done = index + 1;
         state.current = None;
         if let Some(job) = &job {
@@ -486,6 +616,38 @@ async fn send_files(
     Ok((share, sealing, job))
 }
 
+/// What to show for the right to add to `share`. Signed in, the account already
+/// says whose it is, unless it went to a request and is someone else's.
+fn management<'a>(client: &Client, share: &'a Share, deposit: bool) -> Option<&'a str> {
+    share
+        .management_token
+        .as_deref()
+        .filter(|_| deposit || !client.signed_in())
+}
+
+/// Gives the file at `position` a small picture to show, when it is one. The
+/// share is whole without it, so nothing here stops the send.
+async fn send_thumbnail(
+    client: &Client,
+    code: &str,
+    position: usize,
+    management: Option<&str>,
+    path: &Path,
+) {
+    if !path.to_str().is_some_and(picture::is_picture) {
+        return;
+    }
+    let path = path.to_owned();
+    // Decoding a photo takes a while, so off the thread that drives the network.
+    let made = tokio::task::spawn_blocking(move || picture::thumbnail(&path)).await;
+    if let Ok(Some(thumbnail)) = made {
+        client
+            .put_preview(code, position, management, thumbnail)
+            .await
+            .ok();
+    }
+}
+
 /// Sends one file: into a new share, or into the one `state` already has.
 /// Carries on the upload `state` records as in flight, when there is one.
 #[expect(
@@ -495,6 +657,7 @@ async fn send_files(
 async fn upload_file(
     client: &Client,
     sealing: &Sealing,
+    to: Option<&Recipient>,
     entry: &Entry,
     source: &Source,
     fingerprint: &Fingerprint,
@@ -556,14 +719,19 @@ async fn upload_file(
         None => vec![("filename", name.clone())],
     };
     let into = state.share.as_ref();
-    match into {
-        None => query.extend(sealing.query()),
-        Some(share) => query.push(("code", share.code.clone())),
+    match (into, to) {
+        (Some(share), _) => query.push(("code", share.code.clone())),
+        (None, Some(to)) => query.extend(to.query()),
+        (None, None) => query.extend(sealing.query()),
     }
-    let management = into.and_then(|share| share.management_token.as_deref());
-    // Signed in, the account already says whose share it is.
-    let management = management.filter(|_| !client.signed_in());
-    let upload = client.open_upload(&query, declared, management).await?;
+    let management = into.and_then(|share| management(client, share, to.is_some()));
+    // Only the first file goes through the request; the rest join its share.
+    let password = to
+        .filter(|_| into.is_none())
+        .and_then(|to| to.password.as_deref());
+    let upload = client
+        .open_upload(&query, declared, management, password)
+        .await?;
     let current = Current {
         upload,
         nonce: names::random()?,

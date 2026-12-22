@@ -13,7 +13,7 @@ use url::Url;
 use crate::{
     Error, Result,
     client::{Client, Described},
-    names::{self, SealedName},
+    names::{self, SealedDetails, SealedName},
     send::Progress,
 };
 
@@ -25,8 +25,96 @@ const ATTEMPTS: u32 = 5;
 pub struct Fetched {
     /// Where each file was written, in the share's order.
     pub files: Vec<PathBuf>,
-    /// A note's text, which is not written anywhere.
+    /// A note's text, or the address a link leads to. Not written anywhere.
     pub note: Option<Vec<u8>>,
+    /// What its uploader called it.
+    pub title: Option<String>,
+    /// What its uploader wrote to go with it.
+    pub message: Option<String>,
+}
+
+/// A share as whoever opens its link sees it, before fetching anything.
+#[derive(Debug)]
+pub struct Seen {
+    /// What the server says of it.
+    pub share: Described,
+    /// Its title, opened when it was sealed.
+    pub title: Option<String>,
+    /// Its files, with their names opened when they were sealed.
+    pub files: Vec<SeenFile>,
+}
+
+/// One file of a share about to be fetched.
+#[derive(Debug, Clone)]
+pub struct SeenFile {
+    /// Its name.
+    pub name: String,
+    /// How many bytes a download sends.
+    pub size: u64,
+}
+
+/// Looks at the share `code` without spending a retrieval.
+///
+/// # Errors
+///
+/// As [`get`], short of fetching.
+pub async fn look(
+    client: &Client,
+    code: &str,
+    key: Option<ShareKey>,
+    password: Option<&str>,
+) -> Result<Seen> {
+    let (seen, _, _) = opened(client, code, key, password).await?;
+    Ok(seen)
+}
+
+/// The share described in full, the key it opens with, and what to present as
+/// its password.
+async fn opened(
+    client: &Client,
+    code: &str,
+    key: Option<ShareKey>,
+    password: Option<&str>,
+) -> Result<(Seen, Option<ShareKey>, Option<String>)> {
+    let first = client.describe(code, None).await?;
+    let (key, presented) = keys(&first, key, password).await?;
+    if first.has_password && presented.is_none() {
+        return Err(Error::PasswordRequired);
+    }
+    let share = if first.unlocked {
+        first
+    } else {
+        client.describe(code, presented.as_deref()).await?
+    };
+    let title = match (&key, &share.sealed_details) {
+        (Some(key), Some(sealed)) => names::open::<SealedDetails>(key, sealed)?.title,
+        _ => share.title.clone(),
+    };
+    let files = share
+        .files
+        .iter()
+        .enumerate()
+        .map(|(position, file)| {
+            let name = match (&key, &file.sealed_name, &file.filename) {
+                (Some(key), Some(sealed), _) => names::open::<SealedName>(key, sealed)?.name,
+                (None, _, Some(name)) => name.clone(),
+                _ => format!("{code}-{position}"),
+            };
+            Ok(SeenFile {
+                name,
+                size: file.size_bytes,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok((
+        Seen {
+            share,
+            title,
+            files,
+        },
+        key,
+        presented,
+    ))
 }
 
 /// Fetches the share `code`, opening it with `key` or a key from `password`.
@@ -45,49 +133,31 @@ pub async fn get(
     output: &Path,
     progress: Progress<'_>,
 ) -> Result<Fetched> {
-    let first = client.describe(code, None).await?;
-    let (key, presented) = keys(&first, key, password).await?;
-    if first.has_password && presented.is_none() {
-        return Err(Error::PasswordRequired);
-    }
-    let described = if first.unlocked {
-        first
-    } else {
-        client.describe(code, presented.as_deref()).await?
-    };
+    let (seen, key, presented) = opened(client, code, key, password).await?;
+    // Looked for before the retrieval is spent: found out after, a share that
+    // works once would be gone and nothing written.
+    let paths = places(&seen.files, code, output)?;
     let ticket = unlock_when_scanned(client, code, presented.as_deref()).await?;
+    let mut fetched = Fetched {
+        title: seen.title,
+        message: seen.share.message,
+        ..Fetched::default()
+    };
 
-    if described.kind == "text" {
+    if matches!(seen.share.kind.as_str(), "text" | "link") {
         // `/raw` refuses a sealed note, and the bytes are the same either way.
         let route = if key.is_some() { "download" } else { "raw" };
         let mut url = client.url(&format!("/s/{code}/{route}"))?;
         url.query_pairs_mut().append_pair("t", &ticket);
         let bytes = client.download(url, 0).await?.bytes().await?;
-        let note = match &key {
+        fetched.note = Some(match &key {
             Some(key) => tessera_crypto::open(key, &bytes)?,
             None => bytes.to_vec(),
-        };
-        return Ok(Fetched {
-            files: Vec::new(),
-            note: Some(note),
         });
+        return Ok(fetched);
     }
 
-    let mut fetched = Fetched::default();
-    for (position, file) in described.files.iter().enumerate() {
-        let name = match (&key, &file.sealed_name, &file.filename) {
-            (Some(key), Some(sealed), _) => names::open::<SealedName>(key, sealed)?.name,
-            (None, _, Some(name)) => name.clone(),
-            _ => format!("{code}-{position}"),
-        };
-        let path = names::place(output, &name)
-            .unwrap_or_else(|| output.join(format!("{code}-{position}")));
-        if tokio::fs::try_exists(&path).await? {
-            return Err(Error::Usage(format!(
-                "`{}` already exists; choose another directory with --output",
-                path.display()
-            )));
-        }
+    for (position, (file, path)) in seen.files.iter().zip(paths).enumerate() {
         if let Some(parent) = path.parent() {
             tokio::fs::create_dir_all(parent).await?;
         }
@@ -95,11 +165,40 @@ pub async fn get(
         url.query_pairs_mut()
             .append_pair("file", &position.to_string())
             .append_pair("t", &ticket);
-        let incoming = Incoming::new(key.as_ref(), file.size_bytes);
-        fetch_file(client, url, incoming, &path, &name, progress).await?;
+        let incoming = Incoming::new(key.as_ref(), file.size);
+        fetch_file(client, url, incoming, &path, &file.name, progress).await?;
         fetched.files.push(path);
     }
     Ok(fetched)
+}
+
+/// Where each file goes under `output`, none over another or over what is
+/// there already.
+fn places(files: &[SeenFile], code: &str, output: &Path) -> Result<Vec<PathBuf>> {
+    let mut paths: Vec<PathBuf> = Vec::with_capacity(files.len());
+    for (position, file) in files.iter().enumerate() {
+        let own = output.join(format!("{code}-{position}"));
+        let path = names::place(output, &file.name).unwrap_or_else(|| own.clone());
+        // Two files of one share may have the same name: the second keeps its
+        // place in the share in front of it.
+        let path = if paths.contains(&path) {
+            let name = path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            path.with_file_name(format!("{}-{name}", position + 1))
+        } else {
+            path
+        };
+        if path.try_exists()? {
+            return Err(Error::Usage(format!(
+                "`{}` already exists; choose another directory with --output",
+                path.display()
+            )));
+        }
+        paths.push(path);
+    }
+    Ok(paths)
 }
 
 /// How long to wait for an instance's malware scanner before giving up.

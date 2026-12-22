@@ -15,9 +15,10 @@ use std::{net::SocketAddr, path::Path, sync::Arc};
 use tempfile::TempDir;
 use tessera_cli::{
     Error,
-    client::Client,
-    get, link, login,
-    send::{self, Content, Options},
+    client::{Changes, Client},
+    expiry::Expiry,
+    get, link, login, requests,
+    send::{self, Content, Options, Recipient, Sent},
     shares,
 };
 use tessera_server::{
@@ -136,6 +137,48 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
         .any(|window| window == needle)
 }
 
+/// The link a send handed back.
+fn address(sent: &Sent) -> &str {
+    sent.link.as_deref().expect("a link to hand out")
+}
+
+/// An account on `server`, signed in the way `tess login --password` does.
+async fn alice(server: &Server) -> Client {
+    let registered = reqwest::Client::new()
+        .post(server.url.join("/api/v1/auth/register").expect("a url"))
+        .json(&serde_json::json!({
+            "username": "alice",
+            "email": "alice@example.com",
+            "password": "a perfectly adequate passphrase",
+        }))
+        .send()
+        .await
+        .expect("registered");
+    assert!(registered.status().is_success());
+    let anonymous = Client::new(server.url.clone(), None).expect("a client");
+    let token = login::with_password(
+        &anonymous,
+        "alice",
+        "a perfectly adequate passphrase",
+        || Err(Error::Usage("no code was asked for".to_owned())),
+    )
+    .await
+    .expect("a token");
+    Client::new(server.url.clone(), Some(token)).expect("a client")
+}
+
+/// A photo to send, small but real.
+fn picture(dir: &Path, name: &str) -> std::path::PathBuf {
+    let path = dir.join(name);
+    image::RgbImage::from_fn(900, 600, |x, y| {
+        let shade = |value: u32| u8::try_from(value % 256).unwrap_or(0);
+        image::Rgb([shade(x), shade(y), 90])
+    })
+    .save(&path)
+    .expect("a photo");
+    path
+}
+
 async fn fetch(
     link: &str,
     password: Option<&str>,
@@ -182,9 +225,9 @@ async fn files_sealed_with_a_key_in_the_link_come_back_whole() {
     .await
     .expect("send");
     assert!(
-        sent.link.contains('#'),
+        address(&sent).contains('#'),
         "the key rides in the link: {}",
-        sent.link
+        address(&sent)
     );
 
     let everything = stored(&server);
@@ -198,7 +241,7 @@ async fn files_sealed_with_a_key_in_the_link_come_back_whole() {
     );
 
     let into = tempfile::tempdir().unwrap();
-    let fetched = fetch(&sent.link, None, into.path()).await.expect("get");
+    let fetched = fetch(address(&sent), None, into.path()).await.expect("get");
     assert_eq!(fetched.files.len(), 2);
     assert_eq!(std::fs::read(into.path().join("large.bin")).unwrap(), large);
     assert_eq!(
@@ -214,20 +257,23 @@ async fn a_titled_note_and_a_link_are_the_kinds_the_site_makes() {
 
     let text = send::send(
         &client,
-        Content::Text {
+        Content::Note {
             body: b"fn main() {}".to_vec(),
-            title: Some("main.rs".to_owned()),
             language: Some("rust".to_owned()),
         },
-        Options::default(),
+        Options {
+            title: Some("main.rs".to_owned()),
+            ..Options::default()
+        },
         &mut |_, _, _| {},
     )
     .await
     .expect("a note");
     let described = client.describe(&text.code, None).await.expect("described");
     assert_eq!(described.kind, "text");
+    assert_eq!(described.title.as_deref(), Some("main.rs"));
     let into = tempfile::tempdir().unwrap();
-    let fetched = fetch(&text.link, None, into.path()).await.expect("get");
+    let fetched = fetch(address(&text), None, into.path()).await.expect("get");
     assert_eq!(fetched.note.as_deref(), Some(&b"fn main() {}"[..]));
 
     let link = send::send(
@@ -240,6 +286,11 @@ async fn a_titled_note_and_a_link_are_the_kinds_the_site_makes() {
     .expect("a link");
     let described = client.describe(&link.code, None).await.expect("described");
     assert_eq!(described.kind, "link");
+    let fetched = fetch(address(&link), None, into.path()).await.expect("get");
+    assert_eq!(
+        fetched.note.as_deref(),
+        Some(&b"https://example.com/long/way"[..])
+    );
 
     let sealed = send::send(
         &client,
@@ -296,22 +347,27 @@ async fn a_key_from_a_password_opens_only_with_that_password() {
     .await
     .expect("send");
     assert!(
-        !sent.link.contains('#'),
+        !address(&sent).contains('#'),
         "no key in the link: {}",
-        sent.link
+        address(&sent)
     );
 
     let into = tempfile::tempdir().unwrap();
     assert!(matches!(
-        fetch(&sent.link, None, into.path()).await,
+        fetch(address(&sent), None, into.path()).await,
         Err(Error::PasswordRequired)
     ));
     assert!(matches!(
-        fetch(&sent.link, Some("wrong horse battery staple"), into.path()).await,
+        fetch(
+            address(&sent),
+            Some("wrong horse battery staple"),
+            into.path()
+        )
+        .await,
         Err(Error::Server { status: 401, .. })
     ));
     fetch(
-        &sent.link,
+        address(&sent),
         Some("correct horse battery staple"),
         into.path(),
     )
@@ -354,7 +410,7 @@ async fn a_sealed_note_comes_back_as_text() {
     let note = "meet at the usual place\n".as_bytes().to_vec();
     let sent = send::send(
         &client,
-        Content::Note(note.clone()),
+        Content::note(note.clone()),
         Options {
             encrypt: true,
             ..Options::default()
@@ -365,7 +421,7 @@ async fn a_sealed_note_comes_back_as_text() {
     .expect("send");
 
     let into = tempfile::tempdir().unwrap();
-    let fetched = fetch(&sent.link, None, into.path()).await.expect("get");
+    let fetched = fetch(address(&sent), None, into.path()).await.expect("get");
     assert_eq!(fetched.note, Some(note));
     assert!(fetched.files.is_empty());
 }
@@ -390,10 +446,10 @@ async fn a_plain_share_with_a_password_still_works() {
 
     let into = tempfile::tempdir().unwrap();
     assert!(matches!(
-        fetch(&sent.link, None, into.path()).await,
+        fetch(address(&sent), None, into.path()).await,
         Err(Error::PasswordRequired)
     ));
-    fetch(&sent.link, Some("1234"), into.path())
+    fetch(address(&sent), Some("1234"), into.path())
         .await
         .expect("get");
     assert_eq!(
@@ -504,27 +560,7 @@ async fn login_with_a_password_gets_a_token_and_ends_the_session() {
 #[tokio::test]
 async fn ls_lists_your_shares_and_rm_removes_one() {
     let server = server().await;
-    let registered = reqwest::Client::new()
-        .post(server.url.join("/api/v1/auth/register").expect("a url"))
-        .json(&serde_json::json!({
-            "username": "alice",
-            "email": "alice@example.com",
-            "password": "a perfectly adequate passphrase",
-        }))
-        .send()
-        .await
-        .expect("registered");
-    assert!(registered.status().is_success());
-    let anonymous = Client::new(server.url.clone(), None).expect("a client");
-    let token = login::with_password(
-        &anonymous,
-        "alice",
-        "a perfectly adequate passphrase",
-        || Err(Error::Usage("no code was asked for".to_owned())),
-    )
-    .await
-    .expect("a token");
-    let client = Client::new(server.url.clone(), Some(token)).expect("a client");
+    let client = alice(&server).await;
 
     let dir = tempfile::tempdir().expect("temp dir");
     let mut codes = Vec::new();
@@ -538,7 +574,7 @@ async fn ls_lists_your_shares_and_rm_removes_one() {
         )
         .await
         .expect("send");
-        codes.push(link::parse(&sent.link, None).expect("a link").code);
+        codes.push(link::parse(address(&sent), None).expect("a link").code);
     }
 
     let mine = shares::all_mine(&client).await.expect("listed");
@@ -555,6 +591,229 @@ async fn ls_lists_your_shares_and_rm_removes_one() {
     let left = shares::all_mine(&client).await.expect("listed");
     assert_eq!(left.len(), 1);
     assert!(left.iter().all(|share| &share.code != gone));
+}
+
+#[tokio::test]
+async fn a_share_carries_its_title_message_name_and_thumbnails() {
+    let server = server().await;
+    let client = alice(&server).await;
+    let dir = tempfile::tempdir().expect("temp dir");
+    let photos = vec![
+        picture(dir.path(), "one.png"),
+        picture(dir.path(), "two.jpg"),
+    ];
+    let options = || Options {
+        password: Some("une passphrase é".to_owned()),
+        title: Some("Lake".to_owned()),
+        message: Some("The ones from Saturday".to_owned()),
+        alias: Some("Lake-Photos".to_owned()),
+        expires: Some(Expiry::Minutes(90)),
+        max_uses: Some(3),
+        ..Options::default()
+    };
+    let sent = send::send(
+        &client,
+        Content::Files(photos.clone()),
+        options(),
+        &mut |_, _, _| {},
+    )
+    .await
+    .expect("sent");
+    assert!(address(&sent).ends_with("/s/lake-photos"), "{sent:?}");
+
+    let mine = shares::all_mine(&client).await.expect("listed");
+    let share = mine.first().expect("the share");
+    assert_eq!(share.alias.as_deref(), Some("lake-photos"));
+    assert_eq!(share.title.as_deref(), Some("Lake"));
+    assert_eq!(share.uses_remaining, Some(3));
+
+    let into = tempfile::tempdir().expect("temp dir");
+    let fetched = fetch(address(&sent), Some("une passphrase é"), into.path())
+        .await
+        .expect("get");
+    assert_eq!(fetched.title.as_deref(), Some("Lake"));
+    assert_eq!(fetched.message.as_deref(), Some("The ones from Saturday"));
+    assert_eq!(fetched.files.len(), 2);
+
+    let path = format!("/api/v1/shares/{}", sent.code);
+    let page: serde_json::Value = reqwest::Client::new()
+        .get(server.url.join(&path).expect("a url"))
+        .header("x-share-password", "une passphrase é".as_bytes())
+        .send()
+        .await
+        .expect("an answer")
+        .json()
+        .await
+        .expect("json");
+    let files = page.get("files").and_then(serde_json::Value::as_array);
+    let pictured = files
+        .into_iter()
+        .flatten()
+        .filter(|file| file.get("has_preview") == Some(&serde_json::Value::Bool(true)))
+        .count();
+    assert_eq!(pictured, 2, "{page}");
+
+    // The name is taken: said before anything more is sent.
+    let again = send::send(
+        &client,
+        Content::Files(photos),
+        options(),
+        &mut |_, _, _| {},
+    )
+    .await;
+    assert!(matches!(again, Err(Error::Usage(_))), "{again:?}");
+    assert_eq!(shares::all_mine(&client).await.expect("listed").len(), 1);
+}
+
+#[tokio::test]
+async fn an_encrypted_title_is_sealed_and_can_be_changed_with_the_key() {
+    let server = server().await;
+    let client = alice(&server).await;
+    let sent = send::send(
+        &client,
+        Content::Note {
+            body: b"SELECT 1".to_vec(),
+            language: Some("sql".to_owned()),
+        },
+        Options {
+            encrypt: true,
+            title: Some("Payroll".to_owned()),
+            ..Options::default()
+        },
+        &mut |_, _, _| {},
+    )
+    .await
+    .expect("sent");
+    let described = client.describe(&sent.code, None).await.expect("described");
+    assert_eq!(described.title, None);
+    assert!(described.sealed_details.is_some());
+
+    let target = link::parse(address(&sent), None).expect("a link");
+    let refused = shares::edit(&client, &sent.code, None, Some("Wages"), Changes::default()).await;
+    assert!(matches!(refused, Err(Error::Usage(_))), "{refused:?}");
+    shares::edit(
+        &client,
+        &sent.code,
+        target.key.as_ref(),
+        Some("Wages"),
+        Changes::default(),
+    )
+    .await
+    .expect("changed");
+    let seen = get::look(&client, &sent.code, target.key, None)
+        .await
+        .expect("seen");
+    assert_eq!(seen.title.as_deref(), Some("Wages"));
+}
+
+#[tokio::test]
+async fn a_request_link_receives_files_only_its_owner_can_open() {
+    let server = server().await;
+    let owner = alice(&server).await;
+    let asked = Changes::default()
+        .set("title", Some("Photos from Saturday"))
+        .set("expires_in_hours", Some(24))
+        .password(Some("lac d'été".to_owned()));
+    let request = owner.create_request(&asked).await.expect("a request");
+
+    let sender = Client::new(server.url.clone(), None).expect("a client");
+    let seen = sender
+        .describe_request(&request.code, Some("lac d'été"))
+        .await
+        .expect("described");
+    assert_eq!(seen.title.as_deref(), Some("Photos from Saturday"));
+
+    let dir = tempfile::tempdir().expect("temp dir");
+    let photos = vec![
+        picture(dir.path(), "one.png"),
+        picture(dir.path(), "two.jpg"),
+    ];
+    let to = |password: Option<&str>| Options {
+        to: Some(Recipient {
+            code: request.code.clone(),
+            password: password.map(str::to_owned),
+            sender: Some("Zoé".to_owned()),
+        }),
+        ..Options::default()
+    };
+    let refused = send::send(
+        &sender,
+        Content::Files(photos.clone()),
+        to(None),
+        &mut |_, _, _| {},
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(Error::Server { status: 401, .. })),
+        "{refused:?}"
+    );
+    let sent = send::send(
+        &sender,
+        Content::Files(photos),
+        to(Some("lac d'été")),
+        &mut |_, _, _| {},
+    )
+    .await
+    .expect("sent");
+    assert_eq!(sent.link, None);
+
+    // Both photos are in the one share, which only its owner opens.
+    let mine = shares::all_mine(&owner).await.expect("listed");
+    let received = mine.first().expect("a deposit");
+    assert_eq!(received.files.len(), 2);
+    assert_eq!(received.sender_name.as_deref(), Some("Zoé"));
+    assert!(received.private);
+    let stranger = sender.describe(&sent.code, None).await;
+    assert!(matches!(stranger, Err(Error::Server { status: 404, .. })));
+    let into = tempfile::tempdir().expect("temp dir");
+    let fetched = get::get(
+        &owner,
+        &sent.code,
+        None,
+        None,
+        into.path(),
+        &mut |_, _, _| {},
+    )
+    .await
+    .expect("fetched");
+    assert_eq!(fetched.files.len(), 2);
+
+    owner
+        .update_share(
+            &sent.code,
+            None,
+            &Changes::default().set("publish", Some(true)),
+        )
+        .await
+        .expect("published");
+    sender
+        .describe(&sent.code, None)
+        .await
+        .expect("open to anyone");
+
+    owner
+        .update_request(&request.code, &Changes::default().set("closed", Some(true)))
+        .await
+        .expect("closed");
+    let listed = requests::all_mine(&owner).await.expect("listed");
+    let link = listed.first().expect("the request");
+    assert_eq!(link.deposit_count, 1);
+    assert_eq!(
+        link.state(time::OffsetDateTime::now_utc()),
+        requests::State::Closed
+    );
+    let late = send::send(
+        &sender,
+        Content::note("too late"),
+        to(Some("lac d'été")),
+        &mut |_, _, _| {},
+    )
+    .await;
+    assert!(
+        matches!(late, Err(Error::Server { status: 410, .. })),
+        "{late:?}"
+    );
+    owner.delete_request(&request.code).await.expect("deleted");
 }
 
 #[tokio::test]
@@ -624,7 +883,9 @@ async fn an_interrupted_encrypted_send_picks_up_where_it_stopped() {
 
     // Sealed with the same key and nonce both times, so it opens whole.
     let out = tempfile::tempdir().expect("output dir");
-    let fetched = fetch(&sent.link, None, out.path()).await.expect("fetched");
+    let fetched = fetch(address(&sent), None, out.path())
+        .await
+        .expect("fetched");
     let file = fetched.files.first().expect("a file");
     assert_eq!(std::fs::read(file).expect("read back"), bytes);
 }
@@ -657,7 +918,9 @@ async fn a_directory_goes_into_one_share_and_comes_back_as_it_was() {
         assert_eq!(sent.skipped_empty, usize::from(!encrypt));
 
         let out = tempfile::tempdir().expect("output dir");
-        let fetched = fetch(&sent.link, None, out.path()).await.expect("fetched");
+        let fetched = fetch(address(&sent), None, out.path())
+            .await
+            .expect("fetched");
         let mut got: Vec<String> = fetched
             .files
             .iter()
@@ -722,7 +985,7 @@ async fn a_photo_goes_without_its_location_unless_kept() {
         .expect("send");
 
         let into = tempfile::tempdir().unwrap();
-        fetch(&sent.link, None, into.path()).await.expect("get");
+        fetch(address(&sent), None, into.path()).await.expect("get");
         let back = std::fs::read(into.path().join("trip.jpg")).unwrap();
         assert_eq!(back.len(), original.len(), "cleaned in place");
         assert_eq!(

@@ -6,12 +6,14 @@ use std::{
     process::ExitCode,
 };
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use tessera_cli::{
     Error, Result,
-    client::Client,
-    config, get, link, login, output,
-    send::{self, Content, Options},
+    client::{Asked, Changes, Client},
+    config,
+    expiry::{self, Expiry},
+    get, link, login, output, requests,
+    send::{self, Content, Options, Recipient},
     shares,
     style::{self, DIM, ERROR, LINK, OK, SPINNER, STRONG},
     ui,
@@ -31,48 +33,175 @@ struct Cli {
     command: Option<Command>,
 }
 
+/// The instance to act on, and as whom.
+#[derive(Debug, Args)]
+struct Instance {
+    /// The instance. Defaults to the one `tess login` saved.
+    #[arg(long, env = "TESSERA_SERVER", value_parser = link::instance)]
+    server: Option<Url>,
+    /// An API token. Defaults to the one `tess login` saved, for that
+    /// instance.
+    #[arg(long, env = "TESSERA_TOKEN", hide_env_values = true)]
+    token: Option<String>,
+}
+
+/// What to do with a link once it is made.
+#[derive(Debug, Args)]
+struct HandOn {
+    /// Also draw the link as a QR code, for a phone to scan.
+    #[arg(long)]
+    qr: bool,
+    /// Also put the link on the clipboard. Over SSH, the clipboard of the
+    /// machine the terminal runs on, if the terminal allows it.
+    #[arg(long)]
+    copy: bool,
+}
+
+#[derive(Debug, Args)]
+struct SendArgs {
+    /// The files to put in one share; a directory sends every file under
+    /// it, keeping their paths. `-` reads a note from standard input.
+    paths: Vec<PathBuf>,
+    #[command(flatten)]
+    instance: Instance,
+    /// Share an address instead of files: the link sends its visitors there.
+    #[arg(long, value_name = "URL", conflicts_with_all = ["paths", "to", "encrypt", "keep_metadata"])]
+    link: Option<Url>,
+    /// Send to a request link, for whoever asked, instead of making a share.
+    #[arg(
+        long,
+        value_name = "LINK",
+        conflicts_with_all = [
+            "encrypt", "password", "title", "message", "name", "expires", "max_uses", "qr", "copy",
+        ]
+    )]
+    to: Option<String>,
+    /// The name to send under, for whoever asked.
+    #[arg(long, value_name = "NAME", requires = "to")]
+    from: Option<String>,
+    /// What to call the share on its page.
+    #[arg(long)]
+    title: Option<String>,
+    /// A message to show with it.
+    #[arg(long, conflicts_with = "encrypt")]
+    message: Option<String>,
+    /// A readable name for the link, like `lake-photos`, instead of a code.
+    /// Easy to guess, so it needs --password.
+    #[arg(long, requires = "password")]
+    name: Option<String>,
+    /// The language of a note, for its colours on the page: `rust`, `python`...
+    #[arg(long)]
+    language: Option<String>,
+    /// Seal the content on this machine. The server never sees the key:
+    /// it is the part of the link after `#`, or with --password, the
+    /// password itself.
+    #[arg(long)]
+    encrypt: bool,
+    // Help text as an attribute, not a doc comment: the variable's name is
+    // what a person needs to read, and doc lints want it in backticks.
+    #[arg(long, help = "Ask for a password, or read it from TESSERA_PASSWORD")]
+    password: bool,
+    /// How long the share lasts: `30m`, `24h`, `7d`, or `never`.
+    #[arg(long, value_name = "TIME", value_parser = expiry::parse)]
+    expires: Option<Expiry>,
+    /// How many times it may be retrieved.
+    #[arg(long, value_name = "N")]
+    max_uses: Option<u32>,
+    #[command(flatten)]
+    hand_on: HandOn,
+    /// Send photos with their metadata, where they were taken among it.
+    /// Unless the instance says otherwise, JPEG, PNG and WebP photos are
+    /// sent without it.
+    #[arg(long)]
+    keep_metadata: bool,
+}
+
+#[derive(Debug, Args)]
+struct EditArgs {
+    /// The code, or the whole link.
+    share: String,
+    #[command(flatten)]
+    instance: Instance,
+    /// A new title; empty for none. An encrypted share needs its whole link.
+    #[arg(long)]
+    title: Option<String>,
+    /// A new message; empty for none.
+    #[arg(long)]
+    message: Option<String>,
+    /// A readable name for its link; empty to go back to the code. Needs a
+    /// password.
+    #[arg(long)]
+    name: Option<String>,
+    /// How long it lasts from now: `30m`, `24h`, `7d`, or `never`.
+    #[arg(long, value_name = "TIME", value_parser = expiry::parse)]
+    expires: Option<Expiry>,
+    /// How many more times it may be retrieved; 0 for no limit.
+    #[arg(long, value_name = "N")]
+    max_uses: Option<u32>,
+    #[arg(
+        long,
+        help = "Ask for a new password, or read it from TESSERA_PASSWORD"
+    )]
+    password: bool,
+    /// Remove its password.
+    #[arg(long, conflicts_with = "password")]
+    no_password: bool,
+    /// Let anyone with the link open what a request link received.
+    #[arg(long)]
+    publish: bool,
+}
+
 #[derive(Debug, Subcommand)]
-enum Command {
-    /// Upload files, or a note from standard input, and print the link.
-    Send {
-        /// The files to put in one share; a directory sends every file under
-        /// it, keeping their paths. `-` reads a note from standard input.
-        paths: Vec<PathBuf>,
-        /// The instance to upload to. Defaults to the one `tess login` saved.
-        #[arg(long, env = "TESSERA_SERVER", value_parser = link::instance)]
-        server: Option<Url>,
-        /// An API token, to upload as an account instead of anonymously.
-        /// Defaults to the one `tess login` saved, for that instance.
-        #[arg(long, env = "TESSERA_TOKEN", hide_env_values = true)]
-        token: Option<String>,
-        /// Seal the content on this machine. The server never sees the key:
-        /// it is the part of the link after `#`, or with --password, the
-        /// password itself.
+enum RequestCommand {
+    /// Make a link that others send files to, and print it.
+    New {
+        /// What you are asking for: `Photos from Saturday`.
+        title: String,
+        #[command(flatten)]
+        instance: Instance,
+        /// A longer explanation, shown under the title.
         #[arg(long)]
-        encrypt: bool,
-        // Help text as an attribute, not a doc comment: the variable's name is
-        // what a person needs to read, and doc lints want it in backticks.
+        message: Option<String>,
+        /// How long it takes files: `24h`, `7d`, up to `90d`.
+        #[arg(long, value_name = "TIME", value_parser = expiry::parse, default_value = "7d")]
+        expires: Expiry,
+        /// How many times it may be answered.
+        #[arg(long, value_name = "N")]
+        max_answers: Option<u32>,
+        /// The largest file it takes: `500MB`, `2GB`.
+        #[arg(long, value_name = "SIZE", value_parser = requests::size)]
+        max_size: Option<u64>,
         #[arg(long, help = "Ask for a password, or read it from TESSERA_PASSWORD")]
         password: bool,
-        /// How many hours the share lasts.
-        #[arg(long, value_name = "HOURS")]
-        expires: Option<u64>,
-        /// How many times it may be retrieved.
-        #[arg(long, value_name = "N")]
-        max_uses: Option<u32>,
-        /// Also draw the link as a QR code, for a phone to scan.
-        #[arg(long)]
-        qr: bool,
-        /// Also put the link on the clipboard. Over SSH, the clipboard of the
-        /// machine the terminal runs on, if the terminal allows it.
-        #[arg(long)]
-        copy: bool,
-        /// Send photos with their metadata, where they were taken among it.
-        /// Unless the instance says otherwise, JPEG, PNG and WebP photos are
-        /// sent without it.
-        #[arg(long)]
-        keep_metadata: bool,
+        #[command(flatten)]
+        hand_on: HandOn,
     },
+    /// List your request links: code, end, answers received, title.
+    Ls {
+        #[command(flatten)]
+        instance: Instance,
+    },
+    /// Stop taking files through a link, until it is opened again.
+    Close(RequestTarget),
+    /// Take files through a closed link again.
+    Open(RequestTarget),
+    /// Delete a link. What it received stays in your shares.
+    Rm(RequestTarget),
+}
+
+#[derive(Debug, Args)]
+struct RequestTarget {
+    /// The code, or the whole link.
+    request: String,
+    #[command(flatten)]
+    instance: Instance,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Upload files, a note from standard input, or a link, and print where
+    /// it can be opened.
+    Send(Box<SendArgs>),
     /// Download a share, from its link or from its code with --server.
     Get {
         /// The whole link, or the retrieval code.
@@ -87,25 +216,21 @@ enum Command {
     },
     /// List your own shares: code, expiry, retrievals left, name.
     Ls {
-        /// The instance. Defaults to the one `tess login` saved.
-        #[arg(long, env = "TESSERA_SERVER", value_parser = link::instance)]
-        server: Option<Url>,
-        /// An API token. Defaults to the one `tess login` saved.
-        #[arg(long, env = "TESSERA_TOKEN", hide_env_values = true)]
-        token: Option<String>,
+        #[command(flatten)]
+        instance: Instance,
     },
+    /// Change one of your own shares, by its code or its link.
+    Edit(Box<EditArgs>),
     /// Delete one of your own shares, by its code or its link.
     Rm {
         /// The code, or the whole link.
         share: String,
-        /// The instance, when only a code is given. Defaults to the one
-        /// `tess login` saved.
-        #[arg(long, env = "TESSERA_SERVER", value_parser = link::instance)]
-        server: Option<Url>,
-        /// An API token. Defaults to the one `tess login` saved.
-        #[arg(long, env = "TESSERA_TOKEN", hide_env_values = true)]
-        token: Option<String>,
+        #[command(flatten)]
+        instance: Instance,
     },
+    /// Links that ask others for files.
+    #[command(subcommand)]
+    Request(RequestCommand),
     /// Print a completion script for a shell, to source from its startup file.
     Completions {
         /// The shell to write it for.
@@ -173,84 +298,16 @@ async fn keeps_metadata(client: &Client, content: &Content) -> bool {
 
 async fn run(command: Command) -> Result<()> {
     match command {
-        Command::Send {
-            paths,
-            server,
-            token,
-            encrypt,
-            password,
-            expires,
-            max_uses,
-            qr,
-            copy,
-            keep_metadata,
-        } => {
-            if paths.is_empty() {
-                return Err(Error::Usage(
-                    "nothing to send; give files, or `-` for standard input. Run tess on its \
-                     own to pick them"
-                        .to_owned(),
-                ));
-            }
-            let content = if paths.iter().any(|path| path.as_os_str() == "-") {
-                if paths.len() > 1 {
-                    return Err(Error::Usage(
-                        "a note from standard input is a share of its own; send files separately"
-                            .to_owned(),
-                    ));
-                }
-                let mut note = Vec::new();
-                std::io::stdin().read_to_end(&mut note)?;
-                Content::Note(note)
-            } else {
-                Content::Files(paths)
-            };
-            let password = if password {
-                Some(new_password()?)
-            } else {
-                None
-            };
-            let client = sending_client(server, token)?;
-            let keep_metadata = keep_metadata || keeps_metadata(&client, &content).await;
-            let options = Options {
-                encrypt,
-                password,
-                expires_in_hours: expires,
-                max_uses,
-                resume: Some(tessera_cli::resume::default_dir()?),
-                leave_out: Vec::new(),
-                keep_metadata,
-            };
-            if let Content::Files(paths) = &content
-                && send::will_resume(&client, paths, &options)
-            {
-                anstream::eprintln!(
-                    "{DIM}Picking up where the last send of these files stopped.{DIM:#}"
-                );
-            }
-            let sent = send::send(&client, content, options, &mut progress).await?;
-            clear_progress();
-            if sent.skipped_empty > 0 {
-                anstream::eprintln!(
-                    "{DIM}Left out {} empty file(s); a share cannot hold an empty file unless it is encrypted.{DIM:#}",
-                    sent.skipped_empty
-                );
-            }
-            writeln!(std::io::stdout(), "{}", sent.link)?;
-            hand_on(&sent.link, qr, copy)?;
-            Ok(())
-        }
+        Command::Send(args) => send_content(*args).await,
         Command::Get {
             link,
             server,
             output,
         } => fetch(&link, server, &output).await,
-        Command::Ls { server, token } => list(server, token).await,
-        Command::Rm {
-            share,
-            server,
-            token,
-        } => remove(&share, server, token).await,
+        Command::Ls { instance } => list(instance).await,
+        Command::Edit(args) => edit(*args).await,
+        Command::Rm { share, instance } => remove(&share, instance).await,
+        Command::Request(command) => request(command).await,
         Command::Completions { shell } => {
             clap_complete::generate(
                 shell,
@@ -269,6 +326,253 @@ async fn run(command: Command) -> Result<()> {
     }
 }
 
+/// What `send` was given: files, a note from standard input, or an address.
+fn content(args: &mut SendArgs) -> Result<Content> {
+    if let Some(target) = args.link.take() {
+        return Ok(Content::Link(target.into()));
+    }
+    let paths = std::mem::take(&mut args.paths);
+    if paths.is_empty() {
+        return Err(Error::Usage(
+            "nothing to send; give files, or `-` for standard input. Run tess on its own to \
+             pick them"
+                .to_owned(),
+        ));
+    }
+    if !paths.iter().any(|path| path.as_os_str() == "-") {
+        return Ok(Content::Files(paths));
+    }
+    if paths.len() > 1 {
+        return Err(Error::Usage(
+            "a note from standard input is a share of its own; send files separately".to_owned(),
+        ));
+    }
+    let mut body = Vec::new();
+    std::io::stdin().read_to_end(&mut body)?;
+    Ok(Content::Note {
+        body,
+        language: args.language.take(),
+    })
+}
+
+/// Uploads, and prints the link; or for a request link, who received it.
+async fn send_content(mut args: SendArgs) -> Result<()> {
+    let content = content(&mut args)?;
+    let password = if args.password {
+        Some(new_password()?)
+    } else {
+        None
+    };
+    let mut options = Options {
+        encrypt: args.encrypt,
+        password,
+        title: args.title,
+        message: args.message,
+        alias: args.name,
+        expires: args.expires,
+        max_uses: args.max_uses,
+        to: None,
+        resume: Some(tessera_cli::resume::default_dir()?),
+        leave_out: Vec::new(),
+        keep_metadata: args.keep_metadata,
+    };
+    options.check(&content)?;
+    let (client, receiver) = match args.to {
+        Some(link) => {
+            let (client, asked, mut to) = answering(&link, args.instance.server).await?;
+            if let Content::Files(paths) = &content {
+                requests::check_sizes(&asked, paths)?;
+            }
+            to.sender = args.from;
+            options.to = Some(to);
+            (client, Some(asked.requester.unwrap_or_default()))
+        }
+        None => (sending_client(args.instance)?, None),
+    };
+    options.keep_metadata |= keeps_metadata(&client, &content).await;
+    if let Content::Files(paths) = &content
+        && send::will_resume(&client, paths, &options)
+    {
+        anstream::eprintln!("{DIM}Picking up where the last send of these files stopped.{DIM:#}");
+    }
+    let sent = send::send(&client, content, options, &mut progress).await?;
+    clear_progress();
+    if sent.skipped_empty > 0 {
+        anstream::eprintln!(
+            "{DIM}Left out {} empty file(s); a share cannot hold an empty file unless it is encrypted.{DIM:#}",
+            sent.skipped_empty
+        );
+    }
+    if let Some(link) = sent.link {
+        writeln!(std::io::stdout(), "{link}")?;
+        return hand_on(&link, &args.hand_on);
+    }
+    match receiver.filter(|name| !name.is_empty()) {
+        Some(name) => anstream::eprintln!("{OK}✓{OK:#} Sent to {STRONG}{name}{STRONG:#}"),
+        None => anstream::eprintln!("{OK}✓{OK:#} Sent"),
+    }
+    Ok(())
+}
+
+/// Looks a request link up, asking for its password if it has one, and says
+/// what it asks for. The client is anonymous: a request takes files from
+/// anyone, and what is sent is not the sender's.
+async fn answering(link: &str, server: Option<Url>) -> Result<(Client, Asked, Recipient)> {
+    let server = match server {
+        Some(server) => Some(server),
+        None => config::load(&config::default_path()?)?.server,
+    };
+    let target = link::request(link, server.as_ref())?;
+    let client = Client::new(target.server, None)?;
+    let missing = |error| match error {
+        Error::Server { status: 404, .. } => Error::Usage(format!(
+            "no request with the code {}; it may have been deleted",
+            target.code
+        )),
+        other => other,
+    };
+    let mut asked = client
+        .describe_request(&target.code, None)
+        .await
+        .map_err(missing)?;
+    let mut password = None;
+    if !asked.unlocked {
+        let given = share_password()?;
+        asked = client.describe_request(&target.code, Some(&given)).await?;
+        password = Some(given);
+    }
+    if let Some(title) = &asked.title {
+        let requester = asked.requester.as_deref().unwrap_or("Someone");
+        anstream::eprintln!("{DIM}{requester} is asking for{DIM:#} {STRONG}{title}{STRONG:#}");
+    }
+    if let Some(message) = &asked.message {
+        anstream::eprintln!("{message}");
+    }
+    let to = Recipient {
+        code: target.code,
+        password,
+        sender: None,
+    };
+    Ok((client, asked, to))
+}
+
+/// Changes one of the account's shares.
+async fn edit(args: EditArgs) -> Result<()> {
+    let (client, target) = own(&args.share, args.instance)?;
+    // Empty clears it, as in the form on the site.
+    let text = |value: String| Some(value.trim().to_owned()).filter(|value| !value.is_empty());
+    let mut changes = Changes::default();
+    if let Some(message) = args.message {
+        changes = changes.set("message", text(message));
+    }
+    if let Some(name) = args.name {
+        changes = changes.set("alias", text(name));
+    }
+    if let Some(expiry) = args.expires {
+        changes = changes.expiry(expiry);
+    }
+    if let Some(uses) = args.max_uses {
+        changes = changes.set("max_uses", Some(uses).filter(|uses| *uses > 0));
+    }
+    if args.no_password {
+        changes = changes.set("remove_password", Some(true));
+    }
+    if args.publish {
+        changes = changes.set("publish", Some(true));
+    }
+    if args.password {
+        changes = changes.password(Some(new_password()?));
+    }
+    if changes.is_empty() && args.title.is_none() {
+        return Err(Error::Usage(
+            "nothing to change; say what, as in --title or --expires".to_owned(),
+        ));
+    }
+    shares::edit(
+        &client,
+        &target.code,
+        target.key.as_ref(),
+        args.title.as_deref(),
+        changes,
+    )
+    .await?;
+    anstream::eprintln!("{OK}✓{OK:#} Changed {STRONG}{}{STRONG:#}", target.code);
+    Ok(())
+}
+
+/// `tess request`.
+async fn request(command: RequestCommand) -> Result<()> {
+    match command {
+        RequestCommand::New {
+            title,
+            instance,
+            message,
+            expires,
+            max_answers,
+            max_size,
+            password,
+            hand_on: hand,
+        } => {
+            let client = signed_in_client(instance)?;
+            let mut asked = Changes::default()
+                .set("title", Some(title))
+                .set("expires_in_hours", Some(expiry::whole_hours(expires)?));
+            if let Some(message) = message {
+                asked = asked.set("message", Some(message));
+            }
+            if let Some(answers) = max_answers {
+                asked = asked.set("max_deposits", Some(answers));
+            }
+            if let Some(size) = max_size {
+                asked = asked.set("max_file_bytes", Some(size));
+            }
+            if password {
+                asked = asked.password(Some(new_password()?));
+            }
+            let made = client.create_request(&asked).await?;
+            let link = link::to_request(client.server(), &made.code);
+            writeln!(std::io::stdout(), "{link}")?;
+            hand_on(&link, &hand)
+        }
+        RequestCommand::Ls { instance } => {
+            let client = signed_in_client(instance)?;
+            let mine = requests::all_mine(&client).await?;
+            if mine.is_empty() {
+                anstream::eprintln!("{DIM}No request links yet.{DIM:#}");
+                return Ok(());
+            }
+            let now = time::OffsetDateTime::now_utc();
+            anstream::print!("{}", requests::table(&mine, now));
+            Ok(())
+        }
+        RequestCommand::Close(target) => set_closed(target, true).await,
+        RequestCommand::Open(target) => set_closed(target, false).await,
+        RequestCommand::Rm(target) => {
+            let (client, code) = own_request(target)?;
+            client.delete_request(&code).await?;
+            anstream::eprintln!("{OK}✓{OK:#} Deleted {STRONG}{code}{STRONG:#}");
+            Ok(())
+        }
+    }
+}
+
+async fn set_closed(target: RequestTarget, closed: bool) -> Result<()> {
+    let (client, code) = own_request(target)?;
+    let changes = Changes::default().set("closed", Some(closed));
+    client.update_request(&code, &changes).await?;
+    let done = if closed { "Closed" } else { "Opened" };
+    anstream::eprintln!("{OK}✓{OK:#} {done} {STRONG}{code}{STRONG:#}");
+    Ok(())
+}
+
+/// One of the account's request links, named by its code or the whole link.
+fn own_request(target: RequestTarget) -> Result<(Client, String)> {
+    let client = signed_in_client(target.instance)?;
+    let named = link::request(&target.request, Some(client.server()))?;
+    same_instance(&client, &named.server)?;
+    Ok((client, named.code))
+}
+
 /// `tess` alone: on a terminal, the full-screen view, as a full-screen tool
 /// opens on its name; anywhere else, the help.
 async fn by_itself() -> Result<()> {
@@ -282,12 +586,19 @@ async fn by_itself() -> Result<()> {
 
 /// A client for `send`: flags and environment first, then what `tess login`
 /// saved. The saved token goes only to the instance it came from.
-fn sending_client(server: Option<Url>, token: Option<String>) -> Result<Client> {
+fn sending_client(instance: Instance) -> Result<Client> {
     let saved = config::load(&config::default_path()?)?;
-    let server = server.or_else(|| saved.server.clone()).ok_or_else(|| {
-        Error::Usage("no instance to send to; give --server, or run `tess login` first".to_owned())
-    })?;
-    let token = token.or_else(|| saved.token_for(&server).map(str::to_owned));
+    let server = instance
+        .server
+        .or_else(|| saved.server.clone())
+        .ok_or_else(|| {
+            Error::Usage(
+                "no instance to send to; give --server, or run `tess login` first".to_owned(),
+            )
+        })?;
+    let token = instance
+        .token
+        .or_else(|| saved.token_for(&server).map(str::to_owned));
     Client::new(server, token)
 }
 
@@ -313,12 +624,13 @@ async fn browse() -> Result<()> {
 
 /// Downloads a share, asking for its password if it has one.
 async fn fetch(link: &str, server: Option<Url>, output: &std::path::Path) -> Result<()> {
-    let server = match server {
-        Some(server) => Some(server),
-        None => config::load(&config::default_path()?)?.server,
-    };
+    let saved = config::load(&config::default_path()?)?;
+    let server = server.or_else(|| saved.server.clone());
     let target = link::parse(link, server.as_ref())?;
-    let client = Client::new(target.server.clone(), None)?;
+    // Signed in where there is a token for it: what a request link received
+    // opens for its owner alone.
+    let token = saved.token_for(&target.server).map(str::to_owned);
+    let mut client = Client::new(target.server.clone(), token)?;
     let mut password = std::env::var("TESSERA_PASSWORD").ok();
     let fetched = loop {
         match get::get(
@@ -334,6 +646,13 @@ async fn fetch(link: &str, server: Option<Url>, output: &std::path::Path) -> Res
             Err(Error::PasswordRequired) if password.is_none() => {
                 password = Some(rpassword::prompt_password("Password: ")?);
             }
+            // A token that no longer works must not stand between a person and
+            // a share anyone may open.
+            Err(Error::Server {
+                code: Some(code), ..
+            }) if code == "not_signed_in" && client.signed_in() => {
+                client = Client::new(target.server.clone(), None)?;
+            }
             Err(Error::Server { status: 404, .. }) => {
                 return Err(Error::Usage(format!(
                     "no share with the code {}; it may have expired or been used up",
@@ -344,6 +663,12 @@ async fn fetch(link: &str, server: Option<Url>, output: &std::path::Path) -> Res
         }
     };
     clear_progress();
+    if let Some(title) = &fetched.title {
+        anstream::eprintln!("{STRONG}{title}{STRONG:#}");
+    }
+    if let Some(message) = &fetched.message {
+        anstream::eprintln!("{message}");
+    }
     let mut stdout = std::io::stdout();
     if let Some(note) = fetched.note {
         stdout.write_all(&note)?;
@@ -356,13 +681,13 @@ async fn fetch(link: &str, server: Option<Url>, output: &std::path::Path) -> Res
 
 /// The QR code on standard error and the clipboard, as asked: standard output
 /// carries only the link, so it can still be piped.
-fn hand_on(link: &str, qr: bool, copy: bool) -> Result<()> {
-    if qr {
+fn hand_on(link: &str, asked: &HandOn) -> Result<()> {
+    if asked.qr {
         // Straight to the terminal, not through `anstream`: the colours are
         // what makes it scan, so they stay even with `NO_COLOR`.
         write!(std::io::stderr(), "\n{}\n", output::qr(link)?)?;
     }
-    if copy {
+    if asked.copy {
         match output::copy(link)? {
             output::Copied::Here => anstream::eprintln!("{OK}✓{OK:#} Copied to the clipboard"),
             output::Copied::ToTerminal => anstream::eprintln!(
@@ -374,8 +699,8 @@ fn hand_on(link: &str, qr: bool, copy: bool) -> Result<()> {
 }
 
 /// Prints the account's shares.
-async fn list(server: Option<Url>, token: Option<String>) -> Result<()> {
-    let client = signed_in_client(server, token)?;
+async fn list(instance: Instance) -> Result<()> {
+    let client = signed_in_client(instance)?;
     let mine = shares::all_mine(&client).await?;
     if mine.is_empty() {
         anstream::eprintln!("{DIM}No shares yet.{DIM:#}");
@@ -386,30 +711,38 @@ async fn list(server: Option<Url>, token: Option<String>) -> Result<()> {
 }
 
 /// Deletes one of the account's shares, named by its code or its link.
-async fn remove(share: &str, server: Option<Url>, token: Option<String>) -> Result<()> {
-    // A link names its own instance; only a bare code needs one.
-    let server = if Url::parse(share).is_ok() {
-        None
-    } else {
-        server
-    };
-    let client = signed_in_client(server, token)?;
-    let target = link::parse(share, Some(client.server()))?;
-    if target.server.origin() != client.server().origin() {
-        return Err(Error::Usage(format!(
-            "that link is on {}, and you are signed in to {}",
-            target.server,
-            client.server()
-        )));
-    }
+async fn remove(share: &str, instance: Instance) -> Result<()> {
+    let (client, target) = own(share, instance)?;
     client.delete_share(&target.code).await?;
     anstream::eprintln!("{OK}✓{OK:#} Deleted {STRONG}{}{STRONG:#}", target.code);
     Ok(())
 }
 
-/// A client for `ls` and `rm`, which act as an account and so need a token.
-fn signed_in_client(server: Option<Url>, token: Option<String>) -> Result<Client> {
-    let client = sending_client(server, token)?;
+/// One of the account's own shares, named by its code or its link.
+fn own(share: &str, mut instance: Instance) -> Result<(Client, link::Target)> {
+    // A link names its own instance; only a bare code needs one.
+    if Url::parse(share).is_ok() {
+        instance.server = None;
+    }
+    let client = signed_in_client(instance)?;
+    let target = link::parse(share, Some(client.server()))?;
+    same_instance(&client, &target.server)?;
+    Ok((client, target))
+}
+
+fn same_instance(client: &Client, server: &Url) -> Result<()> {
+    if server.origin() == client.server().origin() {
+        return Ok(());
+    }
+    Err(Error::Usage(format!(
+        "that link is on {server}, and you are signed in to {}",
+        client.server()
+    )))
+}
+
+/// A client for what is done as an account, and so needs a token.
+fn signed_in_client(instance: Instance) -> Result<Client> {
+    let client = sending_client(instance)?;
     if !client.signed_in() {
         return Err(Error::Usage(format!(
             "not signed in to {}; run `tess login {}` first",
@@ -602,6 +935,14 @@ fn new_password() -> Result<String> {
         return Err(Error::Usage("the two passwords differ".to_owned()));
     }
     Ok(first)
+}
+
+/// The password someone else set: from the environment, or typed once.
+fn share_password() -> Result<String> {
+    Ok(match std::env::var("TESSERA_PASSWORD") {
+        Ok(password) => password,
+        Err(_) => rpassword::prompt_password("Password: ")?,
+    })
 }
 
 /// One line on standard error, rewritten in place, when it is a terminal:
