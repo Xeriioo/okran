@@ -646,7 +646,9 @@
 @layer base {
   /* Inter has no CJK glyphs, and bundling a CJK face costs megabytes. Use the
      system's own, per language so zh-CN gets Simplified glyph forms rather than
-     a Traditional or Japanese fallback. */
+     a Traditional or Japanese fallback. The extension sets those `lang` values;
+     the web app, in English or French, only needs the default for file names and
+     shared text. */
   :root {
     --font-cjk:
       "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC";

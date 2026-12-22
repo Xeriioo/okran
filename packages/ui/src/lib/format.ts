@@ -58,7 +58,7 @@ export function formatNumber(value: number, locale: string): string {
  * preference.
  *
  * `auto` leaves `hour12` unset so `Intl` decides by locale. That differs
- * from 12-hour. Hardcoding `hour12: false` would show zh-TW users times
+ * from 12-hour. Hardcoding `hour12: false` would show some users times
  * formatted unlike the rest of their system.
  */
 export function createDateTimeFormatter(

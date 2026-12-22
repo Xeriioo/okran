@@ -32,14 +32,12 @@ const KEYS = {
 } satisfies SettingsKeyMap<SiteSettingsValues>;
 
 /**
- * Each language is named in that language: someone looking for Japanese
- * recognises "日本語", not necessarily "Japanese".
+ * Each language is named in that language: someone looking for French
+ * recognises "Français", not necessarily "French".
  */
 const LANGUAGE_OPTIONS = [
   { label: "English", value: "en" },
-  { label: "繁體中文", value: "zh-TW" },
-  { label: "简体中文", value: "zh-CN" },
-  { label: "日本語", value: "ja" },
+  { label: "Français", value: "fr" },
 ] as const;
 
 /**

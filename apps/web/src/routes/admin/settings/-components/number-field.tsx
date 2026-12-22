@@ -257,7 +257,7 @@ function unitLabel(unit: DisplayUnit): string {
 
 /**
  * How `Intl.NumberFormat` writes a unit, e.g. "7 days" in en, localized
- * likewise in zh-TW and ja.
+ * likewise in fr.
  */
 function unitName(
   unit: "second" | "minute" | "hour" | "day",
