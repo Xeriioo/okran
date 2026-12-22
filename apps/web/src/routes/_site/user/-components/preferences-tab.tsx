@@ -41,7 +41,7 @@ function LanguageField() {
   const locale = getLocale();
 
   return (
-    <Field orientation="horizontal">
+    <Field className="items-center!" orientation="horizontal">
       <FieldContent>
         <FieldLabel>{m.user_prefs_language_title()}</FieldLabel>
       </FieldContent>
@@ -79,7 +79,7 @@ function TimeFormatField() {
   };
 
   return (
-    <Field orientation="horizontal">
+    <Field className="items-center!" orientation="horizontal">
       <FieldContent>
         <FieldLabel>{m.user_prefs_time_format_title()}</FieldLabel>
       </FieldContent>

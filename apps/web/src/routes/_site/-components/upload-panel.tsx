@@ -94,7 +94,7 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
           <UploadTabsList busy={flow.busy} />
           <Panel>
             <PanelTop>
-              <TabsContent value="file">
+              <TabsContent tabIndex={-1} value="file">
                 {sharedFiles && flow.held.length === 0 ? (
                   <SharedFiles files={sharedFiles} />
                 ) : (
@@ -165,7 +165,12 @@ function FormTabs({
 }) {
   return (
     <>
-      <TabsContent className="min-w-0 p-4" inert={flow.busy} value="code">
+      <TabsContent
+        className="min-w-0 p-4"
+        inert={flow.busy}
+        tabIndex={-1}
+        value="code"
+      >
         <Suspense fallback={<CodeUploadFormSkeleton />}>
           <CodeUploadForm
             id={CODE_FORM}
@@ -177,7 +182,7 @@ function FormTabs({
           />
         </Suspense>
       </TabsContent>
-      <TabsContent className="p-4" inert={flow.busy} value="link">
+      <TabsContent className="p-4" inert={flow.busy} tabIndex={-1} value="link">
         <LinkUploadForm
           id={LINK_FORM}
           initialUrl={shared?.kind === "link" ? shared.url : undefined}

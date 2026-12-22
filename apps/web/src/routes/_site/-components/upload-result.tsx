@@ -168,7 +168,7 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
           )}
         </PanelHeading>
         {scan && (
-          <div className="px-5 pb-5 sm:px-6">
+          <div className="px-4 pb-5 sm:px-5">
             <ScanStatus share={scan} />
           </div>
         )}
