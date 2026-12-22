@@ -8,21 +8,17 @@ import {
   TabsList,
   TabsTrigger,
 } from "@tessera/ui/components/tabs";
-import type { FileEntry } from "@tessera/upload";
-import { MotionConfig } from "motion/react";
-import { Suspense, lazy, useRef, useState } from "react";
+import { MotionConfig, useReducedMotion } from "motion/react";
+import { Suspense, lazy, useEffect, useState } from "react";
 
 import { Panel, PanelBase, PanelTop } from "@/components/panel";
 import { PanelButton } from "@/components/panel-button";
 import type { SharedDraft } from "@/lib/pwa/shared-payload";
 import * as m from "@/paraglide/messages";
 
+import { DropZone } from "./drop-zone";
 import { EncryptionField } from "./encryption-field";
-import {
-  DropZone,
-  entriesFromDataTransfer,
-  useFilePicker,
-} from "./file-picker";
+import { useFilePicker } from "./file-picker";
 import { LinkUploadForm } from "./link-upload-form";
 import { MetadataField } from "./metadata-field";
 import { RecentShares } from "./recent-shares";
@@ -30,6 +26,7 @@ import { SendingFiles } from "./sending-files";
 import { SharedFiles } from "./shared-files";
 import { UploadProgress } from "./upload-progress";
 import { UploadResult } from "./upload-result";
+import { useFileIntake } from "./use-file-intake";
 import { useUploadFlow } from "./use-upload-flow";
 import type { UploadFlow } from "./use-upload-flow";
 
@@ -60,9 +57,14 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
   /** Nothing is on its way, so there is still something to choose. */
   const open = !(flow.busy || flow.mustSignIn || flow.failure);
   const picking = open && flow.tab === "file" && !sharedFiles;
-  const drop = useFileDrop(picking, flow.sendFiles);
+  const landed = useLanded(flow.result !== null, flow.held.length > 0);
+  const held = useFileIntake({
+    enabled: picking,
+    guarded: flow.busy,
+    onFiles: flow.sendFiles,
+  });
 
-  if (flow.result) {
+  if (flow.result && landed) {
     return (
       <MotionConfig reducedMotion="user">
         <div className="m-auto w-full max-w-[29rem]">
@@ -82,7 +84,7 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="m-auto w-full max-w-[29rem]" {...drop.props}>
+      <div className="m-auto w-full max-w-[29rem]">
         {picker.input}
         <h1 className="sr-only">{m.upload_share_something()}</h1>
         <Tabs
@@ -100,10 +102,11 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
                 ) : (
                   <DropZone
                     disabled={flow.mustSignIn}
-                    dragging={drop.dragging}
-                    holding={flow.held.length > 0}
+                    failed={flow.failure !== null}
+                    held={held}
                     maxBytes={flow.maxBytes}
                     onClick={() => picker.open()}
+                    progress={flow.held.length > 0 ? flow.progress : null}
                   />
                 )}
               </TabsContent>
@@ -316,44 +319,27 @@ function UploadAction({
   );
 }
 
-/** Lets the whole page's column take a drop, not only the drop zone. */
-function useFileDrop(
-  enabled: boolean,
-  onDropFiles: (entries: FileEntry[]) => void
-) {
-  const [dragging, setDragging] = useState(false);
-  // Enter and leave fire for every child crossed, so count them
-  const depth = useRef(0);
+/** Long enough to see the last file arrive before the result takes its place. */
+const LANDING_MS = 1000;
 
-  const stop = () => {
-    depth.current = 0;
-    setDragging(false);
-  };
+/** Whether the result can be shown: right away, or once the files have visibly landed. */
+function useLanded(done: boolean, files: boolean): boolean {
+  const reduced = useReducedMotion();
+  const waits = done && files && !reduced;
+  const [landed, setLanded] = useState(false);
 
-  const props = {
-    onDragEnter: () => {
-      depth.current += 1;
-      setDragging(true);
-    },
-    onDragLeave: () => {
-      depth.current -= 1;
-      if (depth.current <= 0) {
-        stop();
-      }
-    },
-    // Without this the browser opens the file instead of dropping it
-    onDragOver: (event: React.DragEvent) => event.preventDefault(),
-    onDrop: async (event: React.DragEvent) => {
-      event.preventDefault();
-      stop();
-      const entries = await entriesFromDataTransfer(event.dataTransfer);
-      if (entries.length > 0) {
-        onDropFiles(entries);
-      }
-    },
-  };
+  useEffect(() => {
+    if (!waits) {
+      return;
+    }
+    const timer = setTimeout(() => setLanded(true), LANDING_MS);
+    return () => {
+      clearTimeout(timer);
+      setLanded(false);
+    };
+  }, [waits]);
 
-  return { dragging: enabled && dragging, props: enabled ? props : {} };
+  return waits ? landed : done;
 }
 
 /** Same height as CodeUploadForm, so the panel does not jump when it loads. */

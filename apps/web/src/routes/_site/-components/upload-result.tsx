@@ -229,7 +229,10 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
         </div>
       </PanelBase>
 
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <div
+        className="mt-3 flex items-center justify-between gap-2"
+        data-calm-sea
+      >
         <Button
           className="h-10"
           onClick={onReset}

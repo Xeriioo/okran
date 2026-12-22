@@ -7,6 +7,7 @@ import { languageLabel } from "@tessera/upload/languages";
 import { Eye } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { DotReveal } from "@/components/dots/dot-reveal";
 import {
   Panel,
   PanelTop,
@@ -338,15 +339,16 @@ function SealedFiles({ code, data, opened, password, shareKey }: OpenedProps) {
           <SealedPreview
             code={code}
             file={preview.file}
+            launched={busy}
             preview={preview}
             shareKey={shareKey}
             ticket={ticket.data?.ticket}
           />
         )}
         {single && !several && (!preview || ticket.isError) && (
-          <FileHero filename={baseName(single.path)} />
+          <FileHero filename={baseName(single.path)} launched={busy} />
         )}
-        {several && <TileHero mark="archive" />}
+        {several && <TileHero launched={busy} mark="archive" />}
         <PanelHeading title={filesTitle(opened)}>
           <p>{filesDetails(opened)}</p>
         </PanelHeading>
@@ -412,12 +414,15 @@ function filesDetails(opened: OpenedShare): string {
 function SealedPreview({
   code,
   file,
+  launched,
   preview,
   shareKey,
   ticket,
 }: {
   code: string;
   file: OpenedFile;
+  /** The download is under way. */
+  launched: boolean;
   preview: { Component: FilePreviewComponent };
   shareKey: ShareKey;
   ticket?: string;
@@ -447,7 +452,11 @@ function SealedPreview({
   if (!url) {
     return <PreviewPlaceholder />;
   }
-  return <preview.Component filename={name} url={url} />;
+  return (
+    <DotReveal launched={launched}>
+      <preview.Component filename={name} url={url} />
+    </DotReveal>
+  );
 }
 
 function useObjectUrl(blob: Blob | undefined) {

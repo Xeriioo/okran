@@ -429,26 +429,22 @@ impl Default for SiteConfig {
     }
 }
 
-/// A language the server can write in. The same four the web app ships.
+/// A language the server can write in. The same two the web app ships.
 ///
 /// The instance's default language: previews and cards are written in it, and
-/// the web app opens in it for a visitor whose browser asks for none of the
-/// languages it ships.
+/// the web app opens in it for a visitor who has not chosen one.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Language {
     /// English.
+    ///
+    /// Also accepts `zh-TW`, `zh-CN` and `ja`, which earlier versions shipped,
+    /// so an instance that stored one of them still starts.
     #[default]
-    #[serde(rename = "en")]
+    #[serde(rename = "en", alias = "zh-TW", alias = "zh-CN", alias = "ja")]
     En,
-    /// Traditional Chinese, as written in Taiwan.
-    #[serde(rename = "zh-TW")]
-    ZhTw,
-    /// Simplified Chinese.
-    #[serde(rename = "zh-CN")]
-    ZhCn,
-    /// Japanese.
-    #[serde(rename = "ja")]
-    Ja,
+    /// French.
+    #[serde(rename = "fr")]
+    Fr,
 }
 
 impl Language {
@@ -457,9 +453,7 @@ impl Language {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::En => "en",
-            Self::ZhTw => "zh-TW",
-            Self::ZhCn => "zh-CN",
-            Self::Ja => "ja",
+            Self::Fr => "fr",
         }
     }
 }
@@ -2736,6 +2730,20 @@ mod tests {
         assert!(config.validate().is_err());
         config.bandwidth.download_per_transfer = 1024;
         assert!(config.validate().is_ok());
+    }
+
+    /// Versions that shipped Chinese and Japanese may have stored one of them,
+    /// and that instance must still start, in English.
+    #[rstest]
+    #[case::traditional_chinese("zh-TW")]
+    #[case::simplified_chinese("zh-CN")]
+    #[case::japanese("ja")]
+    fn a_removed_language_is_read_as_english(#[case] tag: &str) {
+        let overrides = BTreeMap::from([("site.language".to_owned(), serde_json::json!(tag))]);
+        let (config, rejected) =
+            Config::load_with_overrides(&overrides).expect("the instance still starts");
+        assert_eq!(config.site.language, Language::En);
+        assert!(rejected.is_empty(), "{rejected:?}");
     }
 
     /// Almost no caller asks for a lifetime, so the default is what almost

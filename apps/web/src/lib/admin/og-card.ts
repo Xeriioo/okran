@@ -17,7 +17,7 @@ export const CARD_STATES = ["open", "locked", "sealed", "gone"] as const;
 export type CardState = (typeof CARD_STATES)[number];
 
 /** Values of `site.language`. Card text uses the site's language, not the viewer's. */
-export type SiteLanguage = "en" | "zh-TW" | "zh-CN" | "ja";
+export type SiteLanguage = "en" | "fr";
 
 export const PLACEHOLDERS = [
   "title",
@@ -72,54 +72,28 @@ const WORDS: Record<SiteLanguage, Words> = {
     sealedTitle: "End-to-end encrypted share",
     sharedFile: "Shared file",
   },
-  ja: {
-    expiresInDays: (days) => `${days} 日後に期限切れ`,
-    goneFooter: "有効期限が切れたか、取得可能な回数に達しました",
-    goneTitle: "この共有は失効しました",
-    labelFile: "共有ファイル",
-    labelGone: "失効済み",
-    labelLocked: "パスワード保護",
-    labelSealed: "エンドツーエンド暗号化",
-    left: (count) => `残り ${count} 回取得可能`,
-    lockedFooter: "パスワードを入力すると内容を確認できます",
-    lockedTitle: "パスワードで保護された共有",
-    sealedTitle: "エンドツーエンド暗号化された共有",
-    sharedFile: "共有ファイル",
-  },
-  "zh-CN": {
-    expiresInDays: (days) => `${days} 天后到期`,
-    goneFooter: "已过期，或已达到可提取的次数上限",
-    goneTitle: "此分享已失效",
-    labelFile: "分享的文件",
-    labelGone: "已失效",
-    labelLocked: "受密码保护",
-    labelSealed: "端到端加密",
-    left: (count) => `剩余 ${count} 次提取`,
-    lockedFooter: "输入密码即可查看内容",
-    lockedTitle: "受密码保护的分享",
-    sealedTitle: "端到端加密的分享",
-    sharedFile: "分享的文件",
-  },
-  "zh-TW": {
-    expiresInDays: (days) => `${days} 天後到期`,
-    goneFooter: "已過期，或已達到可提取的次數上限",
-    goneTitle: "此分享已失效",
-    labelFile: "分享的檔案",
-    labelGone: "已失效",
-    labelLocked: "受密碼保護",
-    labelSealed: "端對端加密",
-    left: (count) => `剩餘 ${count} 次提取`,
-    lockedFooter: "輸入密碼即可查看內容",
-    lockedTitle: "受密碼保護的分享",
-    sealedTitle: "端對端加密的分享",
-    sharedFile: "分享的檔案",
+  fr: {
+    expiresInDays: (days) => `expire dans ${days} jours`,
+    goneFooter: "Il a expiré ou a déjà été récupéré",
+    goneTitle: "Partage indisponible",
+    labelFile: "FICHIER PARTAGÉ",
+    labelGone: "PLUS DISPONIBLE",
+    labelLocked: "PROTÉGÉ PAR MOT DE PASSE",
+    labelSealed: "CHIFFRÉ DE BOUT EN BOUT",
+    // French counts zero as singular.
+    left: (count) =>
+      count < 2
+        ? `${count} récupération restante`
+        : `${count} récupérations restantes`,
+    lockedFooter: "Saisissez le mot de passe pour voir le contenu",
+    lockedTitle: "Partage protégé par mot de passe",
+    sealedTitle: "Partage chiffré de bout en bout",
+    sharedFile: "Fichier partagé",
   },
 };
 
 export function asSiteLanguage(value: unknown): SiteLanguage {
-  return value === "zh-TW" || value === "zh-CN" || value === "ja"
-    ? value
-    : "en";
+  return value === "fr" ? value : "en";
 }
 
 /**

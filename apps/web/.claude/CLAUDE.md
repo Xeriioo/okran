@@ -20,7 +20,7 @@ The app is embedded in the Rust backend binary and served from it — there is n
 - **Vite** for bundling and dev server (port 3001)
 - **TypeScript** for type safety
 - **Tailwind CSS** + **shadcn/ui** (via @tessera/ui) for styling
-- **Paraglide** for i18n (no route-prefixed locales; uses cookies + Accept-Language)
+- **Paraglide** for i18n (no route-prefixed locales; English and French, chosen by cookie or the instance default)
 - **CodeMirror** with multi-language support for syntax highlighting
 - **Zustand** for state management
 - **React Hook Form** + **Zod** for form validation
@@ -107,7 +107,7 @@ pnpm check-types          # Type check + build (catches routing issues)
 
 - Messages are defined in `project.inlang` (JSON-like format)
 - Generates TypeScript in `src/paraglide/` — auto-included in the build
-- Locale is **not** in the URL path (strategy: `["cookie", "preferredLanguage", "custom-instance", "baseLocale"]`). `custom-instance` (defined in `lib/locale.ts`) reads `data-default-locale` from `<html>`, which the server writes from the admin's `site.language`; `baseLocale` (`zh-TW`) is only what the dev server falls back to
+- Two languages, `en` and `fr`. Locale is **not** in the URL path (strategy: `["cookie", "custom-instance", "baseLocale"]`; the browser's language is deliberately ignored). `custom-instance` (defined in `lib/locale.ts`) reads `data-default-locale` from `<html>`, which the server writes from the admin's `site.language`; `baseLocale` (`en`) is only what the dev server falls back to
 - Subscribe to locale changes with `subscribeToLocale()` / `getLocale()` (see `__root.tsx`)
 - When locale changes, the root remounts (`key={locale}`) so all message calls use the new strings
 

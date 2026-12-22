@@ -20,12 +20,12 @@ export const paraglideOptions = {
   // `/en/s/ABC`, gaining nothing and costing a rewrite layer plus a second
   // parse on the Rust side.
   //
-  // `cookie` remembers a returning visitor's choice; `preferredLanguage`
-  // (Accept-Language / navigator.languages) picks a sensible first default.
-  // `custom-instance` is the operator's `site.language`, which the server
-  // writes into index.html (see lib/locale.ts); `baseLocale` only answers
-  // where there is no server, such as the dev server.
-  strategy: ["cookie", "preferredLanguage", "custom-instance", "baseLocale"],
+  // `cookie` remembers a returning visitor's choice. The browser's language is
+  // deliberately not consulted: everyone starts in the operator's
+  // `site.language` (`custom-instance`, which the server writes into
+  // index.html, see lib/locale.ts) and switches by hand. `baseLocale` only
+  // answers where there is no server, such as the dev server.
+  strategy: ["cookie", "custom-instance", "baseLocale"],
 } satisfies Parameters<typeof paraglideVitePlugin>[0];
 
 export default defineConfig({

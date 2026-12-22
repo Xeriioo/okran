@@ -27,24 +27,20 @@ import type { Locale } from "@/paraglide/runtime.js";
 /** Each language's name in that language, so a reader can find theirs. */
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: "English",
-  ja: "日本語",
-  "zh-CN": "简体中文",
-  "zh-TW": "繁體中文",
+  fr: "Français",
 };
 
 const HTML_LANG: Record<Locale, string> = {
   en: "en",
-  ja: "ja",
-  "zh-CN": "zh-CN",
-  "zh-TW": "zh-TW",
+  fr: "fr",
 };
 
 /*
  * The operator's `site.language`, as the server wrote it onto <html> when it
- * served the page. It answers only after the visitor's cookie and browser
- * language have had their say, so it is the language for someone who has
- * expressed no preference. Without the server (the dev server) the attribute
- * is missing and Paraglide moves on to its compiled-in `baseLocale`.
+ * served the page. It answers only when the visitor has no cookie, so it is the
+ * language for someone who has not chosen one; the browser's language is not
+ * consulted. Without the server (the dev server) the attribute is missing and
+ * Paraglide moves on to its compiled-in `baseLocale`.
  *
  * Read-only: choosing a language writes the cookie, never the instance's.
  */

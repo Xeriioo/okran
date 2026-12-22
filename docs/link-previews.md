@@ -114,7 +114,7 @@ Values come from the same `Card`. A locked share has no size, so `{{size}}` fill
 
 ## Language
 
-The card's own words and the tags' fallback titles are written in `site.language` (`en`, `zh-TW` or `ja`; `en` by default). The instance's language, not the request's: a crawler sends no preference of its own, and everyone in the channel sees the one preview it made. A title or file name the uploader chose is shown as it is.
+The card's own words and the tags' fallback titles are written in `site.language` (`en` or `fr`; `en` by default). The instance's language, not the request's: a crawler sends no preference of its own, and everyone in the channel sees the one preview it made. A title or file name the uploader chose is shown as it is.
 
 ## Previewing a layout
 

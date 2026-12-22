@@ -1,5 +1,6 @@
 import {
   IconAlignLeft,
+  IconCheck,
   IconClock,
   IconCode,
   IconFile,
@@ -18,6 +19,10 @@ import {
 } from "@tabler/icons-react";
 import type { Icon } from "@tabler/icons-react";
 import { cn } from "@tessera/ui/lib/utils";
+import { useState } from "react";
+
+import { DotGlyph } from "@/components/dots/dot-glyph";
+import { DotSurface } from "@/components/dots/dot-surface";
 
 import { extensionOf, fileKindOf } from "./file-kind";
 import type { FileKind } from "./file-kind";
@@ -34,7 +39,7 @@ export type TileMark =
   | "scanning"
   | "waiting";
 
-const MARKS: Record<TileMark, Icon> = {
+export const MARKS: Record<TileMark, Icon> = {
   archive: IconFileTypeZip,
   audio: IconWaveSine,
   code: IconCode,
@@ -87,23 +92,47 @@ export function FileTile({
 }
 
 /**
- * Where a preview would be when there is nothing to preview. The heading under
- * it centres itself, like the drop zone the file was sent from.
+ * Where a preview would be when there is nothing to preview: the kind of thing it
+ * is, in dots on the same surface as the drop zone it was sent from. The heading
+ * under it centres itself.
+ *
+ * Once `launched`, the dots run out of the bottom, into the download button, and
+ * come back as a tick. They return to the icon when it is over.
  */
-export function TileHero({ mark }: { mark: TileMark }) {
+export function TileHero({
+  launched = false,
+  mark,
+}: {
+  launched?: boolean;
+  mark: TileMark;
+}) {
+  const [departure, setDeparture] = useState({ count: 0, launched });
+  if (departure.launched !== launched) {
+    setDeparture({
+      count: departure.count + (launched ? 1 : 0),
+      launched,
+    });
+  }
   return (
-    <div className="flex justify-center pt-10" data-tile-hero>
-      <FileTile
-        className={cn(
-          "size-12 rounded-[1rem] text-foreground [&_svg]:size-5.5",
-          mark === "scanning" && "[&_svg]:animate-pulse"
-        )}
-        mark={mark}
-      />
-    </div>
+    <>
+      <DotSurface ripple={departure.count} rippleFrom="bottom" />
+      <div className="flex justify-center pt-8" data-tile-hero>
+        <DotGlyph
+          className={cn(mark === "scanning" && "motion-safe:animate-pulse")}
+          icon={launched ? IconCheck : MARKS[mark]}
+          motion={launched ? "pour" : "morph"}
+        />
+      </div>
+    </>
   );
 }
 
-export function FileHero({ filename }: { filename: string }) {
-  return <TileHero mark={tileMarkOf(filename)} />;
+export function FileHero({
+  filename,
+  launched,
+}: {
+  filename: string;
+  launched?: boolean;
+}) {
+  return <TileHero launched={launched} mark={tileMarkOf(filename)} />;
 }

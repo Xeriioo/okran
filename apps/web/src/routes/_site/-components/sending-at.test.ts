@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { sendingAt } from "./sending-files";
+import { sendingAt } from "./sending-at";
 
 describe("sendingAt", () => {
   it("starts on the first file", () => {

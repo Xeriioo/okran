@@ -2,7 +2,7 @@
 //!
 //! Limited to the phrases previews and cards use, one table per language, so
 //! a missing translation is a compile error instead of an English phrase on a
-//! Chinese card. The wording follows the web app's messages where they say the
+//! French card. The wording follows the web app's messages where they say the
 //! same thing.
 
 use crate::config::Language;
@@ -69,9 +69,7 @@ pub struct Words {
 pub const fn words(language: Language) -> &'static Words {
     match language {
         Language::En => &EN,
-        Language::ZhTw => &ZH_TW,
-        Language::ZhCn => &ZH_CN,
-        Language::Ja => &JA,
+        Language::Fr => &FR,
     }
 }
 
@@ -110,89 +108,38 @@ static EN: Words = Words {
     and_more: "…and more",
 };
 
-static ZH_TW: Words = Words {
-    gone_title: "此分享已失效",
-    gone_description: "它已過期，或已達到可提取的次數上限。",
-    locked_title: "受密碼保護的分享",
-    locked_description: "打開連結並輸入密碼，即可查看內容。",
-    sealed_title: "端對端加密的分享",
-    shared_file: "分享的檔案",
-    shared_files: |count| format!("{count} 個分享的檔案"),
-    shared_note: "分享的文字",
-    shared_link: "分享的連結",
-    label_folder: "分享的資料夾",
-    label_file: "分享的檔案",
-    label_note: "分享的文字",
-    label_link: "分享的連結",
-    label_sealed: "端對端加密",
-    label_locked: "受密碼保護",
-    label_gone: "已失效",
-    locked_footer: "輸入密碼即可查看內容",
-    gone_footer: "已過期，或已達到可提取的次數上限",
-    files: |count| format!("{count} 個檔案"),
-    text_of: |size| format!("{size} 文字"),
-    expires_within_hour: "一小時內到期",
-    expires_in_hours: |hours| format!("{hours} 小時後到期"),
-    expires_tomorrow: "明天到期",
-    expires_in_days: |days| format!("{days} 天後到期"),
-    left: |left| format!("剩餘 {left} 次提取"),
-    and_more: "…還有更多",
-};
-
-static ZH_CN: Words = Words {
-    gone_title: "此分享已失效",
-    gone_description: "它已过期，或已达到可提取的次数上限。",
-    locked_title: "受密码保护的分享",
-    locked_description: "打开链接并输入密码，即可查看内容。",
-    sealed_title: "端到端加密的分享",
-    shared_file: "分享的文件",
-    shared_files: |count| format!("{count} 个分享的文件"),
-    shared_note: "分享的文本",
-    shared_link: "分享的链接",
-    label_folder: "分享的文件夹",
-    label_file: "分享的文件",
-    label_note: "分享的文本",
-    label_link: "分享的链接",
-    label_sealed: "端到端加密",
-    label_locked: "受密码保护",
-    label_gone: "已失效",
-    locked_footer: "输入密码即可查看内容",
-    gone_footer: "已过期，或已达到可提取的次数上限",
-    files: |count| format!("{count} 个文件"),
-    text_of: |size| format!("{size} 文本"),
-    expires_within_hour: "一小时内到期",
-    expires_in_hours: |hours| format!("{hours} 小时后到期"),
-    expires_tomorrow: "明天到期",
-    expires_in_days: |days| format!("{days} 天后到期"),
-    left: |left| format!("剩余 {left} 次提取"),
-    and_more: "…还有更多",
-};
-
-static JA: Words = Words {
-    gone_title: "この共有は失効しました",
-    gone_description: "有効期限が切れたか、取得可能な回数に達しました。",
-    locked_title: "パスワードで保護された共有",
-    locked_description: "リンクを開いてパスワードを入力すると、内容を確認できます。",
-    sealed_title: "エンドツーエンド暗号化された共有",
-    shared_file: "共有ファイル",
-    shared_files: |count| format!("{count} 件の共有ファイル"),
-    shared_note: "共有テキスト",
-    shared_link: "共有リンク",
-    label_folder: "共有フォルダー",
-    label_file: "共有ファイル",
-    label_note: "共有テキスト",
-    label_link: "共有リンク",
-    label_sealed: "エンドツーエンド暗号化",
-    label_locked: "パスワード保護",
-    label_gone: "失効済み",
-    locked_footer: "パスワードを入力すると内容を確認できます",
-    gone_footer: "有効期限が切れたか、取得可能な回数に達しました",
-    files: |count| format!("{count} ファイル"),
-    text_of: |size| format!("テキスト {size}"),
-    expires_within_hour: "1 時間以内に期限切れ",
-    expires_in_hours: |hours| format!("{hours} 時間後に期限切れ"),
-    expires_tomorrow: "明日期限切れ",
-    expires_in_days: |days| format!("{days} 日後に期限切れ"),
-    left: |left| format!("残り {left} 回取得可能"),
-    and_more: "…続きあり",
+static FR: Words = Words {
+    gone_title: "Partage indisponible",
+    gone_description: "Ce partage a expiré ou a déjà été récupéré.",
+    locked_title: "Partage protégé par mot de passe",
+    locked_description: "Ouvrez le lien et saisissez le mot de passe pour voir de quoi il s’agit.",
+    sealed_title: "Partage chiffré de bout en bout",
+    shared_file: "Fichier partagé",
+    shared_files: |count| format!("{count} fichiers partagés"),
+    shared_note: "Texte partagé",
+    shared_link: "Lien partagé",
+    label_folder: "DOSSIER PARTAGÉ",
+    label_file: "FICHIER PARTAGÉ",
+    label_note: "TEXTE PARTAGÉ",
+    label_link: "LIEN PARTAGÉ",
+    label_sealed: "CHIFFRÉ DE BOUT EN BOUT",
+    label_locked: "PROTÉGÉ PAR MOT DE PASSE",
+    label_gone: "PLUS DISPONIBLE",
+    locked_footer: "Saisissez le mot de passe pour voir le contenu",
+    gone_footer: "Il a expiré ou a déjà été récupéré",
+    files: |count| format!("{count} fichiers"),
+    text_of: |size| format!("{size} de texte"),
+    expires_within_hour: "expire dans l’heure",
+    expires_in_hours: |hours| format!("expire dans {hours} heures"),
+    expires_tomorrow: "expire demain",
+    expires_in_days: |days| format!("expire dans {days} jours"),
+    left: |left| {
+        // French counts zero as singular.
+        if left < 2 {
+            format!("{left} récupération restante")
+        } else {
+            format!("{left} récupérations restantes")
+        }
+    },
+    and_more: "…et la suite",
 };
