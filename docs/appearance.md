@@ -19,7 +19,7 @@ Code: `tessera_core::appearance` (the lists), `api/preferences.rs` (one person's
 Each name selects a block of CSS that ships with the frontend, switched by an attribute on `<html>`:
 
 ```html
-<html lang="zh-Hant" data-mode="dark" data-theme="sepia" data-accent="rose" class="dark">
+<html lang="en" data-mode="dark" data-theme="sepia" data-accent="rose" class="dark">
 ```
 
 The server never learns what `rose` looks like. That is the point of the split, and it buys two things: colours are a design decision that travels with the design through review, and a value that can only ever be one of the names above cannot carry a stylesheet into an HTML attribute.
