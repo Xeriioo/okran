@@ -7,6 +7,14 @@ import { languageLabel } from "@tessera/upload/languages";
 import { Eye } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { StubButton } from "@/components/stub-button";
+import {
+  Ticket,
+  TicketBody,
+  TicketHeading,
+  TicketSkeleton,
+  TicketStub,
+} from "@/components/ticket";
 import { useShareTicket } from "@/hooks/use-share";
 import { buildTransferUrl } from "@/lib/api/share";
 import type { OpenedFile, OpenedShare } from "@/lib/download/encrypted";
@@ -20,14 +28,6 @@ import { canSaveStreams, openSaveTarget } from "@/lib/download/save-stream";
 import { zipLength, zipStream } from "@/lib/download/zip";
 import * as m from "@/paraglide/messages";
 import { FileHero, SheetHero } from "@/routes/_site/-components/file-sheet";
-import { StubButton } from "@/routes/_site/-components/stub-button";
-import {
-  Ticket,
-  TicketBody,
-  TicketHeading,
-  TicketSkeleton,
-  TicketStub,
-} from "@/routes/_site/-components/ticket";
 
 import { CopyButton } from "./copy-button";
 import { DownloadButton } from "./download-button";

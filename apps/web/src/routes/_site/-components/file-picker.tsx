@@ -1,9 +1,15 @@
+import { IconCloudUpload } from "@tabler/icons-react";
+import { formatBytes } from "@tessera/ui/lib/format";
 import { cn } from "@tessera/ui/lib/utils";
 import type { FileEntry } from "@tessera/upload";
-import { useRef } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useRef, useState } from "react";
 
+import { EASE_OUT } from "@/lib/motion";
 import * as m from "@/paraglide/messages";
 
+import { DitherField } from "./dither-field";
+import { extensionOf, fileKindOf } from "./file-kind";
 import { FileSheet } from "./file-sheet";
 
 /** Opens the browser's file or folder picker. Render `input` once, anywhere. */
@@ -40,67 +46,129 @@ export function useFilePicker(onSelectFiles: (entries: FileEntry[]) => void) {
   return { input, open };
 }
 
-const SHEET =
-  "absolute bottom-0 left-1/2 w-22 origin-bottom transition-transform duration-300 ease-out motion-reduce:transition-none";
+/** Up to three sheets, one per kind of file, so a mixed drop looks mixed. */
+function sheetsFor(files: FileEntry[]) {
+  const kinds = new Map(
+    files.map(({ file }) => [fileKindOf(file.name), extensionOf(file.name)])
+  );
+  const sheets = [...kinds].slice(0, 3);
+  // Several files of one kind are still a pile
+  const [only] = sheets;
+  return only && sheets.length === 1 && files.length > 1
+    ? [only, only]
+    : sheets;
+}
+
+const FANS: Record<number, { rotate: number; x: number }[]> = {
+  1: [{ rotate: 0, x: 0 }],
+  2: [
+    { rotate: -7, x: -26 },
+    { rotate: 6, x: 26 },
+  ],
+  3: [
+    { rotate: -10, x: -52 },
+    { rotate: 10, x: 52 },
+    { rotate: 0, x: 0 },
+  ],
+};
 
 /**
- * Three sheets waiting on the ticket. They fan out under the pointer and lift
- * when files are held over the ticket, which takes the drop anywhere on it.
+ * Where files land. The surface gives way under a dragged file, and once they
+ * are let go it holds them while they are sent, so nothing changes place.
+ * The whole ticket takes the drop, not only this part of it.
  */
 export function DropZone({
   disabled,
   dragging,
+  files,
+  maxBytes,
   onClick,
 }: {
   disabled?: boolean;
   dragging: boolean;
+  /** What is being sent, or empty while waiting for a drop. */
+  files: FileEntry[];
+  maxBytes?: number;
   onClick: () => void;
 }) {
+  const holding = files.length > 0;
+  // One ring per drop: raised on the render where the files arrive
+  const [drop, setDrop] = useState({ holding, pulse: 0 });
+  if (drop.holding !== holding) {
+    setDrop({ holding, pulse: drop.pulse + (holding ? 1 : 0) });
+  }
+
   return (
     <button
-      className="group flex w-full cursor-pointer flex-col items-center gap-5 rounded-lg pt-7 pb-3 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
-      disabled={disabled}
+      className={cn(
+        "group relative flex h-46 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border bg-muted/50 outline-none transition-[background-color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none dark:bg-muted/40",
+        dragging
+          ? "bg-muted shadow-[inset_0_2px_10px_rgb(0_0_0/0.10)] dark:bg-background/50 dark:shadow-[inset_0_2px_14px_rgb(0_0_0/0.45)]"
+          : "hover:bg-muted/80 dark:hover:bg-muted/60"
+      )}
+      disabled={disabled || holding}
       onClick={onClick}
       type="button"
     >
-      <span
-        className={cn(
-          "relative block h-30 w-56 transition-transform duration-300 ease-out motion-reduce:transition-none",
-          dragging && "-translate-y-2"
+      <DitherField active={dragging} pulse={drop.pulse} />
+      <AnimatePresence initial={false} mode="popLayout">
+        {holding ? (
+          <motion.span
+            animate={{ y: 0 }}
+            className="absolute inset-x-0 top-9 flex justify-center"
+            exit={{ opacity: 0, y: 24 }}
+            initial={{ y: 150 }}
+            key="files"
+            transition={{ duration: 0.6, ease: EASE_OUT }}
+          >
+            {sheetsFor(files).map(([mark, label], index, sheets) => {
+              const place = FANS[sheets.length]?.[index];
+              return (
+                <motion.span
+                  animate={place}
+                  className="absolute top-0 origin-bottom"
+                  initial={{ rotate: 0, x: 0 }}
+                  // The pile of one kind repeats it
+                  // oxlint-disable-next-line react/no-array-index-key
+                  key={`${index}-${mark}`}
+                  transition={{ delay: 0.12, duration: 0.6, ease: EASE_OUT }}
+                >
+                  <FileSheet className="w-28" label={label} mark={mark} />
+                </motion.span>
+              );
+            })}
+          </motion.span>
+        ) : (
+          <motion.span
+            animate={{ opacity: 1, scale: dragging ? 0.97 : 1 }}
+            className="relative flex flex-col items-center"
+            exit={{ opacity: 0, scale: 0.94 }}
+            initial={{ opacity: 0, scale: 0.97 }}
+            key="empty"
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+          >
+            <span className="flex size-12 items-center justify-center rounded-xl border bg-card shadow-xs">
+              <IconCloudUpload size={22} stroke={1.75} />
+            </span>
+            <span className="sr-only">{m.upload_choose_files()}</span>
+            {!disabled && (
+              <>
+                <span className="mt-4 font-medium text-sm pointer-coarse:hidden">
+                  {m.upload_drop_here()}
+                </span>
+                {maxBytes !== undefined && (
+                  <span className="mt-1 text-muted-foreground text-sm tabular-nums pointer-coarse:mt-4">
+                    {/* A limit is a round number, "10 GB" rather than "10.0 GB" */}
+                    {m.upload_size_limit({
+                      size: formatBytes(maxBytes).replace(".0 ", " "),
+                    })}
+                  </span>
+                )}
+              </>
+            )}
+          </motion.span>
         )}
-      >
-        <FileSheet
-          className={cn(
-            SHEET,
-            dragging
-              ? "-translate-x-[125%] -rotate-14"
-              : "-translate-x-[95%] -rotate-9 group-hover:-translate-x-[108%] group-hover:-rotate-12"
-          )}
-          mark="image"
-        />
-        <FileSheet
-          className={cn(
-            SHEET,
-            dragging
-              ? "translate-x-[25%] rotate-14"
-              : "-translate-x-[5%] rotate-9 group-hover:translate-x-[8%] group-hover:rotate-12"
-          )}
-          mark="archive"
-        />
-        <FileSheet
-          className={cn(
-            SHEET,
-            "-translate-x-1/2",
-            dragging ? "-translate-y-2" : "-translate-y-1"
-          )}
-          mark="document"
-        />
-      </span>
-      {!disabled && (
-        <span className="text-muted-foreground text-sm">
-          {m.upload_button_drop_or_click()}
-        </span>
-      )}
+      </AnimatePresence>
     </button>
   );
 }

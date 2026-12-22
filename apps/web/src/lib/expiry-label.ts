@@ -18,25 +18,24 @@ export function expiryLabel(expiresAt: string | null | undefined): string {
   if (!expiresAt) {
     return m.recent_shares_never_expires();
   }
-  const remaining = new Date(expiresAt).getTime() - Date.now();
-  if (remaining <= 0) {
+  if (isExpired(expiresAt)) {
     return m.recent_shares_expired();
   }
+  return m.recent_shares_expires({ when: timeUntil(expiresAt) });
+}
+
+/** How far away a future moment is, as in "in 3 days", under a heading that says what happens then. */
+export function timeUntil(moment: string): string {
+  const remaining = new Date(moment).getTime() - Date.now();
   const format = new Intl.RelativeTimeFormat(getLocale(), { numeric: "auto" });
   if (remaining >= DAY_MS) {
-    return m.recent_shares_expires({
-      when: format.format(Math.round(remaining / DAY_MS), "day"),
-    });
+    return format.format(Math.round(remaining / DAY_MS), "day");
   }
   if (remaining >= HOUR_MS) {
-    return m.recent_shares_expires({
-      when: format.format(Math.round(remaining / HOUR_MS), "hour"),
-    });
+    return format.format(Math.round(remaining / HOUR_MS), "hour");
   }
-  return m.recent_shares_expires({
-    when: format.format(
-      Math.max(1, Math.round(remaining / MINUTE_MS)),
-      "minute"
-    ),
-  });
+  return format.format(
+    Math.max(1, Math.round(remaining / MINUTE_MS)),
+    "minute"
+  );
 }

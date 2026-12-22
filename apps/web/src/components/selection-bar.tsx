@@ -11,6 +11,9 @@ import * as m from "@/paraglide/messages";
  *
  * Wide screens: a fixed-height row above the table, so ticking the first row
  * does not push the table down. Its actions appear with the selection.
+ * With `overHeader`, it takes the place of the table's column names instead, and
+ * leaves no empty row while nothing is ticked: the parent must be `relative`
+ * and start with the table.
  * Narrow screens: hidden until something is ticked, then floats at the bottom
  * within thumb reach. The list must leave `pb-24` below itself, or the bar
  * covers the last card.
@@ -19,11 +22,13 @@ export function SelectionBar({
   selection,
   deadIds,
   onDelete,
+  overHeader = false,
 }: {
   selection: RowSelection;
   /** This page's dead rows; if there are any, a "select dead" button is added. */
   deadIds: string[];
   onDelete: () => void;
+  overHeader?: boolean;
 }) {
   const count = selection.selected.length;
 
@@ -35,8 +40,11 @@ export function SelectionBar({
         // Mobile: floating
         "fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 rounded-xl border bg-popover p-2 pl-4 text-popover-foreground shadow-lg",
         // Desktop: back in the document flow
-        "md:static md:min-h-10 md:border-none md:bg-transparent md:p-0 md:shadow-none",
-        count === 0 && "max-md:hidden"
+        overHeader
+          ? // Clear of the select-all box, which stays in reach on the left
+            "md:absolute md:inset-x-auto md:top-px md:right-px md:bottom-auto md:left-10 md:z-10 md:h-10 md:rounded-none md:rounded-tr-xl md:border-none md:bg-card md:py-0 md:pr-3 md:pl-2 md:shadow-none"
+          : "md:static md:min-h-10 md:border-none md:bg-transparent md:p-0 md:shadow-none",
+        count === 0 && (overHeader ? "hidden" : "max-md:hidden")
       )}
     >
       <p
@@ -59,11 +67,13 @@ export function SelectionBar({
       )}
       {/* On mobile this bar only appears with a selection, so "select dead"
          lives in the row above the list (`SelectAllRow`). */}
-      <SelectDeadButton
-        className="max-md:hidden"
-        deadIds={deadIds}
-        selection={selection}
-      />
+      {!overHeader && (
+        <SelectDeadButton
+          className="max-md:hidden"
+          deadIds={deadIds}
+          selection={selection}
+        />
+      )}
       {count > 0 && (
         <Button
           className="ml-auto"
@@ -125,7 +135,7 @@ export function SelectAllRow({
  * action, and picking out the greyed rows one by one is tedious. Hidden when
  * the page has no dead shares.
  */
-function SelectDeadButton({
+export function SelectDeadButton({
   selection,
   deadIds,
   className,

@@ -1,18 +1,18 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { usePasswordKey } from "@/hooks/use-password-key";
-import { useShare } from "@/hooks/use-share";
-import * as m from "@/paraglide/messages";
-import { SheetHero } from "@/routes/_site/-components/file-sheet";
-import { StubButton } from "@/routes/_site/-components/stub-button";
+import { StubButton } from "@/components/stub-button";
 import {
   Ticket,
   TicketBody,
   TicketHeading,
   TicketSkeleton,
   TicketStub,
-} from "@/routes/_site/-components/ticket";
+} from "@/components/ticket";
+import { usePasswordKey } from "@/hooks/use-password-key";
+import { useShare } from "@/hooks/use-share";
+import * as m from "@/paraglide/messages";
+import { SheetHero } from "@/routes/_site/-components/file-sheet";
 
 import { EncryptedShare } from "./encrypted-share";
 import { LinkShare } from "./link-share";

@@ -179,7 +179,6 @@ export function RegisterForm({
                   aria-invalid={fieldState.invalid}
                   autoComplete="username"
                   id="username"
-                  placeholder="alice"
                 />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
@@ -199,7 +198,6 @@ export function RegisterForm({
                   aria-invalid={fieldState.invalid}
                   autoComplete="email"
                   id="email"
-                  placeholder="m@example.com"
                   type="email"
                 />
                 {fieldState.invalid && (
@@ -275,7 +273,7 @@ function RegistrationPending({
       title={m.auth_register_pending_title()}
     >
       <Link
-        className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+        className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full")}
         to="/login"
       >
         {m.auth_back_to_login()}
@@ -297,7 +295,7 @@ function RegistrationClosed({
       title={m.auth_registration_closed_title()}
     >
       <Link
-        className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+        className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full")}
         to="/login"
       >
         {m.auth_back_to_login()}

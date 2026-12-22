@@ -136,7 +136,7 @@ const MARKS: Record<SheetMark, React.ReactNode> = {
     </>
   ),
   table: <path d="M18 42 H70 V80 H18 Z M18 55 H70 M18 68 H70 M36 42 V80" />,
-  video: <path d="M34 44 L62 61 L34 78 Z" />,
+  video: <path d="M34 40 L59 55 L34 70 Z" />,
   waiting: (
     <>
       <circle cx="44" cy="62" r="19" />

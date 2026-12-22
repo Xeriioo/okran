@@ -103,7 +103,7 @@ export function RegisterConfirmForm({
     >
       {content ? (
         <Link
-          className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+          className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full")}
           to="/register"
         >
           {m.auth_register_confirm_retry()}

@@ -8,11 +8,11 @@ const QUIET_ZONE = 2;
 const RIPPLE_STEP = 0.018;
 // Each module overlaps its neighbours slightly so no seams show between them.
 const MODULE_SIZE = 1.02;
-// Both stops are the accent pulled dark (OKLCH lightness <= 0.38, about 8:1
-// against white) so the gradient never costs a scanner its contrast. The
-// plain hex is the fallback for browsers without relative colour syntax.
-const INK_START = "oklch(from var(--primary) 0.38 c h)";
-const INK_END = "oklch(from var(--primary) 0.3 c calc(h + 50))";
+// Near-black with a trace of the accent, so it reads as printed ink and costs
+// a scanner no contrast. The plain hex is the fallback for browsers without
+// relative colour syntax.
+const INK_START = "oklch(from var(--primary) 0.24 0.02 h)";
+const INK_END = "oklch(from var(--primary) 0.2 0.02 h)";
 const INK_START_FALLBACK = "#1f1f1f";
 const INK_END_FALLBACK = "#111111";
 

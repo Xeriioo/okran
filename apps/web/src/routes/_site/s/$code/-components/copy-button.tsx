@@ -1,9 +1,9 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { StubButton } from "@/components/stub-button";
 import { copyText } from "@/lib/copy-text";
 import * as m from "@/paraglide/messages";
-import { StubButton } from "@/routes/_site/-components/stub-button";
 
 const COPIED_MS = 2000;
 

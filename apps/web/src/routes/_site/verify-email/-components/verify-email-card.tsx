@@ -51,7 +51,7 @@ export function VerifyEmailCard({ token }: { token: string | undefined }) {
 
 /** The mail is often opened on another device; signed out there, go to sign-in, not account settings. */
 function NextStep({ signedIn }: { signedIn: boolean }) {
-  const className = buttonVariants({ className: "w-full" });
+  const className = buttonVariants({ className: "h-11 w-full" });
 
   return signedIn ? (
     <Link className={className} search={{ tab: "account" }} to="/user">

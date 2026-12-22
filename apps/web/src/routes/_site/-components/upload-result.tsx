@@ -22,6 +22,13 @@ import { useEffect, useState } from "react";
 
 import { AnimatedQRCode } from "@/components/animated-qr-code";
 import { ScanStatus } from "@/components/scan/scan-status";
+import { StubButton } from "@/components/stub-button";
+import {
+  Ticket,
+  TicketBody,
+  TicketHeading,
+  TicketStub,
+} from "@/components/ticket";
 import { useManagedShare } from "@/hooks/use-managed-share";
 import { apiErrorMessage } from "@/lib/api-error";
 import { copyText } from "@/lib/copy-text";
@@ -33,8 +40,6 @@ import { useShareKeysStore } from "@/stores/share-keys";
 
 import { ShareSettingsPanel, expiresAtFrom } from "./share-settings-panel";
 import type { ShareSettingsSnapshot } from "./share-settings-panel";
-import { StubButton } from "./stub-button";
-import { Ticket, TicketBody, TicketHeading, TicketStub } from "./ticket";
 
 interface UploadResultProps {
   onReset: () => void;
@@ -169,13 +174,17 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
         )}
       </TicketBody>
       <TicketStub>
-        {/* Copying takes the whole link, even where the end of it is cut off */}
-        <p
-          className="truncate text-center font-mono text-sm"
-          title={result.shortUrl}
-        >
-          {result.shortUrl}
-        </p>
+        <div className="flex min-w-0 flex-col items-center gap-1.5 pt-1 pb-1.5 text-center">
+          {/* The code alone cannot open a link that carries its key */}
+          {!result.shortUrl.includes("#") && <ShareCode code={result.code} />}
+          {/* Copying takes the whole link, even where the end of it is cut off */}
+          <p
+            className="max-w-full truncate font-mono text-muted-foreground text-xs"
+            title={result.shortUrl}
+          >
+            {result.shortUrl}
+          </p>
+        </div>
         <StubButton
           icon={copied ? <Check /> : <Copy />}
           label={copied ? m.share_copied() : m.share_copy()}
@@ -277,5 +286,18 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
         </ResponsiveDialog>
       </div>
     </Ticket>
+  );
+}
+
+/** The code as printed on a ticket, in groups of four, to read aloud or type on another device. */
+function ShareCode({ code }: { code: string }) {
+  return (
+    <p className="flex gap-[0.45em] slashed-zero font-medium font-mono text-3xl leading-tight tracking-wide">
+      {(code.match(/.{1,4}/g) ?? [code]).map((group, index) => (
+        // Groups of one code can repeat, and never move
+        // oxlint-disable-next-line react/no-array-index-key
+        <span key={index}>{group}</span>
+      ))}
+    </p>
   );
 }

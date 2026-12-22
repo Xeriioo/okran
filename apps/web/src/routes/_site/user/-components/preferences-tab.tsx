@@ -1,9 +1,4 @@
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-} from "@tessera/ui/components/field";
+import { Field, FieldContent, FieldLabel } from "@tessera/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -49,9 +44,6 @@ function LanguageField() {
     <Field orientation="horizontal">
       <FieldContent>
         <FieldLabel>{m.user_prefs_language_title()}</FieldLabel>
-        <FieldDescription>
-          {m.user_prefs_language_description()}
-        </FieldDescription>
       </FieldContent>
       <Select
         onValueChange={(value) => setLocale(value as Locale)}
@@ -90,9 +82,6 @@ function TimeFormatField() {
     <Field orientation="horizontal">
       <FieldContent>
         <FieldLabel>{m.user_prefs_time_format_title()}</FieldLabel>
-        <FieldDescription>
-          {m.user_prefs_time_format_description()}
-        </FieldDescription>
       </FieldContent>
       <Select
         onValueChange={(value) => setTimeFormat(value as TimeFormat)}

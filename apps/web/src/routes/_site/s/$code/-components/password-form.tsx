@@ -4,8 +4,8 @@ import { Eye, EyeOff } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 
+import { StubButton } from "@/components/stub-button";
 import * as m from "@/paraglide/messages";
-import { StubButton } from "@/routes/_site/-components/stub-button";
 
 /**
  * Share passwords have no fixed length (the backend only requires at least 4

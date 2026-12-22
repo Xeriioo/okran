@@ -1,11 +1,11 @@
-import { SheetHero } from "@/routes/_site/-components/file-sheet";
-import type { SheetMark } from "@/routes/_site/-components/file-sheet";
 import {
   Ticket,
   TicketBody,
   TicketHeading,
   TicketStub,
-} from "@/routes/_site/-components/ticket";
+} from "@/components/ticket";
+import { SheetHero } from "@/routes/_site/-components/file-sheet";
+import type { SheetMark } from "@/routes/_site/-components/file-sheet";
 
 /** A share page that has something to say instead of content to show. */
 export function StatusCard({

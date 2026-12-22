@@ -34,11 +34,10 @@ import {
   EDITOR_DEBOUNCE_MS,
   MermaidDiagram,
 } from "@/components/mermaid/mermaid-diagram";
+import { StubButton } from "@/components/stub-button";
 import { SvgImage } from "@/components/svg-image";
 import { readPasteSource } from "@/lib/paste-source";
 import * as m from "@/paraglide/messages";
-
-import { StubButton } from "./stub-button";
 
 // Adding a language touches the places listed in @tessera/upload's
 // `languages/index.ts`, and one more here: LANGUAGES, the select option and

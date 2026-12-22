@@ -8,11 +8,12 @@ import {
   TabsList,
   TabsTrigger,
 } from "@tessera/ui/components/tabs";
-import { formatBytes } from "@tessera/ui/lib/format";
 import type { FileEntry } from "@tessera/upload";
 import { MotionConfig } from "motion/react";
 import { Suspense, lazy, useRef, useState } from "react";
 
+import { StubButton } from "@/components/stub-button";
+import { Ticket, TicketBody, TicketStub } from "@/components/ticket";
 import { useCapabilities } from "@/hooks/use-capabilities";
 import type { SharedDraft } from "@/lib/pwa/shared-payload";
 import { uploader } from "@/lib/uploader";
@@ -29,7 +30,6 @@ import {
   entriesFromDataTransfer,
   useFilePicker,
 } from "./file-picker";
-import { FileHero, SheetHero } from "./file-sheet";
 import { LinkUploadForm } from "./link-upload-form";
 import {
   MetadataField,
@@ -37,9 +37,8 @@ import {
   stripsMetadata,
 } from "./metadata-field";
 import { RecentShares } from "./recent-shares";
+import { SendingFiles } from "./sending-files";
 import { SharedFiles } from "./shared-files";
-import { StubButton } from "./stub-button";
-import { Ticket, TicketBody, TicketHeading, TicketStub } from "./ticket";
 import { UploadProgress } from "./upload-progress";
 import { UploadResult } from "./upload-result";
 import { useSubmit } from "./use-submit";
@@ -71,14 +70,15 @@ interface UploadPanelProps {
 }
 
 export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
-  const { status, progress, result, start, reset } = useSubmit();
+  const { cancel, progress, reset, result, start, status } = useSubmit();
   const capabilities = useCapabilities();
   const [tab, setTab] = useState("file");
   const [encryption, setEncryption] = useState<EncryptionState>(NO_ENCRYPTION);
   const [showEncryptionError, setShowEncryptionError] = useState(false);
   const [keepMetadata, setKeepMetadata] = useState(false);
-  /** The files on their way, shown on the ticket while they upload. */
+  /** The files on their way, kept after a failure so they can be sent again. */
   const [sending, setSending] = useState<FileEntry[]>([]);
+  const [failure, setFailure] = useState<Failure | null>(null);
   // Remounts the tabs on each share, so the link and code prefill applies
   // even when the previous share went to the same tab.
   const [sharedKey, setSharedKey] = useState(0);
@@ -120,15 +120,19 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
       return;
     }
     setSending(files);
-    start((onProgress) =>
-      uploader.upload(
-        { files, type: "file" },
-        {
-          encryption: choice,
-          onProgress,
-          stripMetadata: stripsMetadata(offerMetadata, keepMetadata),
-        }
-      )
+    setFailure(null);
+    start(
+      (onProgress, signal) =>
+        uploader.upload(
+          { files, type: "file" },
+          {
+            encryption: choice,
+            onProgress,
+            signal,
+            stripMetadata: stripsMetadata(offerMetadata, keepMetadata),
+          }
+        ),
+      (reason, at) => setFailure({ at, reason })
     );
   };
 
@@ -156,6 +160,10 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
     );
   };
 
+  /** The files on the ticket: on their way, or stopped by a failure. */
+  const held = tab === "file" && (!idle || failure) ? sending : [];
+  /** Whether the options still matter: a retry sends the files as they were chosen. */
+  const editable = idle && !mustSignIn && held.length === 0;
   const picker = useFilePicker(handleSelectFiles);
   const sharedFiles = shared?.kind === "file" ? shared.files : null;
   const drop = useFileDrop(
@@ -183,7 +191,16 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
 
   const renderAction = () => {
     if (!idle) {
-      return <UploadProgress progress={progress} />;
+      // Files show their own progress above, which leaves the stub for the way out
+      return tab === "file" ? (
+        <StubButton
+          label={m.common_cancel()}
+          onClick={cancel}
+          variant="outline"
+        />
+      ) : (
+        <UploadProgress progress={progress} />
+      );
     }
     if (mustSignIn) {
       return (
@@ -211,6 +228,24 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
           label={m.upload_shorten_link()}
           type="submit"
         />
+      );
+    }
+    if (failure) {
+      return (
+        <div className="flex flex-col gap-1.5">
+          <StubButton
+            label={m.upload_retry()}
+            onClick={() => handleSelectFiles(sending)}
+          />
+          <Button
+            className="h-10 text-muted-foreground"
+            onClick={() => setFailure(null)}
+            type="button"
+            variant="ghost"
+          >
+            {m.upload_shared_files_discard()}
+          </Button>
+        </div>
       );
     }
     if (sharedFiles) {
@@ -259,33 +294,33 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
         {picker.input}
         <Ticket>
           <TicketBody>
-            {!idle && tab === "file" ? (
-              <SendingFiles files={sending} />
-            ) : (
-              // Still readable while it uploads, but no longer editable
-              <div className="flex flex-col gap-4 p-5 sm:p-6" inert={!idle}>
-                <h1 className="font-semibold text-xl tracking-tight">
-                  {m.upload_share_something()}
-                </h1>
-                <UploadTabs
-                  disabled={mustSignIn}
-                  dragging={drop.dragging}
-                  key={sharedKey}
-                  onPickFiles={() => picker.open()}
-                  onSubmitCode={handleSubmitCode}
-                  onSubmitLink={handleSubmitLink}
-                  onTabChange={setTab}
-                  shared={shared}
-                  tab={tab}
-                />
-              </div>
-            )}
+            <div className="flex flex-col gap-4 p-5 sm:p-6">
+              <h1 className="font-semibold text-xl tracking-tight">
+                {m.upload_share_something()}
+              </h1>
+              <UploadTabs
+                busy={!idle}
+                disabled={mustSignIn}
+                dragging={drop.dragging}
+                failure={failure}
+                files={held}
+                key={sharedKey}
+                maxBytes={capabilities.data?.max_upload_bytes}
+                onPickFiles={() => picker.open()}
+                onSubmitCode={handleSubmitCode}
+                onSubmitLink={handleSubmitLink}
+                onTabChange={setTab}
+                progress={failure?.at ?? progress}
+                shared={shared}
+                tab={tab}
+              />
+            </div>
           </TicketBody>
           <TicketStub>
-            {idle && !mustSignIn && offerMetadata && (
+            {editable && offerMetadata && (
               <MetadataField keep={keepMetadata} onChange={setKeepMetadata} />
             )}
-            {idle && !mustSignIn && offerEncryption && (
+            {editable && offerEncryption && (
               <EncryptionField
                 onChange={(next) => {
                   setEncryption(next);
@@ -304,25 +339,42 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
   );
 }
 
+interface Failure {
+  /** The overall percentage reached, which tells the file it stopped on. */
+  at: number;
+  reason: string;
+}
+
 interface UploadTabsProps {
+  /** Something is being sent: still readable, no longer editable. */
+  busy: boolean;
   disabled: boolean;
   dragging: boolean;
+  failure: Failure | null;
+  files: FileEntry[];
+  maxBytes?: number;
   onPickFiles: () => void;
   onSubmitCode: (payload: CodePayload) => void;
   onSubmitLink: (payload: { url: string }) => void;
   onTabChange: (tab: string) => void;
+  progress: number;
   shared?: SharedDraft | null;
   tab: string;
 }
 
 /** The three things one can share, and the field for each. */
 function UploadTabs({
+  busy,
   disabled,
   dragging,
+  failure,
+  files,
+  maxBytes,
   onPickFiles,
   onSubmitCode,
   onSubmitLink,
   onTabChange,
+  progress,
   shared,
   tab,
 }: UploadTabsProps) {
@@ -332,7 +384,7 @@ function UploadTabs({
       onValueChange={(value) => onTabChange(String(value))}
       value={tab}
     >
-      <TabsList className="w-full group-data-horizontal/tabs:h-10">
+      <TabsList className="w-full group-data-horizontal/tabs:h-10" inert={busy}>
         <TabsTrigger value="file">{m.upload_tab_file()}</TabsTrigger>
         <TabsTrigger
           onFocus={loadCodeUploadForm}
@@ -345,17 +397,28 @@ function UploadTabs({
       </TabsList>
 
       <TabsContent value="file">
-        {shared?.kind === "file" ? (
+        {shared?.kind === "file" && files.length === 0 ? (
           <SharedFiles files={shared.files} />
         ) : (
-          <DropZone
-            disabled={disabled}
-            dragging={dragging}
-            onClick={onPickFiles}
-          />
+          <>
+            <DropZone
+              disabled={disabled}
+              dragging={dragging}
+              files={files}
+              maxBytes={maxBytes}
+              onClick={onPickFiles}
+            />
+            {files.length > 0 && (
+              <SendingFiles
+                failure={failure?.reason ?? null}
+                files={files}
+                progress={progress}
+              />
+            )}
+          </>
         )}
       </TabsContent>
-      <TabsContent className="min-w-0" value="code">
+      <TabsContent className="min-w-0" inert={busy} value="code">
         <Suspense fallback={<CodeUploadFormSkeleton />}>
           <CodeUploadForm
             id={CODE_FORM}
@@ -367,7 +430,7 @@ function UploadTabs({
           />
         </Suspense>
       </TabsContent>
-      <TabsContent value="link">
+      <TabsContent inert={busy} value="link">
         <LinkUploadForm
           id={LINK_FORM}
           initialUrl={shared?.kind === "link" ? shared.url : undefined}
@@ -375,33 +438,6 @@ function UploadTabs({
         />
       </TabsContent>
     </Tabs>
-  );
-}
-
-/** What is being sent, drawn the way the person opening the link will see it. */
-function SendingFiles({ files }: { files: FileEntry[] }) {
-  const [first] = files;
-  const total = files.reduce((sum, { file }) => sum + file.size, 0);
-  if (!first) {
-    return null;
-  }
-  return (
-    <>
-      {files.length === 1 ? (
-        <FileHero filename={first.file.name} />
-      ) : (
-        <SheetHero mark="archive" />
-      )}
-      <TicketHeading
-        title={
-          files.length === 1
-            ? first.file.name
-            : m.share_file_count({ count: files.length })
-        }
-      >
-        {formatBytes(total)}
-      </TicketHeading>
-    </>
   );
 }
 

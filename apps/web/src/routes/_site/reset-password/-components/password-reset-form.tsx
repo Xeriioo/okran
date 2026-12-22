@@ -151,7 +151,6 @@ export function PasswordResetForm({
                   {...field}
                   aria-invalid={fieldState.invalid}
                   id="password"
-                  placeholder={m.auth_enter_password()}
                   type="password"
                 />
                 <PasswordRequirements
@@ -179,7 +178,6 @@ export function PasswordResetForm({
                   {...field}
                   aria-invalid={fieldState.invalid}
                   id="confirmPassword"
-                  placeholder={m.auth_confirm_password()}
                   type="password"
                 />
                 {fieldState.invalid && (

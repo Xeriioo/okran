@@ -87,7 +87,6 @@ export function ForgotPasswordForm({
                     {...field}
                     aria-invalid={fieldState.invalid}
                     id="email"
-                    placeholder="m@example.com"
                     type="email"
                   />
                   {fieldState.invalid && (

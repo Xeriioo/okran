@@ -4,7 +4,6 @@ import { useLogin } from "@tessera/auth/hooks";
 import { Button } from "@tessera/ui/components/button";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -15,11 +14,13 @@ import { Controller, useForm } from "react-hook-form";
 
 import { AuthCard } from "@/components/auth-card";
 import { useCapabilities } from "@/hooks/use-capabilities";
+import { useProviders } from "@/hooks/use-identity-providers";
 import { apiErrorMessage } from "@/lib/api-error";
 import { loginSchema } from "@/lib/api/auth-schema";
 import type { LoginFormValues } from "@/lib/api/auth-schema";
 import { oidcErrorMessage } from "@/lib/api/identity-provider";
 import { safeRedirect } from "@/lib/safe-redirect";
+import { isPasskeySupported } from "@/lib/webauthn";
 import * as m from "@/paraglide/messages";
 
 import { MfaCodeStep } from "./mfa-code-step";
@@ -37,6 +38,7 @@ export function LoginForm({
   const search = routeApi.useSearch();
   const login = useLogin();
   const { data: capabilities } = useCapabilities();
+  const providers = useProviders();
   const { control, handleSubmit } = useForm<LoginFormValues>({
     defaultValues: { identifier: "", password: "" },
     resolver: zodResolver(loginSchema),
@@ -73,6 +75,17 @@ export function LoginForm({
 
   const formError = login.error ? apiErrorMessage(login.error) : null;
 
+  // With registration closed, do not point at a dead end. If capabilities
+  // cannot be read it shows anyway: a missing link is harder to notice than an
+  // extra one.
+  const canRegister = capabilities?.registration !== "closed";
+  // Without any of these the ticket has nothing to put on its stub
+  const hasOtherWays =
+    canRegister ||
+    isPasskeySupported() ||
+    providers.isPending ||
+    providers.data?.some((provider) => provider.enabled) === true;
+
   /*
    * When a provider sign-in fails the server sends the user back here with a
    * code. An unknown code (one the server added that we have not caught up
@@ -88,6 +101,32 @@ export function LoginForm({
       {...props}
       description={
         ticket ? m.auth_mfa_description() : m.auth_sign_in_description()
+      }
+      stub={
+        !ticket &&
+        hasOtherWays && (
+          <>
+            <PasskeySignInButton onSignedIn={handleSignedIn} />
+            <ProviderButtons
+              invite={search.invite}
+              returnTo={
+                safeRedirect(search.redirect, window.location.origin) ??
+                undefined
+              }
+            />
+            {canRegister && (
+              <p className="text-center text-muted-foreground text-sm">
+                {m.auth_no_account()}{" "}
+                <Link
+                  className="text-foreground underline underline-offset-4"
+                  to="/register"
+                >
+                  {m.auth_sign_up_link()}
+                </Link>
+              </p>
+            )}
+          </>
+        )
       }
       title={ticket ? m.auth_mfa_title() : m.auth_welcome_back()}
     >
@@ -120,7 +159,6 @@ export function LoginForm({
                     {...field}
                     aria-invalid={fieldState.invalid}
                     id="identifier"
-                    placeholder="m@example.com"
                   />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
@@ -177,31 +215,6 @@ export function LoginForm({
               >
                 {login.isPending ? m.auth_signing_in() : m.auth_sign_in()}
               </Button>
-
-              <PasskeySignInButton onSignedIn={handleSignedIn} />
-              <ProviderButtons
-                invite={search.invite}
-                returnTo={
-                  safeRedirect(search.redirect, window.location.origin) ??
-                  undefined
-                }
-              />
-              {/*
-                With registration closed, do not point at a dead end.
-                If capabilities cannot be read it shows anyway: a
-                missing link is harder to notice than an extra one.
-              */}
-              {capabilities?.registration === "closed" ? null : (
-                <FieldDescription className="text-center">
-                  {m.auth_no_account()}{" "}
-                  <Link
-                    className="underline-offset-4 hover:underline"
-                    to="/register"
-                  >
-                    {m.auth_sign_up_link()}
-                  </Link>
-                </FieldDescription>
-              )}
             </Field>
           </FieldGroup>
         </form>

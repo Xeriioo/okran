@@ -1,7 +1,7 @@
 import { Check, Download, LoaderCircle } from "lucide-react";
 
+import { StubButton } from "@/components/stub-button";
 import * as m from "@/paraglide/messages";
-import { StubButton } from "@/routes/_site/-components/stub-button";
 
 export type DownloadState =
   | "decrypting"

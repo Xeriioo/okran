@@ -2,11 +2,16 @@ import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
 import { buttonVariants } from "@tessera/ui/components/button";
+import { Skeleton } from "@tessera/ui/components/skeleton";
 import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
 import { DeadSharesNote } from "@/components/dead-shares-note";
-import { SelectAllRow, SelectionBar } from "@/components/selection-bar";
+import {
+  SelectAllRow,
+  SelectDeadButton,
+  SelectionBar,
+} from "@/components/selection-bar";
 import { useRowSelection } from "@/hooks/use-row-selection";
 import {
   MY_SHARES_KEY,
@@ -20,7 +25,7 @@ import { useShareKeysStore } from "@/stores/share-keys";
 import { ManageShareDialog } from "../../-components/manage-share-dialog";
 import type { ManagedShare } from "../../-components/manage-share-dialog";
 import { DeleteShareDialog } from "./delete-share-dialog";
-import { shareState } from "./share-fields";
+import { shareName, shareState } from "./share-fields";
 import type { Share } from "./share-fields";
 import { SharesList } from "./shares-list";
 import { SharesTable } from "./shares-table";
@@ -72,9 +77,7 @@ export function MyShares({ page }: { page: number }) {
   };
 
   if (shares.isPending) {
-    return (
-      <p className="text-muted-foreground text-sm">{m.shares_loading()}</p>
-    );
+    return <SharesSkeleton />;
   }
 
   if (shares.isError) {
@@ -113,11 +116,6 @@ export function MyShares({ page }: { page: number }) {
         selection.selected.length > 0 && "max-md:pb-20"
       )}
     >
-      <SelectionBar
-        deadIds={deadCodes}
-        onDelete={handleDeleteSelected}
-        selection={selection}
-      />
       <div className="md:hidden">
         <SelectAllRow deadIds={deadCodes} selection={selection} />
         <SharesList
@@ -127,17 +125,32 @@ export function MyShares({ page }: { page: number }) {
           shares={rows}
         />
       </div>
-      <div className="hidden overflow-hidden rounded-lg border bg-card md:block">
-        <SharesTable
-          onDelete={(share) => setDeleting([share])}
-          onManage={handleManage}
+      <div className="relative">
+        <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
+          <SharesTable
+            onDelete={(share) => setDeleting([share])}
+            onManage={handleManage}
+            selection={selection}
+            shares={rows}
+          />
+        </div>
+        <SelectionBar
+          deadIds={deadCodes}
+          onDelete={handleDeleteSelected}
+          overHeader
           selection={selection}
-          shares={rows}
         />
       </div>
 
       {deadCodes.length > 0 && (
-        <DeadSharesNote>{m.shares_dead_note()}</DeadSharesNote>
+        <div className="flex items-center justify-between gap-4">
+          <DeadSharesNote>{m.shares_dead_note()}</DeadSharesNote>
+          <SelectDeadButton
+            className="max-md:hidden"
+            deadIds={deadCodes}
+            selection={selection}
+          />
+        </div>
       )}
 
       <SharesPagination offset={offset} page={page} total={total} />
@@ -163,6 +176,26 @@ export function MyShares({ page }: { page: number }) {
   );
 }
 
+/** The rows' place while they load. It waits a moment, since most lists arrive before anyone would see it. */
+function SharesSkeleton() {
+  return (
+    <div className="fade-in animate-in fill-mode-both divide-y rounded-xl border bg-card delay-300 duration-300">
+      <p className="sr-only" role="status">
+        {m.shares_loading()}
+      </p>
+      {["w-48", "w-64", "w-40", "w-56"].map((width) => (
+        <div className="flex h-16 items-center gap-3.5 px-4" key={width}>
+          <Skeleton className="h-9 w-7" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className={cn("h-3.5", width)} />
+            <Skeleton className="h-3 w-20" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** List data is fresh from the server, so no refetch. Authorised by the session, so no token. */
 function toManaged(share: Share): ManagedShare {
   const result = uploader.toResult(share);
@@ -182,7 +215,7 @@ function toManaged(share: Share): ManagedShare {
     },
     keyMissing: share.encryption === "link" && !key,
     shortUrl: key ? `${result.shortUrl}#${key}` : result.shortUrl,
-    title: result.fileName,
+    title: shareName(share) ?? result.fileName,
   };
 }
 
