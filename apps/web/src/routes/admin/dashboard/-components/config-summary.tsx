@@ -113,7 +113,7 @@ export function ConfigSummary() {
         <LoadError>{m.dashboard_config_load_error()}</LoadError>
       )}
       {settings.data && (
-        <dl className="divide-y border-t">
+        <dl className="pb-1">
           {ROWS.map((row) => (
             <ConfigRow
               key={row.key}
@@ -141,7 +141,7 @@ function ConfigRow({
   const label = row.label();
 
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2 text-sm">
+    <div className="flex items-baseline justify-between gap-4 py-1.75 text-sm max-md:py-2.5">
       <dt className="text-muted-foreground">
         {row.to ? (
           <Link

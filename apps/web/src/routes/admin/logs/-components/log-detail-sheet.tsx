@@ -135,7 +135,7 @@ function LogDetailBody({ entry }: { entry: LogEntry }) {
       </Section>
       {fields.length > 0 && (
         <Section title={m.logs_detail_fields()}>
-          <div className="flex flex-col divide-y border-y">
+          <div className="flex flex-col gap-3">
             {fields.map(([key, value]) => (
               <FieldBox key={key} name={key} value={value} />
             ))}
@@ -189,7 +189,7 @@ function ValueBox({
 function FieldBox({ name, value }: { name: string; value: unknown }) {
   const text = formatValue(value);
   return (
-    <div className="flex items-start justify-between gap-3 py-2">
+    <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-0.5 font-mono text-xs">
         <span className="text-muted-foreground">{name}</span>
         <span className="whitespace-pre-wrap break-all">{text}</span>
@@ -222,7 +222,7 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="font-medium text-sm">{title}</h3>
+      <h3 className="text-muted-foreground text-sm">{title}</h3>
       {children}
     </section>
   );

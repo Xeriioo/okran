@@ -12,8 +12,7 @@ import {
   ListSkeleton,
 } from "@/components/admin/list-state";
 import { Pager } from "@/components/admin/pager";
-import { ListBar } from "@/components/admin/section";
-import { INK_SWITCH } from "@/components/admin/tone";
+import { ListBar, Surface } from "@/components/admin/section";
 import { useSetUserState, useUsers } from "@/hooks/admin/use-users";
 import type { AdminUser } from "@/lib/admin/accounts";
 import { isDeletedAccount } from "@/lib/admin/accounts";
@@ -164,7 +163,7 @@ function UsersComponent() {
 
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <Surface className="gap-1">
         <ListBar
           summary={
             users.data && m.admin_list_total({ total: users.data.meta.total })
@@ -173,12 +172,14 @@ function UsersComponent() {
           <span className="flex items-center gap-2">
             <Switch
               checked={deleted}
-              className={INK_SWITCH}
               id="users-show-deleted"
               onCheckedChange={handleShowDeletedChange}
               size="sm"
             />
-            <Label className="font-normal" htmlFor="users-show-deleted">
+            <Label
+              className="font-normal text-muted-foreground"
+              htmlFor="users-show-deleted"
+            >
               {m.users_show_deleted()}
             </Label>
           </span>
@@ -220,7 +221,7 @@ function UsersComponent() {
             total={users.data.meta.total}
           />
         )}
-      </div>
+      </Surface>
 
       {canSetRole && (
         <SetUserRoleDialog

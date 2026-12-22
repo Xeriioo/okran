@@ -16,20 +16,10 @@ function sectionOf(pathname: string) {
 }
 
 /**
- * The surface the navigation sits on. In light mode the palettes keep it within a
- * hair of the page colour, so a little ink is mixed in to tell the two apart.
- */
-const FRAME =
-  "bg-[color-mix(in_oklch,var(--sidebar),var(--foreground)_3%)] dark:bg-sidebar";
-
-/** The page itself: a sheet laid on that surface, with one rounded corner. */
-const SHEET =
-  "min-w-0 md:mt-2 md:rounded-tl-xl md:border-t md:border-l md:border-sidebar-border";
-
-/**
- * The admin frame: sidebar, title bar and content area. Rendered once by the
- * `/admin` layout, so on navigation the sidebar and title bar stay put and only
- * the content replays its entrance animation.
+ * The admin frame: sidebar, title bar and content area, all on the page's own colour,
+ * so the panels are the only surfaces. Rendered once by the `/admin` layout: on
+ * navigation the sidebar and title bar stay put and only the content replays its
+ * entrance animation.
  */
 export function AdminShell({
   crumbs,
@@ -44,20 +34,20 @@ export function AdminShell({
 
   return (
     <SidebarProvider
-      className={FRAME}
+      className="bg-background"
       style={
         {
-          "--header-height": "calc(var(--spacing) * 12)",
-          "--sidebar-width": "calc(var(--spacing) * 58)",
+          "--header-height": "calc(var(--spacing) * 16)",
+          "--sidebar-width": "calc(var(--spacing) * 60)",
         } as React.CSSProperties
       }
     >
       <AppSidebar />
-      <SidebarInset className={SHEET}>
+      <SidebarInset className="min-w-0">
         <SiteHeader crumbs={crumbs} />
         <div className="flex flex-1 flex-col">
           <PageTransition
-            className="@container/main flex w-full max-w-[90rem] flex-1 flex-col gap-6 px-4 py-5 lg:px-6"
+            className="@container/main flex w-full max-w-[90rem] flex-1 flex-col gap-4 px-4 pt-1 pb-6 md:pr-6 md:pl-3"
             transitionKey={section}
           >
             {children}

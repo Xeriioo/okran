@@ -14,7 +14,8 @@ import { toast } from "@tessera/ui/components/toast";
 import { cn } from "@tessera/ui/lib/utils";
 import { useEffect, useState } from "react";
 
-import { RuledList } from "@/components/admin/admin-table";
+import { CHIP } from "@/components/admin/controls";
+import { ROW_DETAIL, ROW_TITLE, RowList } from "@/components/admin/item-row";
 import {
   ListEmpty,
   ListError,
@@ -109,6 +110,7 @@ export function ResetSettings() {
           canWrite &&
           total > 0 && (
             <Button
+              className={CHIP}
               onClick={() =>
                 setPending({
                   all: true,
@@ -117,7 +119,6 @@ export function ResetSettings() {
                   title: "",
                 })
               }
-              size="sm"
               type="button"
               variant="outline"
             >
@@ -131,7 +132,7 @@ export function ResetSettings() {
         {sections.length === 0 ? (
           <ListEmpty>{m.settings_reset_empty()}</ListEmpty>
         ) : (
-          <RuledList>
+          <RowList>
             {sections.map((section) => (
               <SectionRow
                 canWrite={canWrite}
@@ -147,7 +148,7 @@ export function ResetSettings() {
                 section={section}
               />
             ))}
-          </RuledList>
+          </RowList>
         )}
       </SettingsCard>
 
@@ -166,10 +167,10 @@ function SectionRow({
   onReset: () => void;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+    <li className="flex min-h-15 flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-medium text-sm">{section.title}</span>
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className={ROW_TITLE}>{section.title}</span>
+        <span className={ROW_DETAIL}>
           {m.settings_reset_count({ count: section.keys.length })}
           {section.secrets > 0 &&
             ` · ${m.settings_reset_secrets({ count: section.secrets })}`}
@@ -178,14 +179,19 @@ function SectionRow({
       <div className="flex shrink-0 items-center gap-2">
         {section.url && (
           <Link
-            className={cn(buttonVariants({ size: "sm", variant: "ghost" }))}
+            className={cn(buttonVariants({ variant: "ghost" }), CHIP)}
             to={section.url}
           >
             {m.settings_reset_open()}
           </Link>
         )}
         {canWrite && (
-          <Button onClick={onReset} size="sm" type="button" variant="outline">
+          <Button
+            className={CHIP}
+            onClick={onReset}
+            type="button"
+            variant="outline"
+          >
             {m.settings_reset_section()}
           </Button>
         )}

@@ -1,3 +1,13 @@
+import {
+  IconFile,
+  IconHistory,
+  IconKey,
+  IconLogin2,
+  IconSettings,
+  IconShield,
+  IconTicket,
+  IconUser,
+} from "@tabler/icons-react";
 import { Button } from "@tessera/ui/components/button";
 import {
   TableBody,
@@ -7,14 +17,17 @@ import {
   TableRow,
 } from "@tessera/ui/components/table";
 import { cn } from "@tessera/ui/lib/utils";
+import { createElement } from "react";
 
-import { AdminTable, RuledList } from "@/components/admin/admin-table";
+import { AdminTable } from "@/components/admin/admin-table";
+import { CHIP } from "@/components/admin/controls";
+import { IconTile } from "@/components/admin/icon-tile";
+import { ROW_DETAIL, ROW_TITLE, RowList } from "@/components/admin/item-row";
 import {
   ListEmpty,
   ListError,
   ListSkeleton,
 } from "@/components/admin/list-state";
-import { ALERT_TEXT } from "@/components/admin/tone";
 import type { useAuditEvents } from "@/hooks/admin/use-audit-events";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import {
@@ -53,17 +66,17 @@ export function AuditList({ events, onSelect }: AuditListProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <RuledList className="md:hidden">
+    <>
+      <RowList className="md:hidden">
         {items.map((event) => (
           <AuditRow event={event} key={event.id} onSelect={onSelect} />
         ))}
-      </RuledList>
+      </RowList>
       <div className="hidden md:block">
         <AuditTable items={items} onSelect={onSelect} />
       </div>
       <LoadMore events={events} />
-    </div>
+    </>
   );
 }
 
@@ -73,7 +86,7 @@ function LoadMore({ events }: { events: Events }) {
   }
   return (
     <Button
-      className="self-start"
+      className={cn(CHIP, "my-1 self-center")}
       disabled={events.isFetchingNextPage}
       onClick={() => events.fetchNextPage()}
       type="button"
@@ -84,7 +97,27 @@ function LoadMore({ events }: { events: Events }) {
   );
 }
 
-/** Almost everything recorded succeeded, so that is only a quiet word; a failure stands out. */
+/** Actions are named `kind.verb`, and the kind is what the tile shows. */
+const KIND_ICONS = new Map([
+  ["api_token", IconKey],
+  ["audit", IconHistory],
+  ["auth", IconLogin2],
+  ["invite", IconTicket],
+  ["role", IconShield],
+  ["settings", IconSettings],
+  ["user", IconUser],
+]);
+
+function EventTile({ event }: { event: AuditEvent }) {
+  const kind = event.action.split(".").at(0) ?? "";
+  return (
+    <IconTile alert={event.outcome === "failure"}>
+      {createElement(KIND_ICONS.get(kind) ?? IconFile)}
+    </IconTile>
+  );
+}
+
+/** Almost everything recorded succeeded, so that is only a quiet word; a failure is red. */
 export function Outcome({
   outcome,
   className,
@@ -96,14 +129,27 @@ export function Outcome({
   return (
     <span
       className={cn(
-        outcome === "failure"
-          ? ["font-medium", ALERT_TEXT]
-          : "font-normal text-muted-foreground",
+        "font-normal",
+        outcome === "failure" ? "text-destructive" : "text-muted-foreground",
         className
       )}
     >
       {known ? OUTCOME_LABELS[outcome as AuditOutcome]() : outcome}
     </span>
+  );
+}
+
+/** Who did it, behind the word for a failure. Success is only read out. */
+function Actor({ event }: { event: AuditEvent }) {
+  const succeeded = event.outcome === "success";
+  return (
+    <>
+      <span className={succeeded ? "sr-only" : undefined}>
+        <Outcome outcome={event.outcome} />
+        {" · "}
+      </span>
+      {actorLabel(event)}
+    </>
   );
 }
 
@@ -120,12 +166,10 @@ function AuditTable({
     <AdminTable>
       <TableHeader>
         <TableRow>
-          <TableHead>{m.audit_col_time()}</TableHead>
           <TableHead>{m.audit_col_action()}</TableHead>
-          <TableHead>{m.audit_col_outcome()}</TableHead>
-          <TableHead>{m.audit_col_actor()}</TableHead>
           <TableHead>{m.audit_col_target()}</TableHead>
           <TableHead>{m.audit_col_ip()}</TableHead>
+          <TableHead className="text-right">{m.audit_col_time()}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -135,33 +179,38 @@ function AuditTable({
             key={event.id}
             onClick={() => onSelect(event)}
           >
-            <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
-              {formatDateTime(event.occurred_at)}
-            </TableCell>
             <TableCell>
-              {/* A real button inside the row, so the keyboard reaches it too. */}
-              <button
-                className="rounded-sm text-left font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                onClick={(click) => {
-                  click.stopPropagation();
-                  onSelect(event);
-                }}
-                type="button"
-              >
-                {actionLabel(event.action)}
-              </button>
+              <span className="flex items-center gap-3.5">
+                <EventTile event={event} />
+                <span className="flex min-w-0 flex-col items-start">
+                  {/* A real button inside the row, so the keyboard reaches it too. */}
+                  <button
+                    className={cn(
+                      ROW_TITLE,
+                      "rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    )}
+                    onClick={(click) => {
+                      click.stopPropagation();
+                      onSelect(event);
+                    }}
+                    type="button"
+                  >
+                    {actionLabel(event.action)}
+                  </button>
+                  <span className={cn(ROW_DETAIL, "max-w-64")}>
+                    <Actor event={event} />
+                  </span>
+                </span>
+              </span>
             </TableCell>
-            <TableCell>
-              <Outcome outcome={event.outcome} />
-            </TableCell>
-            <TableCell className="max-w-48 truncate">
-              {actorLabel(event)}
-            </TableCell>
-            <TableCell className="w-full min-w-40 max-w-0 truncate font-mono text-muted-foreground text-xs">
+            <TableCell className="w-full min-w-40 max-w-0 truncate font-mono text-[0.8125rem] text-muted-foreground">
               {targetLabel(event)}
             </TableCell>
-            <TableCell className="font-mono text-muted-foreground text-xs">
+            <TableCell className="font-mono text-[0.8125rem] text-muted-foreground">
               {event.ip_address}
+            </TableCell>
+            <TableCell className="text-right text-muted-foreground tabular-nums">
+              {formatDateTime(event.occurred_at)}
             </TableCell>
           </TableRow>
         ))}
@@ -183,26 +232,22 @@ function AuditRow({
   return (
     <li>
       <button
-        className="flex w-full flex-col gap-0.5 rounded-sm py-2.5 text-left text-muted-foreground text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted/40"
+        className="-mx-2.5 flex w-[calc(100%+1.25rem)] items-center gap-3.5 rounded-[0.8125rem] px-2.5 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted/50"
         onClick={() => onSelect(event)}
         type="button"
       >
-        <span className="flex w-full items-baseline justify-between gap-3">
-          <span className="truncate font-medium text-foreground text-sm">
-            {actionLabel(event.action)}
+        <EventTile event={event} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={ROW_TITLE}>{actionLabel(event.action)}</span>
+          <span className={ROW_DETAIL}>
+            <Actor event={event} /> · {formatDateTime(event.occurred_at)}
           </span>
-          <Outcome
-            className={cn(
-              "shrink-0",
-              event.outcome === "success" && "max-md:sr-only"
-            )}
-            outcome={event.outcome}
-          />
+          {target && (
+            <span className="truncate font-mono text-[0.8125rem] text-muted-foreground">
+              {target}
+            </span>
+          )}
         </span>
-        <span className="w-full truncate tabular-nums">
-          {actorLabel(event)} · {formatDateTime(event.occurred_at)}
-        </span>
-        {target && <span className="w-full truncate font-mono">{target}</span>}
       </button>
     </li>
   );

@@ -6,8 +6,9 @@ import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 import type * as React from "react";
 
+import { CHIP, FIELDS } from "@/components/admin/controls";
 import { LoadError } from "@/components/admin/list-state";
-import { ALERT_TEXT } from "@/components/admin/tone";
+import { Surface, SurfaceBar } from "@/components/admin/section";
 import { useCardPreviews } from "@/hooks/admin/use-og-card";
 import type { CardImage } from "@/hooks/admin/use-og-card";
 import { CARD_STATES, SAMPLE_TITLE } from "@/lib/admin/og-card";
@@ -65,7 +66,7 @@ export function OgCardPreview({ layout, language }: OgCardPreviewProps) {
             {CARD_STATES.map((state) => (
               <TabsTrigger
                 className={cn(
-                  hasError(images[state]) && [ALERT_TEXT, "underline"]
+                  hasError(images[state]) && "text-destructive underline"
                 )}
                 key={state}
                 value={state}
@@ -138,8 +139,8 @@ export function OgCardBuiltInNotice({
         </p>
         {canWrite && (
           <Button
+            className={CHIP}
             onClick={onUseStarter}
-            size="sm"
             type="button"
             variant="outline"
           >
@@ -160,18 +161,17 @@ function PreviewPanel({
   children: React.ReactNode;
 }) {
   return (
-    <section
+    <Surface
       aria-labelledby="og-preview-heading"
-      className="flex w-full min-w-0 flex-col gap-3"
+      className={cn("w-full gap-3 pb-5", FIELDS)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-sm" id="og-preview-heading">
+      <SurfaceBar action={action}>
+        <h2 className="font-medium text-[0.9375rem]" id="og-preview-heading">
           {m.settings_og_preview_label()}
         </h2>
-        {action}
-      </div>
+      </SurfaceBar>
       {children}
-    </section>
+    </Surface>
   );
 }
 
@@ -187,7 +187,7 @@ function CardFrame({
   loadingText: string;
 }) {
   return (
-    <figure className="relative aspect-1200/630 w-full overflow-hidden rounded-md border bg-background">
+    <figure className="relative aspect-1200/630 w-full overflow-hidden rounded-[0.8125rem] border bg-background">
       {image && "url" in image && (
         <img
           alt={m.settings_og_preview_alt({ state: label })}
@@ -202,10 +202,7 @@ function CardFrame({
       )}
       {image && "error" in image && (
         <p
-          className={cn(
-            "absolute inset-0 flex items-center justify-center p-6 text-center text-sm",
-            ALERT_TEXT
-          )}
+          className="absolute inset-0 flex items-center justify-center p-6 text-center text-destructive text-sm"
           role="alert"
         >
           {m.settings_og_render_failed({ reason: image.error })}

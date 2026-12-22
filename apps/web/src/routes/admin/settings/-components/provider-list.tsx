@@ -11,8 +11,8 @@ import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 import type * as React from "react";
 
-import { RuledList } from "@/components/admin/admin-table";
 import { IconTile } from "@/components/admin/icon-tile";
+import { ROW_DETAIL, ROW_TITLE, RowList } from "@/components/admin/item-row";
 import { ProviderIcon } from "@/components/provider-icon";
 import * as m from "@/paraglide/messages";
 
@@ -94,26 +94,26 @@ export function ProviderList({ settings }: { settings: Settings }) {
 
   return (
     <>
-      <RuledList>
+      <RowList className="-mx-2.5">
         {entries.map((entry) => (
           <li key={entry.id}>
             <button
-              className="flex w-full items-center gap-3 rounded-md py-3 text-left text-sm outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="flex min-h-15 w-full items-center gap-3.5 rounded-[0.8125rem] px-2.5 py-2.5 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
               onClick={() => setOpenId(entry.id)}
               type="button"
             >
               <IconTile>
-                <ProviderIcon provider={entry.icon} size={18} />
+                <ProviderIcon provider={entry.icon} size={20} />
               </IconTile>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-medium">{entry.title}</span>
-                <span className="text-pretty text-muted-foreground text-xs">
+                <span className={ROW_TITLE}>{entry.title}</span>
+                <span className={cn(ROW_DETAIL, "whitespace-normal")}>
                   {entry.description}
                 </span>
               </span>
               <span
                 className={cn(
-                  "shrink-0",
+                  "shrink-0 text-sm",
                   !entry.configured && "text-muted-foreground"
                 )}
               >
@@ -129,7 +129,7 @@ export function ProviderList({ settings }: { settings: Settings }) {
             </button>
           </li>
         ))}
-      </RuledList>
+      </RowList>
 
       <Sheet
         onOpenChange={(next) => {

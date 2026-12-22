@@ -1,26 +1,29 @@
-import { IconTrash } from "@tabler/icons-react";
+import { IconDots, IconHistory, IconTrash } from "@tabler/icons-react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@tessera/ui/components/button";
 import { Checkbox } from "@tessera/ui/components/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@tessera/ui/components/dropdown-menu";
 import { formatBytes } from "@tessera/ui/lib/format";
 import { cn } from "@tessera/ui/lib/utils";
 
-import { RuledList } from "@/components/admin/admin-table";
-import { ShareAuditLink } from "@/components/admin/audit-log-link";
-import { PurgeDate } from "@/components/admin/purge-date";
-import { ShareStatus } from "@/components/admin/share-status";
+import { useCanReadAudit } from "@/components/admin/audit-log-link";
+import { ROW_BUTTON } from "@/components/admin/controls";
+import { ROW_DETAIL, ROW_TITLE, RowList } from "@/components/admin/item-row";
+import { ShareDetail } from "@/components/admin/share-detail";
+import { ShareTile } from "@/components/admin/share-tile";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import type { RowSelection } from "@/hooks/use-row-selection";
-import {
-  isDeadShare,
-  ownerLabel,
-  shareLabel,
-  sizeLabel,
-} from "@/lib/admin/admin-shares";
+import { isDeadShare, shareLabel, sizeLabel } from "@/lib/admin/admin-shares";
 import type { AdminShare } from "@/lib/admin/admin-shares";
 import * as m from "@/paraglide/messages";
 
 /**
- * The narrow-screen layout: a ruled list, one share per row.
+ * The narrow-screen layout, one share per row.
  *
  * Here the admin decides what to clean up. Share codes are hidden from the admin, so a
  * row is not a link: tapping it toggles its checkbox, an easier target on a phone
@@ -39,7 +42,7 @@ export function AllSharesList({
   onDelete: (share: AdminShare) => void;
 }) {
   return (
-    <RuledList>
+    <RowList>
       {shares.map((share) => (
         <ShareRow
           key={share.id}
@@ -51,7 +54,7 @@ export function AllSharesList({
           share={share}
         />
       ))}
-    </RuledList>
+    </RowList>
   );
 }
 
@@ -74,16 +77,16 @@ function ShareRow({
   return (
     <li
       className={cn(
-        "relative flex items-start gap-3 py-3",
-        onSelectedChange && "has-[label:active]:bg-muted/40",
-        selected && "bg-muted/60"
+        "relative -mx-2.5 flex items-center gap-3.5 rounded-[0.8125rem] px-2.5 py-2.5",
+        onSelectedChange && "has-[label:active]:bg-muted/50",
+        selected && "bg-muted"
       )}
     >
       {onSelectedChange && (
         // The row is the checkbox's label: `after:` stretches it over the row,
-        // and the buttons sit above it with z-10.
+        // and the menu sits above it with z-10.
         // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Checkbox is a base-ui button; wrapping it in a label associates them
-        <label className="mt-0.5 flex pl-1 after:absolute after:inset-0">
+        <label className="flex after:absolute after:inset-0">
           <Checkbox
             aria-label={m.selection_select_row({ label })}
             checked={selected}
@@ -91,42 +94,81 @@ function ShareRow({
           />
         </label>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-muted-foreground text-xs tabular-nums">
-        <p
-          className={cn(
-            "truncate text-sm",
-            !dead && "font-medium text-foreground"
-          )}
-        >
+      <ShareTile
+        className={cn("max-[22.5rem]:hidden", dead && "opacity-60")}
+        share={share}
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className={cn(ROW_TITLE, dead && "text-muted-foreground")}>
           {label}
         </p>
-        <p className="truncate">
-          {ownerLabel(share)} · {formatDate(share.created_at)}
+        <p className={cn(ROW_DETAIL, "whitespace-normal")}>
+          <ShareDetail share={share} />
         </p>
-        <p>
+        <p className={cn(ROW_DETAIL, "whitespace-normal")}>
           {sizeLabel(share)} · {m.all_shares_col_served()}{" "}
-          {formatBytes(share.bytes_served)}
-        </p>
-        <p className="flex flex-wrap items-baseline gap-x-2 empty:hidden">
-          <ShareStatus quietAvailable share={share} />
-          <PurgeDate share={share} />
+          {formatBytes(share.bytes_served)} · {formatDate(share.created_at)}
         </p>
       </div>
-      <span className="relative z-10 -my-1 flex shrink-0 text-muted-foreground">
-        <ShareAuditLink className="size-10" shareId={share.id} />
-        {onDelete && (
+      <ShareMenu label={label} onDelete={onDelete} shareId={share.id} />
+    </li>
+  );
+}
+
+function ShareMenu({
+  label,
+  onDelete,
+  shareId,
+}: {
+  label: string;
+  onDelete: (() => void) | null;
+  shareId: string;
+}) {
+  const canReadAudit = useCanReadAudit();
+  if (!(canReadAudit || onDelete)) {
+    return null;
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
           <Button
-            aria-label={m.all_shares_delete_aria({ label })}
-            className="size-10"
-            onClick={onDelete}
+            aria-label={m.all_shares_actions_aria({ label })}
+            className={cn(ROW_BUTTON, "relative z-10 -mr-2")}
             size="icon"
             type="button"
             variant="ghost"
+          />
+        }
+      >
+        <IconDots />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-44">
+        {canReadAudit && (
+          <DropdownMenuItem
+            render={
+              <Link
+                search={{ target_id: shareId, target_type: "share" }}
+                to="/admin/audit-log"
+              />
+            }
+          >
+            <IconHistory />
+            {m.audit_view_log()}
+          </DropdownMenuItem>
+        )}
+        {onDelete && (
+          <DropdownMenuItem
+            aria-label={m.all_shares_delete_aria({ label })}
+            onClick={onDelete}
+            variant="destructive"
           >
             <IconTrash />
-          </Button>
+            {m.common_delete()}
+          </DropdownMenuItem>
         )}
-      </span>
-    </li>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

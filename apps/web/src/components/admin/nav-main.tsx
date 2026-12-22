@@ -18,6 +18,14 @@ import { SETTINGS_URL } from "@/components/admin/nav-items";
 import { settingsNavGroups } from "@/lib/admin/settings-nav";
 import * as m from "@/paraglide/messages";
 
+/** A sidebar entry, on the panels' corners. The icon steps back until it is the page. */
+export const NAV_BUTTON =
+  "h-9 gap-2.5 rounded-[0.75rem] px-2.5 max-md:h-11 group-data-[collapsible=icon]:rounded-[0.75rem] data-active:font-normal data-active:[&_svg]:text-sidebar-foreground [&_svg]:size-4.5 [&_svg]:stroke-[1.6] [&_svg]:text-muted-foreground";
+
+/** The page being shown is raised, like the active tab of a `TabsList`. */
+const NAV_ACTIVE =
+  "data-active:not-focus-visible:shadow-[inset_0_0_0_1px_var(--raised-border)] data-active:bg-raised data-active:text-sidebar-foreground data-active:hover:bg-raised";
+
 /**
  * The sidebar's page links. The groups are set apart by a gap; their names are
  * only read out, because ten links do not need headings to be found. The settings
@@ -51,8 +59,11 @@ export function NavMain({ groups }: { groups: AdminNavGroup[] }) {
               <SidebarMenuItem key={item.url}>
                 <SidebarMenuButton
                   className={cn(
-                    "h-8 gap-2.5 text-sidebar-foreground/80 hover:text-sidebar-foreground data-active:[&_svg]:text-sidebar-foreground max-md:h-10 [&_svg]:text-muted-foreground",
-                    hasTabs && "data-active:not-hover:bg-transparent"
+                    NAV_BUTTON,
+                    "text-sidebar-foreground/75 hover:text-sidebar-foreground",
+                    hasTabs
+                      ? "data-active:not-hover:bg-transparent"
+                      : NAV_ACTIVE
                   )}
                   render={
                     <Link
@@ -84,7 +95,7 @@ function SettingsTabs({ onNavigate }: { onNavigate: () => void }) {
   return (
     <nav
       aria-label={m.settings_page_shell_title()}
-      className="mt-0.5 ml-[0.9375rem] flex flex-col gap-1.5 border-sidebar-border border-l py-0.5"
+      className="mt-0.5 ml-[1.1875rem] flex flex-col gap-1.5 border-sidebar-border border-l py-0.5"
     >
       {settingsNavGroups().map((group) => (
         <SidebarMenuSub
@@ -95,7 +106,10 @@ function SettingsTabs({ onNavigate }: { onNavigate: () => void }) {
           {group.items.map((item) => (
             <SidebarMenuSubItem key={item.url}>
               <SidebarMenuSubButton
-                className="h-6.5 text-sidebar-foreground/75 data-active:font-medium data-active:text-sidebar-foreground data-[size=md]:text-[0.8125rem] max-md:h-9"
+                className={cn(
+                  "h-7 rounded-[0.625rem] px-2.5 text-muted-foreground data-[size=md]:text-[0.8125rem] max-md:h-10",
+                  NAV_ACTIVE
+                )}
                 render={
                   <Link
                     activeProps={{

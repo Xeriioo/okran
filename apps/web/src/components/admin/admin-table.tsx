@@ -1,26 +1,53 @@
 import { Table } from "@tessera/ui/components/table";
 import { cn } from "@tessera/ui/lib/utils";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
+import { ROW_DETAIL, ROW_TITLE } from "@/components/admin/item-row";
 
 /**
- * The console's table: a tinted header band, thin rules between the rows and no
- * frame around it, so it can sit straight on the page.
+ * The console's table, laid straight on a panel: quiet column names, and rows held
+ * apart by their height. The row under the pointer lights up a little past the panel's
+ * text edge, so its content stays aligned with the heading above.
  */
 export function AdminTable({
   className,
   ...props
 }: ComponentProps<typeof Table>) {
   return (
-    <Table
-      className={cn(
-        "[&_thead_tr]:border-0 [&_thead_tr]:hover:bg-transparent",
-        "[&_th]:h-8 [&_th]:bg-muted/60 [&_th]:px-3 [&_th]:font-medium [&_th]:text-muted-foreground [&_th]:text-xs",
-        "[&_th:first-child]:rounded-l-md [&_th:last-child]:rounded-r-md",
-        "[&_td]:h-10 [&_td]:px-3 [&_td]:py-1.5",
-        className
-      )}
-      {...props}
-    />
+    <div className="-mx-2.5">
+      <Table
+        className={cn(
+          "[&_tr]:border-0 [&_thead_tr]:hover:bg-transparent",
+          "[&_th]:h-9 [&_th]:px-3 [&_th]:font-medium [&_th]:text-[0.8125rem] [&_th]:text-muted-foreground",
+          "[&_td]:h-15 [&_td]:px-3 [&_td]:py-2",
+          "[&_tr>*:first-child]:pl-2.5 [&_tr>*:last-child]:pr-2.5",
+          "[&_td:first-child]:rounded-l-[0.8125rem] [&_td:last-child]:rounded-r-[0.8125rem]",
+          className
+        )}
+        {...props}
+      />
+    </div>
+  );
+}
+
+/** A table row's name: its tile, then the same two lines as an `ItemRow`. */
+export function NameCell({
+  tile,
+  title,
+  detail,
+}: {
+  tile: ReactNode;
+  title: ReactNode;
+  detail?: ReactNode;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-3.5">
+      {tile}
+      <span className="flex min-w-0 flex-col">
+        <span className={ROW_TITLE}>{title}</span>
+        {detail && <span className={ROW_DETAIL}>{detail}</span>}
+      </span>
+    </span>
   );
 }
 
@@ -33,20 +60,10 @@ export function RowActions({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       className={cn(
-        "flex items-center justify-end gap-0.5 text-muted-foreground",
-        "[@media(hover:hover)]:opacity-0 in-[tr:hover]:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100",
+        "flex items-center justify-end text-muted-foreground",
+        "[@media(hover:hover)]:opacity-0 in-[tr:hover]:opacity-100 in-[li:hover]:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100",
         className
       )}
-      {...props}
-    />
-  );
-}
-
-/** The same rows on a phone: a ruled list instead of a stack of boxes. */
-export function RuledList({ className, ...props }: ComponentProps<"ul">) {
-  return (
-    <ul
-      className={cn("flex flex-col divide-y border-y", className)}
       {...props}
     />
   );

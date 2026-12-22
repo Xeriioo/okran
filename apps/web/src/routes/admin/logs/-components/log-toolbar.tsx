@@ -24,8 +24,8 @@ import { formatBytes } from "@tessera/ui/lib/format";
 import { cn } from "@tessera/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
+import { CHIP, FIELDS, ROW_BUTTON } from "@/components/admin/controls";
 import { DateTimePicker } from "@/components/admin/date-time-picker";
-import { ALERT_TEXT } from "@/components/admin/tone";
 import { useLogFiles } from "@/hooks/admin/use-log-feed";
 import type {
   LiveStatus,
@@ -96,7 +96,7 @@ export function LogToolbar({
   const hasRange = filters.since !== null || filters.until !== null;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
+    <div className={cn("flex shrink-0 flex-wrap items-center gap-2", FIELDS)}>
       <Select
         onValueChange={(value) =>
           onFiltersChange({
@@ -152,6 +152,7 @@ export function LogToolbar({
         {hasRange ? (
           <Button
             aria-label={m.logs_clear_range()}
+            className={ROW_BUTTON}
             onClick={() => onFiltersChange({ since: null, until: null })}
             size="icon"
             type="button"
@@ -160,7 +161,7 @@ export function LogToolbar({
             <IconX />
           </Button>
         ) : (
-          <span className="size-8 sm:hidden" />
+          <span />
         )}
       </div>
 
@@ -168,6 +169,7 @@ export function LogToolbar({
         <StreamStatus status={feed.status} />
         {feed.status !== "history" && (
           <Button
+            className={CHIP}
             onClick={() => onPausedChange(!paused)}
             type="button"
             variant="outline"
@@ -197,9 +199,7 @@ function StreamStatus({ status }: { status: LiveStatus }) {
     <span
       className={cn(
         "px-1 text-sm max-sm:mr-auto",
-        status === "closed"
-          ? ["font-medium", ALERT_TEXT]
-          : "text-muted-foreground"
+        status === "closed" ? "text-destructive" : "text-muted-foreground"
       )}
     >
       {STATUS_LABELS[status]()}
@@ -215,7 +215,7 @@ function FilesMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button type="button" variant="outline">
+          <Button className={CHIP} type="button" variant="outline">
             <IconDownload />
             {m.logs_files()}
           </Button>

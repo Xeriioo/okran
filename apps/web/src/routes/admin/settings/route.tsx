@@ -39,7 +39,7 @@ function SettingsLayout() {
   });
 
   return (
-    <div className="flex w-full max-w-[60rem] flex-col gap-6">
+    <div className="flex w-full max-w-[60rem] flex-col gap-4">
       <SettingsNav />
       <PageTransition className="min-w-0" transitionKey={pathname}>
         <Outlet />

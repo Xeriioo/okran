@@ -1,40 +1,31 @@
 import { IconRefresh } from "@tabler/icons-react";
 import { Button } from "@tessera/ui/components/button";
-import { Skeleton } from "@tessera/ui/components/skeleton";
 import { cn } from "@tessera/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { ALERT_TEXT } from "@/components/admin/tone";
+import { CHIP } from "@/components/admin/controls";
 import * as m from "@/paraglide/messages";
 
 /**
- * Placeholder rows while an admin list loads, on the same rules and heights as the
- * rows that replace them so the page does not jump: two-line rows on a phone, a
- * header band and table rows from `md` up.
+ * Placeholder rows while an admin list loads, as tall as the rows that replace them so
+ * the page does not jump: a tile, a name and the line under it.
  */
 export function ListSkeleton({ rows = 5 }: { rows?: number }) {
   const keys = Array.from({ length: rows }, (_, index) => `row-${index}`);
 
   return (
     <output aria-busy="true" aria-label={m.common_loading()} className="block">
-      <ul className="flex flex-col divide-y border-y md:hidden">
+      <ul className="flex animate-pulse flex-col motion-reduce:animate-none">
         {keys.map((key) => (
-          <li className="flex flex-col gap-2 py-3" key={key}>
-            <Skeleton className="h-4 w-2/5" />
-            <Skeleton className="h-3 w-3/5" />
+          <li className="flex h-15 items-center gap-3.5" key={key}>
+            <span className="size-10 rounded-[0.8125rem] bg-tile" />
+            <span className="flex flex-1 flex-col gap-2">
+              <span className="h-3.5 w-2/5 max-w-48 rounded bg-tile" />
+              <span className="h-3 w-3/5 max-w-72 rounded bg-tile" />
+            </span>
           </li>
         ))}
       </ul>
-      <div className="hidden flex-col md:flex">
-        <div className="h-8 rounded-md bg-muted/60" />
-        {keys.map((key) => (
-          <div className="flex h-10 items-center gap-6 border-b px-3" key={key}>
-            <Skeleton className="h-3.5 w-1/5" />
-            <Skeleton className="h-3.5 w-1/4" />
-            <Skeleton className="ml-auto h-3.5 w-16" />
-          </div>
-        ))}
-      </div>
     </output>
   );
 }
@@ -48,7 +39,7 @@ export function LoadError({
   className?: string;
 }) {
   return (
-    <p className={cn("text-sm", ALERT_TEXT, className)} role="alert">
+    <p className={cn("text-destructive text-sm", className)} role="alert">
       {children}
     </p>
   );
@@ -65,12 +56,12 @@ export function ListError({
   isRetrying: boolean;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 border-t py-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 py-2">
       <LoadError>{message}</LoadError>
       <Button
+        className={CHIP}
         disabled={isRetrying}
         onClick={onRetry}
-        size="sm"
         type="button"
         variant="outline"
       >
@@ -82,7 +73,5 @@ export function ListError({
 }
 
 export function ListEmpty({ children }: { children: ReactNode }) {
-  return (
-    <p className="border-t py-4 text-muted-foreground text-sm">{children}</p>
-  );
+  return <p className="py-3 text-muted-foreground text-sm">{children}</p>;
 }

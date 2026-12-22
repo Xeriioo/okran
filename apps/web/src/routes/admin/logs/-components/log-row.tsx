@@ -1,6 +1,5 @@
 import { cn } from "@tessera/ui/lib/utils";
 
-import { ALERT_TEXT } from "@/components/admin/tone";
 import type { LogEntry, LogLevel } from "@/lib/admin/log-entries";
 import { getLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
@@ -9,15 +8,15 @@ import { useAppearanceStore } from "@/stores/appearance";
 import { CopyButton } from "./copy-button";
 
 /**
- * How loud each level is. Nearly every line is `info`, so weight and ink tell the few
- * that matter apart, and only an error has a colour.
+ * How loud each level is. Nearly every line is `info`, so ink tells the few that matter
+ * apart, and only an error has a colour.
  */
 export const LEVEL_TEXT: Record<LogLevel, string> = {
   debug: "text-muted-foreground",
-  error: cn("font-semibold", ALERT_TEXT),
+  error: "text-destructive",
   info: "text-muted-foreground",
   trace: "text-muted-foreground",
-  warn: "font-semibold text-foreground",
+  warn: "text-foreground",
 };
 
 interface LogRowProps {
@@ -41,14 +40,13 @@ export function LogRow({ entry, selected, formatTime, onSelect }: LogRowProps) {
   return (
     <div
       className={cn(
-        "group/row flex h-full items-center border-b hover:bg-muted/50",
-        selected && "bg-muted",
-        entry.level === "error" && !selected && "bg-destructive/5"
+        "group/row flex h-full items-center rounded-[0.625rem] hover:bg-muted/60",
+        selected && "bg-muted"
       )}
     >
       <button
         aria-label={m.logs_open_line({ time: formatTime(entry.time) })}
-        className="flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-sm px-2 text-left font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+        className="flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-[0.625rem] px-2.5 text-left font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
         onClick={() => onSelect(entry)}
         type="button"
       >

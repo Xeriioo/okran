@@ -8,6 +8,10 @@ import {
   IconShieldOff,
   IconTrash,
   IconTrashX,
+  IconUser,
+  IconUserPause,
+  IconUserShield,
+  IconUserX,
 } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@tessera/ui/components/button";
@@ -19,8 +23,12 @@ import {
   DropdownMenuTrigger,
 } from "@tessera/ui/components/dropdown-menu";
 import { formatBytes } from "@tessera/ui/lib/format";
+import { createElement } from "react";
 
+import { ROW_BUTTON } from "@/components/admin/controls";
+import { IconTile } from "@/components/admin/icon-tile";
 import type { AdminUser } from "@/lib/admin/accounts";
+import { isDeletedAccount } from "@/lib/admin/accounts";
 import { accountRoleLabel, isUnassigned } from "@/lib/admin/permissions";
 import * as m from "@/paraglide/messages";
 
@@ -94,18 +102,62 @@ export function UserRole({ user }: { user: AdminUser }) {
   );
 }
 
-/** A suspended account's name steps back, and the word beside it says why. */
-export function UserName({ user }: { user: AdminUser }) {
-  if (user.state !== "disabled") {
-    return <span className="truncate font-medium">{user.username}</span>;
+/** Roles that run the instance, whose tile sets them apart from its members. */
+const STAFF_ROLES: ReadonlySet<string> = new Set(["admin", "owner"]);
+
+function userIcon(user: AdminUser) {
+  if (isDeletedAccount(user)) {
+    return IconUserX;
+  }
+  if (user.state === "disabled") {
+    return IconUserPause;
+  }
+  return user.roles.some((role) => STAFF_ROLES.has(role))
+    ? IconUserShield
+    : IconUser;
+}
+
+export function UserTile({ user }: { user: AdminUser }) {
+  return (
+    <IconTile className={user.state === "active" ? undefined : "opacity-60"}>
+      {createElement(userIcon(user))}
+    </IconTile>
+  );
+}
+
+/** The tombstone's `gone-01K…` name means nothing to a person, so it is not shown. */
+export function UserTitle({ user }: { user: AdminUser }) {
+  if (isDeletedAccount(user)) {
+    return (
+      <span className="text-muted-foreground">{m.users_deleted_account()}</span>
+    );
   }
   return (
-    <span className="flex min-w-0 items-baseline gap-2">
-      <span className="truncate text-muted-foreground line-through decoration-muted-foreground/50">
-        {user.username}
-      </span>
-      <span className="font-medium text-xs">{m.users_state_disabled()}</span>
+    <span
+      className={
+        user.state === "disabled" ? "text-muted-foreground" : undefined
+      }
+    >
+      {user.username}
     </span>
+  );
+}
+
+/** The email, behind the word that says why a suspended account's name is faded. */
+export function UserDetail({ user }: { user: AdminUser }) {
+  if (isDeletedAccount(user)) {
+    return null;
+  }
+  return (
+    <>
+      {user.state === "disabled" && (
+        <>
+          <span className="text-foreground">{m.users_state_disabled()}</span>
+          {" · "}
+        </>
+      )}
+      {user.email}
+    </>
   );
 }
 
@@ -147,7 +199,7 @@ export function UserRowMenu({
         render={
           <Button
             aria-label={m.users_row_menu_aria({ username })}
-            className="max-md:size-10"
+            className={ROW_BUTTON}
             size="icon"
             type="button"
             variant="ghost"

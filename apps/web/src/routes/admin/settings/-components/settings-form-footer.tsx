@@ -11,8 +11,8 @@ import {
 } from "@tessera/ui/components/responsive-dialog";
 import { cn } from "@tessera/ui/lib/utils";
 
+import { ACTION, CHIP } from "@/components/admin/controls";
 import { LoadError } from "@/components/admin/list-state";
-import { ALERT_TEXT } from "@/components/admin/tone";
 import type { Consequence } from "@/lib/admin/consequences";
 import { consequenceText } from "@/lib/admin/consequences";
 import * as m from "@/paraglide/messages";
@@ -20,9 +20,9 @@ import * as m from "@/paraglide/messages";
 import { SettingsNotice } from "./form-fields";
 
 const SURFACE_CLASS = {
-  page: "bg-background",
+  page: "bottom-4 rounded-[1.125rem] border border-raised-border bg-raised py-2.5 pr-2.5 pl-4 shadow-sm sm:pl-5",
   sheet:
-    "-mx-4 mt-6 bg-popover px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6",
+    "bottom-0 -mx-4 mt-6 border-t bg-popover px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6",
 } as const;
 
 /** The part of `useSettingsForm`'s return value this footer needs. */
@@ -82,7 +82,7 @@ export function SettingsFormFooter({
     <>
       <div
         className={cn(
-          "sticky bottom-0 z-10 flex min-h-14 flex-wrap items-center justify-end gap-x-2 gap-y-2 border-t py-3 max-md:*:data-[slot=button]:h-10",
+          "sticky z-10 flex min-h-14 flex-wrap items-center justify-end gap-x-2 gap-y-2",
           SURFACE_CLASS[surface],
           isIdle && surface === "page" && "invisible"
         )}
@@ -95,6 +95,7 @@ export function SettingsFormFooter({
         />
         {canWrite && isDirty && (
           <Button
+            className={cn(CHIP, "border-transparent")}
             disabled={isPending}
             onClick={discard}
             type="button"
@@ -104,7 +105,11 @@ export function SettingsFormFooter({
           </Button>
         )}
         {canWrite && (
-          <Button disabled={!isDirty || isPending} type="submit">
+          <Button
+            className={ACTION}
+            disabled={!isDirty || isPending}
+            type="submit"
+          >
             {isPending
               ? m.settings_form_footer_saving()
               : m.settings_form_footer_save()}
@@ -183,7 +188,7 @@ function FooterStatus({
   }
   if (errorMessage) {
     return (
-      <p className={cn(className, ALERT_TEXT)} role="alert">
+      <p className={cn(className, "text-destructive")} role="alert">
         {errorMessage}
       </p>
     );

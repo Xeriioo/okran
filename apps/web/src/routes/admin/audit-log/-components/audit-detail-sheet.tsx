@@ -123,11 +123,11 @@ function AuditDetailBody({ event }: { event: AuditEvent }) {
           ))}
       </dl>
       <section className="flex flex-col gap-1.5">
-        <h3 className="font-medium text-muted-foreground text-xs">
+        <h3 className="text-muted-foreground text-sm">
           {m.audit_detail_metadata()}
         </h3>
         {event.metadata ? (
-          <pre className="overflow-x-auto rounded-md border bg-muted/40 p-2.5 font-mono text-xs leading-relaxed">
+          <pre className="overflow-x-auto rounded-[0.8125rem] bg-tile px-3 py-2.5 font-mono text-xs leading-relaxed">
             {JSON.stringify(event.metadata, null, 2)}
           </pre>
         ) : (

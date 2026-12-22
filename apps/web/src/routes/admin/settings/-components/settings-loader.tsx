@@ -3,6 +3,7 @@ import { Skeleton } from "@tessera/ui/components/skeleton";
 import type { ReactNode } from "react";
 
 import { LoadError } from "@/components/admin/list-state";
+import { Surface } from "@/components/admin/section";
 import { useSettings } from "@/hooks/admin/use-settings";
 import * as m from "@/paraglide/messages";
 
@@ -33,23 +34,28 @@ export function SettingsLoader({
   return children(settings.data);
 }
 
-/** Empty setting rows, on the same hairlines as the ones that replace them. */
+/** Empty setting rows, on the same panel as the ones that replace them. */
 function RowsSkeleton() {
   return (
-    <output
-      aria-busy="true"
-      aria-label={m.settings_loader_loading()}
-      className="flex flex-col divide-y border-y"
-    >
-      {["first", "second", "third"].map((row) => (
-        <div className="flex h-18 items-center justify-between gap-8" key={row}>
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-3.5 w-1/4" />
-            <Skeleton className="h-3 w-3/5" />
+    <Surface>
+      <output
+        aria-busy="true"
+        aria-label={m.settings_loader_loading()}
+        className="flex flex-col"
+      >
+        {["first", "second", "third"].map((row) => (
+          <div
+            className="flex h-18 items-center justify-between gap-8"
+            key={row}
+          >
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-3.5 w-1/4 bg-tile" />
+              <Skeleton className="h-3 w-3/5 bg-tile" />
+            </div>
+            <Skeleton className="h-8.5 w-24 rounded-[0.8125rem] bg-tile" />
           </div>
-          <Skeleton className="h-7 w-24" />
-        </div>
-      ))}
-    </output>
+        ))}
+      </output>
+    </Surface>
   );
 }

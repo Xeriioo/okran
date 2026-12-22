@@ -21,7 +21,6 @@ import { Switch } from "@tessera/ui/components/switch";
 import { formatBytes } from "@tessera/ui/lib/format";
 
 import { ByteLimitField } from "@/components/admin/byte-limit-field";
-import { INK_SWITCH } from "@/components/admin/tone";
 import { apiErrorMessage } from "@/lib/api-error";
 import * as m from "@/paraglide/messages";
 
@@ -201,7 +200,6 @@ function ToggleFields({ form }: { form: StorageBackendForm }) {
         </FieldContent>
         <Switch
           checked={form.directAccess}
-          className={INK_SWITCH}
           id="backend-direct-access"
           onCheckedChange={form.setDirectAccess}
         />
@@ -218,7 +216,6 @@ function ToggleFields({ form }: { form: StorageBackendForm }) {
         </FieldContent>
         <Switch
           checked={form.readOnly}
-          className={INK_SWITCH}
           id="backend-read-only"
           onCheckedChange={form.setReadOnly}
         />

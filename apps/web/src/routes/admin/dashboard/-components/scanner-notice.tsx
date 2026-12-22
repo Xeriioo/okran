@@ -27,7 +27,7 @@ export function ScannerNotice() {
         deferred: formatNumber(scanner.data.deferred, getLocale()),
       })}{" "}
       <Link
-        className="whitespace-nowrap font-medium underline underline-offset-4"
+        className="whitespace-nowrap underline underline-offset-4"
         to="/admin/settings/scan"
       >
         {m.dashboard_scanner_check()}

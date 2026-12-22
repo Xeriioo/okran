@@ -7,7 +7,7 @@ import {
 import { cn } from "@tessera/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { COLUMNS } from "./form-fields";
+import { COLUMNS, ROW_LABEL } from "./form-fields";
 
 /**
  * A setting the panel cannot change.
@@ -37,7 +37,7 @@ export function ReadOnlySetting({
       orientation="horizontal"
     >
       <FieldContent className="min-w-0">
-        <FieldTitle>{label}</FieldTitle>
+        <FieldTitle className={ROW_LABEL}>{label}</FieldTitle>
         <FieldDescription className="max-w-[62ch] text-pretty [&_code]:wrap-anywhere [&_code]:font-mono [&_code]:text-xs">
           {description}
         </FieldDescription>

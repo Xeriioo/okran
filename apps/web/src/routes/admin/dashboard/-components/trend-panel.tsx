@@ -8,12 +8,8 @@ import {
 import type { ChartConfig } from "@tessera/ui/components/chart";
 import { Skeleton } from "@tessera/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@tessera/ui/components/tabs";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@tessera/ui/components/toggle-group";
 import { formatBytes, formatNumber, splitBytes } from "@tessera/ui/lib/format";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -24,12 +20,13 @@ import {
 } from "recharts";
 
 import { LoadError } from "@/components/admin/list-state";
-import { Section } from "@/components/admin/section";
-import { CHART_LEAD } from "@/components/admin/tone";
+import { SurfaceBar } from "@/components/admin/section";
+import { PanelBase, PanelTop } from "@/components/panel";
 import { useStats, useStatsHistory } from "@/hooks/admin/use-stats";
 import { getLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
 
+import { ActivityFigures } from "./activity-figures";
 import { buildTrendPoints, byteTicks, trendChange } from "./trend-series";
 import type { TrendKey } from "./trend-series";
 
@@ -96,7 +93,7 @@ function formatByteTick(value: number): string {
 
 /**
  * Under two days there is no trend: one point is just the current number, and the
- * strip above already shows it.
+ * storage panel already shows it.
  */
 const MIN_RECORDED_DAYS = 2;
 
@@ -104,19 +101,18 @@ const MIN_RECORDED_DAYS = 2;
  * Instance figures over time, from `GET /admin/stats/history`.
  *
  * One point per day, the value at that day's last sweep; history starts on the day
- * this version was deployed. Before there is a line to draw, the section is one
- * sentence and takes no more room than that.
+ * this version was deployed. Before there is a line to draw, the raised layer is one
+ * sentence and takes no more room than that. The totals to date sit under it.
  */
-export function TrendChart() {
+export function TrendPanel() {
   const [range, setRange] = useState<Range>(DEFAULT_RANGE);
   const [metric, setMetric] = useState<Metric>("storage");
   const history = useStatsHistory(range);
   const days = history.data?.data;
   const isEmpty = days !== undefined && days.length < MIN_RECORDED_DAYS;
 
-  const handleRangeChange = (values: unknown[]) => {
-    const next = RANGES.find((option) => String(option) === values.at(0));
-    // Clicking the selected option again would select nothing; keep the current choice.
+  const handleRangeChange = (value: unknown) => {
+    const next = RANGES.find((option) => option === value);
     if (next) {
       setRange(next);
     }
@@ -130,18 +126,33 @@ export function TrendChart() {
   };
 
   return (
-    <Section
-      action={
-        <div className="flex flex-wrap items-center gap-2">
-          {!isEmpty && (
+    <section aria-label={m.dashboard_trend_title()}>
+      <PanelTop className="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+        <SurfaceBar
+          action={
+            <Tabs onValueChange={handleRangeChange} value={range}>
+              <TabsList aria-label={m.dashboard_trend_range_label()}>
+                {RANGES.map((option) => (
+                  <TabsTrigger
+                    className="font-normal tabular-nums"
+                    key={option}
+                    value={option}
+                  >
+                    {m.dashboard_trend_range_days({ days: option })}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          }
+        >
+          {isEmpty ? (
+            <h2 className="text-[0.9375rem]">{m.dashboard_trend_title()}</h2>
+          ) : (
             <Tabs onValueChange={handleMetricChange} value={metric}>
-              <TabsList
-                aria-label={m.dashboard_trend_metric_label()}
-                className="h-7! p-0.5"
-              >
+              <TabsList aria-label={m.dashboard_trend_metric_label()}>
                 {METRICS.map((option) => (
                   <TabsTrigger
-                    className="px-2 text-xs"
+                    className="font-normal"
                     key={option}
                     value={option}
                   >
@@ -151,39 +162,22 @@ export function TrendChart() {
               </TabsList>
             </Tabs>
           )}
-          <ToggleGroup
-            aria-label={m.dashboard_trend_range_label()}
-            onValueChange={handleRangeChange}
-            size="sm"
-            spacing={0}
-            value={[String(range)]}
-            variant="outline"
-          >
-            {RANGES.map((option) => (
-              <ToggleGroupItem
-                className="tabular-nums"
-                key={option}
-                value={String(option)}
-              >
-                {m.dashboard_trend_range_days({ days: option })}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
-      }
-      title={m.dashboard_trend_title()}
-    >
-      {isEmpty && (
-        <p className="text-muted-foreground text-sm">
-          {m.dashboard_trend_empty()}
-        </p>
-      )}
-      {history.isPending && <Skeleton className="h-64" />}
-      {history.isError && (
-        <LoadError>{m.dashboard_trend_load_error()}</LoadError>
-      )}
-      {days && !isEmpty && <TrendPlot days={days} metric={metric} />}
-    </Section>
+        </SurfaceBar>
+        {isEmpty && (
+          <p className="text-muted-foreground text-sm">
+            {m.dashboard_trend_empty()}
+          </p>
+        )}
+        {history.isPending && <Skeleton className="h-64" />}
+        {history.isError && (
+          <LoadError>{m.dashboard_trend_load_error()}</LoadError>
+        )}
+        {days && !isEmpty && <TrendPlot days={days} metric={metric} />}
+      </PanelTop>
+      <PanelBase>
+        <ActivityFigures />
+      </PanelBase>
+    </section>
   );
 }
 
@@ -194,6 +188,7 @@ function TrendPlot({
   days: Parameters<typeof buildTrendPoints>[0];
   metric: Metric;
 }) {
+  const dots = useId();
   const quotaBytes = useStats().data?.quota_bytes ?? null;
   const spec = METRIC_SPECS[metric];
   const { points, hasGaps } = buildTrendPoints(days);
@@ -210,13 +205,13 @@ function TrendPlot({
         )
       : undefined;
 
-  // The lead series gets the accent color and the rest are grey: the design system's
-  // `--chart-*` is a grey scale and cannot serve as categorical colors.
+  // The lead series is in the primary colour, ink unless the site has an accent, and
+  // what is behind it in grey.
   const chartConfig: ChartConfig = Object.fromEntries(
     spec.series.map((series, index) => [
       series.key,
       {
-        color: index === 0 ? CHART_LEAD : "var(--muted-foreground)",
+        color: index === 0 ? "var(--primary)" : "var(--muted-foreground)",
         label: series.label(),
       },
     ])
@@ -239,6 +234,17 @@ function TrendPlot({
           data={points}
           margin={{ bottom: 0, left: 0, right: 4, top: 8 }}
         >
+          {/* The dots the usage bars end in, as the shade under the line. */}
+          <defs>
+            <pattern
+              height="4"
+              id={dots}
+              patternUnits="userSpaceOnUse"
+              width="4"
+            >
+              <rect fill="var(--primary)" height="1.5" width="1.5" />
+            </pattern>
+          </defs>
           <CartesianGrid
             stroke="var(--border)"
             strokeDasharray="2 4"
@@ -296,10 +302,8 @@ function TrendPlot({
               activeDot={{ r: 3.5, strokeWidth: 2 }}
               connectNulls={false}
               dataKey={series.key}
-              fill={
-                series.key === lead?.key ? `var(--color-${series.key})` : "none"
-              }
-              fillOpacity={0.06}
+              fill={series.key === lead?.key ? `url("#${dots}")` : "none"}
+              fillOpacity={0.28}
               isAnimationActive={false}
               key={series.key}
               stroke={`var(--color-${series.key})`}

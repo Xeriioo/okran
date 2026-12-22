@@ -43,7 +43,7 @@ export function SettingsNav() {
     <Select onValueChange={handleChange} value={current?.url ?? null}>
       <SelectTrigger
         aria-label={m.settings_page_shell_title()}
-        className="w-full max-md:h-10! md:w-60"
+        className="h-8.5! w-full rounded-[0.8125rem] px-3 max-md:h-10! md:w-60"
       >
         <SelectValue>
           {(url: string) => items.find((item) => item.url === url)?.title}

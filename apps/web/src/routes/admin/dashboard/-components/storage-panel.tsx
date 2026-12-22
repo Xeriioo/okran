@@ -1,17 +1,26 @@
 import { Link } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { Skeleton } from "@tessera/ui/components/skeleton";
-import { formatNumber } from "@tessera/ui/lib/format";
+import { formatBytes, formatNumber } from "@tessera/ui/lib/format";
+import { cn } from "@tessera/ui/lib/utils";
 
+import { RowList } from "@/components/admin/item-row";
 import { LoadError } from "@/components/admin/list-state";
-import { Section, SECTION_LINK } from "@/components/admin/section";
+import { SECTION_LINK, SurfaceBar } from "@/components/admin/section";
 import { StorageRow, storageKind } from "@/components/admin/storage-row";
 import type { StorageKind } from "@/components/admin/storage-row";
-import { usagePercent, WARN_PERCENT } from "@/components/admin/usage-bar";
+import {
+  isCritical,
+  UsageBar,
+  usagePercent,
+} from "@/components/admin/usage-bar";
+import { PanelBase, PanelTop } from "@/components/panel";
 import { useStats } from "@/hooks/admin/use-stats";
 import { useStorageBackends } from "@/hooks/admin/use-storage-backends";
 import { getLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
+
+import { NoQuotaWarning } from "./no-quota-warning";
 
 type Backend = components["schemas"]["BackendResponse"];
 
@@ -30,24 +39,98 @@ interface StorageLocation {
 }
 
 /**
- * Where the instance's content is stored, a row for each place.
- *
- * Needs `/admin/storage/backends` (`settings:read`), so the caller mounts it only for
- * accounts that hold it.
+ * How full the instance is, on the raised layer, over where that content is stored. An
+ * account without `settings:read` gets the figure alone.
  */
-export function StorageLocations() {
+export function StoragePanel({
+  canReadSettings,
+}: {
+  canReadSettings: boolean;
+}) {
+  return (
+    <section aria-label={m.dashboard_storage_title()}>
+      <PanelTop className="px-4 pt-4 pb-5 sm:px-5">
+        <Total canReadSettings={canReadSettings} />
+      </PanelTop>
+      {canReadSettings && (
+        <PanelBase className="gap-1 pt-3 pb-3 sm:pt-3 sm:pb-3">
+          <Locations />
+        </PanelBase>
+      )}
+    </section>
+  );
+}
+
+function Total({ canReadSettings }: { canReadSettings: boolean }) {
+  const stats = useStats();
+
+  if (stats.isError) {
+    return <LoadError>{m.dashboard_stats_load_error()}</LoadError>;
+  }
+  if (!stats.data) {
+    return <Skeleton className="h-24" />;
+  }
+
+  const { stored_bytes: used } = stats.data;
+  const quota = stats.data.quota_bytes ?? null;
+
+  return (
+    <div className="flex flex-col">
+      <h2 className="text-muted-foreground text-sm">
+        {m.dashboard_stats_stored()}
+      </h2>
+      <p className="mt-1 mb-2 text-[2rem] leading-10 tracking-tight tabular-nums">
+        {formatBytes(used)}
+      </p>
+      {/* `null` means no quota is set: said plainly, not drawn as a ratio against 0. */}
+      {quota === null ? (
+        <p className="text-muted-foreground text-sm">
+          {m.dashboard_stats_stored_no_quota()}
+        </p>
+      ) : (
+        <>
+          <UsageBar
+            name={m.dashboard_stats_stored()}
+            total={quota}
+            used={used}
+          />
+          <p
+            className={cn(
+              "mt-0.5 text-sm tabular-nums",
+              isCritical(used, quota)
+                ? "text-destructive"
+                : "text-muted-foreground"
+            )}
+          >
+            {m.dashboard_stats_stored_quota({
+              amount: formatBytes(quota),
+              percent: formatNumber(usagePercent(used, quota), getLocale()),
+            })}
+          </p>
+        </>
+      )}
+      {canReadSettings && <NoQuotaWarning />}
+    </div>
+  );
+}
+
+function Locations() {
   const backends = useStorageBackends();
   const stats = useStats();
 
   return (
-    <Section
-      action={
-        <Link className={SECTION_LINK} to="/admin/settings/storage">
-          {m.dashboard_storage_manage()}
-        </Link>
-      }
-      title={m.dashboard_storage_title()}
-    >
+    <>
+      <SurfaceBar
+        action={
+          <Link className={SECTION_LINK} to="/admin/settings/storage">
+            {m.dashboard_storage_manage()}
+          </Link>
+        }
+      >
+        <h3 className="text-muted-foreground text-sm">
+          {m.settings_storage_backends_card_title()}
+        </h3>
+      </SurfaceBar>
       {backends.isPending && <Skeleton className="h-16" />}
       {backends.isError && (
         <LoadError>{m.settings_storage_backends_load_error()}</LoadError>
@@ -57,7 +140,7 @@ export function StorageLocations() {
           locations={buildLocations(backends.data, stats.data?.stored_bytes)}
         />
       )}
-    </Section>
+    </>
   );
 }
 
@@ -111,58 +194,25 @@ function LocationList({ locations }: { locations: StorageLocation[] }) {
   const isSplit = total > 0 && locations.length > 1;
 
   return (
-    <ul className="divide-y border-t">
+    <RowList>
       {locations.map((location) => (
-        <LocationRow
-          isSplit={isSplit}
+        <StorageRow
+          capacity={location.capacityBytes}
+          detail={locationDetail(location, isSplit, total)}
           key={location.name}
-          location={location}
-          total={total}
+          kind={location.kind}
+          name={location.name}
+          problem={
+            // Its shares all answer 503 while everything else looks normal.
+            location.reachable === false
+              ? m.dashboard_storage_backend_unreachable({ name: location.name })
+              : null
+          }
+          used={location.usedBytes}
         />
       ))}
-    </ul>
+    </RowList>
   );
-}
-
-function LocationRow({
-  location,
-  isSplit,
-  total,
-}: {
-  location: StorageLocation;
-  /** Whether content is in more than one place, so shares of the total mean something. */
-  isSplit: boolean;
-  total: number;
-}) {
-  return (
-    <StorageRow
-      broken={location.reachable === false}
-      capacity={location.capacityBytes}
-      detail={locationDetail(location, isSplit, total)}
-      kind={location.kind}
-      name={location.name}
-      problem={locationProblem(location)}
-      used={location.usedBytes}
-    />
-  );
-}
-
-/**
- * An unreachable backend's shares all answer 503 while everything else looks normal, so
- * its row says so in full. Then the ones that are nearly full.
- */
-function locationProblem(location: StorageLocation): string | null {
-  const { capacityBytes, name, reachable, usedBytes } = location;
-  if (reachable === false) {
-    return m.dashboard_storage_backend_unreachable({ name });
-  }
-  if (capacityBytes === null) {
-    return null;
-  }
-  const percent = usagePercent(usedBytes, capacityBytes);
-  return percent >= WARN_PERCENT
-    ? m.dashboard_storage_backend_nearly_full({ name, percent })
-    : null;
 }
 
 /** What sets this location apart. "Default" means something only beside another one. */
@@ -174,19 +224,14 @@ function locationDetail(
   if (location.kind === "database") {
     return [m.dashboard_storage_backends_note()];
   }
-  const locale = getLocale();
-  const { capacityBytes, usedBytes } = location;
   const detail: string[] = [];
-  if (capacityBytes !== null) {
-    detail.push(
-      m.dashboard_storage_location_of_capacity({
-        percent: formatNumber(usagePercent(usedBytes, capacityBytes), locale),
-      })
-    );
-  } else if (isSplit) {
+  if (location.capacityBytes === null && isSplit) {
     detail.push(
       m.dashboard_storage_location_of_total({
-        percent: formatNumber(usagePercent(usedBytes, total), locale),
+        percent: formatNumber(
+          usagePercent(location.usedBytes, total),
+          getLocale()
+        ),
       })
     );
   }

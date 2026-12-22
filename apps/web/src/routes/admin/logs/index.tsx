@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 
+import { Surface } from "@/components/admin/section";
 import { useLogFeed } from "@/hooks/admin/use-log-feed";
 import type { LogFilters } from "@/hooks/admin/use-log-feed";
 import { LOG_LEVELS } from "@/lib/admin/log-entries";
@@ -65,12 +66,10 @@ function LogsComponent() {
   };
 
   // The admin frame is `h-svh` and its main area scrolls, so this page must fit
-  // inside it exactly or the toolbar scrolls away with the overflow. Below `md`
-  // the content has `py-5` (2.5rem in all); from `md` up the page is a sheet that starts
-  // `mt-2` (0.5rem) lower and has a top border. The title bar's `--header-height` comes
-  // off both.
+  // inside it exactly or the toolbar scrolls away with the overflow: what is left under
+  // the title bar (`--header-height`), less the content's `pt-1` and `pb-6` (1.75rem).
   return (
-    <div className="flex h-[calc(100svh-var(--header-height)-2.5rem)] min-h-96 flex-col gap-3 md:h-[calc(100svh-var(--header-height)-3rem-1px)]">
+    <Surface className="h-[calc(100svh-var(--header-height)-1.75rem)] min-h-96 gap-3 pt-4">
       <LogToolbar
         feed={feed}
         filters={filters}
@@ -86,6 +85,6 @@ function LogsComponent() {
         selectedId={selected?.id ?? null}
       />
       <LogDetailSheet entry={selected} onClose={() => setSelected(null)} />
-    </div>
+    </Surface>
   );
 }

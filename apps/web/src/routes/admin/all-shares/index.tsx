@@ -9,6 +9,7 @@ import {
   ListSkeleton,
 } from "@/components/admin/list-state";
 import { Pager } from "@/components/admin/pager";
+import { Surface } from "@/components/admin/section";
 import {
   SelectAllCheckbox,
   SelectAllRow,
@@ -89,11 +90,8 @@ function AllSharesComponent() {
 
   return (
     <>
-      <div
-        className={cn(
-          "flex flex-col gap-3",
-          selection.selected.length > 0 && "max-md:pb-24"
-        )}
+      <Surface
+        className={cn("gap-1", selection.selected.length > 0 && "max-md:mb-20")}
       >
         <SummaryBar
           deadIds={deadIds}
@@ -120,7 +118,7 @@ function AllSharesComponent() {
                   <SelectAllRow deadIds={deadIds} selection={rowSelection} />
                   {/* From `md` up the selection bar already has "select dead". */}
                   {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Checkbox is a base-ui button; wrapping it in a label associates them */}
-                  <label className="hidden w-fit cursor-pointer items-center gap-3 px-1 py-2 text-muted-foreground text-sm md:flex">
+                  <label className="hidden w-fit cursor-pointer items-center gap-3.5 py-2 text-muted-foreground text-sm md:flex">
                     <SelectAllCheckbox selection={rowSelection} />
                     {m.selection_select_page()}
                   </label>
@@ -142,7 +140,7 @@ function AllSharesComponent() {
           </>
         )}
         {deadIds.length > 0 && (
-          <p className="max-w-[90ch] text-pretty text-muted-foreground text-xs">
+          <p className="max-w-[90ch] text-pretty py-2 text-muted-foreground text-sm">
             {m.all_shares_dead_note()}
           </p>
         )}
@@ -154,7 +152,7 @@ function AllSharesComponent() {
             total={shares.data.meta.total}
           />
         )}
-      </div>
+      </Surface>
 
       {canDelete && (
         <DeleteShareDialog
@@ -189,10 +187,10 @@ function SummaryBar({
   total?: number;
 }) {
   return (
-    <div className="flex flex-col gap-3 md:min-h-10 md:flex-row md:items-center">
+    <div className="flex min-h-10 flex-col justify-center md:flex-row md:items-center md:justify-between">
       <p
         className={cn(
-          "min-h-5 text-muted-foreground text-sm tabular-nums",
+          "min-h-5 text-pretty text-muted-foreground text-sm tabular-nums",
           selection && selection.selected.length > 0 && "md:hidden"
         )}
       >

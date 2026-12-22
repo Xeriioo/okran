@@ -10,6 +10,7 @@ import {
 } from "@tessera/ui/components/select";
 import { cn } from "@tessera/ui/lib/utils";
 
+import { CHIP, FIELDS, ROW_BUTTON } from "@/components/admin/controls";
 import { DateTimePicker } from "@/components/admin/date-time-picker";
 import { auditExportUrl } from "@/hooks/admin/use-audit-events";
 import type { AuditFilters } from "@/hooks/admin/use-audit-events";
@@ -49,7 +50,7 @@ export function AuditToolbar({
   const hasRange = Boolean(search.from || search.to);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cn("flex flex-col gap-2 pt-1", FIELDS)}>
       <div className="flex flex-wrap items-center gap-2">
         <Select
           onValueChange={(value) =>
@@ -126,6 +127,7 @@ export function AuditToolbar({
           {hasRange ? (
             <Button
               aria-label={m.audit_clear_range()}
+              className={ROW_BUTTON}
               onClick={() => onSearchChange({ from: undefined, to: undefined })}
               size="icon"
               type="button"
@@ -134,13 +136,17 @@ export function AuditToolbar({
               <IconX />
             </Button>
           ) : (
-            <span className="size-8 sm:hidden" />
+            <span />
           )}
         </div>
 
         {/* A plain link, so the browser streams the file to disk. */}
         <a
-          className={cn(buttonVariants({ variant: "outline" }), "ml-auto")}
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            CHIP,
+            "ml-auto"
+          )}
           download
           href={auditExportUrl(filters)}
         >
@@ -188,7 +194,7 @@ function FilterChip({
       <span className="truncate">{label}</span>
       <Button
         aria-label={m.audit_filter_clear()}
-        className="size-7 text-muted-foreground max-md:size-10"
+        className={ROW_BUTTON}
         onClick={onClear}
         size="icon"
         type="button"

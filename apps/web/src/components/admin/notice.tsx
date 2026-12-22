@@ -2,8 +2,6 @@ import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
 import { cn } from "@tessera/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { ALERT_TEXT } from "@/components/admin/tone";
-
 export type NoticeTone = "info" | "warning" | "danger";
 
 /**
@@ -34,13 +32,13 @@ export function Notice({
         className={cn(
           "mt-0.5 shrink-0 [&_svg]:size-4",
           tone === "info" && "text-muted-foreground",
-          tone === "danger" && ALERT_TEXT
+          tone === "danger" && "text-destructive"
         )}
       >
         {icon ?? (tone === "info" ? <IconInfoCircle /> : <IconAlertTriangle />)}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        {title && <p className="font-medium">{title}</p>}
+        {title && <p>{title}</p>}
         {children && (
           <div
             className={cn(

@@ -41,7 +41,7 @@ export function ScannerStatusCard() {
       {scanner.data && (
         <>
           <Reachability scanner={scanner.data} />
-          <dl className="flex flex-col divide-y border-y text-sm">
+          <dl className="mt-2 flex flex-col text-sm">
             <Count
               label={m.settings_scanner_status_pending()}
               value={formatNumber(scanner.data.pending, locale)}
@@ -92,9 +92,9 @@ function Reachability({ scanner }: { scanner: Scanner }) {
 
 function Count({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5">
+    <div className="flex items-baseline justify-between gap-4 py-1.5">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
+      <dd className="tabular-nums">{value}</dd>
     </div>
   );
 }

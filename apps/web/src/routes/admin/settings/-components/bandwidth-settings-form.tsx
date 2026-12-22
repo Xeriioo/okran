@@ -11,6 +11,7 @@ import type {
   ControllerRenderProps,
 } from "react-hook-form";
 
+import { CHIP } from "@/components/admin/controls";
 import { readSetting, useSettings } from "@/hooks/admin/use-settings";
 import { useSettingsForm } from "@/hooks/admin/use-settings-form";
 import type { SettingsKeyMap } from "@/hooks/admin/use-settings-form";
@@ -115,16 +116,16 @@ function BandwidthSettingsFields({
               </p>
               <div className="flex shrink-0 gap-2">
                 <Button
+                  className={CHIP}
                   nativeButton={false}
                   render={<Link to="/admin/speed" />}
-                  size="sm"
                   variant="ghost"
                 >
                   {m.settings_bandwidth_suggest_rerun()}
                 </Button>
                 <Button
+                  className={CHIP}
                   onClick={() => handleApplySuggestion(lastTest)}
-                  size="sm"
                   type="button"
                   variant="outline"
                 >
@@ -138,9 +139,9 @@ function BandwidthSettingsFields({
                 {m.settings_bandwidth_suggest_none()}
               </p>
               <Button
+                className={CHIP}
                 nativeButton={false}
                 render={<Link to="/admin/speed" />}
-                size="sm"
                 variant="outline"
               >
                 {m.settings_bandwidth_suggest_run()}

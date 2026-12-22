@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@tessera/ui/components/button";
 import { cn } from "@tessera/ui/lib/utils";
 
+import { CHIP } from "@/components/admin/controls";
 import * as m from "@/paraglide/messages";
 
 type PagedRoute = "/admin/all-shares" | "/admin/users";
@@ -37,7 +38,7 @@ export function Pager({
   const offset = (page - 1) * pageSize;
 
   return (
-    <div className="mt-4 flex items-center justify-between gap-4">
+    <div className="mt-2 flex items-center justify-between gap-4 pb-1">
       <p className="hidden text-muted-foreground text-sm tabular-nums md:block">
         {m.pager_range({
           from: Math.min(offset + 1, total),
@@ -86,7 +87,8 @@ function PageLink({
   children: React.ReactNode;
 }) {
   const className = cn(
-    buttonVariants({ size: "sm", variant: "outline" }),
+    buttonVariants({ variant: "outline" }),
+    CHIP,
     "max-md:size-10 max-md:px-0",
     disabled && "pointer-events-none opacity-50"
   );

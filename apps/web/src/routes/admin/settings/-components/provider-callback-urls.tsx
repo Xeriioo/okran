@@ -118,7 +118,7 @@ function CopyableUrl({
       {/* break-all: unbroken text would add a horizontal scrollbar on narrow
          screens. <code> instead of a read-only input, since the point is
          reading and copying, not editing. */}
-      <code className="block break-all rounded bg-muted px-2 py-1.5 font-mono text-xs">
+      <code className="block break-all rounded-[0.8125rem] bg-tile px-3 py-2 font-mono text-xs">
         {url}
       </code>
       <p className="text-muted-foreground text-xs">{hint}</p>

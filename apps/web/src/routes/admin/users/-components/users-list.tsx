@@ -1,10 +1,17 @@
-import { RuledList } from "@/components/admin/admin-table";
+import { ItemRow, RowList } from "@/components/admin/item-row";
 import type { AdminUser } from "@/lib/admin/accounts";
 import { isDeletedAccount } from "@/lib/admin/accounts";
 import * as m from "@/paraglide/messages";
 
 import type { RowAbilities, RowAction } from "./user-row-parts";
-import { ownLimits, UserName, UserRole, UserRowMenu } from "./user-row-parts";
+import {
+  ownLimits,
+  UserDetail,
+  UserRole,
+  UserRowMenu,
+  UserTile,
+  UserTitle,
+} from "./user-row-parts";
 
 /**
  * The narrow-screen layout: name and state first, since that is what an admin scans
@@ -20,7 +27,7 @@ export function UsersList({
   onAction: (user: AdminUser, action: RowAction) => void;
 }) {
   return (
-    <RuledList>
+    <RowList>
       {users.map((user) => (
         <UserRow
           abilities={abilitiesFor?.(user) ?? null}
@@ -29,7 +36,7 @@ export function UsersList({
           user={user}
         />
       ))}
-    </RuledList>
+    </RowList>
   );
 }
 
@@ -46,38 +53,29 @@ function UserRow({
   const limits = ownLimits(user);
 
   return (
-    <li className="flex items-center gap-3 py-2.5">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-muted-foreground text-xs">
-        <p className="flex text-foreground text-sm">
-          {deleted ? (
-            <span className="text-muted-foreground italic">
-              {m.users_deleted_account()}
-            </span>
-          ) : (
-            <UserName user={user} />
-          )}
-        </p>
-        {!deleted && (
-          <>
-            <p className="truncate">{user.email}</p>
-            <p className="tabular-nums">
-              <UserRole user={user} />
-              {limits && ` · ${limits}`}
-              {" · "}
-              {m.users_permission_count({ count: user.permissions.length })}
-            </p>
-          </>
-        )}
-      </div>
-      {abilities && (
-        <span className="-mr-2 shrink-0 text-muted-foreground">
+    <ItemRow
+      actions={
+        abilities && (
           <UserRowMenu
             abilities={abilities}
             onAction={onAction}
             username={deleted ? m.users_deleted_account() : user.username}
           />
-        </span>
+        )
+      }
+      className="items-center"
+      detail={<UserDetail user={user} />}
+      tile={<UserTile user={user} />}
+      title={<UserTitle user={user} />}
+    >
+      {!deleted && (
+        <p className="text-muted-foreground text-sm tabular-nums">
+          <UserRole user={user} />
+          {limits && ` · ${limits}`}
+          {" · "}
+          {m.users_permission_count({ count: user.permissions.length })}
+        </p>
       )}
-    </li>
+    </ItemRow>
   );
 }

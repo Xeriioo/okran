@@ -6,13 +6,24 @@ import {
   TableRow,
 } from "@tessera/ui/components/table";
 
-import { AdminTable, RowActions } from "@/components/admin/admin-table";
+import {
+  AdminTable,
+  NameCell,
+  RowActions,
+} from "@/components/admin/admin-table";
 import type { AdminUser } from "@/lib/admin/accounts";
 import { isDeletedAccount } from "@/lib/admin/accounts";
 import * as m from "@/paraglide/messages";
 
 import type { RowAbilities, RowAction } from "./user-row-parts";
-import { ownLimits, UserName, UserRole, UserRowMenu } from "./user-row-parts";
+import {
+  ownLimits,
+  UserDetail,
+  UserRole,
+  UserRowMenu,
+  UserTile,
+  UserTitle,
+} from "./user-row-parts";
 
 /** The `md` and up layout; `UsersList` is the phone one. */
 export function UsersTable({
@@ -30,10 +41,9 @@ export function UsersTable({
       <TableHeader>
         <TableRow>
           <TableHead>{m.users_col_account()}</TableHead>
-          <TableHead>{m.users_col_email()}</TableHead>
           <TableHead>{m.users_col_role()}</TableHead>
-          <TableHead>{m.users_col_limits()}</TableHead>
-          <TableHead className="text-right">
+          <TableHead className="pl-8!">{m.users_col_limits()}</TableHead>
+          <TableHead className="pl-8! text-right">
             {m.users_col_permission_count()}
           </TableHead>
           {abilitiesFor && <TableHead className="w-14" />}
@@ -44,18 +54,15 @@ export function UsersTable({
           const deleted = isDeletedAccount(user);
           return (
             <TableRow key={user.id}>
-              {deleted ? (
-                // The tombstone's `gone-01K…` name means nothing to a person, and it
-                // has no email, role or limits left to show.
-                <TableCell
-                  className="text-muted-foreground italic"
-                  colSpan={DATA_COLUMNS}
-                >
-                  {m.users_deleted_account()}
-                </TableCell>
-              ) : (
-                <UserCells user={user} />
-              )}
+              <TableCell className="w-full min-w-48 max-w-0">
+                <NameCell
+                  detail={<UserDetail user={user} />}
+                  tile={<UserTile user={user} />}
+                  title={<UserTitle user={user} />}
+                />
+              </TableCell>
+              {/* A tombstone has no role or limits left to show. */}
+              {deleted ? <TableCell colSpan={3} /> : <UserCells user={user} />}
               {abilitiesFor && (
                 <TableCell>
                   <RowActions>
@@ -77,26 +84,15 @@ export function UsersTable({
   );
 }
 
-/** Every column but the menu's. */
-const DATA_COLUMNS = 5;
-
 function UserCells({ user }: { user: AdminUser }) {
   const limits = ownLimits(user);
 
   return (
     <>
-      <TableCell className="w-1/3 min-w-32 max-w-0">
-        <span className="flex">
-          <UserName user={user} />
-        </span>
-      </TableCell>
-      <TableCell className="w-1/3 min-w-40 max-w-0 truncate text-muted-foreground">
-        {user.email}
-      </TableCell>
       <TableCell>
         <UserRole user={user} />
       </TableCell>
-      <TableCell className="tabular-nums">
+      <TableCell className="pl-8! tabular-nums">
         {limits ?? (
           <span className="text-muted-foreground">
             {m.users_limits_from_role()}

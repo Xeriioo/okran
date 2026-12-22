@@ -22,7 +22,6 @@ import type { ControllerRenderProps, FieldValues, Path } from "react-hook-form";
 
 import type { NoticeTone } from "@/components/admin/notice";
 import { Notice } from "@/components/admin/notice";
-import { ALERT_TEXT, INK_SWITCH } from "@/components/admin/tone";
 import * as m from "@/paraglide/messages";
 
 interface FieldStateLike {
@@ -40,6 +39,9 @@ const ROW = "gap-x-8 data-[invalid=true]:text-foreground";
 export const COLUMNS =
   "@2xl/field-group:grid @2xl/field-group:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]";
 
+/** A setting's name, in the type of a list row's name. */
+export const ROW_LABEL = "font-normal text-[0.9375rem] leading-5.5";
+
 /** The left side of a row: what the setting is, what it does, what is wrong with it. */
 function RowText({
   id,
@@ -54,13 +56,15 @@ function RowText({
 }) {
   return (
     <FieldContent className="min-w-0">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel className={ROW_LABEL} htmlFor={id}>
+        {label}
+      </FieldLabel>
       {description && (
         <FieldDescription className="max-w-[62ch] text-pretty">
           {description}
         </FieldDescription>
       )}
-      {error && <FieldError className={ALERT_TEXT} errors={[error]} />}
+      {error && <FieldError errors={[error]} />}
     </FieldContent>
   );
 }
@@ -298,7 +302,6 @@ export function SwitchField<TValues extends FieldValues>({
       <RowText description={description} id={id} label={label} />
       <Switch
         checked={field.value === true}
-        className={INK_SWITCH}
         id={id}
         onCheckedChange={field.onChange}
       />

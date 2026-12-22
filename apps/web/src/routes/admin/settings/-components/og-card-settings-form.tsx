@@ -14,7 +14,8 @@ import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
-import { ALERT_TEXT } from "@/components/admin/tone";
+import { CHIP } from "@/components/admin/controls";
+import { Surface } from "@/components/admin/section";
 import { CodeEditor } from "@/components/code-editor";
 import { useLayoutCheck } from "@/hooks/admin/use-og-card";
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -104,28 +105,28 @@ function OgCardFields({
 
   return (
     <form onSubmit={form.submit}>
-      <FieldGroup>
+      <FieldGroup className="gap-4">
         {/*
           Editor on top, preview below. The settings content column is width-limited, and
           side by side the editor would get barely 200px, too narrow for a line of HTML;
           the preview scales from 1200×630, and below the editor it spans the column.
         */}
-        <div className="grid gap-9">
-          <Controller
-            control={form.control}
-            name="layout"
-            render={({ field }) => (
+        <Controller
+          control={form.control}
+          name="layout"
+          render={({ field }) => (
+            <Surface className="pb-5">
               <Field className="min-w-0 gap-3">
-                <div className="flex min-h-8 items-center justify-between gap-2">
-                  <FieldLabel id="og-layout-label">
+                <div className="flex min-h-10 items-center justify-between gap-2">
+                  <FieldLabel className="text-[0.9375rem]" id="og-layout-label">
                     {m.settings_og_layout_label()}
                   </FieldLabel>
                   {!isBuiltIn && form.canWrite && (
                     <Button
+                      className={CHIP}
                       onClick={handleClear}
-                      size="sm"
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                     >
                       {m.settings_og_clear()}
                     </Button>
@@ -150,18 +151,18 @@ function OgCardFields({
                   {m.settings_og_layout_description()}
                 </FieldDescription>
               </Field>
-            )}
-          />
-
-          {isBuiltIn ? (
-            <OgCardBuiltInNotice
-              canWrite={form.canWrite}
-              onUseStarter={handleUseStarter}
-            />
-          ) : (
-            <OgCardPreview language={language} layout={layout} />
+            </Surface>
           )}
-        </div>
+        />
+
+        {isBuiltIn ? (
+          <OgCardBuiltInNotice
+            canWrite={form.canWrite}
+            onUseStarter={handleUseStarter}
+          />
+        ) : (
+          <OgCardPreview language={language} layout={layout} />
+        )}
 
         <SettingsFormFooter form={form} />
       </FieldGroup>
@@ -221,7 +222,7 @@ function LayoutStatus({
       <p
         className={cn(
           "shrink-0 tabular-nums",
-          used > LAYOUT_MAX_BYTES ? ALERT_TEXT : "text-muted-foreground"
+          used > LAYOUT_MAX_BYTES ? "text-destructive" : "text-muted-foreground"
         )}
       >
         {m.settings_og_bytes({ max: LAYOUT_MAX_BYTES, used })}
@@ -247,7 +248,7 @@ function CheckResult({
   }
   if (refusal) {
     return (
-      <span className={cn("flex items-start gap-1.5", ALERT_TEXT)}>
+      <span className="flex items-start gap-1.5 text-destructive">
         <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         {refusal}
       </span>

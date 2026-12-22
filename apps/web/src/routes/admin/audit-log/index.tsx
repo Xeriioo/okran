@@ -4,6 +4,7 @@ import { useSession } from "@tessera/auth/hooks";
 import { useState } from "react";
 import { z } from "zod";
 
+import { Surface } from "@/components/admin/section";
 import { useAuditEvents } from "@/hooks/admin/use-audit-events";
 import type { AuditFilters } from "@/hooks/admin/use-audit-events";
 import { readSetting, settingsQueryOptions } from "@/hooks/admin/use-settings";
@@ -82,7 +83,7 @@ function AuditLogComponent() {
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <Surface className="gap-1">
       <AuditToolbar
         filters={filters}
         onSearchChange={handleSearchChange}
@@ -91,7 +92,7 @@ function AuditLogComponent() {
       <AuditList events={events} onSelect={setSelected} />
       <Retention />
       <AuditDetailSheet event={selected} onClose={() => setSelected(null)} />
-    </div>
+    </Surface>
   );
 }
 
@@ -113,7 +114,7 @@ function Retention() {
     return null;
   }
   return (
-    <p className="text-muted-foreground text-xs tabular-nums">
+    <p className="py-2 text-muted-foreground text-sm tabular-nums">
       {m.audit_retention({ days })}
     </p>
   );

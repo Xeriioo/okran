@@ -28,10 +28,10 @@ export function NoQuotaWarning() {
   }
 
   return (
-    <Notice tone="warning">
+    <Notice className="mt-3" tone="warning">
       {m.dashboard_storage_no_quota_warning()}{" "}
       <Link
-        className="whitespace-nowrap font-medium underline underline-offset-4"
+        className="whitespace-nowrap underline underline-offset-4"
         to="/admin/settings/upload"
       >
         {m.dashboard_storage_set_quota()}

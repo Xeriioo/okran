@@ -15,6 +15,7 @@ import {
 import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
+import { CHIP } from "@/components/admin/controls";
 import { readSetting } from "@/hooks/admin/use-settings";
 import { useSettingsForm } from "@/hooks/admin/use-settings-form";
 import type { SettingsKeyMap } from "@/hooks/admin/use-settings-form";
@@ -85,9 +86,9 @@ function initialValues(settings: Settings): FeatureSettingsValues {
 function SpeedTestLink() {
   return (
     <Button
+      className={CHIP}
       nativeButton={false}
       render={<Link to="/admin/speed" />}
-      size="sm"
       variant="outline"
     >
       {m.settings_speed_run_test()}
@@ -330,7 +331,7 @@ function LockoutConfirmDialog({
             {m.settings_feature_form_lockout_confirm_description()}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">
+        <pre className="overflow-x-auto rounded-[0.8125rem] bg-tile px-3 py-2.5 font-mono text-xs">
           {keys.map((key) => `tessera-server settings reset ${key}`).join("\n")}
         </pre>
         <p className="text-muted-foreground text-xs">

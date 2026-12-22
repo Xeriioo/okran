@@ -5,7 +5,8 @@ import { Button } from "@tessera/ui/components/button";
 import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
-import { ListBar } from "@/components/admin/section";
+import { ACTION } from "@/components/admin/controls";
+import { ListBar, Surface } from "@/components/admin/section";
 import { CreateWebhookDialog } from "@/components/webhooks/create-webhook-dialog";
 import { WebhookList } from "@/components/webhooks/webhook-list";
 import { instanceWebhooks } from "@/hooks/admin/use-webhooks";
@@ -25,16 +26,18 @@ export const Route = createFileRoute("/admin/webhooks/")({
 });
 
 /**
- * The list is shared with the account page, where it is a stack of framed cards. Here
- * it takes the console's look: rows on hairlines, events as plain words, and an empty
- * state that starts where the first row would.
+ * The list is shared with the account page. Here it takes the shape of the console's
+ * `ItemRow`: the icon on a tile, the address in the type of a name, the events as plain
+ * words, no rules, and an empty state that starts where the first row would.
  */
-const RULED = cn(
-  "[&>ul]:space-y-0 [&>ul]:divide-y [&>ul]:border-y",
-  "[&_li]:rounded-none [&_li]:border-0 [&_li]:px-0 [&_li]:py-3",
-  "[&_li_[data-slot=badge]]:h-auto [&_li_[data-slot=badge]]:border-0 [&_li_[data-slot=badge]]:bg-transparent [&_li_[data-slot=badge]]:p-0 [&_li_[data-slot=badge]]:font-normal [&_li_[data-slot=badge]]:text-muted-foreground",
-  "[&_li_[data-slot=badge]:not(:last-child)]:after:content-['·']",
-  "[&>div]:items-start [&>div]:rounded-none [&>div]:border-x-0 [&>div]:border-b-0 [&>div]:border-solid [&>div]:px-0 [&>div]:py-4 [&>div>svg]:hidden"
+const ROWS = cn(
+  "[&>ul]:divide-y-0 [&_li]:gap-x-3.5 [&_li]:py-2.5",
+  "[&_li>span]:mt-0 [&_li>span]:flex [&_li>span]:size-10 [&_li>span]:items-center [&_li>span]:justify-center [&_li>span]:rounded-[0.8125rem] [&_li>span]:bg-tile [&_li>span>svg]:size-5 [&_li>span>svg]:stroke-[1.6]",
+  "[&_li_p:first-child]:font-normal [&_li_p:first-child]:text-[0.9375rem] [&_li_p:last-child]:text-sm",
+  "[&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:border-0 [&_[data-slot=badge]]:bg-transparent [&_[data-slot=badge]]:p-0 [&_[data-slot=badge]]:font-normal [&_[data-slot=badge]]:text-muted-foreground [&_[data-slot=badge]]:text-sm",
+  "[&_[data-slot=badge]:not(:last-child)]:after:content-['·']",
+  "[&_[data-slot=button]]:h-8.5 [&_[data-slot=button]]:rounded-[0.8125rem] [&_[data-slot=button]]:px-3 [&_[data-slot=button]]:font-normal [&_[data-slot=button]]:text-muted-foreground [&_[data-slot=button]]:text-sm [&_[data-slot=button]]:pointer-coarse:h-10",
+  "[&>div]:items-start [&>div]:px-0 [&>div]:py-3 [&>div>svg]:hidden"
 );
 
 /** Looking needs `settings:read`; adding and removing need `settings:write`. */
@@ -44,16 +47,20 @@ function WebhooksComponent() {
   const canWrite = hasPermission(account, PERMISSIONS.settingsWrite);
 
   return (
-    <div className="flex flex-col gap-3">
+    <Surface>
       <ListBar summary={m.webhooks_instance_description()}>
         {canWrite && (
-          <Button onClick={() => setCreating(true)} type="button">
+          <Button
+            className={ACTION}
+            onClick={() => setCreating(true)}
+            type="button"
+          >
             <IconPlus />
             {m.webhooks_new()}
           </Button>
         )}
       </ListBar>
-      <div className={RULED}>
+      <div className={ROWS}>
         <WebhookList source={instanceWebhooks} canRemove={canWrite} />
       </div>
       {canWrite && (
@@ -63,6 +70,6 @@ function WebhooksComponent() {
           open={creating}
         />
       )}
-    </div>
+    </Surface>
   );
 }

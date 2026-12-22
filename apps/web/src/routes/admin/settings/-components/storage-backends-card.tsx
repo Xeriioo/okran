@@ -16,9 +16,11 @@ import {
   DropdownMenuTrigger,
 } from "@tessera/ui/components/dropdown-menu";
 import { formatNumber } from "@tessera/ui/lib/format";
+import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
-import { RuledList } from "@/components/admin/admin-table";
+import { CHIP, ROW_BUTTON } from "@/components/admin/controls";
+import { RowList } from "@/components/admin/item-row";
 import { ListError, ListSkeleton } from "@/components/admin/list-state";
 import { StorageRow, storageKind } from "@/components/admin/storage-row";
 import { usagePercent } from "@/components/admin/usage-bar";
@@ -76,8 +78,8 @@ export function StorageBackendsCard() {
       action={
         canWrite && (
           <Button
+            className={cn(CHIP, "-mr-1.5")}
             onClick={() => openEditor(null)}
-            size="sm"
             type="button"
             variant="outline"
           >
@@ -102,7 +104,7 @@ export function StorageBackendsCard() {
         />
       )}
       {backends.data && (
-        <RuledList>
+        <RowList>
           {list.map((backend) => (
             <BackendRow
               backend={backend}
@@ -120,7 +122,7 @@ export function StorageBackendsCard() {
               )}
             </BackendRow>
           ))}
-        </RuledList>
+        </RowList>
       )}
 
       {canWrite && (
@@ -175,7 +177,6 @@ function BackendRow({
   return (
     <StorageRow
       action={children}
-      broken={!backend.reachable || Boolean(backend.last_error)}
       capacity={backend.capacity_bytes || null}
       detail={backendDetail(backend, total)}
       kind={storageKind(backend.url)}
@@ -184,8 +185,11 @@ function BackendRow({
       problemTitle={backend.last_error ?? undefined}
       used={backend.used_bytes}
     >
-      <div className="flex gap-x-6 gap-y-1.5 text-muted-foreground text-xs max-sm:flex-col">
-        <span className="min-w-0 flex-1 truncate font-mono" title={location}>
+      <div className="mt-1 flex items-baseline gap-x-6 gap-y-0.5 text-muted-foreground text-sm max-sm:flex-col">
+        <span
+          className="min-w-0 max-w-full flex-1 truncate font-mono text-xs"
+          title={location}
+        >
           {location}
         </span>
         <BackendCheckedAt backend={backend} />
@@ -195,25 +199,18 @@ function BackendRow({
 }
 
 /**
- * How full it is and what sets it apart. "Default" means something only beside another
- * location, and a share of the total only where there is no limit to compare with.
+ * What sets it apart. "Default" means something only beside another location, and a
+ * share of the total only where there is no limit to compare with.
  */
 function backendDetail(backend: Backend, total: number | null): string[] {
-  const locale = getLocale();
   const detail: string[] = [];
-  if (backend.capacity_bytes) {
-    detail.push(
-      m.dashboard_storage_location_of_capacity({
-        percent: formatNumber(
-          usagePercent(backend.used_bytes, backend.capacity_bytes),
-          locale
-        ),
-      })
-    );
-  } else if (total) {
+  if (!backend.capacity_bytes && total) {
     detail.push(
       m.dashboard_storage_location_of_total({
-        percent: formatNumber(usagePercent(backend.used_bytes, total), locale),
+        percent: formatNumber(
+          usagePercent(backend.used_bytes, total),
+          getLocale()
+        ),
       })
     );
   }
@@ -265,7 +262,7 @@ function BackendActions({
             aria-label={m.settings_storage_backends_actions_aria({
               name: backend.name,
             })}
-            className="-mt-1.5 -mr-1.5 shrink-0 text-muted-foreground max-md:-mt-2.5 max-md:size-10"
+            className={cn(ROW_BUTTON, "-mr-2")}
             size="icon"
             type="button"
             variant="ghost"

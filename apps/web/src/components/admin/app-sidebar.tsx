@@ -11,10 +11,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@tessera/ui/components/sidebar";
+import { cn } from "@tessera/ui/lib/utils";
 import type * as React from "react";
 
 import { useAdminNav } from "@/components/admin/nav-items";
-import { NavMain } from "@/components/admin/nav-main";
+import { NAV_BUTTON, NavMain } from "@/components/admin/nav-main";
 import { NavUser } from "@/components/admin/nav-user";
 import { Logo } from "@/components/logo";
 import { getLocale } from "@/lib/locale";
@@ -45,13 +46,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const groups = useAdminNav();
 
   return (
-    // The frame colour and the page's edge come from `AdminShell`.
+    // On the page's own colour, with no edge: the panels are the only surfaces.
     <Sidebar
       className="border-r-0! [&>[data-slot=sidebar-inner]]:bg-transparent"
       collapsible="icon"
       {...props}
     >
-      <SidebarHeader className="h-14 justify-center pt-2 pb-0">
+      <SidebarHeader className="h-16 justify-center py-0">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -67,7 +68,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="gap-0 pt-1">
+      <SidebarContent className="gap-0">
         <NavMain groups={groups} />
         <SidebarGroup className="mt-auto">
           <SidebarGroupContent>
@@ -75,7 +76,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               {helpLinks().map((link) => (
                 <SidebarMenuItem key={link.url}>
                   <SidebarMenuButton
-                    className="gap-2.5 text-muted-foreground max-md:h-10"
+                    className={cn(NAV_BUTTON, "h-8 text-muted-foreground")}
                     render={
                       <a
                         aria-label={link.title}
@@ -84,7 +85,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         target="_blank"
                       />
                     }
-                    size="sm"
                     tooltip={link.title}
                   >
                     {link.icon}
@@ -96,7 +96,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t">
+      <SidebarFooter>
         <NavUser />
       </SidebarFooter>
     </Sidebar>
