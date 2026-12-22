@@ -160,9 +160,15 @@ ENV TESSERA_BUILD_REV=${TESSERA_BUILD_REV}
 # `--locked` keeps the image reproducible: a stale Cargo.lock fails the build
 # rather than silently resolving newer versions. The release profile already
 # strips symbols, so there is no separate strip step.
+#
+# FINAL_RUSTC_ARGS reaches the last compile only, the one that links everything,
+# so changing it keeps the dependency layer above. Pull requests pass
+# `-C lto=thin`, which is quicker and makes a slightly different binary; an
+# image meant to be run leaves it empty.
+ARG FINAL_RUSTC_ARGS=""
 RUN rm -rf "target/release/.fingerprint/tessera-"* \
   "target/$CARGO_BUILD_TARGET/release/.fingerprint/tessera-"* \
-  && cargo build --release --locked --bin tessera-server \
+  && cargo rustc --release --locked -p tessera-server --bin tessera-server -- ${FINAL_RUSTC_ARGS} \
   && cp "target/$CARGO_BUILD_TARGET/release/tessera-server" /tessera-server
 
 # ---------------------------------------------------------------------------

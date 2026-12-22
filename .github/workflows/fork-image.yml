@@ -8,7 +8,9 @@ name: fork image
 # `rust-scheduled.yml` belong to upstream's release process and are disabled in
 # this fork's Actions settings rather than edited, to keep merges clean.
 #
-# Tests are not repeated here: `rust.yml` and `web.yml` ran on the pull request.
+# Nothing is rebuilt when main already did it: `rust.yml` builds, tests and
+# pushes `:sha-<commit>` for every push to main that changes the image, and the
+# tag names that same image. Only a commit without one is built here.
 on:
   push:
     tags:
@@ -27,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
+      actions: read
       contents: read
       packages: write
     steps:
@@ -45,14 +48,46 @@ jobs:
           fi
           # Image names must be lowercase.
           echo "ref=ghcr.io/${REPO,,}:$version" >> "$GITHUB_OUTPUT"
+          echo "tested=ghcr.io/${REPO,,}:sha-$GITHUB_SHA" >> "$GITHUB_OUTPUT"
         env:
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
 
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # A tag pushed right after a merge waits for main's build, which started
+      # first and so finishes before one started here would.
+      - name: Take the image main tested
+        id: tested
+        run: |
+          for _ in $(seq 1 60); do
+            if docker pull -q "$TESTED"; then
+              docker tag "$TESTED" "$IMAGE"
+              echo "found=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            running=$(gh api "repos/$REPO/actions/workflows/rust.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main" \
+              --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            [ "$running" -gt 0 ] || break
+            sleep 15
+          done
+          echo "::notice::no tested image for $GITHUB_SHA, building it here"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ steps.image.outputs.ref }}
+          REPO: ${{ github.repository }}
+          TESTED: ${{ steps.image.outputs.tested }}
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.tested.outputs.found != 'true'
 
       # No shared cache: what is published is built from the tagged sources only.
       - name: Build
+        if: steps.tested.outputs.found != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -78,12 +113,6 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.ref }}
           SHA: ${{ github.sha }}
-
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish
         run: docker push "$IMAGE"
