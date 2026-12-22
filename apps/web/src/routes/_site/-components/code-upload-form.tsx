@@ -26,7 +26,7 @@ import {
 } from "@tessera/upload/languages";
 import { ExternalChange } from "@uiw/react-codemirror";
 import type { Extension, ViewUpdate } from "@uiw/react-codemirror";
-import { Maximize2, Sparkles } from "lucide-react";
+import { Maximize2 } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
 
 import { CodeEditor } from "@/components/code-editor";
@@ -34,12 +34,10 @@ import {
   EDITOR_DEBOUNCE_MS,
   MermaidDiagram,
 } from "@/components/mermaid/mermaid-diagram";
+import { PanelButton } from "@/components/panel-button";
 import { SvgImage } from "@/components/svg-image";
 import { readPasteSource } from "@/lib/paste-source";
 import * as m from "@/paraglide/messages";
-
-import { QuickSubmitButton } from "./quick-submit-button";
-import type { SubmitStatus } from "./use-submit-transition";
 
 // Adding a language touches the places listed in @tessera/upload's
 // `languages/index.ts`, and one more here: LANGUAGES, the select option and
@@ -198,12 +196,13 @@ const EXPANDED_EDITOR_HEIGHT = "65vh";
 const MAX_PASTED_FILE_BYTES = 1_000_000;
 
 interface CodeUploadFormProps {
-  status: SubmitStatus;
-  progress: number;
-  onSubmit: (
-    el: HTMLButtonElement | null,
-    payload: { content: string; language: string; title?: string }
-  ) => void;
+  /** The submit button sits on the lower layer of the panel and points here by id. */
+  id: string;
+  onSubmit: (payload: {
+    content: string;
+    language: string;
+    title?: string;
+  }) => void;
   /** Prefill, from a share sheet. Read on mount only. */
   initialContent?: string;
   initialTitle?: string;
@@ -215,14 +214,11 @@ function guessLanguage(content: string): string | null {
 }
 
 export function CodeUploadForm({
-  status,
-  progress,
+  id,
   onSubmit,
   initialContent = "",
   initialTitle,
 }: CodeUploadFormProps) {
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const dialogButtonRef = useRef<HTMLButtonElement>(null);
   const [language, setLanguage] = useState(
     () => guessLanguage(initialContent) ?? "plaintext"
   );
@@ -340,26 +336,28 @@ export function CodeUploadForm({
   const handlePaneChange = (value: unknown) =>
     setPane(value === "preview" ? "preview" : "edit");
 
-  const submitFrom = (origin: HTMLButtonElement | null) => {
+  const submit = () => {
     if (code.trim().length > 0) {
-      onSubmit(origin, { content: code, language, title: title ?? undefined });
+      onSubmit({ content: code, language, title: title ?? undefined });
       setExpanded(false);
     }
   };
 
-  const renderLanguageSelect = (id: string) => (
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (code.trim().length === 0) {
+      event.currentTarget.querySelector<HTMLElement>(".cm-content")?.focus();
+    }
+    submit();
+  };
+
+  const renderLanguageSelect = (selectId: string) => (
     <Select onValueChange={handleLanguageChange} value={language}>
       <SelectTrigger
-        aria-describedby={wasGuessed ? `${id}-guessed` : undefined}
-        id={id}
+        aria-describedby={wasGuessed ? `${selectId}-guessed` : undefined}
+        id={selectId}
         size="sm"
       >
-        {wasGuessed && (
-          <Sparkles
-            aria-hidden="true"
-            className="size-3.5 text-muted-foreground"
-          />
-        )}
         <SelectValue>
           {(value: string) => languageLabel(value) ?? value}
         </SelectValue>
@@ -375,13 +373,13 @@ export function CodeUploadForm({
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <form className="flex flex-col gap-3" id={id} onSubmit={handleSubmit}>
       <div className="flex items-center justify-between">
         <div className="flex items-baseline gap-2">
           <Label htmlFor="code-language">{m.common_language()}</Label>
           {wasGuessed && (
             <span
-              className="text-muted-foreground text-xs"
+              className="text-muted-foreground text-xs max-[22rem]:sr-only"
               id="code-language-guessed"
             >
               {m.code_language_guessed()}
@@ -422,15 +420,6 @@ export function CodeUploadForm({
       ) : (
         renderEditor("300px")
       )}
-      <div className="flex justify-end">
-        <QuickSubmitButton
-          label={m.upload_send_snippet()}
-          onClick={() => submitFrom(buttonRef.current)}
-          progress={progress}
-          ref={buttonRef}
-          status={status}
-        />
-      </div>
 
       <Dialog onOpenChange={setExpanded} open={expanded}>
         {/* Wider side by side, or the editor and the diagram are both too narrow. */}
@@ -497,18 +486,10 @@ export function CodeUploadForm({
           ) : (
             renderEditor(EXPANDED_EDITOR_HEIGHT)
           )}
-          <div className="flex justify-end">
-            <QuickSubmitButton
-              label={m.upload_send_snippet()}
-              onClick={() => submitFrom(dialogButtonRef.current)}
-              progress={progress}
-              ref={dialogButtonRef}
-              status={status}
-            />
-          </div>
+          <PanelButton label={m.upload_send_snippet()} onClick={submit} />
         </DialogContent>
       </Dialog>
-    </div>
+    </form>
   );
 }
 

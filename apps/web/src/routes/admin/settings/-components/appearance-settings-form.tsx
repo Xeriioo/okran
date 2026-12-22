@@ -91,6 +91,7 @@ function themeOptions() {
 
 function accentOptions() {
   return [
+    { label: m.settings_appearance_form_accent_ink(), value: "ink" },
     { label: m.settings_appearance_form_accent_violet(), value: "violet" },
     { label: m.settings_appearance_form_accent_rose(), value: "rose" },
     { label: m.settings_appearance_form_accent_orange(), value: "orange" },
@@ -124,7 +125,7 @@ function initialValues(settings: Settings): AppearanceSettingsValues {
     accent: asEnum(
       readSetting(settings, KEYS.accent),
       APPEARANCE_ACCENTS,
-      "orange"
+      "ink"
     ),
     mode: asEnum(readSetting(settings, KEYS.mode), APPEARANCE_MODES, "system"),
     theme: asEnum(

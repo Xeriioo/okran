@@ -97,8 +97,8 @@ fn document(site: &crate::config::SiteConfig, colour: &str) -> serde_json::Value
 const fn background(theme: Theme, mode: Mode) -> &'static str {
     let dark = matches!(mode, Mode::Dark);
     match (theme, dark) {
-        (Theme::Default, false) => "#ffffff",
-        (Theme::Default, true) => "#0c0a09",
+        (Theme::Default, false) => "#f3f3f3",
+        (Theme::Default, true) => "#111111",
         (Theme::Graphite, false) => "#f9fafb",
         (Theme::Graphite, true) => "#0e1116",
         (Theme::Sepia, false) => "#fbf7ef",
@@ -161,8 +161,8 @@ mod tests {
 
     #[test]
     fn dark_mode_takes_the_dark_background() {
-        assert_eq!(background(Theme::Default, Mode::Dark), "#0c0a09");
-        assert_eq!(background(Theme::Default, Mode::Light), "#ffffff");
-        assert_eq!(background(Theme::Default, Mode::System), "#ffffff");
+        assert_eq!(background(Theme::Default, Mode::Dark), "#111111");
+        assert_eq!(background(Theme::Default, Mode::Light), "#f3f3f3");
+        assert_eq!(background(Theme::Default, Mode::System), "#f3f3f3");
     }
 }

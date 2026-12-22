@@ -67,7 +67,7 @@ What a signed-out visitor sees, and whatever a signed-in user has not chosen for
 
 - `mode: "light" | "dark" | "system"`: default `system` (follows `prefers-color-scheme`)
 - `theme: "default" | "graphite" | "sepia" | "matsu" | "cosmic" | "slate" | "vintage"`: the neutral palette (background, text, borders). Default `default`
-- `accent: "violet" | "rose" | "orange" | "amber" | "green" | "teal" | "blue"`: the emphasis colour (buttons, links, focus ring). Default `orange`
+- `accent: "ink" | "violet" | "rose" | "orange" | "amber" | "green" | "teal" | "blue"`: the emphasis colour (buttons, links, focus ring); `ink` is the text colour. Default `ink`
 
 Three keys rather than one object: the panel's key list is read from the structure, and a nested object would count as a group of settings, not one setting. It also means each value is validated by parsing, so an unknown accent is refused down the same path as anything else unknown.
 

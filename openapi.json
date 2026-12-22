@@ -2362,7 +2362,7 @@
         "description": "One user's preferences.\n\nOne field so far. Language, time zone and clock format have been requested,\nand each will be another field here, not another endpoint.",
         "properties": {
           "appearance": {
-            "description": "The appearance choices, `{}` when none have been made.\n\n`mode` is one of `light`, `dark`, `system`; `theme` one of `default`,\n`graphite`, `sepia`; `accent` one of `violet`, `rose`, `orange`,\n`amber`, `green`, `teal`, `blue`. Any of the three may be absent,\nmeaning the user has no opinion and follows the instance.",
+            "description": "The appearance choices, `{}` when none have been made.\n\n`mode` is one of `light`, `dark`, `system`; `theme` one of `default`,\n`graphite`, `sepia`; `accent` one of `ink`, `violet`, `rose`, `orange`,\n`amber`, `green`, `teal`, `blue`. Any of the three may be absent,\nmeaning the user has no opinion and follows the instance.",
             "type": "object"
           }
         },

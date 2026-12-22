@@ -4,9 +4,9 @@ import { cn } from "@tessera/ui/lib/utils";
 import { Download } from "lucide-react";
 
 import * as m from "@/paraglide/messages";
+import { extensionOf, splitPath } from "@/routes/_site/-components/file-kind";
+import { FileTile, tileMarkOf } from "@/routes/_site/-components/file-tile";
 
-import { extensionOf, fileKindOf, splitPath } from "./file-kind";
-import { FileSheet } from "./file-sheet";
 import { useScrollFade } from "./use-scroll-fade";
 
 export interface ListedFile {
@@ -20,7 +20,7 @@ const LIST_HEIGHT = "max-h-[min(21.5rem,46svh)]";
 /** Characters kept from the end of a long name, so "(2)" or "-final" stays readable. */
 const TAIL_LENGTH = 6;
 
-/** Everything in the share. Scrolls inside the ticket, so the download button never leaves the screen. */
+/** Everything in the share. Scrolls inside the panel, so the download button never leaves the screen. */
 export function FileList({
   disabled,
   files,
@@ -38,7 +38,7 @@ export function FileList({
     <ul
       aria-label={m.share_file_count({ count: files.length })}
       className={cn(
-        "flex flex-col overflow-y-auto overscroll-contain border-t px-5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6",
+        "flex flex-col overflow-y-auto overscroll-contain rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         LIST_HEIGHT,
         fade
       )}
@@ -50,10 +50,10 @@ export function FileList({
         const { folder, name } = splitPath(file.path);
         return (
           <li
-            className="flex min-h-13 shrink-0 items-center gap-3 border-b py-2 last:border-b-0"
+            className="flex min-h-15 shrink-0 items-center gap-3.5 py-2.5"
             key={file.id}
           >
-            <FileSheet className="h-8" mark={fileKindOf(name)} />
+            <FileTile mark={tileMarkOf(name)} />
             <div className="min-w-0 flex-1">
               <FileName name={name} />
               {folder && folder !== shared && (
@@ -62,13 +62,13 @@ export function FileList({
                 </p>
               )}
             </div>
-            <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+            <span className="shrink-0 text-muted-foreground text-sm tabular-nums">
               {formatBytes(file.sizeBytes)}
             </span>
             {onDownload && (
               <Button
                 aria-label={`${m.share_download()} ${name}`}
-                className="-mr-3 size-10"
+                className="-mr-1.5 size-10 rounded-full text-muted-foreground"
                 disabled={disabled}
                 onClick={() => onDownload(file.id)}
                 size="icon"
@@ -90,7 +90,7 @@ function FileName({ name }: { name: string }) {
   const tail = extensionOf(name).length + 1 + TAIL_LENGTH;
   const cut = Math.max(name.length - tail, 0);
   return (
-    <p className="flex text-sm" title={name}>
+    <p className="flex text-[0.9375rem]" title={name}>
       <span className="truncate whitespace-pre">{name.slice(0, cut)}</span>
       <span className="shrink-0 whitespace-pre">{name.slice(cut)}</span>
     </p>

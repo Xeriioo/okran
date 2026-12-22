@@ -42,7 +42,7 @@ pub struct PreferencesResponse {
     /// The appearance choices, `{}` when none have been made.
     ///
     /// `mode` is one of `light`, `dark`, `system`; `theme` one of `default`,
-    /// `graphite`, `sepia`; `accent` one of `violet`, `rose`, `orange`,
+    /// `graphite`, `sepia`; `accent` one of `ink`, `violet`, `rose`, `orange`,
     /// `amber`, `green`, `teal`, `blue`. Any of the three may be absent,
     /// meaning the user has no opinion and follows the instance.
     #[schema(value_type = Object, example = json!({"mode": "dark", "theme": "sepia", "accent": "rose"}))]

@@ -21,7 +21,7 @@ import { expiresAtFrom } from "./share-settings-panel";
 const COLLAPSED_COUNT = 3;
 
 /**
- * Below the home page upload card: shares this browser uploaded anonymously
+ * Below the home page upload panel: shares this browser uploaded anonymously
  * and still holds a management token for.
  *
  * Once the result screen is closed, this is the only way back for an
@@ -46,11 +46,8 @@ export function RecentShares() {
   };
 
   return (
-    <section
-      aria-labelledby="recent-shares-heading"
-      className="mt-4 rounded-xl border border-border/60 bg-card/60 p-3 backdrop-blur-2xl"
-    >
-      <div className="flex items-baseline justify-between gap-2 px-1 pb-2">
+    <section aria-labelledby="recent-shares-heading" className="mt-8">
+      <div className="flex items-baseline justify-between gap-2 px-2 pb-2">
         <h2 className="font-medium text-sm" id="recent-shares-heading">
           {m.recent_shares_title()}
         </h2>
@@ -132,7 +129,7 @@ function RecentShareRow({
   return (
     <li className="flex items-center gap-1">
       <button
-        className="flex min-w-0 flex-1 flex-col rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 flex-1 flex-col rounded-lg px-2 py-2 text-left transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => onManage(share)}
         type="button"
       >

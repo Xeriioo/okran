@@ -18,24 +18,3 @@ export const pageVariants: Variants = {
     transition: { duration: 0.45, ease: EASE_OUT },
   },
 };
-
-/**
- * The entrance shared by the sign-in, registration and password reset forms:
- * the outer layer staggers, each field fades in and rises in turn. Kept here so
- * the three stay identical.
- */
-export const containerVariants: Variants = {
-  hidden: {},
-  visible: {
-    transition: { delayChildren: 0.1, staggerChildren: 0.06 },
-  },
-};
-
-export const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 10 },
-  visible: {
-    opacity: 1,
-    transition: { duration: 0.5, ease: EASE_OUT },
-    y: 0,
-  },
-};

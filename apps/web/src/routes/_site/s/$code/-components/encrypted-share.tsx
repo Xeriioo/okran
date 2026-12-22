@@ -7,6 +7,14 @@ import { languageLabel } from "@tessera/upload/languages";
 import { Eye } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import {
+  Panel,
+  PanelTop,
+  PanelHeading,
+  PanelSkeleton,
+  PanelBase,
+} from "@/components/panel";
+import { PanelButton } from "@/components/panel-button";
 import { useShareTicket } from "@/hooks/use-share";
 import { buildTransferUrl } from "@/lib/api/share";
 import type { OpenedFile, OpenedShare } from "@/lib/download/encrypted";
@@ -19,6 +27,7 @@ import {
 import { canSaveStreams, openSaveTarget } from "@/lib/download/save-stream";
 import { zipLength, zipStream } from "@/lib/download/zip";
 import * as m from "@/paraglide/messages";
+import { FileHero, TileHero } from "@/routes/_site/-components/file-tile";
 
 import { CopyButton } from "./copy-button";
 import { DownloadButton } from "./download-button";
@@ -26,19 +35,10 @@ import { FileList } from "./file-list";
 import { PreviewPlaceholder } from "./file-previews/preview-placeholder";
 import { resolveFilePreview } from "./file-previews/registry";
 import type { FilePreviewComponent } from "./file-previews/types";
-import { FileHero, SheetHero } from "./file-sheet";
 import { OneTimeNotice } from "./one-time-notice";
 import { ShareTerms } from "./share-terms";
 import { StatusCard } from "./status-card";
-import { StubButton } from "./stub-button";
 import { TextPreview } from "./text-preview";
-import {
-  Ticket,
-  TicketBody,
-  TicketHeading,
-  TicketSkeleton,
-  TicketStub,
-} from "./ticket";
 import type { TextContent } from "./use-text-content";
 import { useTextContent } from "./use-text-content";
 
@@ -96,7 +96,7 @@ export function EncryptedShare({
     );
   }
   if (!opened) {
-    return <TicketSkeleton />;
+    return <PanelSkeleton />;
   }
   if (opened.status === "missing") {
     return (
@@ -187,12 +187,12 @@ function SealedText({ code, data, opened, password, shareKey }: OpenedProps) {
     (content.status === "loading" || content.status === "ready");
 
   return (
-    <Ticket width={hidden ? "narrow" : "text"}>
-      <TicketBody>
-        {hidden && <SheetHero mark="note" />}
-        <TicketHeading title={opened.title || m.share_untitled_text()}>
+    <Panel width={hidden ? "narrow" : "text"}>
+      <PanelTop>
+        {hidden && <TileHero mark="note" />}
+        <PanelHeading title={opened.title || m.share_untitled_text()}>
           {language && <p>{language}</p>}
-        </TicketHeading>
+        </PanelHeading>
         {!hidden && (
           <TextPreview
             content={ticket.isError ? { status: "error" } : content}
@@ -200,12 +200,12 @@ function SealedText({ code, data, opened, password, shareKey }: OpenedProps) {
             language={opened.language}
           />
         )}
-      </TicketBody>
-      <TicketStub>
+      </PanelTop>
+      <PanelBase>
         {hidden && (
           <>
             <OneTimeNotice>{m.share_one_time_text()}</OneTimeNotice>
-            <StubButton
+            <PanelButton
               icon={<Eye />}
               label={m.share_view_text()}
               onClick={() => setRequested(true)}
@@ -220,8 +220,8 @@ function SealedText({ code, data, opened, password, shareKey }: OpenedProps) {
           expiresAt={data.expires_at}
           usesRemaining={data.uses_remaining}
         />
-      </TicketStub>
-    </Ticket>
+      </PanelBase>
+    </Panel>
   );
 }
 
@@ -332,8 +332,8 @@ function SealedFiles({ code, data, opened, password, shareKey }: OpenedProps) {
   };
 
   return (
-    <Ticket width={preview || several ? "media" : "narrow"}>
-      <TicketBody>
+    <Panel width={preview || several ? "media" : "narrow"}>
+      <PanelTop>
         {preview && !ticket.isError && (
           <SealedPreview
             code={code}
@@ -346,9 +346,12 @@ function SealedFiles({ code, data, opened, password, shareKey }: OpenedProps) {
         {single && !several && (!preview || ticket.isError) && (
           <FileHero filename={baseName(single.path)} />
         )}
-        <TicketHeading title={filesTitle(opened)}>
+        {several && <TileHero mark="archive" />}
+        <PanelHeading title={filesTitle(opened)}>
           <p>{filesDetails(opened)}</p>
-        </TicketHeading>
+        </PanelHeading>
+      </PanelTop>
+      <PanelBase>
         {several && (
           <FileList
             disabled={busy}
@@ -360,8 +363,6 @@ function SealedFiles({ code, data, opened, password, shareKey }: OpenedProps) {
             onDownload={handleDownloadListed}
           />
         )}
-      </TicketBody>
-      <TicketStub>
         {oneTime && <OneTimeNotice>{m.share_one_time_file()}</OneTimeNotice>}
         {single && (
           <DownloadButton
@@ -377,8 +378,8 @@ function SealedFiles({ code, data, opened, password, shareKey }: OpenedProps) {
           expiresAt={data.expires_at}
           usesRemaining={data.uses_remaining}
         />
-      </TicketStub>
-    </Ticket>
+      </PanelBase>
+    </Panel>
   );
 }
 
