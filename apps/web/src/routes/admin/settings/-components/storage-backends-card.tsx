@@ -15,18 +15,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@tessera/ui/components/dropdown-menu";
-import { formatBytes, formatNumber } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
+import { formatNumber } from "@tessera/ui/lib/format";
 import { useState } from "react";
 
 import { RuledList } from "@/components/admin/admin-table";
 import { ListError, ListSkeleton } from "@/components/admin/list-state";
-import { ALERT_TEXT } from "@/components/admin/tone";
-import {
-  UsageBar,
-  UsedBytes,
-  usagePercent,
-} from "@/components/admin/usage-bar";
+import { StorageRow, storageKind } from "@/components/admin/storage-row";
+import { usagePercent } from "@/components/admin/usage-bar";
 import {
   useSetDefaultStorageBackend,
   useStorageBackends,
@@ -166,57 +161,36 @@ function BackendRow({
   /** The actions menu, for accounts that may write. */
   children: React.ReactNode;
 }) {
-  const capacity = backend.capacity_bytes || null;
-  const detail = backendDetail(backend, total);
   const location = [backend.url, backend.access_key]
+    .filter(Boolean)
+    .join(" · ");
+  // The store's own wording, so it stays untranslated; whole on hover.
+  const problem = [
+    !backend.reachable && m.settings_storage_backends_unreachable_badge(),
+    backend.last_error,
+  ]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <li className="flex items-start gap-3 py-3 text-sm">
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-4">
-          <span className="truncate font-medium">{backend.name}</span>
-          <span className="shrink-0 text-muted-foreground tabular-nums">
-            <UsedBytes total={capacity} used={backend.used_bytes} />
-            {" / "}
-            {capacity === null
-              ? m.settings_storage_backends_capacity_unlimited()
-              : formatBytes(capacity)}
-          </span>
-        </div>
-        {capacity !== null && (
-          <UsageBar total={capacity} used={backend.used_bytes} />
-        )}
-        {(detail.length > 0 || !backend.reachable) && (
-          <p className="text-muted-foreground text-xs">
-            {!backend.reachable && (
-              <span className={cn("font-medium", ALERT_TEXT)}>
-                {m.settings_storage_backends_unreachable_badge()}
-                {detail.length > 0 && " · "}
-              </span>
-            )}
-            {detail.join(" · ")}
-          </p>
-        )}
-        <div className="flex gap-x-6 gap-y-1.5 text-muted-foreground text-xs max-sm:flex-col">
-          <span className="min-w-0 flex-1 truncate font-mono" title={location}>
-            {location}
-          </span>
-          <BackendCheckedAt backend={backend} />
-        </div>
-        {/* The store's own wording, so it stays untranslated; whole on hover. */}
-        {backend.last_error && (
-          <span
-            className={cn("truncate text-xs", ALERT_TEXT)}
-            title={backend.last_error}
-          >
-            {backend.last_error}
-          </span>
-        )}
+    <StorageRow
+      action={children}
+      broken={!backend.reachable || Boolean(backend.last_error)}
+      capacity={backend.capacity_bytes || null}
+      detail={backendDetail(backend, total)}
+      kind={storageKind(backend.url)}
+      name={backend.name}
+      problem={problem}
+      problemTitle={backend.last_error ?? undefined}
+      used={backend.used_bytes}
+    >
+      <div className="flex gap-x-6 gap-y-1.5 text-muted-foreground text-xs max-sm:flex-col">
+        <span className="min-w-0 flex-1 truncate font-mono" title={location}>
+          {location}
+        </span>
+        <BackendCheckedAt backend={backend} />
       </div>
-      {children}
-    </li>
+    </StorageRow>
   );
 }
 

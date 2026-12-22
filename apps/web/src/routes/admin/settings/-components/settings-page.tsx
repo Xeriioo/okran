@@ -44,9 +44,19 @@ export function SettingsCard({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const hasHeader = Boolean(title || description || action);
+
   return (
-    <section className={cn("flex min-w-0 flex-col gap-3", ROWS)}>
-      {(title || description || action) && (
+    <section
+      className={cn(
+        "flex min-w-0 flex-col gap-3",
+        ROWS,
+        // Without a heading the title bar is right above, and draws the line itself.
+        !hasHeader &&
+          "[&>[data-slot=field-group]>*:first-child]:border-t-0 [&>[data-slot=field-group]>*:first-child]:pt-0"
+      )}
+    >
+      {hasHeader && (
         <header className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
             {title && <h2 className="font-semibold text-sm">{title}</h2>}

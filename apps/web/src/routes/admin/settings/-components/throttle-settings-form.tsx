@@ -298,7 +298,7 @@ function CounterRowBody({
 
   return (
     <SettingRow
-      controlClassName="@md/field-group:w-88"
+      controlClassName="@md/field-group:w-full @md/field-group:max-w-88"
       description={copy.description}
       error={attemptsState.error ?? windowState.error}
       id={`throttle-${counter}-attempts`}

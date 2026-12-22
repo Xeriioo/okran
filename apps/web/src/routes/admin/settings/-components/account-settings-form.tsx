@@ -199,7 +199,6 @@ function DefaultRoleField({
 
   return (
     <SettingRow
-      controlClassName="@md/field-group:w-60"
       description={
         <>
           {m.settings_account_form_default_role_description()}

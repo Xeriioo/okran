@@ -18,6 +18,7 @@ import {
 } from "@/components/admin/audit-log-link";
 import { PurgeDate } from "@/components/admin/purge-date";
 import { ShareStatus } from "@/components/admin/share-status";
+import { ShareTile } from "@/components/admin/share-tile";
 import { SelectAllCheckbox } from "@/components/selection-bar";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import type { RowSelection } from "@/hooks/use-row-selection";
@@ -98,12 +99,15 @@ export function AllSharesTable({
               <TableCell
                 className={cn(
                   // Takes whatever the other columns leave, and truncates there.
-                  "w-full min-w-40 max-w-0 truncate",
+                  "w-full min-w-40 max-w-0",
                   !dead && "font-medium"
                 )}
                 title={label}
               >
-                {label}
+                <span className="flex items-center gap-3">
+                  <ShareTile share={share} />
+                  <span className="truncate">{label}</span>
+                </span>
               </TableCell>
               <TableCell className="max-w-40 truncate text-muted-foreground">
                 {ownerLabel(share)}
@@ -111,8 +115,7 @@ export function AllSharesTable({
               <TableCell
                 className={cn(
                   "text-right tabular-nums",
-                  share.content_removed &&
-                    "min-w-28 whitespace-normal text-muted-foreground"
+                  share.content_removed && "text-muted-foreground"
                 )}
               >
                 {sizeLabel(share)}

@@ -132,41 +132,51 @@ export function TrendChart() {
   return (
     <Section
       action={
-        <ToggleGroup
-          aria-label={m.dashboard_trend_range_label()}
-          onValueChange={handleRangeChange}
-          size="sm"
-          spacing={0}
-          value={[String(range)]}
-          variant="outline"
-        >
-          {RANGES.map((option) => (
-            <ToggleGroupItem
-              className="tabular-nums"
-              key={option}
-              value={String(option)}
-            >
-              {m.dashboard_trend_range_days({ days: option })}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <div className="flex flex-wrap items-center gap-2">
+          {!isEmpty && (
+            <Tabs onValueChange={handleMetricChange} value={metric}>
+              <TabsList
+                aria-label={m.dashboard_trend_metric_label()}
+                className="h-7! p-0.5"
+              >
+                {METRICS.map((option) => (
+                  <TabsTrigger
+                    className="px-2 text-xs"
+                    key={option}
+                    value={option}
+                  >
+                    {METRIC_SPECS[option].label()}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
+          <ToggleGroup
+            aria-label={m.dashboard_trend_range_label()}
+            onValueChange={handleRangeChange}
+            size="sm"
+            spacing={0}
+            value={[String(range)]}
+            variant="outline"
+          >
+            {RANGES.map((option) => (
+              <ToggleGroupItem
+                className="tabular-nums"
+                key={option}
+                value={String(option)}
+              >
+                {m.dashboard_trend_range_days({ days: option })}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
       }
       title={m.dashboard_trend_title()}
     >
-      {isEmpty ? (
+      {isEmpty && (
         <p className="text-muted-foreground text-sm">
           {m.dashboard_trend_empty()}
         </p>
-      ) : (
-        <Tabs onValueChange={handleMetricChange} value={metric}>
-          <TabsList aria-label={m.dashboard_trend_metric_label()}>
-            {METRICS.map((option) => (
-              <TabsTrigger key={option} value={option}>
-                {METRIC_SPECS[option].label()}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
       )}
       {history.isPending && <Skeleton className="h-64" />}
       {history.isError && (
@@ -229,7 +239,11 @@ function TrendPlot({
           data={points}
           margin={{ bottom: 0, left: 0, right: 4, top: 8 }}
         >
-          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <CartesianGrid
+            stroke="var(--border)"
+            strokeDasharray="2 4"
+            vertical={false}
+          />
           <XAxis
             axisLine={{ stroke: "var(--border)" }}
             dataKey="date"
@@ -285,7 +299,7 @@ function TrendPlot({
               fill={
                 series.key === lead?.key ? `var(--color-${series.key})` : "none"
               }
-              fillOpacity={0.1}
+              fillOpacity={0.06}
               isAnimationActive={false}
               key={series.key}
               stroke={`var(--color-${series.key})`}

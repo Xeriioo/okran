@@ -1,18 +1,13 @@
-import { IconPlugConnectedX } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { Skeleton } from "@tessera/ui/components/skeleton";
-import { formatBytes, formatNumber } from "@tessera/ui/lib/format";
+import { formatNumber } from "@tessera/ui/lib/format";
 
 import { LoadError } from "@/components/admin/list-state";
-import { Notice } from "@/components/admin/notice";
 import { Section, SECTION_LINK } from "@/components/admin/section";
-import {
-  UsageBar,
-  UsedBytes,
-  usagePercent,
-  WARN_PERCENT,
-} from "@/components/admin/usage-bar";
+import { StorageRow, storageKind } from "@/components/admin/storage-row";
+import type { StorageKind } from "@/components/admin/storage-row";
+import { usagePercent, WARN_PERCENT } from "@/components/admin/usage-bar";
 import { useStats } from "@/hooks/admin/use-stats";
 import { useStorageBackends } from "@/hooks/admin/use-storage-backends";
 import { getLocale } from "@/lib/locale";
@@ -22,7 +17,7 @@ type Backend = components["schemas"]["BackendResponse"];
 
 /** Where content lives: a backend, or the database itself. */
 interface StorageLocation {
-  kind: "backend" | "database";
+  kind: StorageKind;
   name: string;
   usedBytes: number;
   /** `null` means no limit. Always `null` for the database row. */
@@ -58,12 +53,9 @@ export function StorageLocations() {
         <LoadError>{m.settings_storage_backends_load_error()}</LoadError>
       )}
       {backends.data && (
-        <>
-          <BackendNotices backends={backends.data} />
-          <LocationList
-            locations={buildLocations(backends.data, stats.data?.stored_bytes)}
-          />
-        </>
+        <LocationList
+          locations={buildLocations(backends.data, stats.data?.stored_bytes)}
+        />
       )}
     </Section>
   );
@@ -86,7 +78,7 @@ function buildLocations(
     capacityBytes: backend.capacity_bytes ?? null,
     directAccess: backend.direct_access,
     isDefault: backend.is_default,
-    kind: "backend",
+    kind: storageKind(backend.url),
     name: backend.name,
     reachable: backend.reachable,
     readOnly: backend.read_only,
@@ -142,37 +134,35 @@ function LocationRow({
   isSplit: boolean;
   total: number;
 }) {
-  const { capacityBytes, usedBytes } = location;
-  const detail = locationDetail(location, isSplit, total);
-
   return (
-    <li className="flex flex-col gap-1.5 py-2.5 text-sm">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="truncate font-medium">{location.name}</span>
-        <span className="shrink-0 text-muted-foreground tabular-nums">
-          <UsedBytes total={capacityBytes} used={usedBytes} />
-          {" / "}
-          {capacityBytes === null
-            ? m.settings_storage_backends_capacity_unlimited()
-            : formatBytes(capacityBytes)}
-        </span>
-      </div>
-      {capacityBytes !== null && (
-        <UsageBar total={capacityBytes} used={usedBytes} />
-      )}
-      {(detail.length > 0 || location.reachable === false) && (
-        <p className="text-muted-foreground text-xs">
-          {location.reachable === false && (
-            <span className="font-medium text-foreground">
-              {m.settings_storage_backends_unreachable_badge()}
-              {detail.length > 0 && " · "}
-            </span>
-          )}
-          {detail.join(" · ")}
-        </p>
-      )}
-    </li>
+    <StorageRow
+      broken={location.reachable === false}
+      capacity={location.capacityBytes}
+      detail={locationDetail(location, isSplit, total)}
+      kind={location.kind}
+      name={location.name}
+      problem={locationProblem(location)}
+      used={location.usedBytes}
+    />
   );
+}
+
+/**
+ * An unreachable backend's shares all answer 503 while everything else looks normal, so
+ * its row says so in full. Then the ones that are nearly full.
+ */
+function locationProblem(location: StorageLocation): string | null {
+  const { capacityBytes, name, reachable, usedBytes } = location;
+  if (reachable === false) {
+    return m.dashboard_storage_backend_unreachable({ name });
+  }
+  if (capacityBytes === null) {
+    return null;
+  }
+  const percent = usagePercent(usedBytes, capacityBytes);
+  return percent >= WARN_PERCENT
+    ? m.dashboard_storage_backend_nearly_full({ name, percent })
+    : null;
 }
 
 /** What sets this location apart. "Default" means something only beside another one. */
@@ -210,47 +200,4 @@ function locationDetail(
     detail.push(m.settings_storage_backends_direct_access_badge());
   }
   return detail;
-}
-
-/**
- * Unreachable backends first: their shares all answer 503 while everything else looks
- * normal, so without a flag no one notices. Nearly full ones next.
- */
-function BackendNotices({ backends }: { backends: Backend[] }) {
-  const unreachable = backends.filter((backend) => !backend.reachable);
-  const nearlyFull = backends.filter(
-    (backend) =>
-      backend.capacity_bytes !== null &&
-      backend.capacity_bytes !== undefined &&
-      usagePercent(backend.used_bytes, backend.capacity_bytes) >= WARN_PERCENT
-  );
-
-  if (unreachable.length === 0 && nearlyFull.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      {unreachable.map((backend) => (
-        <Notice
-          icon={<IconPlugConnectedX />}
-          key={`unreachable-${backend.name}`}
-          tone="danger"
-        >
-          {m.dashboard_storage_backend_unreachable({ name: backend.name })}
-        </Notice>
-      ))}
-      {nearlyFull.map((backend) => (
-        <Notice key={`full-${backend.name}`} tone="warning">
-          {m.dashboard_storage_backend_nearly_full({
-            name: backend.name,
-            percent: usagePercent(
-              backend.used_bytes,
-              backend.capacity_bytes ?? 0
-            ),
-          })}
-        </Notice>
-      ))}
-    </div>
-  );
 }
