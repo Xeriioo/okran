@@ -44,7 +44,7 @@ pub struct Ui {
     /// How a folder is ordered: `name`, `modified` (newest first) or `size`
     /// (largest first). Folders come first either way.
     pub sort: Sort,
-    /// The colour that marks what matters, as named on the site: `violet`,
+    /// The colour that marks what matters, as named on the site: `ink`, `violet`,
     /// `rose`, `orange`, `amber`, `green`, `teal` or `blue`. Left out, the
     /// account's choice on the site, then the site's own.
     pub accent: Option<String>,

@@ -4,7 +4,7 @@ use std::time::SystemTime;
 
 use ratatui::{
     Frame,
-    layout::{Position, Rect},
+    layout::{Margin, Position, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{Block, BorderType, Clear, Paragraph, Wrap},
@@ -16,79 +16,33 @@ use super::{
         App, Ask, Button, Compose, ComposeField, Confirm, Field, Form, Hit, LANGUAGES, Menu, Modal,
         Prompt, SETTINGS, Setting, SignIn, Tab, Tone, Transfer, tilde,
     },
+    dots,
     files::{Marked, Row},
+    icons::Mark,
     keys::Action,
-    motion,
+    theme::{self, accent, muted as dim, strong as bold},
 };
-use crate::{
-    logo,
-    style::{SPINNER, bytes},
-};
+use crate::style::{SPINNER, bytes};
 
-thread_local! {
-    /// The colour that marks what matters: the ticket's orange until the
-    /// site's accent is known. Kept here, not passed down, since nearly every
-    /// drawing function wants it and the view draws on one thread.
-    static ACCENT: std::cell::Cell<Color> =
-        std::cell::Cell::new(super::accent::brand(logo::truecolor()));
-}
-
-fn accent() -> Color {
-    ACCENT.with(std::cell::Cell::get)
-}
-
-/// Switches the accent, from the next frame on.
-pub(crate) fn set_accent(color: Color) {
-    ACCENT.with(|cell| cell.set(color));
-}
-
-/// The ticket, a line to a row of cells.
-fn ticket(picture: logo::Picture) -> Vec<Line<'static>> {
-    motion::still(picture, logo::truecolor())
-}
-
-/// The ticket in the middle of `area` with `note` under it, when there is room;
-/// otherwise only the note, at the top.
-fn draw_ticket_with(frame: &mut Frame<'_>, area: Rect, note: &str) {
-    let tall = cells(logo::FLAT.height() + 2);
-    if area.height < tall + 2 || usize::from(area.width) < logo::FLAT.width() + 2 {
-        frame.render_widget(Line::styled(format!(" {note}"), dim()), area);
-        return;
-    }
-    let top = area.y + (area.height - tall) / 2;
-    let left = area.x + (area.width - cells(logo::FLAT.width())) / 2;
-    frame.render_widget(
-        Paragraph::new(ticket(logo::FLAT)),
-        Rect::new(
-            left,
-            top,
-            cells(logo::FLAT.width()),
-            cells(logo::FLAT.height()),
-        ),
-    );
-    frame.render_widget(
-        Line::styled(note.to_owned(), dim()).centered(),
-        Rect::new(area.x, top + cells(logo::FLAT.height()) + 1, area.width, 1),
-    );
-}
-
-/// Cells a small ticket crosses while something is under way.
 const TRACK: usize = 8;
 
-const FOLDER: Color = Color::Blue;
-const MARK: Color = Color::Green;
-const PROBLEM: Color = Color::Red;
-
-const fn dim() -> Style {
-    Style::new().add_modifier(Modifier::DIM)
+fn cursor() -> Style {
+    theme::secondary().add_modifier(Modifier::BOLD)
 }
 
-const fn bold() -> Style {
-    Style::new().add_modifier(Modifier::BOLD)
+fn fill(frame: &mut Frame<'_>, area: Rect, colour: Color) {
+    frame.buffer_mut().set_style(area, theme::text().bg(colour));
 }
 
-const fn cursor() -> Style {
-    Style::new().add_modifier(Modifier::REVERSED)
+fn empty(frame: &mut Frame<'_>, area: Rect, note: &str, mark: Mark) {
+    let y = area.y + area.height.saturating_sub(1) / 2;
+    let art = area.height >= 10;
+    if art {
+        let panel = Rect::new(area.x, y - 4, area.width, 7);
+        dots::panel(frame.buffer_mut(), panel, 0.0, dots::icon(mark));
+    }
+    let row = Rect::new(area.x, y + if art { 3 } else { 0 }, area.width, 1);
+    frame.render_widget(Line::styled(note, dim()).centered(), row);
 }
 
 /// Cells, from a count that fits in any terminal.
@@ -195,6 +149,7 @@ const fn scrolled(offset: usize, cursor: usize, height: usize) -> usize {
 
 pub(crate) fn draw(app: &mut App, frame: &mut Frame<'_>) {
     let area = frame.area();
+    fill(frame, area, theme::page());
     let mut hits = Vec::new();
     if area.width < 30 || area.height < 8 {
         frame.render_widget(
@@ -204,17 +159,35 @@ pub(crate) fn draw(app: &mut App, frame: &mut Frame<'_>) {
         app.hits = hits;
         return;
     }
-    let header = Rect { height: 1, ..area };
-    let footer = Rect {
-        y: area.bottom().saturating_sub(1),
+    let pad = u16::from(area.height >= 18);
+    let bounds = area.inner(Margin {
+        horizontal: if area.width >= 84 {
+            3
+        } else {
+            u16::from(area.width >= 50)
+        },
+        vertical: pad,
+    });
+    let header = Rect {
         height: 1,
-        ..area
+        ..bounds
     };
+    let footer = Rect {
+        y: bounds.bottom() - 1 - pad,
+        height: 1,
+        ..bounds
+    };
+    let panel = Rect {
+        y: header.bottom() + pad,
+        height: bounds.height - 1 - pad,
+        ..bounds
+    };
+    fill(frame, panel, theme::base());
     let body = Rect {
-        y: area.y + 1,
-        height: area.height.saturating_sub(2),
-        ..area
+        height: footer.y - panel.y - pad,
+        ..panel
     };
+    fill(frame, body, theme::raised());
     draw_header(app, frame, header, &mut hits);
     match app.tab {
         Tab::Files if app.finder.is_some() => draw_finder(app, frame, body, &mut hits),
@@ -223,6 +196,10 @@ pub(crate) fn draw(app: &mut App, frame: &mut Frame<'_>) {
     }
     draw_footer(app, frame, footer, &mut hits);
     if app.modal.is_some() {
+        for cell in &mut frame.buffer_mut().content {
+            cell.fg = theme::behind(cell.fg);
+            cell.bg = theme::behind(cell.bg);
+        }
         draw_modal(app, frame, area, &mut hits);
     }
     if let Some(selection) = app.selection {
@@ -232,16 +209,15 @@ pub(crate) fn draw(app: &mut App, frame: &mut Frame<'_>) {
 }
 
 fn draw_header(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
-    // The bars printed on the site's ticket, as its mark.
-    let mark = " ╱╱╱ ";
+    let mark = if area.width >= 48 {
+        " ⣶⠶⡆ tessera   "
+    } else {
+        " ⣶⠶⡆ "
+    };
     let mut x = area.x + cells(width_of(mark));
     let mut spans = vec![Span::styled(mark, bold().fg(accent()))];
     for (tab, label) in [(Tab::Files, " Files "), (Tab::Shares, " Shares ")] {
-        let style = if app.tab == tab {
-            bold().fg(accent()).add_modifier(Modifier::UNDERLINED)
-        } else {
-            dim()
-        };
+        let style = if app.tab == tab { cursor() } else { dim() };
         let width = cells(width_of(label));
         hits.push((Rect::new(x, area.y, width, 1), Hit::Tab(tab)));
         x = x.saturating_add(width);
@@ -249,27 +225,41 @@ fn draw_header(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     }
     frame.render_widget(Line::from(spans), area);
 
+    let area = Rect::new(x + 1, area.y, area.right().saturating_sub(x + 1), 1);
+    let brief = area.width < 23;
     let instance = match &app.client {
         Some(client) if app.unreachable.is_some() => {
             let host = client.server().host_str().unwrap_or("instance");
             let line = Line::styled(
-                format!("{host} · can't be reached, F5 tries again "),
-                Style::new().fg(PROBLEM),
+                fit_left(
+                    &format!("{host} · offline · F5 retry "),
+                    usize::from(area.width),
+                ),
+                theme::wrong(),
             );
             frame.render_widget(line.right_aligned(), area);
             return;
         }
         Some(client) => {
-            let host = client.server().host_str().unwrap_or("instance").to_owned();
-            if client.signed_in() {
-                format!("{host} · signed in ")
+            let host = client.server().host_str().unwrap_or("instance");
+            let status = if client.signed_in() {
+                "signed in"
             } else {
-                format!("{host} · not signed in ")
+                "guest"
+            };
+            if brief {
+                format!("{status} ")
+            } else {
+                format!("{host} · {status} ")
             }
         }
+        None if brief => "offline ".to_owned(),
         None => "no instance yet ".to_owned(),
     };
-    frame.render_widget(Line::styled(instance, dim()).right_aligned(), area);
+    frame.render_widget(
+        Line::styled(fit_left(&instance, usize::from(area.width)), dim()).right_aligned(),
+        area,
+    );
 }
 
 /// The folder as a row of names, each a way back to it.
@@ -306,7 +296,14 @@ fn draw_crumbs(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
             .sum::<usize>()
             + 2
     };
-    let available = usize::from(area.width);
+    let order = match app.browser.sort() {
+        crate::config::Sort::Name => "by name",
+        crate::config::Sort::Modified => "newest first",
+        crate::config::Sort::Size => "largest first",
+    };
+    let label = format!(" ↕ {order} ");
+    let sort_width = cells(width_of(&label));
+    let available = usize::from(area.width.saturating_sub(sort_width));
     let skip = (0..crumbs.len())
         .find(|from| total(*from) <= available)
         .unwrap_or_else(|| crumbs.len().saturating_sub(1));
@@ -318,6 +315,10 @@ fn draw_crumbs(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     }
     let last = crumbs.len().saturating_sub(1);
     for (index, (label, path)) in crumbs.into_iter().enumerate().skip(skip) {
+        let label = fit_left(
+            &label,
+            available.saturating_sub(usize::from(x - area.x) + 1),
+        );
         let width = cells(width_of(&label));
         hits.push((Rect::new(x, area.y, width, 1), Hit::Crumb(path)));
         x = x.saturating_add(width);
@@ -330,36 +331,51 @@ fn draw_crumbs(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
         }
     }
     frame.render_widget(Line::from(spans), area);
-    // How the folder is ordered, as a switch: clicking steps to the next way.
-    let order = match app.browser.sort() {
-        crate::config::Sort::Name => "by name",
-        crate::config::Sort::Modified => "newest first",
-        crate::config::Sort::Size => "largest first",
-    };
-    let label = format!(" {order} ");
-    let width = cells(width_of(&label));
     hits.push((
-        Rect::new(area.right().saturating_sub(width), area.y, width, 1),
+        Rect::new(
+            area.right().saturating_sub(sort_width),
+            area.y,
+            sort_width,
+            1,
+        ),
         Hit::Button(Button::Footer(Action::Sort)),
     ));
     frame.render_widget(Line::styled(label, dim()).right_aligned(), area);
 }
 
-fn draw_files(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
-    draw_crumbs(app, frame, Rect { height: 1, ..area }, hits);
-    let filter_shown = app.filtering || !app.browser.filter().is_empty();
-    let list = Rect {
-        y: area.y + 1,
-        height: area.height.saturating_sub(1 + u16::from(filter_shown)),
+/// The path or column labels above a list, with space to breathe on tall terminals.
+fn list_layout(frame: &mut Frame<'_>, area: Rect) -> (Rect, Rect) {
+    let pad = u16::from(area.height >= 12);
+    let header = Rect {
+        height: 1 + 2 * pad,
         ..area
     };
+    fill(frame, header, theme::base());
+    let label = Rect {
+        y: area.y + pad,
+        height: 1,
+        ..area
+    };
+    let rows = Rect {
+        y: header.bottom(),
+        height: area.height.saturating_sub(header.height),
+        ..area
+    };
+    (label, rows)
+}
+
+fn draw_files(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
+    let (header, mut list) = list_layout(frame, area);
+    draw_crumbs(app, frame, header, hits);
+    let filter_shown = app.filtering || !app.browser.filter().is_empty();
+    list.height = list.height.saturating_sub(u16::from(filter_shown));
     let height = usize::from(list.height);
     app.page = height.saturating_sub(1).max(1);
 
     if let Some(error) = &app.browser.error {
         frame.render_widget(
             Paragraph::new(format!(" Cannot read this folder: {error}"))
-                .style(Style::new().fg(PROBLEM))
+                .style(theme::wrong())
                 .wrap(Wrap { trim: true }),
             list,
         );
@@ -370,7 +386,7 @@ fn draw_files(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits)
             ..list
         };
         if app.browser.filter().is_empty() {
-            draw_ticket_with(frame, below, "Empty folder");
+            empty(frame, below, "Empty folder", Mark::Folder);
         } else {
             let note = format!(" Nothing here matches “{}”", app.browser.filter());
             frame.render_widget(Line::styled(note, dim()), below);
@@ -427,8 +443,8 @@ fn draw_file_rows(app: &App, frame: &mut Frame<'_>, list: Rect, hits: &mut Hits)
         let entry = app.browser.entry(*row);
         let marked = entry.is_some_and(|entry| app.browser.is_marked(&entry.path));
         let mark = match (row, marked) {
-            (Row::Parent, _) => "    ",
-            (_, true) => " ■  ",
+            (Row::Parent, _) => " ↑  ",
+            (_, true) => " ✓  ",
             (_, false) => " □  ",
         };
         if *row != Row::Parent {
@@ -436,8 +452,8 @@ fn draw_file_rows(app: &App, frame: &mut Frame<'_>, list: Rect, hits: &mut Hits)
         }
         let (name, style, size, when) = match entry {
             None => (
-                "..".to_owned(),
-                Style::new().fg(FOLDER),
+                "Parent folder".to_owned(),
+                dim(),
                 String::new(),
                 String::new(),
             ),
@@ -448,7 +464,7 @@ fn draw_file_rows(app: &App, frame: &mut Frame<'_>, list: Rect, hits: &mut Hits)
                     entry.name.clone()
                 },
                 if entry.is_dir {
-                    bold().fg(FOLDER)
+                    bold().fg(accent())
                 } else {
                     Style::new()
                 },
@@ -456,26 +472,34 @@ fn draw_file_rows(app: &App, frame: &mut Frame<'_>, list: Rect, hits: &mut Hits)
                 entry.modified.map(ago).unwrap_or_default(),
             ),
         };
-        let name_width = width.saturating_sub(4 + 10 + 12);
+        let date_width = if width >= 55 { 12 } else { 0 };
+        let name_width = width.saturating_sub(4 + 11 + date_width);
         let name = fit(&name, name_width);
         let pad = name_width.saturating_sub(width_of(&name));
+        let focused = shown == app.browser.cursor() && app.modal.is_none();
+        let style = if marked { theme::done() } else { style };
         let mut spans = vec![
-            Span::styled(mark, if marked { bold().fg(MARK) } else { dim() }),
+            Span::styled(
+                mark,
+                if marked {
+                    theme::done()
+                } else if focused {
+                    bold()
+                } else {
+                    theme::faint()
+                },
+            ),
             Span::styled(name, style),
             Span::raw(" ".repeat(pad)),
-            Span::styled(format!("{size:>10}"), dim()),
-            Span::styled(format!("{when:>11} "), dim()),
+            Span::styled(format!("{size:>10} "), dim()),
         ];
-        let mut line_style = Style::new();
-        if shown == app.browser.cursor() && app.modal.is_none() {
-            line_style = cursor();
+        if date_width > 0 {
+            spans.push(Span::styled(format!("{when:>11} "), dim()));
         }
-        if marked {
-            spans.iter_mut().skip(1).take(1).for_each(|span| {
-                span.style = span.style.fg(MARK);
-            });
+        if focused {
+            frame.buffer_mut().set_style(line_area, cursor());
         }
-        frame.render_widget(Line::from(spans).style(line_style), line_area);
+        frame.render_widget(Line::from(spans), line_area);
     }
 }
 
@@ -552,16 +576,20 @@ fn draw_finder(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits
         };
         let space = usize::from(list.width).saturating_sub(4 + width_of(&name));
         let style = if found.is_dir {
-            bold().fg(FOLDER)
+            bold().fg(accent())
         } else if marked {
-            Style::new().fg(MARK)
+            theme::done()
         } else {
             bold()
         };
         let line = Line::from(vec![
             Span::styled(
-                if marked { " ■  " } else { " □  " },
-                if marked { bold().fg(MARK) } else { dim() },
+                if marked { " ✓  " } else { " □  " },
+                if marked {
+                    theme::done().add_modifier(Modifier::BOLD)
+                } else {
+                    dim()
+                },
             ),
             Span::styled(fit_left(&folder, space), dim()),
             Span::styled(name, style),
@@ -591,31 +619,49 @@ fn draw_shares(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits
         Some(Ok(list)) => list,
     };
     if list.is_empty() {
-        draw_ticket_with(frame, area, "No shares yet");
+        empty(frame, area, "No shares yet", Mark::Files);
         return;
     }
     let now = time::OffsetDateTime::now_utc();
+    let wide = area.width >= 70;
+    let left_column = area.width >= 46;
     let code_width = list
         .iter()
         .map(|share| share.code.len())
         .max()
         .unwrap_or(4)
-        .max(4);
+        .clamp(4, 12);
+    let name_width = usize::from(area.width)
+        .saturating_sub(code_width + 13 + 18 * usize::from(wide) + 8 * usize::from(left_column));
+    let line = |name: &str, code: &str, date: &str, expires: &str, left: &str, style: Style| {
+        let name = fit(name, name_width);
+        let pad = " ".repeat(name_width.saturating_sub(width_of(&name)));
+        let code = fit(code, code_width);
+        let mut spans = vec![
+            Span::styled(format!(" {name}{pad}  "), style),
+            Span::styled(format!("{code:<code_width$}  "), dim()),
+        ];
+        if wide {
+            spans.push(Span::styled(format!("{date:<16}  "), dim()));
+        }
+        spans.push(Span::styled(format!("{expires:>7} "), dim()));
+        if left_column {
+            spans.push(Span::styled(format!("{left:>7} "), dim()));
+        }
+        Line::from(spans)
+    };
+    let (header, rows) = list_layout(frame, area);
     frame.render_widget(
-        Line::styled(
-            format!(
-                " {:<code_width$}  {:<25} {:>5}  NAME",
-                "CODE", "EXPIRES", "LEFT"
-            ),
+        line(
+            "Name",
+            "Code",
+            "Expires",
+            if wide { "In" } else { "Expires" },
+            "Left",
             dim(),
         ),
-        Rect { height: 1, ..area },
+        header,
     );
-    let rows = Rect {
-        y: area.y + 1,
-        height: area.height.saturating_sub(1),
-        ..area
-    };
     let height = usize::from(rows.height);
     app.page = height.saturating_sub(1).max(1);
     app.offsets.shares = scrolled(app.offsets.shares, app.shares.cursor, height);
@@ -631,27 +677,20 @@ fn draw_shares(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits
         let left = share
             .uses_remaining
             .map_or_else(|| "-".to_owned(), |left| left.to_string());
-        let line = Line::from(vec![
-            Span::styled(format!(" {:<code_width$}  ", share.code), bold()),
-            Span::raw(format!(
-                "{:<16}",
-                when(share.expires_at.as_deref(), app.local_offset)
-            )),
-            Span::styled(
-                format!(
-                    "  {:<7} {left:>5}  ",
-                    crate::shares::expires(share.expires_at.as_deref(), now)
-                ),
-                dim(),
+        if index == app.shares.cursor && app.modal.is_none() {
+            frame.buffer_mut().set_style(line_area, cursor());
+        }
+        frame.render_widget(
+            line(
+                &crate::shares::name(share),
+                &share.code,
+                &when(share.expires_at.as_deref(), app.local_offset),
+                &crate::shares::expires(share.expires_at.as_deref(), now),
+                &left,
+                bold(),
             ),
-            Span::raw(crate::shares::name(share)),
-        ]);
-        let style = if index == app.shares.cursor && app.modal.is_none() {
-            cursor()
-        } else {
-            Style::new()
-        };
-        frame.render_widget(line.style(style), line_area);
+            line_area,
+        );
     }
 }
 
@@ -681,10 +720,8 @@ fn draw_footer(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
             (format!(" {label} {hint} "), *action)
         })
         .collect();
-    // Room first for what the left says, then for as many buttons as fit
-    // beside it: the first and the last, which opens the list of keys,
-    // stay; those between go from the right.
-    let (wanted, _) = footer_note(app, usize::MAX);
+    // Keep the main action visible, then help, then as many other buttons as fit.
+    let (wanted, _) = footer_note(app, usize::from(area.width).saturating_sub(14));
     let wanted = wanted.width();
     let mut shown = texts;
     let taken = |shown: &[(String, Action)]| -> usize {
@@ -693,6 +730,9 @@ fn draw_footer(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     while shown.len() > 2 && taken(&shown) + wanted > usize::from(area.width) {
         shown.remove(shown.len() - 2);
     }
+    if taken(&shown) + wanted > usize::from(area.width) && shown.len() == 2 {
+        shown.pop();
+    }
     let mut spans = Vec::new();
     let mut width = 0;
     let mut placed = Vec::new();
@@ -700,7 +740,14 @@ fn draw_footer(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
         let text_width = width_of(&text);
         placed.push((width, text_width, action));
         width += text_width + 1;
-        spans.push(Span::styled(text, cursor().add_modifier(Modifier::DIM)));
+        spans.push(Span::styled(
+            text,
+            if placed.len() == 1 {
+                theme::primary()
+            } else {
+                theme::secondary()
+            },
+        ));
         spans.push(Span::raw(" "));
     }
     let start = area.right().saturating_sub(cells(width));
@@ -723,6 +770,15 @@ fn draw_footer(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     frame.render_widget(line, left);
 }
 
+fn fit_marked(parts: &[String], count: usize, width: usize) -> String {
+    let full = format!(" {} marked", parts.join(" + "));
+    if width_of(&full) <= width {
+        full
+    } else {
+        format!(" {count} selected")
+    }
+}
+
 /// What the left of the footer says, in `width` cells: a message, the oldest
 /// transfer under way, or what is marked. True when it is a transfer, which a
 /// click opens the list of.
@@ -730,8 +786,8 @@ fn footer_note(app: &App, width: usize) -> (Line<'static>, bool) {
     if let Some((message, tone, _)) = &app.status {
         let style = match tone {
             Tone::Info => Style::new(),
-            Tone::Done => Style::new().fg(MARK),
-            Tone::Problem => Style::new().fg(PROBLEM),
+            Tone::Done => theme::done(),
+            Tone::Problem => theme::wrong(),
         };
         (Line::styled(format!(" {message}"), style), false)
     } else if let Some(transfer) = app.transfers.first() {
@@ -782,11 +838,24 @@ fn footer_note(app: &App, width: usize) -> (Line<'static>, bool) {
             parts.push(format!("{folders} folder{}", plural(folders)));
         }
         (
-            Line::styled(format!(" {} marked", parts.join(" + ")), bold().fg(MARK)),
+            Line::styled(
+                fit_marked(&parts, app.browser.marked_count(), width),
+                theme::done().add_modifier(Modifier::BOLD),
+            ),
             false,
         )
     } else if app.tab == Tab::Files && app.keymap.type_to_filter {
-        (Line::styled(" Type to filter · Space marks", dim()), false)
+        (
+            Line::styled(
+                if width < 30 {
+                    " Space marks"
+                } else {
+                    " Type to filter · Space marks"
+                },
+                dim(),
+            ),
+            false,
+        )
     } else {
         (Line::default(), false)
     }
@@ -809,7 +878,11 @@ fn dialog(
     hits: &mut Hits,
 ) -> Rect {
     let width = width.min(area.width.saturating_sub(2));
-    let height = height.min(area.height.saturating_sub(2));
+    let height = height.min(if area.height < 11 {
+        area.height
+    } else {
+        area.height - 2
+    });
     let outer = Rect::new(
         area.x + (area.width - width) / 2,
         area.y + (area.height - height) / 2,
@@ -819,7 +892,8 @@ fn dialog(
     frame.render_widget(Clear, outer);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(accent()))
+        .style(theme::text().bg(theme::base()))
+        .border_style(Style::new().fg(theme::tile()))
         .title(Span::styled(format!(" {title} "), bold()));
     let inner = block.inner(outer);
     frame.render_widget(block, outer);
@@ -838,18 +912,36 @@ fn buttons(frame: &mut Frame<'_>, inner: Rect, list: &[(&str, Button, bool)], hi
         height: 1,
         ..inner
     };
-    let total: usize = list.iter().map(|(label, _, _)| width_of(label) + 5).sum();
+    let room = usize::from(row.width);
+    let labels: usize = list.iter().map(|(label, _, _)| width_of(label)).sum();
+    let padding = if labels + list.len() * 5 <= room {
+        "  "
+    } else if labels + list.len() * 3 <= room {
+        " "
+    } else {
+        ""
+    };
+    let extra = padding.len() * 2 + 1;
+    let limit = if labels + list.len() > room {
+        (room / list.len().max(1)).saturating_sub(1)
+    } else {
+        room
+    };
+    let total: usize = list
+        .iter()
+        .map(|(label, _, _)| width_of(&fit(label, limit)) + extra)
+        .sum();
     let mut x = row.right().saturating_sub(cells(total));
     let mut spans = Vec::new();
     for (label, button, focused) in list {
-        let text = format!("[ {label} ]");
+        let text = format!("{padding}{}{padding}", fit(label, limit));
         let width = cells(width_of(&text));
         hits.push((Rect::new(x, row.y, width, 1), Hit::Button(*button)));
         x = x.saturating_add(width + 1);
         let style = if *focused {
-            bold().fg(accent()).add_modifier(Modifier::REVERSED)
+            theme::primary()
         } else {
-            bold()
+            theme::secondary()
         };
         spans.push(Span::styled(text, style));
         spans.push(Span::raw(" "));
@@ -1062,21 +1154,19 @@ fn draw_sent(
     area: Rect,
     hits: &mut Hits,
     (link, what, skipped, qr): (&str, &str, usize, Option<&super::qr::Drawn>),
-    (copy, choice, torn): (&str, usize, std::time::Duration),
+    (copy, choice, elapsed): (&str, usize, std::time::Duration),
 ) {
-    let typed = motion::typed(link, torn);
+    let summary_width = usize::from(area.width.min(74)).saturating_sub(25);
     let mut lines = vec![
-        Line::styled(what.to_owned(), dim()),
-        Line::default(),
-        // The rest of the link held open as space, so that typing it out
-        // does not widen the dialog as it goes.
         Line::from(vec![
-            Span::styled(
-                typed.clone(),
-                bold().fg(accent()).add_modifier(Modifier::UNDERLINED),
-            ),
-            Span::raw(" ".repeat(width_of(link).saturating_sub(width_of(&typed)))),
+            Span::styled("✓ Ready to share   ", theme::done()),
+            Span::styled(fit(what, summary_width), dim()),
         ]),
+        Line::default(),
+        Line::styled(
+            link.to_owned(),
+            bold().fg(accent()).add_modifier(Modifier::UNDERLINED),
+        ),
     ];
     if skipped > 0 {
         lines.push(Line::default());
@@ -1085,14 +1175,7 @@ fn draw_sent(
             dim(),
         ));
     }
-    lines.push(Line::default());
-    // As much room for the stub to blow across as the dialog has beside the
-    // code, or without it, within reason.
-    let beside = qr.map_or(0, |qr| qr.width + 2);
-    let room = area.width.min(74).saturating_sub(6 + beside);
-    let room = usize::from(room).clamp(motion::FALL_WIDTH, 56);
-    lines.extend(motion::torn(torn, room, logo::truecolor()));
-    let printed = motion::printed(torn);
+    let printed = (elapsed.as_secs_f32() / 0.45).min(1.0);
     let inner = with_qr(
         frame,
         area,
@@ -1101,11 +1184,16 @@ fn draw_sent(
         lines,
         qr.map(|qr| (qr, printed)),
     );
+    let label = if inner.width < 34 {
+        "Copy".to_owned()
+    } else {
+        format!("Copy link {copy}")
+    };
     buttons(
         frame,
         inner,
         &[
-            (&format!("Copy link {copy}"), Button::CopyLink, choice == 0),
+            (&label, Button::CopyLink, choice == 0),
             (
                 if qr.is_some() { "Hide QR" } else { "QR code" },
                 Button::ToggleQr,
@@ -1219,7 +1307,7 @@ fn draw_prompt(app: &App, prompt: &Prompt, frame: &mut Frame<'_>, area: Rect, hi
     ));
     if let Some(error) = &prompt.error {
         frame.render_widget(
-            Line::styled(error.clone(), Style::new().fg(PROBLEM)),
+            Line::styled(error.clone(), theme::wrong()),
             Rect {
                 y: field.y + 1,
                 ..field
@@ -1299,7 +1387,8 @@ fn draw_menu(menu: &Menu, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     frame.render_widget(Clear, outer);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(accent()));
+        .style(theme::text().bg(theme::base()))
+        .border_style(Style::new().fg(theme::tile()));
     let inner = block.inner(outer);
     frame.render_widget(block, outer);
     hits.push((outer, Hit::Dialog));
@@ -1612,7 +1701,7 @@ fn draw_compose(compose: &Compose, frame: &mut Frame<'_>, area: Rect, hits: &mut
     );
 }
 
-/// What opens first when there is no instance to send to: the ticket, and
+/// What opens first when there is no instance to send to: the mark, and
 /// how to get one.
 /// A sign-in waiting on a browser: the code to check, where to go, and the
 /// same as a QR code for a phone, when there is room.
@@ -1656,7 +1745,15 @@ fn draw_sign_in(
         Line::from({
             vec![
                 Span::styled(
-                    motion::spinner(sign_in.started.elapsed()),
+                    SPINNER
+                        .get(
+                            usize::try_from(sign_in.started.elapsed().as_millis() / 100)
+                                .unwrap_or(0)
+                                % SPINNER.len(),
+                        )
+                        .copied()
+                        .unwrap_or(' ')
+                        .to_string(),
                     Style::new().fg(accent()),
                 ),
                 Span::styled(" Waiting for approval…", dim()),
@@ -1686,13 +1783,9 @@ fn draw_welcome(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     let choice = app.choice;
     let text = vec![
         Line::styled("tessera", bold().fg(accent())).centered(),
-        Line::styled("Send files from here; the other side gets a link.", dim()).centered(),
+        Line::styled("Share files and folders by link", dim()).centered(),
         Line::default(),
-        Line::styled(
-            "Sign in to send. Browsing and finding files work without.",
-            dim(),
-        )
-        .centered(),
+        Line::styled("Sign in to send or browse locally.", dim()).centered(),
         Line::default(),
         Line::from(vec![
             Span::styled("From scripts: ", dim()),
@@ -1704,33 +1797,25 @@ fn draw_welcome(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
         ])
         .centered(),
     ];
-    // The tilted ticket, as on the site, when the screen holds it; flat when
-    // only that fits; none on a small screen.
-    let picture = [logo::TILTED, logo::FLAT].into_iter().find(|picture| {
-        area.height >= cells(picture.height() + text.len() + 7)
-            && area.width >= cells(picture.width() + 8)
-    });
-    let width = cells(picture.map_or(0, logo::Picture::width) + 6).max(64);
-    let height = cells(text.len() + 4) + picture.map_or(0, |picture| cells(picture.height() + 1));
-    let inner = dialog(frame, area, width, height, "Welcome", hits);
-    let mut y = inner.y;
-    if let Some(picture) = picture {
-        let left = inner.x + inner.width.saturating_sub(cells(picture.width())) / 2;
-        frame.render_widget(
-            Paragraph::new(motion::shining(
-                picture,
-                app.started.elapsed(),
-                logo::truecolor(),
-            )),
-            Rect::new(
-                left,
-                y,
-                cells(picture.width()).min(inner.width),
-                cells(picture.height()),
-            ),
-        );
-        y += cells(picture.height() + 1);
+    let art = if area.height >= 20 { 7 } else { 0 };
+    let inner = dialog(
+        frame,
+        area,
+        64,
+        cells(text.len() + 4) + art,
+        "Welcome",
+        hits,
+    );
+    if art > 0 {
+        let panel = Rect {
+            height: art,
+            ..inner
+        };
+        fill(frame, panel, theme::raised());
+        let seconds = app.started.elapsed().as_secs_f32().min(4.0);
+        dots::panel(frame.buffer_mut(), panel, seconds, dots::icon(Mark::Files));
     }
+    let y = inner.y + art;
     frame.render_widget(
         Paragraph::new(text),
         Rect {
@@ -1753,13 +1838,41 @@ fn draw_welcome(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
 /// Cells the send form's labels take, the pointer and a space after included.
 const LABEL: u16 = 12;
 
-fn draw_form(form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
+fn form_summary(form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) -> Rect {
     let height = 12 + u16::from(form.error.is_some());
-    let inner = dialog(frame, area, 64, height, "Send", hits);
+    let art = if area.height >= height + 9 { 7 } else { 0 };
+    let inner = dialog(frame, area, 64, height + art, "Send", hits);
+    let summary = Rect {
+        height: art + 1,
+        ..inner
+    };
+    fill(frame, summary, theme::raised());
+    if art > 0 {
+        dots::panel(
+            frame.buffer_mut(),
+            Rect {
+                height: art,
+                ..inner
+            },
+            1.0,
+            dots::icon(form.icon),
+        );
+    }
+    let inner = Rect {
+        y: inner.y + art,
+        height: inner.height.saturating_sub(art),
+        ..inner
+    };
     frame.render_widget(
-        Line::styled(fit(&form.summary, usize::from(inner.width)), bold()),
+        Line::styled(fit(&form.summary, usize::from(inner.width)), bold()).centered(),
         Rect { height: 1, ..inner },
     );
+    inner
+}
+
+fn draw_form(form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
+    let inner = form_summary(form, frame, area, hits);
+    let start = if inner.height >= 8 { 2 } else { 1 };
     // The pointer shows where the keys go; the label keeps to LABEL cells either
     // way, which the field positions below count on.
     let label = |field: Field, text: &'static str| {
@@ -1775,42 +1888,30 @@ fn draw_form(form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
         ..inner
     };
 
-    let encrypt = row(2);
-    hits.push((encrypt, Hit::Button(Button::Field(Field::Encrypt))));
-    frame.render_widget(
-        Line::from(vec![
-            label(Field::Encrypt, "Encrypt"),
-            Span::styled(
-                if form.encrypt { "■ yes" } else { "□ no" },
-                if form.encrypt {
-                    bold().fg(MARK)
-                } else {
-                    Style::new()
-                },
-            ),
-            Span::styled(
-                if form.encryption {
-                    "  sealed here; the instance never sees it"
-                } else {
-                    "  this instance does not offer it"
-                },
-                dim(),
-            ),
-        ]),
-        encrypt,
+    draw_encrypt(
+        form,
+        frame,
+        row(start),
+        label(Field::Encrypt, "Encrypt"),
+        hits,
     );
-
     draw_password(
         form,
         frame,
-        row(3),
+        row(start + 1),
         label(Field::Password, "Password"),
         hits,
     );
 
-    draw_expires(form, frame, row(4), label(Field::Expires, "Expires"), hits);
+    draw_expires(
+        form,
+        frame,
+        row(start + 2),
+        label(Field::Expires, "Expires"),
+        hits,
+    );
 
-    let uses = row(5);
+    let uses = row(start + 3);
     hits.push((uses, Hit::Button(Button::Field(Field::Uses))));
     frame.render_widget(
         Line::from(vec![
@@ -1835,15 +1936,21 @@ fn draw_form(form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     }
 
     if let Some(error) = &form.error {
+        let offset = if inner.height < 7 { 0 } else { start + 4 };
+        frame.render_widget(Clear, row(offset));
         frame.render_widget(
-            Line::styled(error.clone(), Style::new().fg(PROBLEM)),
-            row(7),
+            Line::styled(error.clone(), theme::wrong().bg(theme::base())),
+            row(offset),
         );
     }
-    frame.render_widget(
-        Line::styled("↑↓ moves · Space or ←→ changes · Enter sends", dim()),
-        row(6 + 1 + u16::from(form.error.is_some())),
-    );
+    if inner.height >= 9 + u16::from(form.error.is_some()) {
+        let hint = if inner.width >= 36 {
+            "↑↓ Move   ←→ Change   Enter Confirm"
+        } else {
+            "↑↓ Move   ←→ Change"
+        };
+        frame.render_widget(Line::styled(hint, dim()), row(inner.height - 3));
+    }
     buttons(
         frame,
         inner,
@@ -1863,7 +1970,40 @@ fn draw_form(form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     );
 }
 
-/// The password row of the send form, saying what the password will do.
+fn draw_encrypt(
+    form: &Form,
+    frame: &mut Frame<'_>,
+    encrypt: Rect,
+    label: Span<'static>,
+    hits: &mut Hits,
+) {
+    hits.push((encrypt, Hit::Button(Button::Field(Field::Encrypt))));
+    frame.render_widget(
+        Line::from(vec![
+            label,
+            Span::styled(
+                if form.encrypt { "● On " } else { "○ Off" },
+                if form.encrypt {
+                    theme::done().add_modifier(Modifier::BOLD)
+                } else {
+                    Style::new()
+                },
+            ),
+            Span::styled(
+                if encrypt.width < 45 {
+                    if form.encryption { "" } else { "  N/A" }
+                } else if form.encryption {
+                    "  Encrypt before upload"
+                } else {
+                    "  Unavailable for this share"
+                },
+                dim(),
+            ),
+        ]),
+        encrypt,
+    );
+}
+
 fn draw_password(
     form: &Form,
     frame: &mut Frame<'_>,
@@ -1937,6 +2077,14 @@ fn draw_expires(
             Span::styled("‹ ", Style::new().fg(accent())),
             Span::raw(choice.to_owned()),
             Span::styled(" ›", Style::new().fg(accent())),
+            Span::styled(
+                if form.expiry == 0 && expires.width >= 45 && choice != "Default" {
+                    "  Instance default"
+                } else {
+                    ""
+                },
+                dim(),
+            ),
         ]),
         expires,
     );
@@ -1982,8 +2130,7 @@ fn transfer_lines(transfer: &Transfer, width: usize) -> [Line<'static>; 2] {
     ]
 }
 
-/// One transfer as it goes: the ticket machine printing the ticket as far as
-/// it has got, and under it how much, how fast and what is going now.
+/// Overall progress above the current file and transfer rate.
 fn draw_sending(
     app: &App,
     transfer: &Transfer,
@@ -1995,7 +2142,7 @@ fn draw_sending(
         .title
         .split_once(' ')
         .unwrap_or((&transfer.title, ""));
-    let inner = dialog(frame, area, 72, 18, verb, hits);
+    let inner = dialog(frame, area, 64, 15, verb, hits);
     let width = usize::from(inner.width);
     let done = {
         let progress = transfer.progress.borrow();
@@ -2009,43 +2156,54 @@ fn draw_sending(
             fraction
         })
     };
-    let mut lines = vec![Line::styled(fit(what, width), dim()), Line::default()];
-    let printing = motion::printing(done, transfer.started.elapsed(), logo::truecolor());
-    let indent = width.saturating_sub(printing.first().map_or(0, Line::width)) / 2;
-    lines.extend(printing.into_iter().map(|line| {
-        let mut spans = vec![Span::raw(" ".repeat(indent))];
-        spans.extend(line.spans);
-        Line::from(spans)
-    }));
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_precision_loss,
-        clippy::as_conversions,
-        reason = "a cell count, from a fraction between 0 and 1"
-    )]
-    let passed = done.map_or(0, |done| {
-        (width as f32 * done.clamp(0.0, 1.0)).round() as usize
-    });
-    lines.push(Line::from(vec![
-        Span::styled("━".repeat(passed), Style::new().fg(accent())),
-        Span::styled("─".repeat(width.saturating_sub(passed)), dim()),
-    ]));
-    let [_, detail] = transfer_lines(transfer, width);
-    let percent = done.map_or_else(String::new, |done| {
+    let art = inner.height.saturating_sub(6);
+    let percent = done.map(|value| {
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
             clippy::as_conversions,
-            reason = "a percentage, from a fraction between 0 and 1"
+            reason = "a percentage clamped between 0 and 100"
         )]
-        let percent = (done.clamp(0.0, 1.0) * 100.0) as u8;
-        format!("{percent}%  ")
+        let percent = (value.clamp(0.0, 1.0) * 100.0) as u8;
+        percent
     });
-    let mut detail_spans = vec![Span::styled(percent, bold().fg(accent()))];
+    let row = |offset| Rect {
+        y: inner.y + offset,
+        height: 1,
+        ..inner
+    };
+    fill(
+        frame,
+        Rect {
+            height: art + 2,
+            ..inner
+        },
+        theme::raised(),
+    );
+    if art >= 3 {
+        let shape = percent.map(dots::percentage).unwrap_or_default();
+        dots::panel(
+            frame.buffer_mut(),
+            Rect {
+                height: art,
+                ..inner
+            },
+            transfer.started.elapsed().as_secs_f32(),
+            shape,
+        );
+    }
+    frame.render_widget(Line::styled(fit(what, width), bold()).centered(), row(art));
+    dots::bar(
+        frame.buffer_mut(),
+        row(art + 1),
+        done.unwrap_or(0.0),
+        (theme::accent_rgb(), theme::raised_rgb()),
+    );
+    let [_, detail] = transfer_lines(transfer, width);
+    let progress = percent.map_or_else(String::new, |value| format!("{value}%  "));
+    let mut detail_spans = vec![Span::styled(progress, bold().fg(accent()))];
     detail_spans.extend(detail.spans);
-    lines.push(Line::from(detail_spans));
-    frame.render_widget(Paragraph::new(lines), inner);
+    frame.render_widget(Line::from(detail_spans), row(art + 2));
     buttons(
         frame,
         inner,
@@ -2106,8 +2264,7 @@ fn draw_transfers(app: &App, row: usize, frame: &mut Frame<'_>, area: Rect, hits
 }
 
 fn draw_help(app: &App, scroll: usize, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
-    let mut lines: Vec<Line<'_>> = ticket(logo::FLAT).into_iter().map(Line::centered).collect();
-    lines.push(Line::default());
+    let mut lines = Vec::new();
     lines.push(
         Line::from(vec![
             Span::styled("tess ", bold().fg(accent())),
@@ -2167,6 +2324,61 @@ fn draw_help(app: &App, scroll: usize, frame: &mut Frame<'_>, area: Rect, hits: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_marked_folder_can_be_sent_in_a_small_or_large_terminal() {
+        use ratatui::{Terminal, backend::TestBackend};
+
+        use crate::{
+            client::Client,
+            config::Ui,
+            ui::{files::Browser, keys::Keymap},
+        };
+
+        let temp = tempfile::tempdir().expect("temporary folder");
+        let dir = temp.path().join("trip");
+        std::fs::create_dir(&dir).expect("folder");
+        std::fs::write(dir.join("lake.jpg"), b"one").expect("first file");
+        std::fs::write(dir.join("pier.jpg"), b"two").expect("second file");
+        let ui = Ui::default();
+        let keys = Keymap::new(ui.keys, &ui.bindings).expect("default keys");
+        let browser = Browser::new(temp.path().to_owned(), false, ui.sort);
+        let client = Client::new("http://localhost".parse().expect("url"), None).expect("client");
+        let mut app = App::new(keys, true, browser, Some(client));
+        app.browser.select("trip");
+        app.act(Action::Mark);
+        app.act(Action::Send);
+        for (width, height) in [(30, 8), (40, 14), (80, 24), (120, 35)] {
+            let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("terminal");
+            let screen = terminal.draw(|frame| draw(&mut app, frame)).expect("frame");
+            let text = screen
+                .buffer
+                .content()
+                .iter()
+                .map(ratatui::buffer::Cell::symbol)
+                .collect::<String>();
+            for label in [
+                "trip/ · 2 files",
+                "Encrypt",
+                "Password",
+                "Expires",
+                "Downloads",
+                "Cancel",
+            ] {
+                assert!(text.contains(label), "{width}x{height}: {label}");
+            }
+            let send = app
+                .hits
+                .iter()
+                .find(|(_, hit)| matches!(hit, Hit::Button(Button::Field(Field::Send))))
+                .expect("send button");
+            let label = (send.0.left()..send.0.right())
+                .filter_map(|x| screen.buffer.cell((x, send.0.y)))
+                .map(ratatui::buffer::Cell::symbol)
+                .collect::<String>();
+            assert_eq!(label.trim(), "Send");
+        }
+    }
 
     #[test]
     fn long_names_are_cut_where_they_stop_mattering() {

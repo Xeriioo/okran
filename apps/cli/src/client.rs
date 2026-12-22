@@ -4,7 +4,7 @@ use reqwest::{RequestBuilder, Response, StatusCode};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::{Error, Result};
+use crate::{Error, Result, expiry::Expiry};
 
 /// A connection to one instance.
 #[derive(Debug, Clone)]
@@ -26,7 +26,7 @@ pub struct Share {
 /// A share as anyone holding its code sees it.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Described {
-    /// `file` or `text`.
+    /// `file`, `text` or `link`.
     pub kind: String,
     /// Whether a password stands in front of it.
     pub has_password: bool,
@@ -39,6 +39,24 @@ pub struct Described {
     /// The files, in order.
     #[serde(default)]
     pub files: Vec<DescribedFile>,
+    /// What its uploader called it.
+    #[serde(default)]
+    pub title: Option<String>,
+    /// What its uploader wrote to go with it.
+    #[serde(default)]
+    pub message: Option<String>,
+    /// The title and language, sealed, on an encrypted share.
+    #[serde(default)]
+    pub sealed_details: Option<String>,
+    /// When it stops being served, RFC 3339, or `None` for never.
+    #[serde(default)]
+    pub expires_at: Option<String>,
+    /// Retrievals left, or `None` for unlimited.
+    #[serde(default)]
+    pub uses_remaining: Option<u64>,
+    /// Whether the instance is still checking it for malware.
+    #[serde(default)]
+    pub scanning: bool,
 }
 
 /// One file of a described share.
@@ -82,6 +100,10 @@ struct Issued {
 }
 
 /// One of the account's own shares, as `tess ls` shows it.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "what the API answers, field for field"
+)]
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct OwnShare {
     /// The retrieval code.
@@ -115,6 +137,142 @@ pub struct OwnShare {
     /// Whether it asks for a password.
     #[serde(default)]
     pub has_password: bool,
+    /// The readable name its link goes by, when it has one.
+    #[serde(default)]
+    pub alias: Option<String>,
+    /// What the uploader wrote to go with it.
+    #[serde(default)]
+    pub message: Option<String>,
+    /// Whether only its owner can open it: what a request link received, until
+    /// it is published.
+    #[serde(default)]
+    pub private: bool,
+    /// The request link it was received through.
+    #[serde(default)]
+    pub request: Option<ShareRequest>,
+    /// The name whoever sent it through a request link gave.
+    #[serde(default)]
+    pub sender_name: Option<String>,
+    /// Whether the instance is still checking it for malware.
+    #[serde(default)]
+    pub scanning: bool,
+    /// What that check found: `clean`, `infected`...
+    #[serde(default)]
+    pub scan_state: Option<String>,
+    /// Whether it was turned off, by an administrator or by the check.
+    #[serde(default)]
+    pub disabled: bool,
+}
+
+/// The request link a share came through.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct ShareRequest {
+    /// Its code.
+    pub code: String,
+    /// What it asks for.
+    pub title: String,
+}
+
+/// One of the account's own request links.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RequestLink {
+    /// Its code, as in `/r/CODE`.
+    pub code: String,
+    /// What it asks for.
+    pub title: String,
+    /// A longer explanation.
+    pub message: Option<String>,
+    /// Whether senders need a password.
+    pub has_password: bool,
+    /// When it stops taking files, RFC 3339.
+    pub expires_at: String,
+    /// How many times it may be answered, or `None` for no limit.
+    pub max_deposits: Option<u64>,
+    /// How many times it has been.
+    pub deposit_count: u64,
+    /// The largest file it takes, or `None` for the account's own limit.
+    pub max_file_bytes: Option<u64>,
+    /// Whether its owner closed it.
+    pub closed: bool,
+}
+
+/// One page of the account's request links.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RequestPage {
+    /// The links on it, newest first.
+    pub data: Vec<RequestLink>,
+    /// How many there are in all.
+    pub meta: PageMeta,
+}
+
+/// A request link as whoever answers it sees it.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Asked {
+    /// What it asks for. `None` until its password is given.
+    pub title: Option<String>,
+    /// A longer explanation.
+    pub message: Option<String>,
+    /// Who asks.
+    pub requester: Option<String>,
+    /// Whether it needs a password.
+    pub needs_password: bool,
+    /// Whether the fields above are filled in.
+    pub unlocked: bool,
+    /// When it stops taking files, RFC 3339.
+    pub expires_at: String,
+    /// The largest file it takes.
+    pub max_file_bytes: u64,
+}
+
+/// What to change about a share or a request link. Only what is named changes.
+#[derive(Debug, Clone, Default)]
+pub struct Changes {
+    fields: serde_json::Map<String, serde_json::Value>,
+    password: Option<String>,
+}
+
+impl Changes {
+    /// Whether it changes nothing.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.fields.is_empty() && self.password.is_none()
+    }
+
+    /// Whether `field` is among the changes, by its name in the API.
+    #[must_use]
+    pub fn touches(&self, field: &str) -> bool {
+        self.fields.contains_key(field)
+    }
+
+    /// Sets a field by its name in the API; `None` clears it.
+    #[must_use]
+    pub fn set(mut self, field: &str, value: Option<impl Into<serde_json::Value>>) -> Self {
+        self.fields.insert(
+            field.to_owned(),
+            value.map_or(serde_json::Value::Null, Into::into),
+        );
+        self
+    }
+
+    /// Changes when a share stops being served.
+    #[must_use]
+    pub fn expiry(self, expiry: Expiry) -> Self {
+        match expiry {
+            // In hours when it is whole hours: older servers know no other.
+            Expiry::Minutes(minutes) if minutes % 60 == 0 => {
+                self.set("expires_in_hours", Some(minutes / 60))
+            }
+            Expiry::Minutes(minutes) => self.set("expires_in_minutes", Some(minutes)),
+            Expiry::Never => self.set("expires_in_hours", None::<u64>),
+        }
+    }
+
+    /// Sets a password. It travels in a header, so it stays out of logs.
+    #[must_use]
+    pub fn password(mut self, password: Option<String>) -> Self {
+        self.password = password;
+        self
+    }
 }
 
 /// One file of an own share.
@@ -184,6 +342,11 @@ fn session_cookie(response: &Response) -> Result<String> {
         .map(str::to_owned)
         .ok_or_else(|| Error::Protocol("signed in, but no session cookie came back".to_owned()))
 }
+
+/// The headers passwords travel in. Sent as bytes, since one may well hold
+/// more than ASCII.
+const SHARE_PASSWORD: &str = "x-share-password";
+const REQUEST_PASSWORD: &str = "x-request-password";
 
 /// The cookie the server keeps a browser session in.
 const SESSION_COOKIE: &str = "tessera_session=";
@@ -259,6 +422,7 @@ impl Client {
         query: &[(&str, String)],
         length: u64,
         management: Option<&str>,
+        request_password: Option<&str>,
     ) -> Result<Upload> {
         let mut url = self.url("/api/v1/uploads")?;
         url.query_pairs_mut().extend_pairs(query);
@@ -267,6 +431,9 @@ impl Client {
             .header("upload-length", length);
         if let Some(token) = management {
             request = request.header("x-share-management-token", token);
+        }
+        if let Some(password) = request_password {
+            request = request.header(REQUEST_PASSWORD, password.as_bytes());
         }
         Ok(accepted(request.send().await?).await?.json().await?)
     }
@@ -327,10 +494,18 @@ impl Client {
     /// # Errors
     ///
     /// When the server refuses it.
-    pub async fn create_note(&self, query: &[(&str, String)], body: Vec<u8>) -> Result<Share> {
+    pub async fn create_note(
+        &self,
+        query: &[(&str, String)],
+        request_password: Option<&str>,
+        body: Vec<u8>,
+    ) -> Result<Share> {
         let mut url = self.url("/api/v1/shares")?;
         url.query_pairs_mut().extend_pairs(query);
-        let request = self.request(reqwest::Method::POST, url).body(body);
+        let mut request = self.request(reqwest::Method::POST, url).body(body);
+        if let Some(password) = request_password {
+            request = request.header(REQUEST_PASSWORD, password.as_bytes());
+        }
         Ok(accepted(request.send().await?).await?.json().await?)
     }
 
@@ -343,20 +518,46 @@ impl Client {
         &self,
         code: &str,
         management: Option<&str>,
-        password: Option<&str>,
-        settings: &serde_json::Value,
+        changes: &Changes,
     ) -> Result<()> {
-        let mut request = self
-            .request(
-                reqwest::Method::PATCH,
-                self.url(&format!("/api/v1/shares/{code}"))?,
-            )
-            .json(settings);
+        let mut request = self.patch(&format!("/api/v1/shares/{code}"), changes)?;
         if let Some(token) = management {
             request = request.header("x-share-management-token", token);
         }
-        if let Some(password) = password {
-            request = request.header("x-share-password", password);
+        accepted(request.send().await?).await?;
+        Ok(())
+    }
+
+    fn patch(&self, path: &str, changes: &Changes) -> Result<RequestBuilder> {
+        let request = self
+            .request(reqwest::Method::PATCH, self.url(path)?)
+            .json(&changes.fields);
+        Ok(match &changes.password {
+            Some(password) => request.header(SHARE_PASSWORD, password.as_bytes()),
+            None => request,
+        })
+    }
+
+    /// Gives one file of a share, by its place in it, a small picture to show.
+    ///
+    /// # Errors
+    ///
+    /// When the server refuses it.
+    pub async fn put_preview(
+        &self,
+        code: &str,
+        position: usize,
+        management: Option<&str>,
+        picture: Vec<u8>,
+    ) -> Result<()> {
+        let mut request = self
+            .request(
+                reqwest::Method::PUT,
+                self.url(&format!("/api/v1/shares/{code}/files/{position}/preview"))?,
+            )
+            .body(picture);
+        if let Some(token) = management {
+            request = request.header("x-share-management-token", token);
         }
         accepted(request.send().await?).await?;
         Ok(())
@@ -373,7 +574,7 @@ impl Client {
             self.url(&format!("/api/v1/shares/{code}"))?,
         );
         if let Some(password) = password {
-            request = request.header("x-share-password", password);
+            request = request.header(SHARE_PASSWORD, password.as_bytes());
         }
         Ok(accepted(request.send().await?).await?.json().await?)
     }
@@ -389,7 +590,7 @@ impl Client {
             self.url(&format!("/api/v1/shares/{code}/unlock"))?,
         );
         if let Some(password) = password {
-            request = request.header("x-share-password", password);
+            request = request.header(SHARE_PASSWORD, password.as_bytes());
         }
         let ticket: Ticket = accepted(request.send().await?).await?.json().await?;
         Ok(ticket.ticket)
@@ -547,6 +748,75 @@ impl Client {
         Ok(())
     }
 
+    /// One page of the signed-in account's request links, `offset` in.
+    ///
+    /// # Errors
+    ///
+    /// When there is no token, or the server refuses.
+    pub async fn list_requests(&self, offset: u64) -> Result<RequestPage> {
+        let mut url = self.url("/api/v1/requests")?;
+        url.query_pairs_mut()
+            .append_pair("offset", &offset.to_string());
+        let request = self.request(reqwest::Method::GET, url);
+        Ok(accepted(request.send().await?).await?.json().await?)
+    }
+
+    /// Makes a request link, `asked` being its settings. The title is required.
+    ///
+    /// # Errors
+    ///
+    /// When there is no token, or the server refuses.
+    pub async fn create_request(&self, asked: &Changes) -> Result<RequestLink> {
+        let mut request = self
+            .request(reqwest::Method::POST, self.url("/api/v1/requests")?)
+            .json(&asked.fields);
+        if let Some(password) = &asked.password {
+            request = request.header(SHARE_PASSWORD, password.as_bytes());
+        }
+        Ok(accepted(request.send().await?).await?.json().await?)
+    }
+
+    /// Changes one of the account's request links.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such link of this account's, or the server refuses.
+    pub async fn update_request(&self, code: &str, changes: &Changes) -> Result<()> {
+        let request = self.patch(&format!("/api/v1/requests/{code}"), changes)?;
+        accepted(request.send().await?).await?;
+        Ok(())
+    }
+
+    /// Deletes one of the account's request links. What it received stays.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such link of this account's, or the server refuses.
+    pub async fn delete_request(&self, code: &str) -> Result<()> {
+        let request = self.request(
+            reqwest::Method::DELETE,
+            self.url(&format!("/api/v1/requests/{code}"))?,
+        );
+        accepted(request.send().await?).await?;
+        Ok(())
+    }
+
+    /// What the request link `code` asks for, as whoever answers it sees it.
+    ///
+    /// # Errors
+    ///
+    /// When there is none, it has ended, or the password is wrong.
+    pub async fn describe_request(&self, code: &str, password: Option<&str>) -> Result<Asked> {
+        let mut request = self.request(
+            reqwest::Method::GET,
+            self.url(&format!("/api/v1/requests/{code}"))?,
+        );
+        if let Some(password) = password {
+            request = request.header(REQUEST_PASSWORD, password.as_bytes());
+        }
+        Ok(accepted(request.send().await?).await?.json().await?)
+    }
+
     /// Starts a download from `from` bytes in. Follows the server to the store
     /// when it sends one there.
     ///
@@ -590,7 +860,7 @@ const fn yes() -> bool {
 /// background, so the site's neutral palette and light or dark have no say.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Appearance {
-    /// `violet`, `rose`, `orange`, `amber`, `green`, `teal` or `blue`.
+    /// `ink`, `violet`,`rose`, `orange`, `amber`, `green`, `teal` or `blue`.
     pub accent: Option<String>,
 }
 

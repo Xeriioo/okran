@@ -148,7 +148,7 @@ tess rm P8D72PSF
 tess
 ```
 
-`tess` on its own opens a full-screen view to find files and send them without typing paths, and to manage your shares.
+`tess` opens a full-screen file browser. With the default keys, press Space to mark files or folders, Ctrl-S to review the selection and Enter to send it. Tab switches between Files and Shares. The browser uses file type icons and skips thumbnail generation on upload.
 
 <p align="center">
   <img src="docs/images/tess.gif" alt="Marking a folder and a file in tess, sending them, and getting the link and a QR code" width="80%" />

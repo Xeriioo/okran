@@ -106,11 +106,18 @@ impl Job {
         paths: &[PathBuf],
         encrypt: bool,
         password: bool,
+        to: Option<&str>,
     ) -> Result<Self> {
         let mut identity = format!(
             "{}\n{encrypt}\n{password}\n",
             server.origin().ascii_serialization()
         );
+        // Answering a request is a different send from keeping the files.
+        if let Some(request) = to {
+            identity.push_str("to ");
+            identity.push_str(request);
+            identity.push('\n');
+        }
         for path in paths {
             let path = std::fs::canonicalize(path)?;
             identity.push_str(&path.to_string_lossy());
@@ -192,11 +199,14 @@ mod tests {
         std::fs::write(&file, b"hello").expect("written");
         let server = Url::parse("https://share.example").expect("a url");
         let paths = [file];
-        let one = Job::for_send(dir.path(), &server, &paths, false, false).expect("a job");
-        let again = Job::for_send(dir.path(), &server, &paths, false, false).expect("a job");
-        let sealed = Job::for_send(dir.path(), &server, &paths, true, false).expect("a job");
-        assert_eq!(one.path, again.path);
-        assert_ne!(one.path, sealed.path);
+        let job = |encrypt, to| {
+            Job::for_send(dir.path(), &server, &paths, encrypt, false, to)
+                .expect("a job")
+                .path
+        };
+        assert_eq!(job(false, None), job(false, None));
+        assert_ne!(job(false, None), job(true, None));
+        assert_ne!(job(false, None), job(false, Some("H3GBBRCT")));
     }
 
     #[test]

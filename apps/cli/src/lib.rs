@@ -9,12 +9,15 @@
 
 pub mod client;
 pub mod config;
+pub mod expiry;
 pub mod get;
 pub mod link;
 pub mod login;
 pub mod logo;
 pub mod names;
 pub mod output;
+pub mod picture;
+pub mod requests;
 pub mod resume;
 pub mod send;
 pub mod shares;
