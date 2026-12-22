@@ -96,7 +96,12 @@ export function AllSharesTable({
                 </TableCell>
               )}
               <TableCell
-                className={cn("max-w-72 truncate", !dead && "font-medium")}
+                className={cn(
+                  // Takes whatever the other columns leave, and truncates there.
+                  "w-full min-w-40 max-w-0 truncate",
+                  !dead && "font-medium"
+                )}
+                title={label}
               >
                 {label}
               </TableCell>
@@ -106,7 +111,8 @@ export function AllSharesTable({
               <TableCell
                 className={cn(
                   "text-right tabular-nums",
-                  share.content_removed && "text-muted-foreground"
+                  share.content_removed &&
+                    "min-w-28 whitespace-normal text-muted-foreground"
                 )}
               >
                 {sizeLabel(share)}

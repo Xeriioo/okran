@@ -9,7 +9,11 @@ import {
   ListSkeleton,
 } from "@/components/admin/list-state";
 import { Pager } from "@/components/admin/pager";
-import { SelectAllRow, SelectionBar } from "@/components/selection-bar";
+import {
+  SelectAllCheckbox,
+  SelectAllRow,
+  SelectionBar,
+} from "@/components/selection-bar";
 import { useAllShares } from "@/hooks/admin/use-all-shares";
 import { useRowSelection } from "@/hooks/use-row-selection";
 import type { RowSelection } from "@/hooks/use-row-selection";
@@ -110,9 +114,17 @@ function AllSharesComponent() {
         )}
         {rows.length > 0 && (
           <>
-            <div className="md:hidden">
+            <div className="xl:hidden">
               {rowSelection && (
-                <SelectAllRow deadIds={deadIds} selection={rowSelection} />
+                <>
+                  <SelectAllRow deadIds={deadIds} selection={rowSelection} />
+                  {/* From `md` up the selection bar already has "select dead". */}
+                  {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Checkbox is a base-ui button; wrapping it in a label associates them */}
+                  <label className="hidden w-fit cursor-pointer items-center gap-3 px-1 py-2 text-muted-foreground text-sm md:flex">
+                    <SelectAllCheckbox selection={rowSelection} />
+                    {m.selection_select_page()}
+                  </label>
+                </>
               )}
               <AllSharesList
                 onDelete={(share) => setDeleting([share])}
@@ -120,7 +132,7 @@ function AllSharesComponent() {
                 shares={rows}
               />
             </div>
-            <div className="hidden md:block">
+            <div className="hidden xl:block">
               <AllSharesTable
                 onDelete={(share) => setDeleting([share])}
                 selection={rowSelection}
