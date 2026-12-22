@@ -315,6 +315,56 @@ async fn a_password_is_recorded_but_never_returned() {
     assert_eq!(share["has_password"], true);
 }
 
+/// An accented password was once dropped on the way in, which published the
+/// share with no password. Set in one encoding, it opens in the other: the
+/// apps send UTF-8, a browser given the raw text sends Latin-1.
+#[tokio::test]
+async fn a_password_outside_ascii_locks_the_share() {
+    let app = TestApp::ready().await;
+    let utf8 = "été2026".as_bytes();
+    let latin1 = b"\xe9t\xe92026".as_slice();
+
+    for (set, presented) in [(utf8, latin1), (latin1, utf8)] {
+        let response = expect_status(
+            app.send(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/v1/shares")
+                    .header("x-share-password", set),
+                Body::from("secret"),
+            )
+            .await,
+            StatusCode::CREATED,
+        )
+        .await;
+        let share: serde_json::Value =
+            serde_json::from_str(&body_string(response).await).expect("json");
+        assert_eq!(share["has_password"], true);
+
+        let unlock = format!(
+            "/api/v1/shares/{}/unlock",
+            share["code"].as_str().expect("a code")
+        );
+        for (password, expected) in [
+            (b"ete2026".as_slice(), StatusCode::UNAUTHORIZED),
+            (presented, StatusCode::OK),
+        ] {
+            expect_status(
+                app.send(
+                    Request::builder()
+                        .method(Method::POST)
+                        .uri(&unlock)
+                        .header("x-share-password", password),
+                    Body::empty(),
+                )
+                .await,
+                expected,
+            )
+            .await;
+        }
+    }
+}
+
 #[tokio::test]
 async fn a_listing_shows_only_the_callers_own_shares() {
     let app = TestApp::ready().await;
@@ -488,6 +538,32 @@ async fn a_body_past_the_limit_is_refused() {
         listed.is_empty(),
         "a refused upload left objects behind: {listed:?}"
     );
+}
+
+/// A JSON body has its own limit, far below the one for files, because it is
+/// read into memory before anyone has signed in.
+#[tokio::test]
+async fn a_huge_json_body_is_refused_whatever_the_file_limit_is() {
+    let app = TestApp::with_config(|config| {
+        config.server.max_body_bytes = 64 * 1024 * 1024;
+    })
+    .await;
+
+    let body = serde_json::json!({
+        "identifier": "someone",
+        "password": "x".repeat(2 * 1024 * 1024),
+    });
+    let response = app
+        .send(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/login")
+                .header(header::CONTENT_TYPE, "application/json"),
+            Body::from(body.to_string()),
+        )
+        .await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(body_json(response).await["code"], "invalid_body");
 }
 
 /// The contract promises that every non-2xx response is an `ErrorBody` a client
@@ -1408,6 +1484,12 @@ async fn the_ceiling_still_governs_what_may_be_asked_for() {
     assert_eq!(refused.status(), StatusCode::BAD_REQUEST);
 }
 
+/// A moment when the ticket of a retrieval made just now has lapsed unused, so
+/// the sweep no longer waits for its holder.
+fn after_the_ticket() -> OffsetDateTime {
+    OffsetDateTime::now_utc() + time::Duration::hours(2)
+}
+
 /// A share's row and its content have different reasons to survive. The row is
 /// what lets a link say "this expired" instead of "no such code", worth keeping
 /// for a while. The content is worth nothing the moment the share dies,
@@ -1445,7 +1527,7 @@ async fn a_dead_share_loses_its_content_but_keeps_its_row() {
         "the content is still held before a sweep"
     );
 
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     // The row survives, so the link still explains itself.
     let response = app.get(&format!("/api/v1/shares/{code}")).await;
@@ -1514,7 +1596,7 @@ async fn reaped_shares_free_their_quota() {
         StatusCode::OK,
     )
     .await;
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     // The row is still there answering 410, but its 6000 bytes are not.
     upload(&app, "?filename=now-it-fits.bin", &vec![4_u8; 6000]).await;
@@ -1543,7 +1625,7 @@ async fn reaping_an_inline_share_actually_frees_the_database() {
         .expect("a share id");
 
     expect_status(app.get(&format!("/s/{code}/raw")).await, StatusCode::OK).await;
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     // The quota already says these bytes are free…
     assert_eq!(
@@ -1709,7 +1791,7 @@ async fn a_share_whose_object_already_vanished_is_still_reaped() {
         .await
         .expect("could not remove the object by hand");
 
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     assert_eq!(
         app.state
@@ -1835,6 +1917,38 @@ async fn a_one_time_share_survives_the_unlock_that_emptied_it() {
     // And it bought nothing for anyone else: the share really is spent.
     let refused = app.get(&format!("/s/{code}/raw")).await;
     assert_eq!(refused.status(), StatusCode::GONE);
+}
+
+/// The sweep runs every hour, and nothing stops it running between an unlock
+/// and the download it paid for. The content has to stay until the ticket runs
+/// out, and go after that.
+#[tokio::test]
+async fn the_sweep_waits_for_a_ticket_still_in_use() {
+    let app = TestApp::with_config(|config| config.share.inline_threshold_bytes = 16).await;
+    let body = vec![7_u8; 4096];
+    let share = upload(&app, "?filename=once.bin&max_uses=1", &body).await;
+    let code = share["code"].as_str().expect("a code").to_owned();
+    let ticket = unlock(&app, &code).await;
+
+    let now = OffsetDateTime::now_utc();
+    tessera_server::maintenance::sweep_once(&app.state, now).await;
+    expect_status(
+        app.get(&format!("/s/{code}/download?t={ticket}")).await,
+        StatusCode::OK,
+    )
+    .await;
+
+    let later = now + time::Duration::hours(25);
+    tessera_server::maintenance::sweep_once(&app.state, later).await;
+    assert_eq!(
+        app.state
+            .shares
+            .total_stored_bytes()
+            .await
+            .expect("a total"),
+        0,
+        "nobody can collect it any more, so it must not stay in storage"
+    );
 }
 
 /// The reason a ticket exists at all. A transfer is many requests (`Range`, a
@@ -4209,7 +4323,7 @@ async fn a_dead_share_is_reaped_from_the_backend_holding_it() {
     )
     .await;
 
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     assert!(
         app.state
@@ -6401,7 +6515,7 @@ async fn a_share_whose_content_was_removed_cannot_be_revived() {
             "raw"
         };
         expect_status(app.get(&format!("/s/{code}/{route}")).await, StatusCode::OK).await;
-        tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+        tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
         let patch = async |body: &'static str| {
             app.send(

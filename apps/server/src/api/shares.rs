@@ -2659,10 +2659,7 @@ fn checked_label(value: Option<String>, field: &'static str, max: usize) -> Resu
 /// in shell history and in the `Referer` sent to whatever the page links to
 /// next.
 fn share_password(headers: &HeaderMap) -> Result<Option<Password>> {
-    let Some(raw) = headers
-        .get("x-share-password")
-        .and_then(|value| value.to_str().ok())
-    else {
+    let Some(raw) = gate::presented_password(headers) else {
         return Ok(None);
     };
     Ok(Some(Password::parse(raw, gate::CHOOSING)?))

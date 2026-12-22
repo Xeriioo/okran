@@ -1,20 +1,16 @@
 import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
-import { ExternalLink, Link2 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useShareTicket } from "@/hooks/use-share";
 import { buildTransferUrl } from "@/lib/api/share";
 import * as m from "@/paraglide/messages";
 
-import { ShareMeta } from "./share-meta";
+import { SheetHero } from "./file-sheet";
+import { OneTimeNotice } from "./one-time-notice";
+import { ShareTerms } from "./share-terms";
+import { StubButton } from "./stub-button";
+import { Ticket, TicketBody, TicketHeading, TicketStub } from "./ticket";
 
 type PublicShare = components["schemas"]["PublicShareResponse"];
 
@@ -61,33 +57,28 @@ export function LinkShare({
   };
 
   return (
-    <div className="w-full max-w-sm animate-in fade-in duration-200">
-      <Card className="w-full border-border/60 bg-card/60 shadow-2xl shadow-black/5 backdrop-blur-2xl">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <Link2 className="size-5" />
-          </div>
-          <CardTitle className="break-words font-medium text-xl tracking-tight">
-            {data.title || m.share_link_title()}
-          </CardTitle>
-          <CardDescription>{m.share_link_description()}</CardDescription>
-          <ShareMeta
-            expiresAt={data.expires_at}
-            usesRemaining={data.uses_remaining}
-          />
-        </CardHeader>
-        <CardContent>
-          <Button
-            className="w-full"
-            disabled={going}
-            onClick={handleGo}
-            type="button"
-          >
-            <ExternalLink />
-            {going ? m.share_link_redirecting() : m.share_link_go()}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+    <Ticket>
+      <TicketBody>
+        <SheetHero mark="link" />
+        <TicketHeading title={data.title || m.share_link_title()}>
+          <p>{m.share_link_description()}</p>
+        </TicketHeading>
+      </TicketBody>
+      <TicketStub>
+        {data.uses_remaining === 1 && (
+          <OneTimeNotice>{m.share_one_time_text()}</OneTimeNotice>
+        )}
+        <StubButton
+          disabled={going}
+          icon={<ArrowUpRight />}
+          label={going ? m.share_link_redirecting() : m.share_link_go()}
+          onClick={handleGo}
+        />
+        <ShareTerms
+          expiresAt={data.expires_at}
+          usesRemaining={data.uses_remaining}
+        />
+      </TicketStub>
+    </Ticket>
   );
 }

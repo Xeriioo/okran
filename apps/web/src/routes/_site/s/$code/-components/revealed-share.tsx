@@ -1,7 +1,7 @@
 import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { Download, Eye, FileIcon, Flame } from "lucide-react";
+import { formatBytes } from "@tessera/ui/lib/format";
+import { languageLabel } from "@tessera/upload/languages";
+import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useJoinedDownload } from "@/hooks/use-joined-download";
@@ -9,14 +9,30 @@ import { useShareTicket } from "@/hooks/use-share";
 import { buildTransferUrl } from "@/lib/api/share";
 import * as m from "@/paraglide/messages";
 
+import { CopyButton } from "./copy-button";
+import { DownloadButton } from "./download-button";
+import type { DownloadState } from "./download-button";
+import { FileList } from "./file-list";
+import { PreviewPlaceholder } from "./file-previews/preview-placeholder";
 import { resolveFilePreview } from "./file-previews/registry";
 import type { FilePreviewComponent } from "./file-previews/types";
+import { FileHero, SheetHero } from "./file-sheet";
+import { OneTimeNotice } from "./one-time-notice";
+import { ShareTerms } from "./share-terms";
+import { StubButton } from "./stub-button";
 import { TextPreview } from "./text-preview";
+import { Ticket, TicketBody, TicketHeading, TicketStub } from "./ticket";
+import type { TicketWidth } from "./ticket";
+import type { TextContent } from "./use-text-content";
+import { useTextContent } from "./use-text-content";
 
 type PublicShare = components["schemas"]["PublicShareResponse"];
 
+/** How long the button says the download started before it can be pressed again as "Download". */
+const STARTED_MS = 4000;
+
 /**
- * What the revealed card should render for this share. Resolved once,
+ * What the ticket should render for this share. Resolved once,
  * synchronously, from metadata already on hand, so deciding whether to
  * auto-fetch a preview needs no network round trip.
  */
@@ -61,15 +77,127 @@ export function RevealedShare({
 }) {
   const plan = resolvePreviewPlan(data);
   const oneTime = isLastRetrieval(data);
+  const { failed, onDownload, onReveal, requested, state, ticket } =
+    useDownload({ code, data, password, plan });
+  // One-time text fetches its ticket only on "View text", with no download button
+  // before that: downloading would spend the one retrieval and show nothing.
+  const textHidden = plan.type === "text" && oneTime && !requested;
+  const textShown = plan.type === "text" && !textHidden;
+  const text = useTextContent({
+    language: data.language,
+    sizeBytes: data.size_bytes,
+    url:
+      textShown && ticket.data
+        ? buildTransferUrl(code, "raw", ticket.data.ticket)
+        : undefined,
+  });
+
+  return (
+    <Ticket width={widthOf(data, plan, textHidden)}>
+      <TicketBody>
+        {textHidden && <SheetHero mark="note" />}
+        {data.kind !== "text" && data.files.length === 1 && (
+          <FileFront
+            code={code}
+            failed={ticket.isError}
+            file={data.files[0]}
+            plan={plan}
+            ticket={ticket.data?.ticket}
+          />
+        )}
+        <TicketHeading title={titleOf(data)}>
+          <p>{detailsOf(data)}</p>
+        </TicketHeading>
+        {textShown && (
+          <TextPreview
+            content={ticket.isError ? { status: "error" } : text}
+            language={data.language}
+          />
+        )}
+        {data.files.length > 1 && (
+          <FileList
+            files={data.files.map((file, index) => ({
+              id: index,
+              path: file.filename ?? "",
+              sizeBytes: file.size_bytes,
+            }))}
+          />
+        )}
+      </TicketBody>
+
+      <TicketStub>
+        {oneTime && !textShown && (
+          <OneTimeNotice>
+            {textHidden ? m.share_one_time_text() : m.share_one_time_file()}
+          </OneTimeNotice>
+        )}
+        {failed && (
+          <p className="text-destructive text-sm" role="alert">
+            {m.share_join_failed_title()}
+          </p>
+        )}
+        {textHidden ? (
+          <StubButton
+            icon={<Eye />}
+            label={m.share_view_text()}
+            onClick={onReveal}
+          />
+        ) : (
+          <SaveButtons
+            onDownload={onDownload}
+            state={state}
+            text={textShown && !ticket.isError ? text : undefined}
+          />
+        )}
+        <ShareTerms
+          expiresAt={data.expires_at}
+          usesRemaining={data.uses_remaining}
+        />
+      </TicketStub>
+    </Ticket>
+  );
+}
+
+/** Copy leads when there is text to copy, or some on its way; Download steps back beside it. */
+function SaveButtons({
+  onDownload,
+  state,
+  text,
+}: {
+  onDownload: () => void;
+  state: DownloadState;
+  text?: TextContent;
+}) {
+  const copyable = text?.status === "loading" || text?.status === "ready";
+  return (
+    <div className="grid auto-cols-fr gap-2 has-[>button~button]:grid-cols-2">
+      {copyable && (
+        <CopyButton text={text.status === "ready" ? text.code : null} />
+      )}
+      <DownloadButton onClick={onDownload} secondary={copyable} state={state} />
+    </div>
+  );
+}
+
+/** The ticket this share is fetched with, and what the download button does and says. */
+function useDownload({
+  code,
+  data,
+  password,
+  plan,
+}: {
+  code: string;
+  data: PublicShare;
+  password?: string;
+  plan: PreviewPlan;
+}) {
   const [manualRequested, setManualRequested] = useState(false);
+  const [started, setStarted] = useState(false);
   const ticket = useShareTicket(
     code,
     password,
-    (plan.type !== "none" && !oneTime) || manualRequested
+    (plan.type !== "none" && !isLastRetrieval(data)) || manualRequested
   );
-  // One-time text fetches its ticket only on "View text", with no download button
-  // before that: downloading would spend the one retrieval and show nothing.
-  const textHidden = plan.type === "text" && oneTime && !manualRequested;
   const joined = useJoinedDownload(code, data);
 
   useEffect(() => {
@@ -79,98 +207,147 @@ export function RevealedShare({
         "download",
         ticket.data.ticket
       );
+      // oxlint-disable-next-line react/set-state-in-effect -- reports the navigation above, which has no event of its own
+      setStarted(true);
     }
   }, [plan.type, manualRequested, ticket.data, code]);
 
-  const handleDownloadClick = async () => {
+  useEffect(() => {
+    if (!started) {
+      return;
+    }
+    const timer = setTimeout(() => setStarted(false), STARTED_MS);
+    return () => clearTimeout(timer);
+  }, [started]);
+
+  const download = (value: string) => {
+    window.location.href = buildTransferUrl(code, "download", value);
+    setStarted(true);
+  };
+
+  const handleDownload = async () => {
     if (joined.available && (await joined.start())) {
       return;
     }
     if (ticket.data) {
-      window.location.href = buildTransferUrl(
-        code,
-        "download",
-        ticket.data.ticket
-      );
+      download(ticket.data.ticket);
       return;
     }
     setManualRequested(true);
+    // After a failure the query is already enabled, so only a refetch tries again.
+    if (ticket.isError) {
+      const retried = await ticket.refetch();
+      // With nothing to preview, the effect above starts the download
+      if (retried.data && plan.type !== "none") {
+        download(retried.data.ticket);
+      }
+    }
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      {textHidden && (
-        <div className="flex flex-col items-center gap-3 rounded-md border border-border/60 bg-muted/20 p-8 text-center">
-          <Flame className="size-8 text-muted-foreground" />
-          <p className="text-muted-foreground text-sm">
-            {m.share_one_time_text()}
-          </p>
-          <Button onClick={() => setManualRequested(true)} type="button">
-            <Eye />
-            {m.share_view_text()}
-          </Button>
-        </div>
-      )}
+  return {
+    failed: manualRequested && ticket.isError && !ticket.isFetching,
+    onDownload: handleDownload,
+    onReveal: () => setManualRequested(true),
+    requested: manualRequested,
+    state: downloadState(ticket.isFetching, joined.joining, started),
+    ticket,
+  };
+}
 
-      {plan.type === "text" &&
-        !textHidden &&
-        (ticket.data ? (
-          <TextPreview
-            language={data.language}
-            sizeBytes={data.size_bytes}
-            url={buildTransferUrl(code, "raw", ticket.data.ticket)}
-          />
-        ) : (
-          <Skeleton className="h-48 w-full rounded-md" />
-        ))}
-
-      {plan.type === "file" &&
-        (ticket.data ? (
-          <plan.Component
-            filename={data.files[0]?.filename ?? ""}
-            url={buildTransferUrl(code, "download", ticket.data.ticket)}
-          />
-        ) : (
-          <Skeleton className="h-48 w-full rounded-md" />
-        ))}
-
-      {plan.type === "none" && (
-        <div className="flex flex-col items-center gap-2 rounded-md border border-border/60 bg-muted/20 p-8 text-center">
-          {oneTime ? (
-            <Flame className="size-8 text-muted-foreground" />
-          ) : (
-            <FileIcon className="size-8 text-muted-foreground" />
-          )}
-          <p className="text-muted-foreground text-sm">
-            {oneTime ? m.share_one_time_file() : m.share_no_preview()}
-          </p>
-        </div>
-      )}
-
-      {!textHidden && (
-        <Button
-          className="w-full"
-          disabled={ticket.isFetching || joined.joining}
-          onClick={handleDownloadClick}
-          type="button"
-        >
-          <Download />
-          {downloadLabel(ticket.isFetching, joined.joining)}
-        </Button>
-      )}
-
-      {joined.joining && (
-        <p className="text-center text-muted-foreground text-xs">
-          {m.share_join_keep_open()}
-        </p>
-      )}
-    </div>
+/** The top of a single file's ticket: its preview, or its sheet when there is none. */
+function FileFront({
+  code,
+  failed,
+  file,
+  plan,
+  ticket,
+}: {
+  code: string;
+  failed: boolean;
+  file?: PublicShare["files"][number];
+  plan: PreviewPlan;
+  ticket?: string;
+}) {
+  const filename = file?.filename ?? "";
+  if (plan.type !== "file" || failed) {
+    return <FileHero filename={filename} />;
+  }
+  return ticket ? (
+    <plan.Component
+      filename={filename}
+      url={buildTransferUrl(code, "download", ticket)}
+    />
+  ) : (
+    <PreviewPlaceholder />
   );
 }
 
-function downloadLabel(preparing: boolean, joining: boolean) {
-  if (joining) {
-    return m.share_joining();
+function widthOf(
+  data: PublicShare,
+  plan: PreviewPlan,
+  textHidden: boolean
+): TicketWidth {
+  if (plan.type === "text" && !textHidden) {
+    return "text";
   }
-  return preparing ? m.share_preparing() : m.share_download();
+  return plan.type === "file" || data.files.length > 1 ? "media" : "narrow";
+}
+
+function downloadState(
+  preparing: boolean,
+  joining: boolean,
+  started: boolean
+): DownloadState {
+  if (joining) {
+    return "joining";
+  }
+  if (preparing) {
+    return "preparing";
+  }
+  return started ? "started" : "idle";
+}
+
+/**
+ * With no title or file name (most pasted code), build a name from the language,
+ * which says more than "Untitled share". Several files go by their number: the
+ * first one's name would suggest it is the only one.
+ */
+function titleOf(data: PublicShare): string {
+  if (!data.title && data.files.length > 1) {
+    return m.share_file_count({ count: data.files.length });
+  }
+  const named = data.title || data.files[0]?.filename;
+  if (named) {
+    return named;
+  }
+  if (data.kind !== "text") {
+    return m.share_untitled();
+  }
+  const language = codeLanguage(data);
+  return language
+    ? m.share_untitled_code({ language })
+    : m.share_untitled_text();
+}
+
+/** What the title leaves out: how many files, which one, what language, how big. */
+function detailsOf(data: PublicShare): string {
+  const [first] = data.files;
+  const parts: (string | null | undefined)[] = [];
+  if (data.title) {
+    parts.push(
+      data.files.length > 1
+        ? m.share_file_count({ count: data.files.length })
+        : (first?.filename ?? codeLanguage(data))
+    );
+  }
+  if (typeof data.size_bytes === "number") {
+    parts.push(formatBytes(data.size_bytes));
+  }
+  return parts.filter(Boolean).join(" · ");
+}
+
+function codeLanguage(data: PublicShare): string | null {
+  return data.language && data.language !== "plaintext"
+    ? languageLabel(data.language)
+    : null;
 }

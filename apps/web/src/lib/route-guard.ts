@@ -2,6 +2,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
 import { sessionQueryOptions } from "@tessera/auth/hooks";
 
+import { capabilitiesQueryOptions } from "@/hooks/use-capabilities";
+
 /** The only page reachable while a password change is required. */
 export const CHANGE_PASSWORD_PATH = "/change-password";
 
@@ -19,6 +21,29 @@ export async function requireAuth(queryClient: QueryClient, href: string) {
     return { account: await queryClient.ensureQueryData(sessionQueryOptions) };
   } catch {
     throw redirect({ search: { redirect: href }, to: "/login" });
+  }
+}
+
+/**
+ * The upload page, on an instance that takes uploads from accounts only
+ * (`anonymous_upload` off): a signed-out visitor goes to sign in instead of
+ * choosing files the server will then refuse.
+ *
+ * If `/capabilities` does not answer, the page opens as usual and the server
+ * decides.
+ */
+export async function requireUploadAccess(
+  queryClient: QueryClient,
+  href: string
+) {
+  let capabilities;
+  try {
+    capabilities = await queryClient.ensureQueryData(capabilitiesQueryOptions);
+  } catch {
+    return;
+  }
+  if (!capabilities.anonymous_upload) {
+    await requireAuth(queryClient, href);
   }
 }
 

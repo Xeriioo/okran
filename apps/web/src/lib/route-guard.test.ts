@@ -5,11 +5,15 @@ import {
   CHANGE_PASSWORD_PATH,
   requireAuth,
   requirePasswordChanged,
+  requireUploadAccess,
 } from "./route-guard";
 
 // The real options pull in the API client; the guard only needs a key.
 vi.mock("@tessera/auth/hooks", () => ({
   sessionQueryOptions: { queryKey: ["auth", "session"] },
+}));
+vi.mock("@/hooks/use-capabilities", () => ({
+  capabilitiesQueryOptions: { queryKey: ["capabilities"] },
 }));
 
 interface FakeCache {
@@ -57,6 +61,46 @@ describe("requireAuth", () => {
       search: { redirect: "/admin/users?p=2" },
       to: "/login",
     });
+  });
+});
+
+/** Answers each query by its key; a missing answer is a failed request. */
+function clientWith(answers: { capabilities?: unknown; auth?: unknown }) {
+  const ensureQueryData = vi.fn<
+    (options: { queryKey: [keyof typeof answers] }) => Promise<unknown>
+  >(({ queryKey: [key] }) =>
+    answers[key]
+      ? Promise.resolve(answers[key])
+      : Promise.reject(new Error("failed"))
+  );
+  return { ensureQueryData } as unknown as QueryClient;
+}
+
+describe("requireUploadAccess", () => {
+  it("sends a signed-out visitor to sign in when uploads need an account", async () => {
+    const client = clientWith({ capabilities: { anonymous_upload: false } });
+    expect(
+      await redirectOf(requireUploadAccess(client, "/?share=abc"))
+    ).toEqual({ search: { redirect: "/?share=abc" }, to: "/login" });
+  });
+
+  it("opens for an account", async () => {
+    const client = clientWith({
+      auth: { id: "a" },
+      capabilities: { anonymous_upload: false },
+    });
+    expect(await redirectOf(requireUploadAccess(client, "/"))).toBeNull();
+  });
+
+  it("opens for anyone when anonymous uploads are on", async () => {
+    const client = clientWith({ capabilities: { anonymous_upload: true } });
+    expect(await redirectOf(requireUploadAccess(client, "/"))).toBeNull();
+  });
+
+  it("opens when the capabilities cannot be read", async () => {
+    expect(
+      await redirectOf(requireUploadAccess(clientWith({}), "/"))
+    ).toBeNull();
   });
 });
 

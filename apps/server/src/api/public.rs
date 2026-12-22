@@ -874,16 +874,21 @@ async fn serve(
         }
     }
     let total = packed.unwrap_or_else(|| content.size_bytes());
-    let etag = etag_for(share, content);
+    let etag = etag_for(share, content, packed.map(|_| format));
 
     // `If-Range` keeps a resumed transfer from stitching two different files
     // together. A client sends the entity tag it had; if the share is no longer
     // that one, the `Range` is ignored and the whole thing sent. Serving a
     // slice of new content to a client holding the head of the old produces a
     // corrupt result nothing reports as an error.
-    let honour_range = headers
-        .get(header::IF_RANGE)
-        .is_none_or(|value| value.as_bytes() == etag.as_bytes());
+    //
+    // An archive has no ranges at all: it is produced as it is sent, so a
+    // `Range` is ignored and the client gets the whole of it with a `200`.
+    // Answering `206` made a resumed download the right length and unreadable.
+    let honour_range = packed.is_none()
+        && headers
+            .get(header::IF_RANGE)
+            .is_none_or(|value| value.as_bytes() == etag.as_bytes());
     let requested = honour_range
         .then(|| headers.get(header::RANGE))
         .flatten()
@@ -912,7 +917,10 @@ async fn serve(
 
     out.insert(header::CONTENT_TYPE, content_type);
     out.insert(header::CONTENT_DISPOSITION, disposition);
-    out.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    out.insert(
+        header::ACCEPT_RANGES,
+        HeaderValue::from_static(if packed.is_some() { "none" } else { "bytes" }),
+    );
     // Set by hand because a streamed body has no length axum can infer, and
     // without it the browser shows no progress bar and no estimated time, on
     // exactly the transfers being watched.
@@ -1080,8 +1088,15 @@ enum Payload {
 /// would mean reading it to answer a `HEAD`, and a share's bytes never
 /// change once written. Only deletion and re-upload produce different content,
 /// and that produces a different identifier.
-fn etag_for(share: &Share, content: &Content) -> String {
-    format!("\"{}-{}\"", share.id, content.size_bytes())
+///
+/// `packed` is the container several files leave in. The same files as a ZIP
+/// and as a TAR are different bytes, so they need different tags.
+fn etag_for(share: &Share, content: &Content, packed: Option<Format>) -> String {
+    let size = content.size_bytes();
+    match packed {
+        Some(format) => format!("\"{}-{size}-{}\"", share.id, format.extension()),
+        None => format!("\"{}-{size}\"", share.id),
+    }
 }
 
 /// The `Content-Type` a download goes out with.
