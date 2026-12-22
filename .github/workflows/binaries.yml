@@ -30,6 +30,11 @@ on:
       - "apps/extension/**"
       - "scripts/install.sh"
 
+# A newer PR commit supersedes the whole matrix. Release calls stay independent.
+concurrency:
+  group: binaries-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !inputs.version }}
+
 permissions:
   contents: read
 
