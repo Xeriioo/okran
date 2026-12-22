@@ -2,18 +2,8 @@ import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { useSession } from "@tessera/auth/hooks";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button } from "@tessera/ui/components/button";
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
-import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -25,10 +15,16 @@ import { useState } from "react";
 import { z } from "zod";
 
 import {
+  AdminTable,
+  RowActions,
+  RuledList,
+} from "@/components/admin/admin-table";
+import {
   ListEmpty,
   ListError,
   ListSkeleton,
 } from "@/components/admin/list-state";
+import { ListBar } from "@/components/admin/section";
 import { useInvites } from "@/hooks/admin/use-invites";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import { hasPermission, PERMISSIONS } from "@/lib/admin/permissions";
@@ -85,52 +81,52 @@ function InvitesComponent() {
 
   return (
     <>
-      <Card className="ring-foreground/10">
-        <CardHeader>
-          <CardTitle>{m.invites_card_title()}</CardTitle>
-          <CardDescription>{m.invites_card_description()}</CardDescription>
+      <div className="flex flex-col gap-3">
+        <ListBar
+          summary={
+            invites.data &&
+            invites.data.length > 0 &&
+            m.admin_list_total({ total: invites.data.length })
+          }
+        >
           {canCreate && (
-            <CardAction>
-              <Button onClick={() => setCreatingHere(true)} type="button">
-                <IconPlus />
-                {m.invites_create_button()}
-              </Button>
-            </CardAction>
+            <Button onClick={() => setCreatingHere(true)} type="button">
+              <IconPlus />
+              {m.invites_create_button()}
+            </Button>
           )}
-        </CardHeader>
-        <CardContent>
-          {invites.isPending && <ListSkeleton rows={3} />}
-          {invites.isError && (
-            <ListError
-              isRetrying={invites.isFetching}
-              message={m.invites_load_error()}
-              onRetry={() => invites.refetch()}
-            />
-          )}
-          {invites.data?.length === 0 && (
-            <ListEmpty>{m.invites_empty()}</ListEmpty>
-          )}
-          {invites.data && invites.data.length > 0 && (
-            <>
-              <ul className="flex flex-col gap-3 md:hidden">
-                {invites.data.map((invite) => (
-                  <InviteCard
-                    invite={invite}
-                    key={invite.id}
-                    onRevoke={canRevoke ? () => setRevoking(invite) : null}
-                  />
-                ))}
-              </ul>
-              <div className="hidden md:block">
-                <InvitesTable
-                  invites={invites.data}
-                  onRevoke={canRevoke ? setRevoking : null}
+        </ListBar>
+        {invites.isPending && <ListSkeleton rows={3} />}
+        {invites.isError && (
+          <ListError
+            isRetrying={invites.isFetching}
+            message={m.invites_load_error()}
+            onRetry={() => invites.refetch()}
+          />
+        )}
+        {invites.data?.length === 0 && (
+          <ListEmpty>{m.invites_empty()}</ListEmpty>
+        )}
+        {invites.data && invites.data.length > 0 && (
+          <>
+            <RuledList className="md:hidden">
+              {invites.data.map((invite) => (
+                <InviteRow
+                  invite={invite}
+                  key={invite.id}
+                  onRevoke={canRevoke ? () => setRevoking(invite) : null}
                 />
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </RuledList>
+            <div className="hidden md:block">
+              <InvitesTable
+                invites={invites.data}
+                onRevoke={canRevoke ? setRevoking : null}
+              />
+            </div>
+          </>
+        )}
+      </div>
 
       {canCreate && (
         <CreateInviteDialog
@@ -153,7 +149,7 @@ function InvitesComponent() {
   );
 }
 
-/** The `md` and up layout. */
+/** The `md` and up layout. Codes that no longer admit anyone fade. */
 function InvitesTable({
   invites,
   onRevoke,
@@ -165,48 +161,61 @@ function InvitesTable({
   const formatDate = useDateTimeFormatter();
 
   return (
-    <Table>
+    <AdminTable>
       <TableHeader>
         <TableRow>
           <TableHead>{m.invites_col_note()}</TableHead>
-          <TableHead>{m.invites_col_status()}</TableHead>
           <TableHead className="text-right">{m.invites_col_usage()}</TableHead>
           <TableHead>{m.invites_col_expires()}</TableHead>
-          {onRevoke && <TableHead className="w-12" />}
+          <TableHead>{m.invites_col_status()}</TableHead>
+          {onRevoke && <TableHead className="w-14" />}
         </TableRow>
       </TableHeader>
       <TableBody>
         {invites.map((invite) => (
-          <TableRow key={invite.id}>
-            <TableCell className="font-medium">{inviteLabel(invite)}</TableCell>
-            <TableCell>
-              <InviteStatus invite={invite} />
+          <TableRow
+            className={cn(!invite.active && "text-muted-foreground")}
+            key={invite.id}
+          >
+            <TableCell
+              className={cn(
+                "w-full min-w-40 max-w-0 truncate",
+                invite.active && "font-medium",
+                !invite.note && "text-muted-foreground italic"
+              )}
+            >
+              {inviteLabel(invite)}
             </TableCell>
             <TableCell className="text-right tabular-nums">
               {invite.used} / {invite.max_uses}
             </TableCell>
-            <TableCell className="text-muted-foreground">
+            <TableCell className="text-muted-foreground tabular-nums">
               {invite.expires_at
                 ? formatDate(invite.expires_at)
                 : m.common_never_expires()}
             </TableCell>
+            <TableCell className="text-muted-foreground">
+              {inviteStatus(invite)}
+            </TableCell>
             {onRevoke && (
               <TableCell>
-                <RevokeButton
-                  invite={invite}
-                  onClick={() => onRevoke(invite)}
-                />
+                <RowActions>
+                  <RevokeButton
+                    invite={invite}
+                    onClick={() => onRevoke(invite)}
+                  />
+                </RowActions>
               </TableCell>
             )}
           </TableRow>
         ))}
       </TableBody>
-    </Table>
+    </AdminTable>
   );
 }
 
-/** The narrow-screen layout: note and status on top, usage and expiry below. */
-function InviteCard({
+/** The narrow-screen layout: the note, then how much of it is left. */
+function InviteRow({
   invite,
   onRevoke,
 }: {
@@ -216,60 +225,44 @@ function InviteCard({
   const formatDate = useDateTimeFormatter();
 
   return (
-    <li
-      className={cn(
-        "rounded-xl border bg-card",
-        !invite.active && "border-dashed bg-muted/30"
-      )}
-    >
-      <div className="flex items-start gap-3 p-4 pb-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p
-            className={cn(
-              "truncate font-medium text-sm",
-              !invite.active && "text-muted-foreground"
-            )}
-          >
-            {inviteLabel(invite)}
-          </p>
-          <span>
-            <InviteStatus invite={invite} />
-          </span>
-        </div>
-        {onRevoke && (
-          <RevokeButton
-            className="-mt-2 -mr-2 size-10 shrink-0"
-            invite={invite}
-            onClick={onRevoke}
-          />
-        )}
+    <li className="flex items-center gap-3 py-2.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-muted-foreground text-xs">
+        <p
+          className={cn(
+            "truncate text-sm",
+            invite.active && "font-medium text-foreground",
+            !invite.note && "text-muted-foreground italic"
+          )}
+        >
+          {inviteLabel(invite)}
+        </p>
+        <p className="tabular-nums">
+          {m.invites_col_usage()} {invite.used} / {invite.max_uses}
+          {" · "}
+          {inviteStatus(invite)}
+        </p>
+        <p className="tabular-nums">
+          {m.invites_col_expires()}{" "}
+          {invite.expires_at
+            ? formatDate(invite.expires_at)
+            : m.common_never_expires()}
+        </p>
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 border-t px-4 py-3 text-xs tabular-nums">
-        <div className="flex flex-col gap-0.5">
-          <dt className="text-muted-foreground">{m.invites_col_usage()}</dt>
-          <dd>
-            {invite.used} / {invite.max_uses}
-          </dd>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <dt className="text-muted-foreground">{m.invites_col_expires()}</dt>
-          <dd>
-            {invite.expires_at
-              ? formatDate(invite.expires_at)
-              : m.common_never_expires()}
-          </dd>
-        </div>
-      </dl>
+      {onRevoke && (
+        <RevokeButton
+          className="-mr-2 size-10 shrink-0 text-muted-foreground"
+          invite={invite}
+          onClick={onRevoke}
+        />
+      )}
     </li>
   );
 }
 
-function InviteStatus({ invite }: { invite: Invite }) {
-  return (
-    <Badge variant={invite.active ? "secondary" : "outline"}>
-      {invite.active ? m.invites_status_active() : m.invites_status_inactive()}
-    </Badge>
-  );
+function inviteStatus(invite: Invite): string {
+  return invite.active
+    ? m.invites_status_active()
+    : m.invites_status_inactive();
 }
 
 /** Dead invites too: revoking deletes the row, and used-up ones are not cleared automatically. */

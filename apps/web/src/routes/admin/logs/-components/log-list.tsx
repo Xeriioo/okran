@@ -108,12 +108,12 @@ export function LogList({
   }
 
   return (
-    <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg">
+    <div className="relative min-h-0 flex-1 overflow-hidden">
       {/* `h-full` of a flex-sized box, so the list is exactly as big as that box
           and its thousands of rows can never stretch the page: only this area
           scrolls. */}
       <ScrollArea
-        className="h-full rounded-lg border"
+        className="h-full border-y"
         viewportProps={{ onScroll: handleScroll, ref: scroller, role: "log" }}
       >
         <div className="relative w-full" style={{ height: totalSize }}>
@@ -144,11 +144,11 @@ export function LogList({
         <OlderNotice feed={feed} />
       </ScrollArea>
       {!pinned && (
-        // 給個動畫 從右向左滑動出現按鈕的動畫
         <Button
-          className="absolute right-4 bottom-4 rounded-full shadow-md animate-in slide-in-from-right-8 fade-in duration-300"
+          className="absolute right-4 bottom-4 bg-background shadow-sm dark:bg-muted"
           onClick={handleJump}
           type="button"
+          variant="outline"
         >
           <IconArrowUp />
           {feed.pendingCount > 0
@@ -196,10 +196,12 @@ function LogSkeleton() {
     <output
       aria-busy="true"
       aria-label={m.common_loading()}
-      className="flex flex-col gap-2 rounded-lg border p-3"
+      className="flex flex-col divide-y border-y"
     >
       {keys.map((key) => (
-        <Skeleton className="h-4 w-full" key={key} />
+        <span className="flex h-8 items-center px-2" key={key}>
+          <Skeleton className="h-3 w-full" />
+        </span>
       ))}
     </output>
   );

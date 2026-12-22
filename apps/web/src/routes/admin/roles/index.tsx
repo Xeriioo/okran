@@ -2,26 +2,23 @@ import { IconPencil, IconPlus, IconTrash } from "@tabler/icons-react";
 import { createFileRoute } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { useSession } from "@tessera/auth/hooks";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button } from "@tessera/ui/components/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@tessera/ui/components/card";
-import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@tessera/ui/components/table";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
+import {
+  AdminTable,
+  RowActions,
+  RuledList,
+} from "@/components/admin/admin-table";
 import { ListError, ListSkeleton } from "@/components/admin/list-state";
+import { ListBar } from "@/components/admin/section";
 import { usePermissions, useRoles } from "@/hooks/admin/use-roles";
 import {
   HIGH_RISK_PERMISSIONS,
@@ -75,53 +72,45 @@ function RolesComponent() {
 
   return (
     <>
-      <Card className="ring-foreground/10">
-        <CardHeader>
-          <CardTitle>{m.roles_card_title()}</CardTitle>
-          <CardDescription>{m.roles_card_description()}</CardDescription>
+      <div className="flex flex-col gap-3">
+        <ListBar summary={m.roles_builtin_note()}>
           {canWrite && (
-            <Button
-              className="w-fit"
-              onClick={() => openEditor(null)}
-              type="button"
-            >
+            <Button onClick={() => openEditor(null)} type="button">
               <IconPlus />
               {m.roles_add()}
             </Button>
           )}
-        </CardHeader>
-        <CardContent>
-          {roles.isPending && <ListSkeleton rows={4} />}
-          {roles.isError && (
-            <ListError
-              isRetrying={roles.isFetching}
-              message={m.roles_load_error()}
-              onRetry={() => roles.refetch()}
-            />
-          )}
-          {roles.data && (
-            <>
-              <ul className="flex flex-col gap-3 md:hidden">
-                {roles.data.map((role) => (
-                  <RoleCard
-                    key={role.id}
-                    onDelete={canWrite ? () => openDelete(role) : null}
-                    onEdit={canWrite ? () => openEditor(role) : null}
-                    role={role}
-                  />
-                ))}
-              </ul>
-              <div className="hidden md:block">
-                <RolesTable
-                  onDelete={canWrite ? openDelete : null}
-                  onEdit={canWrite ? openEditor : null}
-                  roles={roles.data}
+        </ListBar>
+        {roles.isPending && <ListSkeleton rows={4} />}
+        {roles.isError && (
+          <ListError
+            isRetrying={roles.isFetching}
+            message={m.roles_load_error()}
+            onRetry={() => roles.refetch()}
+          />
+        )}
+        {roles.data && (
+          <>
+            <RuledList className="md:hidden">
+              {roles.data.map((role) => (
+                <RoleRow
+                  key={role.id}
+                  onDelete={canWrite ? () => openDelete(role) : null}
+                  onEdit={canWrite ? () => openEditor(role) : null}
+                  role={role}
                 />
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </RuledList>
+            <div className="hidden md:block">
+              <RolesTable
+                onDelete={canWrite ? openDelete : null}
+                onEdit={canWrite ? openEditor : null}
+                roles={roles.data}
+              />
+            </div>
+          </>
+        )}
+      </div>
 
       {canWrite && (
         <RoleEditorDialog
@@ -155,7 +144,7 @@ function RolesTable({
   onDelete: ((role: Role) => void) | null;
 }) {
   return (
-    <Table>
+    <AdminTable className="[&_td]:py-3 [&_td]:align-top">
       <TableHeader>
         <TableRow>
           <TableHead>{m.roles_col_name()}</TableHead>
@@ -168,43 +157,43 @@ function RolesTable({
         {roles.map((role) => (
           <TableRow key={role.id}>
             {/* The description sits under the name and wraps: as its own
-                nowrap column it took the width the permission chips need. */}
-            <TableCell className="w-72 whitespace-normal align-top">
-              <span className="flex flex-col gap-1">
-                <span className="font-medium">
-                  <RoleName role={role} />
-                </span>
+                nowrap column it took the width the permissions need. */}
+            <TableCell className="w-64 min-w-48 whitespace-normal">
+              <span className="flex flex-col gap-0.5">
+                <RoleName role={role} />
                 {roleDescription(role) && (
-                  <span className="text-muted-foreground text-xs">
+                  <span className="text-pretty text-muted-foreground text-xs">
                     {roleDescription(role)}
                   </span>
                 )}
               </span>
             </TableCell>
-            <TableCell className="text-right align-top tabular-nums">
+            <TableCell className="text-right tabular-nums">
               {role.members}
             </TableCell>
-            <TableCell className="whitespace-normal align-top">
-              <PermissionBadges permissions={role.permissions} />
+            <TableCell className="whitespace-normal">
+              <PermissionNames permissions={role.permissions} />
             </TableCell>
             {onEdit && onDelete && (
-              <TableCell className="align-top">
-                <RoleActions
-                  onDelete={() => onDelete(role)}
-                  onEdit={() => onEdit(role)}
-                  role={role}
-                />
+              <TableCell>
+                <RowActions className="-my-1.5">
+                  <RoleActions
+                    onDelete={() => onDelete(role)}
+                    onEdit={() => onEdit(role)}
+                    role={role}
+                  />
+                </RowActions>
               </TableCell>
             )}
           </TableRow>
         ))}
       </TableBody>
-    </Table>
+    </AdminTable>
   );
 }
 
-/** The narrow-screen layout: name and actions on top, description, then what it permits. */
-function RoleCard({
+/** The narrow-screen layout: name and actions, description, then what it permits. */
+function RoleRow({
   role,
   onEdit,
   onDelete,
@@ -216,62 +205,69 @@ function RoleCard({
   const description = roleDescription(role);
 
   return (
-    <li className="rounded-xl border bg-card">
-      <div className="flex items-start gap-3 p-4 pb-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="font-medium text-sm">
+    <li className="flex flex-col gap-2 py-3">
+      <div className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-muted-foreground text-xs">
+          <p className="text-foreground text-sm">
             <RoleName role={role} />
           </p>
-          {description && (
-            <p className="text-muted-foreground text-xs">{description}</p>
-          )}
-          <p className="text-muted-foreground text-xs tabular-nums">
+          {description && <p className="text-pretty">{description}</p>}
+          <p className="tabular-nums">
             {m.roles_member_count({ count: role.members })}
           </p>
         </div>
         {onEdit && onDelete && (
-          <div className="-mt-2 -mr-2 shrink-0">
+          <span className="-my-2 -mr-2 flex shrink-0 text-muted-foreground">
             <RoleActions onDelete={onDelete} onEdit={onEdit} role={role} />
-          </div>
+          </span>
         )}
       </div>
-      <div className="border-t px-4 py-3">
-        <PermissionBadges permissions={role.permissions} />
-      </div>
+      <PermissionNames permissions={role.permissions} />
     </li>
   );
 }
 
 function RoleName({ role }: { role: Role }) {
   return (
-    <span className="flex items-center gap-2">
+    <span className="font-medium">
       {roleLabel(role.name)}
       {role.is_system && (
-        <Badge variant="outline">{m.roles_builtin_badge()}</Badge>
+        <span className="ml-2 font-normal text-muted-foreground text-xs">
+          {m.roles_builtin_badge()}
+        </span>
       )}
     </span>
   );
 }
 
-function PermissionBadges({ permissions }: { permissions: readonly string[] }) {
+/**
+ * What the role may do, as one sentence. The permissions that can do lasting harm are
+ * in ink among the rest, so a role that holds one is told apart without a wall of tags.
+ */
+function PermissionNames({ permissions }: { permissions: readonly string[] }) {
   if (permissions.length === 0) {
     return (
-      <span className="text-muted-foreground text-sm">
+      <span className="text-muted-foreground text-sm italic">
         {m.roles_no_permissions()}
       </span>
     );
   }
   return (
-    <span className="flex flex-wrap gap-1">
-      {permissions.map((permission) => (
-        <Badge
-          key={permission}
-          variant={
-            HIGH_RISK_PERMISSIONS.has(permission) ? "destructive" : "secondary"
-          }
-        >
-          {permissionLabel(permission)}
-        </Badge>
+    <span className="block max-w-[90ch] text-pretty text-muted-foreground text-sm">
+      {permissions.map((permission, index) => (
+        <Fragment key={permission}>
+          {index > 0 && ", "}
+          {HIGH_RISK_PERMISSIONS.has(permission) ? (
+            <strong
+              className="font-medium text-foreground"
+              title={m.roles_permission_high_risk()}
+            >
+              {permissionLabel(permission)}
+            </strong>
+          ) : (
+            permissionLabel(permission)
+          )}
+        </Fragment>
       ))}
     </span>
   );
@@ -287,7 +283,7 @@ function RoleActions({
   onDelete: () => void;
 }) {
   return (
-    <span className="flex justify-end gap-1">
+    <>
       <Button
         aria-label={m.roles_edit_aria({ name: role.name })}
         className="max-md:size-10"
@@ -309,6 +305,6 @@ function RoleActions({
       >
         <IconTrash />
       </Button>
-    </span>
+    </>
   );
 }

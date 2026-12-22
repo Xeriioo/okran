@@ -10,7 +10,6 @@ import {
   IconTrashX,
 } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button } from "@tessera/ui/components/button";
 import {
   DropdownMenu,
@@ -21,6 +20,8 @@ import {
 } from "@tessera/ui/components/dropdown-menu";
 import { formatBytes } from "@tessera/ui/lib/format";
 
+import type { AdminUser } from "@/lib/admin/accounts";
+import { accountRoleLabel, isUnassigned } from "@/lib/admin/permissions";
 import * as m from "@/paraglide/messages";
 
 import type { UserAction } from "./user-action-dialog";
@@ -48,49 +49,63 @@ export interface RowAbilities {
  */
 export type RowAction = "enable" | "setQuota" | "setRole" | UserAction;
 
-/** Whether the account has its own quota or file limit, so the column has anything to show. */
-export function hasOwnLimits(user: {
+/**
+ * The account's own quota and file limit, or `null` when it has neither and follows its
+ * role. Unset (`null`) means the role's. `0` means unlimited for this account; that
+ * differs from unset and must be visible.
+ */
+export function ownLimits(user: {
   quota_bytes?: number | null;
   max_file_bytes?: number | null;
-}): boolean {
-  return (
-    (user.quota_bytes !== null && user.quota_bytes !== undefined) ||
-    (user.max_file_bytes !== null && user.max_file_bytes !== undefined)
-  );
+}): string | null {
+  const { max_file_bytes: maxFileBytes, quota_bytes: quotaBytes } = user;
+  const limits: string[] = [];
+  if (quotaBytes !== null && quotaBytes !== undefined) {
+    limits.push(
+      quotaBytes === 0
+        ? m.users_quota_badge_unlimited()
+        : m.users_quota_badge({ amount: formatBytes(quotaBytes) })
+    );
+  }
+  if (maxFileBytes !== null && maxFileBytes !== undefined) {
+    limits.push(
+      maxFileBytes === 0
+        ? m.users_file_badge_unlimited()
+        : m.users_file_badge({ amount: formatBytes(maxFileBytes) })
+    );
+  }
+  return limits.length > 0 ? limits.join(" · ") : null;
 }
 
 /**
- * Shown only when the account has its own quota. Unset (`null`) means the
- * role's, which the role column already says. `0` means unlimited for this
- * account; that differs from unset and must be visible.
+ * The account's role. "Unassigned" and the guest role both permit nothing but are not
+ * the same: for the first, nobody has decided yet, so it is set apart and says so.
  */
-export function QuotaBadge({ quotaBytes }: { quotaBytes?: number | null }) {
-  if (quotaBytes === null || quotaBytes === undefined) {
-    return null;
+export function UserRole({ user }: { user: AdminUser }) {
+  if (!isUnassigned(user)) {
+    return accountRoleLabel(user);
   }
   return (
-    <Badge variant="outline">
-      {quotaBytes === 0
-        ? m.users_quota_badge_unlimited()
-        : m.users_quota_badge({ amount: formatBytes(quotaBytes) })}
-    </Badge>
+    <span className="text-muted-foreground">
+      <span className="italic">{accountRoleLabel(user)}</span>
+      {" · "}
+      {m.users_not_decided()}
+    </span>
   );
 }
 
-export function FileLimitBadge({
-  maxFileBytes,
-}: {
-  maxFileBytes?: number | null;
-}) {
-  if (maxFileBytes === null || maxFileBytes === undefined) {
-    return null;
+/** A suspended account's name steps back, and the word beside it says why. */
+export function UserName({ user }: { user: AdminUser }) {
+  if (user.state !== "disabled") {
+    return <span className="truncate font-medium">{user.username}</span>;
   }
   return (
-    <Badge variant="outline">
-      {maxFileBytes === 0
-        ? m.users_file_badge_unlimited()
-        : m.users_file_badge({ amount: formatBytes(maxFileBytes) })}
-    </Badge>
+    <span className="flex min-w-0 items-baseline gap-2">
+      <span className="truncate text-muted-foreground line-through decoration-muted-foreground/50">
+        {user.username}
+      </span>
+      <span className="font-medium text-xs">{m.users_state_disabled()}</span>
+    </span>
   );
 }
 

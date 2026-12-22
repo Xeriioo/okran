@@ -1,6 +1,4 @@
-import { Badge } from "@tessera/ui/components/badge";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -8,18 +6,13 @@ import {
   TableRow,
 } from "@tessera/ui/components/table";
 
+import { AdminTable, RowActions } from "@/components/admin/admin-table";
 import type { AdminUser } from "@/lib/admin/accounts";
 import { isDeletedAccount } from "@/lib/admin/accounts";
-import { accountRoleLabel, isUnassigned } from "@/lib/admin/permissions";
 import * as m from "@/paraglide/messages";
 
 import type { RowAbilities, RowAction } from "./user-row-parts";
-import {
-  FileLimitBadge,
-  QuotaBadge,
-  UserRowMenu,
-  hasOwnLimits,
-} from "./user-row-parts";
+import { ownLimits, UserName, UserRole, UserRowMenu } from "./user-row-parts";
 
 /** The `md` and up layout; `UsersList` is the phone one. */
 export function UsersTable({
@@ -33,7 +26,7 @@ export function UsersTable({
   onAction: (user: AdminUser, action: RowAction) => void;
 }) {
   return (
-    <Table>
+    <AdminTable>
       <TableHeader>
         <TableRow>
           <TableHead>{m.users_col_account()}</TableHead>
@@ -43,83 +36,76 @@ export function UsersTable({
           <TableHead className="text-right">
             {m.users_col_permission_count()}
           </TableHead>
-          {abilitiesFor && <TableHead className="w-12" />}
+          {abilitiesFor && <TableHead className="w-14" />}
         </TableRow>
       </TableHeader>
       <TableBody>
         {users.map((user) => {
-          const menu = abilitiesFor && (
-            <TableCell>
-              <UserRowMenu
-                abilities={abilitiesFor(user)}
-                onAction={(action) => onAction(user, action)}
-                username={
-                  isDeletedAccount(user)
-                    ? m.users_deleted_account()
-                    : user.username
-                }
-              />
-            </TableCell>
-          );
-          return isDeletedAccount(user) ? (
-            <DeletedUserRow key={user.id} menu={menu} />
-          ) : (
+          const deleted = isDeletedAccount(user);
+          return (
             <TableRow key={user.id}>
-              <TableCell className="font-medium">
-                {user.username}
-                {user.state === "disabled" && (
-                  <Badge className="ml-2" variant="destructive">
-                    {m.users_state_disabled()}
-                  </Badge>
-                )}
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                {user.email}
-              </TableCell>
-              <TableCell>
-                <Badge variant={isUnassigned(user) ? "outline" : "secondary"}>
-                  {accountRoleLabel(user)}
-                </Badge>
-                {isUnassigned(user) && (
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    {m.users_not_decided()}
-                  </span>
-                )}
-              </TableCell>
-              <TableCell>
-                {hasOwnLimits(user) ? (
-                  <span className="flex flex-wrap gap-1">
-                    <QuotaBadge quotaBytes={user.quota_bytes} />
-                    <FileLimitBadge maxFileBytes={user.max_file_bytes} />
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground text-xs">
-                    {m.users_limits_from_role()}
-                  </span>
-                )}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {user.permissions.length}
-              </TableCell>
-              {menu}
+              {deleted ? (
+                // The tombstone's `gone-01K…` name means nothing to a person, and it
+                // has no email, role or limits left to show.
+                <TableCell
+                  className="text-muted-foreground italic"
+                  colSpan={DATA_COLUMNS}
+                >
+                  {m.users_deleted_account()}
+                </TableCell>
+              ) : (
+                <UserCells user={user} />
+              )}
+              {abilitiesFor && (
+                <TableCell>
+                  <RowActions>
+                    <UserRowMenu
+                      abilities={abilitiesFor(user)}
+                      onAction={(action) => onAction(user, action)}
+                      username={
+                        deleted ? m.users_deleted_account() : user.username
+                      }
+                    />
+                  </RowActions>
+                </TableCell>
+              )}
             </TableRow>
           );
         })}
       </TableBody>
-    </Table>
+    </AdminTable>
   );
 }
 
-/** The tombstone's `gone-01K…` name means nothing to a person; say what it is instead. */
-function DeletedUserRow({ menu }: { menu: React.ReactNode }) {
+/** Every column but the menu's. */
+const DATA_COLUMNS = 5;
+
+function UserCells({ user }: { user: AdminUser }) {
+  const limits = ownLimits(user);
+
   return (
-    <TableRow className="text-muted-foreground">
-      <TableCell className="italic">{m.users_deleted_account()}</TableCell>
-      <TableCell>—</TableCell>
-      <TableCell>—</TableCell>
-      <TableCell>—</TableCell>
-      <TableCell className="text-right">—</TableCell>
-      {menu}
-    </TableRow>
+    <>
+      <TableCell className="w-1/3 min-w-32 max-w-0">
+        <span className="flex">
+          <UserName user={user} />
+        </span>
+      </TableCell>
+      <TableCell className="w-1/3 min-w-40 max-w-0 truncate text-muted-foreground">
+        {user.email}
+      </TableCell>
+      <TableCell>
+        <UserRole user={user} />
+      </TableCell>
+      <TableCell className="tabular-nums">
+        {limits ?? (
+          <span className="text-muted-foreground">
+            {m.users_limits_from_role()}
+          </span>
+        )}
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground tabular-nums">
+        {user.permissions.length}
+      </TableCell>
+    </>
   );
 }

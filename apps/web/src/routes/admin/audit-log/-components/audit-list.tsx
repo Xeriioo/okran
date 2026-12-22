@@ -1,19 +1,20 @@
-import { Badge } from "@tessera/ui/components/badge";
 import { Button } from "@tessera/ui/components/button";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@tessera/ui/components/table";
+import { cn } from "@tessera/ui/lib/utils";
 
+import { AdminTable, RuledList } from "@/components/admin/admin-table";
 import {
   ListEmpty,
   ListError,
   ListSkeleton,
 } from "@/components/admin/list-state";
+import { ALERT_TEXT } from "@/components/admin/tone";
 import type { useAuditEvents } from "@/hooks/admin/use-audit-events";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import {
@@ -53,11 +54,11 @@ export function AuditList({ events, onSelect }: AuditListProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-2 md:hidden">
+      <RuledList className="md:hidden">
         {items.map((event) => (
-          <AuditCard event={event} key={event.id} onSelect={onSelect} />
+          <AuditRow event={event} key={event.id} onSelect={onSelect} />
         ))}
-      </ul>
+      </RuledList>
       <div className="hidden md:block">
         <AuditTable items={items} onSelect={onSelect} />
       </div>
@@ -72,7 +73,7 @@ function LoadMore({ events }: { events: Events }) {
   }
   return (
     <Button
-      className="self-center"
+      className="self-start"
       disabled={events.isFetchingNextPage}
       onClick={() => events.fetchNextPage()}
       type="button"
@@ -83,12 +84,26 @@ function LoadMore({ events }: { events: Events }) {
   );
 }
 
-export function OutcomeBadge({ outcome }: { outcome: string }) {
+/** Almost everything recorded succeeded, so that is only a quiet word; a failure stands out. */
+export function Outcome({
+  outcome,
+  className,
+}: {
+  outcome: string;
+  className?: string;
+}) {
   const known = outcome === "success" || outcome === "failure";
   return (
-    <Badge variant={outcome === "failure" ? "destructive" : "secondary"}>
+    <span
+      className={cn(
+        outcome === "failure"
+          ? ["font-medium", ALERT_TEXT]
+          : "font-normal text-muted-foreground",
+        className
+      )}
+    >
       {known ? OUTCOME_LABELS[outcome as AuditOutcome]() : outcome}
-    </Badge>
+    </span>
   );
 }
 
@@ -102,7 +117,7 @@ function AuditTable({
   const formatDateTime = useDateTimeFormatter();
 
   return (
-    <Table>
+    <AdminTable>
       <TableHeader>
         <TableRow>
           <TableHead>{m.audit_col_time()}</TableHead>
@@ -126,7 +141,7 @@ function AuditTable({
             <TableCell>
               {/* A real button inside the row, so the keyboard reaches it too. */}
               <button
-                className="text-left font-medium hover:underline focus-visible:underline focus-visible:outline-none"
+                className="rounded-sm text-left font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                 onClick={(click) => {
                   click.stopPropagation();
                   onSelect(event);
@@ -137,25 +152,25 @@ function AuditTable({
               </button>
             </TableCell>
             <TableCell>
-              <OutcomeBadge outcome={event.outcome} />
+              <Outcome outcome={event.outcome} />
             </TableCell>
             <TableCell className="max-w-48 truncate">
               {actorLabel(event)}
             </TableCell>
-            <TableCell className="max-w-64 truncate font-mono text-xs">
-              {targetLabel(event) ?? "—"}
+            <TableCell className="w-full min-w-40 max-w-0 truncate font-mono text-muted-foreground text-xs">
+              {targetLabel(event)}
             </TableCell>
             <TableCell className="font-mono text-muted-foreground text-xs">
-              {event.ip_address ?? "—"}
+              {event.ip_address}
             </TableCell>
           </TableRow>
         ))}
       </TableBody>
-    </Table>
+    </AdminTable>
   );
 }
 
-function AuditCard({
+function AuditRow({
   event,
   onSelect,
 }: {
@@ -168,24 +183,26 @@ function AuditCard({
   return (
     <li>
       <button
-        className="flex w-full flex-col gap-1.5 rounded-lg border p-3 text-left"
+        className="flex w-full flex-col gap-0.5 rounded-sm py-2.5 text-left text-muted-foreground text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted/40"
         onClick={() => onSelect(event)}
         type="button"
       >
-        <span className="flex items-center justify-between gap-3">
-          <span className="truncate font-medium">
+        <span className="flex w-full items-baseline justify-between gap-3">
+          <span className="truncate font-medium text-foreground text-sm">
             {actionLabel(event.action)}
           </span>
-          <OutcomeBadge outcome={event.outcome} />
+          <Outcome
+            className={cn(
+              "shrink-0",
+              event.outcome === "success" && "max-md:sr-only"
+            )}
+            outcome={event.outcome}
+          />
         </span>
-        <span className="truncate text-muted-foreground text-xs">
+        <span className="w-full truncate tabular-nums">
           {actorLabel(event)} · {formatDateTime(event.occurred_at)}
         </span>
-        {target && (
-          <span className="truncate font-mono text-muted-foreground text-xs">
-            {target}
-          </span>
-        )}
+        {target && <span className="w-full truncate font-mono">{target}</span>}
       </button>
     </li>
   );

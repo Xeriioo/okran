@@ -66,10 +66,11 @@ function LogsComponent() {
 
   // The admin frame is `h-svh` and its main area scrolls, so this page must fit
   // inside it exactly or the toolbar scrolls away with the overflow. Below `md`
-  // the content has `py-4` (2rem in all); from `md` up, `py-6` (3rem) plus the
-  // inset's `m-2` (1rem). The title bar's `--header-height` comes off both.
+  // the content has `py-5` (2.5rem in all); from `md` up the page is a sheet that starts
+  // `mt-2` (0.5rem) lower and has a top border. The title bar's `--header-height` comes
+  // off both.
   return (
-    <div className="flex h-[calc(100svh-var(--header-height)-2rem)] min-h-96 flex-col gap-3 md:h-[calc(100svh-var(--header-height)-4rem)]">
+    <div className="flex h-[calc(100svh-var(--header-height)-2.5rem)] min-h-96 flex-col gap-3 md:h-[calc(100svh-var(--header-height)-3rem-1px)]">
       <LogToolbar
         feed={feed}
         filters={filters}

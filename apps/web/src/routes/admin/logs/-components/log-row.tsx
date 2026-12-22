@@ -1,6 +1,6 @@
-import { Badge } from "@tessera/ui/components/badge";
 import { cn } from "@tessera/ui/lib/utils";
 
+import { ALERT_TEXT } from "@/components/admin/tone";
 import type { LogEntry, LogLevel } from "@/lib/admin/log-entries";
 import { getLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
@@ -8,28 +8,16 @@ import { useAppearanceStore } from "@/stores/appearance";
 
 import { CopyButton } from "./copy-button";
 
-export const LEVEL_STYLES_TEXT: Record<LogLevel, string> = {
-  debug: "text-slate-700 dark:text-slate-300",
-  error: "text-red-700 dark:text-red-400",
-  info: "text-blue-700 dark:text-blue-400",
-  trace: "text-violet-700 dark:text-violet-400",
-  warn: "text-amber-800 dark:text-amber-400",
-};
-
-export const LEVEL_STYLES_BG: Record<LogLevel, string> = {
-  debug: "bg-slate-500/15 dark:bg-slate-400/15",
-  error: "bg-red-500/20 dark:bg-red-500/20",
-  info: "",
-  trace: "bg-violet-500/15 dark:bg-violet-500/20",
-  warn: "bg-amber-500/20 dark:bg-amber-500/20",
-};
-
-export const LEVEL_STYLES_LINE: Record<LogLevel, string> = {
-  debug: "bg-slate-500 dark:bg-slate-400",
-  error: "bg-red-600 dark:bg-red-400",
-  info: "bg-blue-600 dark:bg-blue-400",
-  trace: "bg-violet-600 dark:bg-violet-400",
-  warn: "bg-amber-600 dark:bg-amber-400",
+/**
+ * How loud each level is. Nearly every line is `info`, so weight and ink tell the few
+ * that matter apart, and only an error has a colour.
+ */
+export const LEVEL_TEXT: Record<LogLevel, string> = {
+  debug: "text-muted-foreground",
+  error: cn("font-semibold", ALERT_TEXT),
+  info: "text-muted-foreground",
+  trace: "text-muted-foreground",
+  warn: "font-semibold text-foreground",
 };
 
 interface LogRowProps {
@@ -53,38 +41,26 @@ export function LogRow({ entry, selected, formatTime, onSelect }: LogRowProps) {
   return (
     <div
       className={cn(
-        "group/row flex h-full items-center border-b hover:bg-muted/50 focus-within:bg-muted/50 relative",
+        "group/row flex h-full items-center border-b hover:bg-muted/50",
         selected && "bg-muted",
-        LEVEL_STYLES_BG[entry.level]
+        entry.level === "error" && !selected && "bg-destructive/5"
       )}
     >
       <button
         aria-label={m.logs_open_line({ time: formatTime(entry.time) })}
-        className="flex min-w-0 flex-1 items-center gap-2 self-stretch px-2 text-left font-mono text-xs outline-none"
+        className="flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-sm px-2 text-left font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
         onClick={() => onSelect(entry)}
         type="button"
       >
-        <div
-          className={cn(
-            "absolute left-1 top-1/2 h-4/5 w-1 -translate-y-1/2 rounded-full",
-            LEVEL_STYLES_LINE[entry.level]
-          )}
-        />
         <time
-          className="shrink-0 text-muted-foreground tabular-nums pl-3"
+          className="shrink-0 text-muted-foreground tabular-nums"
           dateTime={entry.time}
         >
           {formatTime(entry.time)}
         </time>
-        <Badge
-          className={cn(
-            "w-12 shrink-0 justify-center uppercase",
-            LEVEL_STYLES_TEXT[entry.level]
-          )}
-          variant="outline"
-        >
+        <span className={cn("w-10 shrink-0", LEVEL_TEXT[entry.level])}>
           {entry.level}
-        </Badge>
+        </span>
         <span className="min-w-0 flex-1 truncate">
           <span className="text-muted-foreground">{entry.target} </span>
           {entry.message}

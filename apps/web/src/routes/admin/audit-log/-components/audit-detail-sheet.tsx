@@ -20,7 +20,7 @@ import { actionLabel, actorLabel, targetLabel } from "@/lib/admin/audit-events";
 import type { AuditEvent } from "@/lib/admin/audit-events";
 import * as m from "@/paraglide/messages";
 
-import { OutcomeBadge } from "./audit-list";
+import { Outcome } from "./audit-list";
 
 interface AuditDetailSheetProps {
   event: AuditEvent | null;
@@ -50,9 +50,9 @@ export function AuditDetailSheet({ event, onClose }: AuditDetailSheetProps) {
           {event && (
             <>
               <DrawerHeader>
-                <DrawerTitle className="flex items-center gap-2">
+                <DrawerTitle className="flex items-baseline gap-2">
                   {actionLabel(event.action)}
-                  <OutcomeBadge outcome={event.outcome} />
+                  <Outcome className="text-sm" outcome={event.outcome} />
                 </DrawerTitle>
                 <DrawerDescription className="text-left font-mono text-xs">
                   {event.action}
@@ -74,9 +74,9 @@ export function AuditDetailSheet({ event, onClose }: AuditDetailSheetProps) {
         {event && (
           <>
             <SheetHeader className="pr-14">
-              <SheetTitle className="flex items-center gap-2">
+              <SheetTitle className="flex items-baseline gap-2">
                 {actionLabel(event.action)}
-                <OutcomeBadge outcome={event.outcome} />
+                <Outcome className="text-sm" outcome={event.outcome} />
               </SheetTitle>
               <SheetDescription className="font-mono text-xs">
                 {event.action}

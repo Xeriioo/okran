@@ -4,7 +4,6 @@ import {
   IconPlayerPlay,
   IconX,
 } from "@tabler/icons-react";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button } from "@tessera/ui/components/button";
 import {
   DropdownMenu,
@@ -26,6 +25,7 @@ import { cn } from "@tessera/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
 import { DateTimePicker } from "@/components/admin/date-time-picker";
+import { ALERT_TEXT } from "@/components/admin/tone";
 import { useLogFiles } from "@/hooks/admin/use-log-feed";
 import type {
   LiveStatus,
@@ -97,8 +97,6 @@ export function LogToolbar({
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
-      <StatusBadge status={feed.status} />
-
       <Select
         onValueChange={(value) =>
           onFiltersChange({
@@ -166,7 +164,8 @@ export function LogToolbar({
         )}
       </div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:w-full">
+        <StreamStatus status={feed.status} />
         {feed.status !== "history" && (
           <Button
             onClick={() => onPausedChange(!paused)}
@@ -192,25 +191,19 @@ function resumeLabel(paused: boolean, pending: number): string {
     : m.logs_resume();
 }
 
-function StatusBadge({ status }: { status: LiveStatus }) {
+/** Whether new lines are arriving, beside the button that stops them. */
+function StreamStatus({ status }: { status: LiveStatus }) {
   return (
-    <Badge
-      className="gap-1.5"
-      variant={status === "live" ? "secondary" : "outline"}
+    <span
+      className={cn(
+        "px-1 text-sm max-sm:mr-auto",
+        status === "closed"
+          ? ["font-medium", ALERT_TEXT]
+          : "text-muted-foreground"
+      )}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "size-1.5 rounded-full",
-          status === "live" && "bg-green-500",
-          (status === "connecting" || status === "reconnecting") &&
-            "animate-pulse bg-amber-500",
-          status === "closed" && "bg-red-500",
-          status === "history" && "bg-muted-foreground"
-        )}
-      />
       {STATUS_LABELS[status]()}
-    </Badge>
+    </span>
   );
 }
 

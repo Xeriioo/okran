@@ -1,4 +1,3 @@
-import { Badge } from "@tessera/ui/components/badge";
 import {
   Drawer,
   DrawerContent,
@@ -24,7 +23,7 @@ import type { LogEntry } from "@/lib/admin/log-entries";
 import * as m from "@/paraglide/messages";
 
 import { CopyButton } from "./copy-button";
-import { LEVEL_STYLES_TEXT, formatValue, lineAsJson } from "./log-row";
+import { LEVEL_TEXT, formatValue, lineAsJson } from "./log-row";
 
 interface LogDetailSheetProps {
   entry: LogEntry | null;
@@ -107,13 +106,10 @@ function LevelAndTime({ entry }: { entry: LogEntry }) {
   const formatDateTime = useDateTimeFormatter();
   return (
     <>
-      <Badge
-        className={cn("uppercase", LEVEL_STYLES_TEXT[entry.level])}
-        variant="outline"
-      >
+      <span className="tabular-nums">{formatDateTime(entry.time)}</span>
+      <span className={cn("font-mono text-xs", LEVEL_TEXT[entry.level])}>
         {entry.level}
-      </Badge>
-      {formatDateTime(entry.time)}
+      </span>
     </>
   );
 }
@@ -139,7 +135,7 @@ function LogDetailBody({ entry }: { entry: LogEntry }) {
       </Section>
       {fields.length > 0 && (
         <Section title={m.logs_detail_fields()}>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col divide-y border-y">
             {fields.map(([key, value]) => (
               <FieldBox key={key} name={key} value={value} />
             ))}
@@ -159,7 +155,7 @@ function LogDetailBody({ entry }: { entry: LogEntry }) {
   );
 }
 
-/** A value in a tinted box, with its own copy button in the corner. */
+/** A value with its own copy button at the end of its first line. */
 function ValueBox({
   children,
   copy,
@@ -172,17 +168,17 @@ function ValueBox({
   className?: string;
 }) {
   return (
-    <div className="relative rounded-md border bg-muted/40">
+    <div className="flex items-start justify-between gap-3">
       <p
         className={cn(
-          "break-all p-2.5 pr-10 font-mono text-xs leading-relaxed",
+          "min-w-0 break-all font-mono text-xs leading-relaxed",
           className
         )}
       >
         {children}
       </p>
       <CopyButton
-        className="absolute top-1 right-1"
+        className="-my-1.5 shrink-0 text-muted-foreground"
         label={label}
         text={() => copy}
       />
@@ -193,13 +189,13 @@ function ValueBox({
 function FieldBox({ name, value }: { name: string; value: unknown }) {
   const text = formatValue(value);
   return (
-    <div className="relative rounded-md border bg-muted/40">
-      <div className="flex flex-col gap-0.5 p-2.5 pr-10 font-mono text-xs">
+    <div className="flex items-start justify-between gap-3 py-2">
+      <div className="flex min-w-0 flex-col gap-0.5 font-mono text-xs">
         <span className="text-muted-foreground">{name}</span>
         <span className="whitespace-pre-wrap break-all">{text}</span>
       </div>
       <CopyButton
-        className="absolute top-1 right-1"
+        className="-my-1 shrink-0 text-muted-foreground"
         label={name}
         text={() => text}
       />
@@ -226,7 +222,7 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="font-medium text-muted-foreground text-xs">{title}</h3>
+      <h3 className="font-medium text-sm">{title}</h3>
       {children}
     </section>
   );

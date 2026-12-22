@@ -1,5 +1,4 @@
 import { IconDownload, IconX } from "@tabler/icons-react";
-import { Badge } from "@tessera/ui/components/badge";
 import { Button, buttonVariants } from "@tessera/ui/components/button";
 import {
   Select,
@@ -185,18 +184,18 @@ function FilterChip({
   onClear: () => void;
 }) {
   return (
-    <Badge className="gap-1 pr-0.5 font-mono" variant="secondary">
-      <span className="max-w-72 truncate">{label}</span>
+    <span className="flex min-w-0 items-center gap-1 text-sm">
+      <span className="truncate">{label}</span>
       <Button
         aria-label={m.audit_filter_clear()}
-        className="size-5"
+        className="size-7 text-muted-foreground max-md:size-10"
         onClick={onClear}
         size="icon"
         type="button"
         variant="ghost"
       >
-        <IconX className="size-3" />
+        <IconX />
       </Button>
-    </Badge>
+    </span>
   );
 }
