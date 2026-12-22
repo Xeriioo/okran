@@ -13,7 +13,13 @@ import {
   sealedText,
 } from "./encryption";
 import { uploadResumable } from "./resumable";
-import { createShare, deleteShare, toResult, updateShare } from "./share-api";
+import {
+  createShare,
+  deleteShare,
+  putThumbnail,
+  toResult,
+  updateShare,
+} from "./share-api";
 import type {
   ShareQuery,
   ShareResponse,
@@ -126,6 +132,24 @@ async function uploadFile(
   // Returned only on creation, never on later add_file responses, so keep it for reuse
   const managementToken = share.management_token ?? undefined;
   reportProgress(1, 0);
+  // Made beside the transfers, one file at a time so a phone keeps its memory
+  let thumbnails = Promise.resolve();
+  const picture = (file: File, position: number) => {
+    const make = options.thumbnail;
+    if (sealing || !make || total < 2) {
+      return;
+    }
+    const { code } = share;
+    const previous = thumbnails;
+    thumbnails = (async () => {
+      await previous;
+      const thumbnail = options.signal?.aborted ? null : await make(file);
+      if (thumbnail) {
+        await putThumbnail(context, code, position, thumbnail, managementToken);
+      }
+    })();
+  };
+  picture(first.file, 0);
 
   try {
     for (const [index, entry] of rest.entries()) {
@@ -146,8 +170,10 @@ async function uploadFile(
         },
         sealing
       );
+      picture(entry.file, done);
       reportProgress(done + 1, 0);
     }
+    await thumbnails;
     await presentAccessToken(context, share.code, sealing, managementToken);
   } catch (error) {
     await deleteShare(context, share.code, managementToken).catch(() => {

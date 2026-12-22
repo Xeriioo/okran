@@ -1,5 +1,6 @@
 import { AudioPreview } from "@/routes/_site/s/$code/-components/file-previews/audio-preview";
 import { ImagePreview } from "@/routes/_site/s/$code/-components/file-previews/image-preview";
+import { PdfPreview } from "@/routes/_site/s/$code/-components/file-previews/pdf-preview";
 import { SvgPreview } from "@/routes/_site/s/$code/-components/file-previews/svg-preview";
 import type { FilePreviewComponent } from "@/routes/_site/s/$code/-components/file-previews/types";
 import { VideoPreview } from "@/routes/_site/s/$code/-components/file-previews/video-preview";
@@ -11,14 +12,14 @@ interface FilePreviewRegistryEntry {
 
 /**
  * One entry per previewable file type, keyed by extension. To support a new
- * kind of file (PDF, ...), add a component next to `image-preview.tsx`
+ * kind of file, add a component next to `image-preview.tsx`
  * and register it here; nothing else on the share page needs to change.
  *
  * The download endpoint always serves `Content-Disposition: attachment`,
  * which browsers only honor for navigations. `<img>`/`<video>`/`<audio>`
  * fetch as sub-resources, not navigations, so they render inline fine; an
- * `<iframe>` (e.g. for PDFs) *is* a navigation and would just download, so
- * that needs either a backend change or fetching the bytes as a blob URL.
+ * `<iframe>` *is* a navigation and would just download. A PDF is painted on
+ * canvases instead, which also works on phones, whose browsers have no viewer.
  */
 const REGISTRY: readonly FilePreviewRegistryEntry[] = [
   {
@@ -30,6 +31,10 @@ const REGISTRY: readonly FilePreviewRegistryEntry[] = [
   {
     Component: SvgPreview,
     extensions: ["svg"],
+  },
+  {
+    Component: PdfPreview,
+    extensions: ["pdf"],
   },
   // Listed by container, not by what will decode: an MKV or MOV can carry
   // codecs a browser cannot play. The player tries, and falls back to a

@@ -3,9 +3,10 @@ import { motion } from "motion/react";
 
 import { EASE_OUT } from "@/lib/motion";
 
-export type PanelWidth = "narrow" | "media" | "text";
+export type PanelWidth = "gallery" | "media" | "narrow" | "text";
 
 const WIDTHS: Record<PanelWidth, string> = {
+  gallery: "max-w-3xl",
   media: "max-w-xl",
   narrow: "max-w-[29rem]",
   text: "max-w-2xl",

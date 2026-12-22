@@ -8,6 +8,7 @@ import { extensionOf, splitPath } from "@/routes/_site/-components/file-kind";
 import { FileTile, tileMarkOf } from "@/routes/_site/-components/file-tile";
 
 import { useScrollFade } from "./use-scroll-fade";
+import { viewedKindOf } from "./viewed-file";
 
 export interface ListedFile {
   id: number;
@@ -25,11 +26,14 @@ export function FileList({
   disabled,
   files,
   onDownload,
+  onOpen,
 }: {
   disabled?: boolean;
   files: ListedFile[];
   /** Only when the files can be taken one at a time. */
   onDownload?: (id: number) => void;
+  /** Shows a file, for those the page can show. */
+  onOpen?: (id: number) => void;
 }) {
   const { fade, props } = useScrollFade();
   const shared = sharedFolder(files);
@@ -55,7 +59,17 @@ export function FileList({
           >
             <FileTile mark={tileMarkOf(name)} />
             <div className="min-w-0 flex-1">
-              <FileName name={name} />
+              {onOpen && viewedKindOf(name) ? (
+                <button
+                  className="block max-w-full rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => onOpen(file.id)}
+                  type="button"
+                >
+                  <FileName name={name} />
+                </button>
+              ) : (
+                <FileName name={name} />
+              )}
               {folder && folder !== shared && (
                 <p className="truncate text-muted-foreground text-xs">
                   {folder}

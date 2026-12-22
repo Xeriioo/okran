@@ -51,6 +51,11 @@ export interface UploadOptions {
    * cannot be found reliably.
    */
   stripMetadata?: boolean;
+  /**
+   * Makes the small picture shown for a file among several, or `null` for a file
+   * without one. Never asked for a sealed share: the server could look at it.
+   */
+  thumbnail?: (file: File) => Promise<Blob | null>;
 }
 
 export interface ShareQuery {
@@ -187,6 +192,32 @@ export async function updateShare(
     }),
     "Update failed"
   );
+}
+
+/**
+ * `PUT /api/v1/shares/{code}/files/{position}/preview`. A share is whole without
+ * it, so nothing here fails the upload it goes with.
+ */
+export async function putThumbnail(
+  context: Context,
+  code: string,
+  position: number,
+  thumbnail: Blob,
+  managementToken?: string
+): Promise<void> {
+  const headers: Record<string, string> = { "Content-Type": thumbnail.type };
+  if (managementToken) {
+    headers["X-Share-Management-Token"] = managementToken;
+  }
+  try {
+    await request(
+      context,
+      `/api/v1/shares/${encodeURIComponent(code)}/files/${position}/preview`,
+      { body: thumbnail, headers, method: "PUT" }
+    );
+  } catch {
+    // Offline for a moment: the tile shows the file itself, or an icon
+  }
 }
 
 function buildSharePath(query: ShareQuery, basePath: string): string {
