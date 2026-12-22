@@ -180,7 +180,7 @@ function SendingRow({
           initial={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.25, ease: EASE_OUT }}
         >
-          <DitherBar fraction={moving} name={file.name} />
+          <DitherBar fraction={moving} live name={file.name} />
         </motion.div>
       )}
       <span

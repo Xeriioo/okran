@@ -176,9 +176,11 @@ function RecentShareRow({
 }
 
 function toManaged(share: RecentShare): ManagedShare {
+  const end = new URL(share.shortUrl).pathname.split("/").at(-1);
   return {
     code: share.code,
     initial: {
+      alias: end === share.code ? undefined : end,
       burnAfterReading: share.usesRemaining === 1,
       expiresInMinutes: minutesUntil(share.expiresAt),
       hasPassword: share.hasPassword,

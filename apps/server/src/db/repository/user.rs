@@ -597,8 +597,8 @@ impl UserRepository {
     ) -> Result<(), UserRepositoryError> {
         use crate::db::entity::{
             api_token, auth_flow, email_verification, identity, mfa_challenge, passkey,
-            password_reset_token, recovery_code, session, totp_authenticator, user_preference,
-            webauthn_challenge,
+            password_reset_token, recovery_code, request, session, totp_authenticator,
+            user_preference, webauthn_challenge,
         };
 
         let id = id.to_string();
@@ -648,6 +648,12 @@ impl UserRepository {
             .await?;
         session::Entity::delete_many()
             .filter(session::Column::UserId.eq(&id))
+            .exec(connection)
+            .await?;
+        // A link into the storage of somebody who is gone. What came through it
+        // stays with their other shares.
+        request::Entity::delete_many()
+            .filter(request::Column::UserId.eq(&id))
             .exec(connection)
             .await?;
         // Its permission rows go with it, by the foreign key.

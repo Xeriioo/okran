@@ -88,7 +88,7 @@ export default defineConfig({
       // `/s/:code` still falls through to the SPA. (In production there is no
       // dev server: both are the same embedded binary and this split does not
       // exist.)
-      "^/s/[^/]+/(raw|download|segments)": {
+      "^/s/[^/]+/(raw|download|segments|preview)": {
         changeOrigin: true,
         target: apiOrigin,
       },

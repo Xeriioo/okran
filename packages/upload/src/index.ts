@@ -23,6 +23,7 @@ export { apiError } from "./context";
 export type { ErrorBody, UploaderConfig } from "./context";
 export type { EncryptionChoice } from "./encryption";
 export type {
+  RequestAnswer,
   ShareResponse,
   ShareSettings,
   UploadOptions,

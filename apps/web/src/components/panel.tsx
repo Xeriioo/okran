@@ -3,9 +3,10 @@ import { motion } from "motion/react";
 
 import { EASE_OUT } from "@/lib/motion";
 
-export type PanelWidth = "narrow" | "media" | "text";
+export type PanelWidth = "gallery" | "media" | "narrow" | "text";
 
 const WIDTHS: Record<PanelWidth, string> = {
+  gallery: "max-w-3xl",
   media: "max-w-xl",
   narrow: "max-w-[29rem]",
   text: "max-w-2xl",
@@ -86,23 +87,34 @@ export function PanelBase({
 /** The name of what was shared and one line about it, under a preview of it. */
 export function PanelHeading({
   children,
+  message,
   title,
 }: {
   children?: React.ReactNode;
-  title: string;
+  /** A few words from whoever shared it, kept as they typed them. */
+  message?: string | null;
+  /** Left out where the name is a field of its own. */
+  title?: string;
 }) {
   return (
     <header className="relative flex min-w-0 flex-col gap-0.5 px-4 pt-4 pb-4.5 sm:px-5 group-has-data-tile-hero/top:items-center group-has-data-tile-hero/top:gap-1 group-has-data-tile-hero/top:px-6 group-has-data-tile-hero/top:pt-4.5 group-has-data-tile-hero/top:pb-10 group-has-data-tile-hero/top:text-center">
-      <h1
-        className="line-clamp-3 text-balance text-base leading-snug wrap-anywhere"
-        title={title}
-      >
-        {title}
-      </h1>
+      {title && (
+        <h1
+          className="line-clamp-3 text-balance text-base leading-snug wrap-anywhere"
+          title={title}
+        >
+          {title}
+        </h1>
+      )}
       {children && (
         <div className="flex flex-col text-muted-foreground text-sm tabular-nums group-has-data-tile-hero/top:items-center">
           {children}
         </div>
+      )}
+      {message && (
+        <p className="mt-2 max-w-prose whitespace-pre-line text-pretty text-sm leading-relaxed wrap-anywhere">
+          {message}
+        </p>
       )}
     </header>
   );

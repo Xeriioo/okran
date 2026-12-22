@@ -350,6 +350,24 @@ error_codes! {
     EncryptionDisabled => BAD_REQUEST, "this instance does not accept end-to-end encrypted shares";
     /// The encryption parameters do not fit together.
     EncryptionInvalid => BAD_REQUEST, "the encryption parameters are not usable";
+    /// Another live share has the alias.
+    AliasTaken => CONFLICT, "that alias is taken";
+    /// An alias on a share with no password. It can be guessed, a code cannot.
+    AliasNeedsPassword => BAD_REQUEST, "an alias can be guessed, so the share must have a password";
+    /// The share holds as many bytes of thumbnails as one share may.
+    SharePreviewsFull => CONFLICT, "this share holds as many thumbnails as one share may";
+
+    // ── Request links ───────────────────────────────────────────────────
+    /// A request link that wants a password, and none was given.
+    RequestPasswordRequired => UNAUTHORIZED, "this request needs a password";
+    /// A request link, and the wrong password.
+    RequestPasswordIncorrect => UNAUTHORIZED, "that is not this request's password";
+    /// The request is past its expiry.
+    RequestExpired => GONE, "this request has expired";
+    /// Whoever made the request closed it, or can no longer receive anything.
+    RequestClosed => GONE, "this request is closed";
+    /// The request has been answered as many times as it allows.
+    RequestFull => GONE, "this request has received everything it asked for";
 
     // ── Uploads ─────────────────────────────────────────────────────────
     /// The chunk starts somewhere other than where the upload is. `details.offset`.
@@ -717,6 +735,7 @@ repository_error!(session::SessionRepositoryError);
 repository_error!(api_token::ApiTokenRepositoryError);
 repository_error!(share::ShareRepositoryError);
 repository_error!(upload::UploadRepositoryError);
+repository_error!(request::RequestRepositoryError);
 repository_error!(device_authorization::DeviceAuthorizationRepositoryError);
 
 /// Passkey-table failures are ours: a database error or a row that does not

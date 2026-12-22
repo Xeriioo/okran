@@ -52,7 +52,7 @@ export function shareName(share: Share): string | null {
   }
   return share.files.length > 1
     ? m.shares_name_more_files({
-        count: share.files.length,
+        count: share.files.length - 1,
         name: first.filename,
       })
     : first.filename;
@@ -99,6 +99,14 @@ export function ShareStateLabel({ state }: { state: ShareState }) {
 export function ShareNotes({ share }: { share: Share }) {
   return (
     <>
+      {share.sender_name && (
+        <span className="max-w-48 truncate">
+          {m.shares_from({ name: share.sender_name })}
+        </span>
+      )}
+      {share.request && (
+        <span className="max-w-48 truncate">{share.request.title}</span>
+      )}
       {share.has_password && (
         <span className="inline-flex shrink-0 items-center gap-1">
           <LockKeyhole aria-hidden="true" className="size-3" />

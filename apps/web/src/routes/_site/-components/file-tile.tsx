@@ -7,6 +7,7 @@ import {
   IconFileText,
   IconFileTypePdf,
   IconFileTypeZip,
+  IconInbox,
   IconKey,
   IconLink,
   IconLock,
@@ -36,6 +37,7 @@ export type TileMark =
   | "missing"
   | "note"
   | "pdf"
+  | "request"
   | "scanning"
   | "waiting";
 
@@ -52,6 +54,7 @@ export const MARKS: Record<TileMark, Icon> = {
   note: IconAlignLeft,
   other: IconFile,
   pdf: IconFileTypePdf,
+  request: IconInbox,
   scanning: IconShieldSearch,
   table: IconTable,
   video: IconVideo,

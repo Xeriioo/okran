@@ -2,7 +2,7 @@
 
 ## Description
 
-A file still arriving. A half-uploaded thing is not a `file_shares` row, because every row of that table is content somebody can fetch and this is not yet. `object_key` is chosen when the upload opens and never recomputed, so a resumed upload writes back to the same place. `declared_bytes` is what the client said, and quota counts that rather than what has arrived, or two people could claim the same free space at once.
+A file still arriving. A half-uploaded thing is not a `file_shares` row, because every row of that table is content somebody can fetch and this is not yet. `object_key` is chosen when the upload opens and never recomputed, so a resumed upload writes back to the same place. `declared_bytes` is what the client said, and quota counts that rather than what has arrived, or two people could claim the same free space at once. `request_id`, `sender_name` and `private` are set on one that will become a deposit, and such a session holds one of its request's places until it ends.
 
 <details>
 <summary><strong>Table Definition</strong></summary>
@@ -27,7 +27,7 @@ CREATE TABLE uploads (
     created_at     TEXT NOT NULL,
     updated_at     TEXT NOT NULL,
     expires_at     TEXT NOT NULL
-, role_id TEXT REFERENCES roles (id) ON DELETE SET NULL, encryption TEXT, key_salt TEXT, sealed_name TEXT)
+, role_id TEXT REFERENCES roles (id) ON DELETE SET NULL, encryption TEXT, key_salt TEXT, sealed_name TEXT, request_id TEXT REFERENCES requests (id) ON DELETE SET NULL, sender_name TEXT, private INTEGER NOT NULL DEFAULT FALSE)
 ```
 
 </details>
@@ -51,15 +51,19 @@ CREATE TABLE uploads (
 | encryption | TEXT |  | true |  |  |  |
 | key_salt | TEXT |  | true |  |  |  |
 | sealed_name | TEXT |  | true |  |  |  |
+| request_id | TEXT |  | true |  | [requests](requests.md) |  |
+| sender_name | TEXT |  | true |  |  |  |
+| private | INTEGER | FALSE | false |  |  |  |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | id | PRIMARY KEY | PRIMARY KEY (id) |
-| - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (role_id) REFERENCES roles (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
-| - (Foreign key ID: 1) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
-| - (Foreign key ID: 2) | FOREIGN KEY | FOREIGN KEY (share_id) REFERENCES shares (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
+| - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (request_id) REFERENCES requests (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
+| - (Foreign key ID: 1) | FOREIGN KEY | FOREIGN KEY (role_id) REFERENCES roles (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
+| - (Foreign key ID: 2) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
+| - (Foreign key ID: 3) | FOREIGN KEY | FOREIGN KEY (share_id) REFERENCES shares (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_uploads_1 | PRIMARY KEY | PRIMARY KEY (id) |
 
 ## Indexes
@@ -80,6 +84,7 @@ erDiagram
 "uploads" }o--o| "shares" : ""
 "uploads" }o--o| "users" : ""
 "uploads" }o--o| "roles" : ""
+"uploads" }o--o| "requests" : ""
 
 "uploads" {
   TEXT id PK
@@ -97,6 +102,9 @@ erDiagram
   TEXT encryption
   TEXT key_salt
   TEXT sealed_name
+  TEXT request_id FK
+  TEXT sender_name
+  INTEGER private
 }
 "upload_segments" {
   TEXT upload_id PK
@@ -141,6 +149,11 @@ erDiagram
   TEXT key_salt
   TEXT sealed_details
   TEXT end_announced_at
+  TEXT message
+  TEXT alias
+  TEXT request_id FK
+  TEXT sender_name
+  INTEGER private
 }
 "users" {
   TEXT id PK
@@ -166,6 +179,21 @@ erDiagram
   TEXT updated_at
   INTEGER quota_bytes
   INTEGER max_file_bytes
+}
+"requests" {
+  TEXT id PK
+  TEXT code
+  TEXT user_id FK
+  TEXT title
+  TEXT message
+  TEXT password_hash
+  INTEGER max_deposits
+  INTEGER deposit_count
+  INTEGER max_file_bytes
+  TEXT closed_at
+  TEXT expires_at
+  TEXT created_at
+  TEXT updated_at
 }
 ```
 

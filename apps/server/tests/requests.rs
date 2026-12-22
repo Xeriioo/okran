@@ -1,0 +1,522 @@
+//! Request links: who may read what was sent, and how many may send.
+//!
+//! The helpers below sit outside a `#[test]` body, where `clippy.toml`'s test
+//! exemptions do not reach.
+#![expect(clippy::expect_used, reason = "test fixtures; see module docs")]
+
+mod common;
+
+use std::{convert::Infallible, time::Duration};
+
+use axum::{
+    body::{Body, Bytes},
+    http::{Method, StatusCode},
+};
+use common::{
+    TestApp, body_json, body_string, expect_status,
+    sharing::{
+        self, Deposit, JPEG, WEBP, answer, answer_json, ask, call, deposit, finds_nothing,
+        places_taken, public_routes, put_thumbnail, refused, register, send_file, text,
+    },
+};
+use futures_util::{StreamExt as _, stream};
+use sea_orm::ConnectionTrait as _;
+use serde_json::{Value, json};
+use time::OffsetDateTime;
+
+#[tokio::test]
+async fn a_deposit_is_private_until_published() {
+    sharing::a_deposit_is_private_until_published(&TestApp::ready().await, "").await;
+}
+
+#[tokio::test]
+async fn the_last_place_goes_to_one_sender() {
+    sharing::the_last_place_goes_to_one_sender(&TestApp::ready().await, "").await;
+}
+
+/// Moves one of a share's dates.
+async fn backdate(app: &TestApp, code: &str, column: &str, at: OffsetDateTime) {
+    let at = at
+        .format(&time::format_description::well_known::Rfc3339)
+        .expect("RFC 3339");
+    app.state
+        .db
+        .execute_unprepared(&format!(
+            "UPDATE shares SET {column} = '{at}' WHERE code = '{code}'"
+        ))
+        .await
+        .expect("move the date");
+}
+
+/// Asserts how many places of a request are taken.
+async fn assert_taken(app: &TestApp, owner: &str, request: &str, expected: u64, why: &str) {
+    assert_eq!(places_taken(app, owner, request).await, expected, "{why}");
+}
+
+// ── who may read a deposit ──────────────────────────────────────────
+
+/// A 404 has other causes: a file is not text, and one kept on disk has no
+/// segments. An expired share answers 410 on every route before any of those,
+/// to whoever is allowed to know that it exists, so this is the test that would
+/// notice a route finding a deposit without asking the gate.
+#[tokio::test]
+async fn a_deposit_that_expired_says_so_to_its_owner_only() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "owner").await;
+    let request = ask(&app, &owner, &json!({ "title": "Lake photos" })).await;
+    let Deposit { code, .. } = deposit(&app, &request).await;
+    backdate(
+        &app,
+        &code,
+        "expires_at",
+        OffsetDateTime::now_utc() - time::Duration::HOUR,
+    )
+    .await;
+
+    for (method, uri) in public_routes(&code) {
+        // Judged by its kind first, and drawn for whoever has no session.
+        let expected = if uri.ends_with("/raw") {
+            StatusCode::BAD_REQUEST
+        } else if uri.ends_with("/og.png") {
+            StatusCode::NOT_FOUND
+        } else {
+            StatusCode::GONE
+        };
+        let response = call(
+            &app,
+            method.clone(),
+            &uri,
+            &[("cookie", &owner)],
+            Body::empty(),
+        )
+        .await;
+        assert_eq!(response.status(), expected, "{method} {uri}");
+    }
+    finds_nothing(&app, &code, "a stranger", &[]).await;
+}
+
+/// The page is served to anybody, and its tags are written by the server.
+#[tokio::test]
+async fn the_page_of_a_deposit_describes_nothing() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "owner").await;
+    let request = ask(&app, &owner, &json!({ "title": "Lake photos" })).await;
+    let sent = answer(
+        &app,
+        Method::POST,
+        &format!(
+            "/api/v1/shares?request={request}&filename=lake.jpg&title=Regatta&sender_name=Camille"
+        ),
+        &[],
+        JPEG,
+        StatusCode::CREATED,
+    )
+    .await;
+    let code = text(&sent, "code");
+    let page = async || {
+        body_string(expect_status(app.get(&format!("/s/{code}")).await, StatusCode::OK).await).await
+    };
+
+    let hidden = page().await;
+    for secret in ["Regatta", "lake.jpg", "Camille", "Lake photos"] {
+        assert!(!hidden.contains(secret), "`{secret}` is in {hidden}");
+    }
+
+    answer_json(
+        &app,
+        Method::PATCH,
+        &format!("/api/v1/shares/{code}"),
+        &[("cookie", &owner)],
+        &json!({ "publish": true }),
+        StatusCode::OK,
+    )
+    .await;
+    assert!(
+        page().await.contains("Regatta"),
+        "a published one is described like any share"
+    );
+}
+
+/// A browser downloads through a link, which carries a ticket and no header.
+/// The owner's works without their session; it does not make another.
+#[tokio::test]
+async fn the_owners_ticket_opens_a_deposit_and_issues_no_other() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "owner").await;
+    let request = ask(&app, &owner, &json!({ "title": "Lake photos" })).await;
+    let Deposit { code, .. } = deposit(&app, &request).await;
+    let elsewhere = deposit(&app, &request).await;
+
+    let issued = answer(
+        &app,
+        Method::POST,
+        &format!("/api/v1/shares/{code}/unlock"),
+        &[("cookie", &owner)],
+        Body::empty(),
+        StatusCode::OK,
+    )
+    .await;
+    let ticket = text(&issued, "ticket");
+
+    for path in ["download?", "preview?file=0&"] {
+        let status = app
+            .get(&format!("/s/{code}/{path}t={ticket}"))
+            .await
+            .status();
+        // Nobody sent a thumbnail, which is a different 404 checked below.
+        let expected = if path.starts_with("download") {
+            StatusCode::OK
+        } else {
+            StatusCode::NOT_FOUND
+        };
+        assert_eq!(status, expected, "{path}");
+    }
+    expect_status(
+        put_thumbnail(&app, &code, 0, &[("cookie", &owner)], WEBP).await,
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    expect_status(
+        app.get(&format!("/s/{code}/preview?file=0&t={ticket}"))
+            .await,
+        StatusCode::OK,
+    )
+    .await;
+
+    // For this deposit and no other.
+    expect_status(
+        app.get(&format!("/s/{}/download?t={ticket}", elsewhere.code))
+            .await,
+        StatusCode::NOT_FOUND,
+    )
+    .await;
+    expect_status(
+        call(
+            &app,
+            Method::POST,
+            &format!("/api/v1/shares/{code}/unlock"),
+            &[("x-share-ticket", &ticket)],
+            Body::empty(),
+        )
+        .await,
+        StatusCode::NOT_FOUND,
+    )
+    .await;
+}
+
+/// The sender finishes what they started, or takes it back. The deposit is not
+/// theirs to look at or to change, and after a day it is out of their hands.
+#[tokio::test]
+async fn a_senders_token_adds_and_takes_back_for_a_day() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "owner").await;
+    let request = ask(&app, &owner, &json!({ "title": "Lake photos" })).await;
+    let Deposit { code, token } = deposit(&app, &request).await;
+    let sender = [("x-share-management-token", token.as_str())];
+    let share = format!("/api/v1/shares/{code}");
+    let append = async || {
+        call(
+            &app,
+            Method::POST,
+            &format!("{share}/files?filename=shore.jpg"),
+            &sender,
+            JPEG,
+        )
+        .await
+    };
+
+    expect_status(append().await, StatusCode::CREATED).await;
+    expect_status(
+        put_thumbnail(&app, &code, 1, &sender, WEBP).await,
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+
+    let change = json!({ "publish": true }).to_string();
+    let json = [sender[0], ("content-type", "application/json")];
+    for (method, uri, body) in [
+        (Method::PATCH, share.clone(), change),
+        (Method::GET, format!("{share}/manage"), String::new()),
+        (Method::GET, format!("{share}/manage/events"), String::new()),
+    ] {
+        let status = call(&app, method.clone(), &uri, &json, body).await.status();
+        assert_eq!(status, StatusCode::NOT_FOUND, "{method} {uri}");
+    }
+
+    backdate(
+        &app,
+        &code,
+        "created_at",
+        OffsetDateTime::now_utc() - time::Duration::hours(25),
+    )
+    .await;
+    expect_status(append().await, StatusCode::NOT_FOUND).await;
+    expect_status(
+        put_thumbnail(&app, &code, 0, &sender, WEBP).await,
+        StatusCode::NOT_FOUND,
+    )
+    .await;
+    expect_status(
+        call(&app, Method::DELETE, &share, &sender, Body::empty()).await,
+        StatusCode::NOT_FOUND,
+    )
+    .await;
+}
+
+/// Making the link was the permission, so an instance closed to strangers still
+/// takes what they send through one. What a deposit cannot be is refused by
+/// name, before anything arrives.
+#[tokio::test]
+async fn a_deposit_is_a_plain_file_and_needs_no_anonymous_uploads() {
+    let app = TestApp::with_config(|config| config.features.anonymous_upload = false).await;
+    let owner = register(&app, "owner").await;
+    let request = ask(
+        &app,
+        &owner,
+        &json!({ "title": "Lake photos", "max_deposits": 1 }),
+    )
+    .await;
+    let through = format!("/api/v1/shares?request={request}&filename=lake.jpg");
+
+    for parameter in ["max_uses=1", "expires_in_hours=1", "encryption=link"] {
+        let uri = format!("{through}&{parameter}");
+        expect_status(
+            call(&app, Method::POST, &uri, &[], JPEG).await,
+            StatusCode::BAD_REQUEST,
+        )
+        .await;
+    }
+    expect_status(
+        call(
+            &app,
+            Method::POST,
+            &through,
+            &[("x-share-password", "4271")],
+            JPEG,
+        )
+        .await,
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    assert_taken(&app, &owner, &request, 0, "none of those was a deposit").await;
+
+    let sent = deposit(&app, &request).await;
+    let theirs = answer(
+        &app,
+        Method::GET,
+        "/api/v1/shares",
+        &[("cookie", &owner)],
+        Body::empty(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(theirs["data"][0]["code"], sent.code);
+    assert_eq!(theirs["data"][0]["request"]["code"], request);
+    assert_eq!(theirs["data"][0]["private"], true);
+}
+
+// ── places ──────────────────────────────────────────────────────────
+
+/// The only place, so an upload that kept it would refuse the next sender.
+async fn asks_once(app: &TestApp) -> (String, String) {
+    let owner = register(app, "owner").await;
+    let request = ask(
+        app,
+        &owner,
+        &json!({ "title": "One of you", "max_deposits": 1, "max_file_bytes": 64 }),
+    )
+    .await;
+    (owner, request)
+}
+
+/// Opens a resumable session through a request link.
+async fn open_session(app: &TestApp, request: &str, length: &str) -> axum::response::Response {
+    call(
+        app,
+        Method::POST,
+        &format!("/api/v1/uploads?request={request}&filename=lake.jpg"),
+        &[("upload-length", length)],
+        Body::empty(),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn a_refused_upload_gives_its_place_back() {
+    let app = TestApp::ready().await;
+    let (owner, request) = asks_once(&app).await;
+
+    let cut_short = Body::from_stream(stream::iter([
+        Ok(Bytes::from_static(JPEG)),
+        Err(std::io::Error::other("the connection went")),
+    ]));
+    for (what, body, status) in [
+        ("empty", Body::empty(), StatusCode::BAD_REQUEST),
+        (
+            "too large",
+            Body::from(vec![7_u8; 65]),
+            StatusCode::PAYLOAD_TOO_LARGE,
+        ),
+        ("cut short", cut_short, StatusCode::BAD_REQUEST),
+    ] {
+        let response = send_file(&app, &request, body).await;
+        assert_eq!(response.status(), status, "{what}");
+        assert_taken(&app, &owner, &request, 0, what).await;
+    }
+    expect_status(
+        open_session(&app, &request, "65").await,
+        StatusCode::PAYLOAD_TOO_LARGE,
+    )
+    .await;
+    assert_taken(&app, &owner, &request, 0, "a session too large to open").await;
+
+    deposit(&app, &request).await;
+    refused(
+        send_file(&app, &request, JPEG).await,
+        StatusCode::GONE,
+        "request_full",
+    )
+    .await;
+}
+
+/// A closed tab. The handler is dropped where it stands, so nothing written
+/// after the upload gets to run.
+#[tokio::test]
+async fn a_sender_who_leaves_gives_their_place_back() {
+    let app = TestApp::ready().await;
+    let (owner, request) = asks_once(&app).await;
+
+    let endless =
+        stream::iter([Ok::<_, Infallible>(Bytes::from_static(JPEG))]).chain(stream::pending());
+    let left = tokio::time::timeout(
+        Duration::from_millis(500),
+        send_file(&app, &request, Body::from_stream(endless)),
+    )
+    .await;
+    assert!(left.is_err(), "the upload was still under way");
+
+    // Given back in a task of its own, since dropping cannot wait.
+    for _ in 0..100 {
+        if places_taken(&app, &owner, &request).await == 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    deposit(&app, &request).await;
+}
+
+/// The place is taken when the session opens, so nobody is told "full" after an
+/// hour of sending. One that is never finished gives it back with the sweep,
+/// once, and leaves the finished ones theirs.
+#[tokio::test]
+async fn an_abandoned_session_gives_its_place_back_once() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "owner").await;
+    let request = ask(
+        &app,
+        &owner,
+        &json!({ "title": "Two of you", "max_deposits": 2 }),
+    )
+    .await;
+    deposit(&app, &request).await;
+    expect_status(
+        open_session(&app, &request, "1024").await,
+        StatusCode::CREATED,
+    )
+    .await;
+    refused(
+        send_file(&app, &request, JPEG).await,
+        StatusCode::GONE,
+        "request_full",
+    )
+    .await;
+
+    // Past the session's life, well within the request's.
+    let later = OffsetDateTime::now_utc() + time::Duration::hours(30);
+    for pass in ["the first pass", "the second pass"] {
+        tessera_server::maintenance::sweep_once(&app.state, later).await;
+        assert_taken(&app, &owner, &request, 1, pass).await;
+    }
+    deposit(&app, &request).await;
+}
+
+/// A finished session is a deposit like any other, and its place is not given
+/// back when the session's own row goes.
+#[tokio::test]
+async fn a_finished_session_keeps_its_place() {
+    let app = TestApp::ready().await;
+    let (owner, request) = asks_once(&app).await;
+    let length = JPEG.len().to_string();
+    let session = body_json(
+        expect_status(
+            open_session(&app, &request, &length).await,
+            StatusCode::CREATED,
+        )
+        .await,
+    )
+    .await;
+    let share = answer(
+        &app,
+        Method::PATCH,
+        &format!("/api/v1/uploads/{}", text(&session, "id")),
+        &[
+            ("content-type", "application/offset+octet-stream"),
+            ("upload-offset", "0"),
+            ("x-upload-token", &text(&session, "token")),
+        ],
+        JPEG,
+        StatusCode::CREATED,
+    )
+    .await;
+    assert_eq!(share["private"], Value::Bool(true));
+    finds_nothing(&app, &text(&share, "code"), "a stranger", &[]).await;
+
+    tessera_server::maintenance::sweep_once(
+        &app.state,
+        OffsetDateTime::now_utc() + time::Duration::hours(30),
+    )
+    .await;
+    assert_taken(&app, &owner, &request, 1, "it became a deposit").await;
+}
+
+/// The client does this when the second of ten photos fails. Doing it twice is
+/// not two places, and the owner tidying up does not reopen the link.
+#[tokio::test]
+async fn taking_a_deposit_back_frees_its_place_once() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "owner").await;
+    let request = ask(
+        &app,
+        &owner,
+        &json!({ "title": "Two of you", "max_deposits": 2 }),
+    )
+    .await;
+    let kept = deposit(&app, &request).await;
+    let taken_back = deposit(&app, &request).await;
+
+    let share = format!("/api/v1/shares/{}", taken_back.code);
+    let sender = [("x-share-management-token", taken_back.token.as_str())];
+    for status in [StatusCode::NO_CONTENT, StatusCode::NOT_FOUND] {
+        expect_status(
+            call(&app, Method::DELETE, &share, &sender, Body::empty()).await,
+            status,
+        )
+        .await;
+        assert_taken(&app, &owner, &request, 1, "one went back").await;
+    }
+    deposit(&app, &request).await;
+
+    expect_status(
+        call(
+            &app,
+            Method::DELETE,
+            &format!("/api/v1/shares/{}", kept.code),
+            &[("cookie", &owner)],
+            Body::empty(),
+        )
+        .await,
+        StatusCode::NO_CONTENT,
+    )
+    .await;
+    assert_taken(&app, &owner, &request, 2, "it was answered all the same").await;
+}

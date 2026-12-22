@@ -10,7 +10,14 @@ type PatchShareRequest = components["schemas"]["PatchShareRequest"];
 export interface UploadResultData {
   code: string;
   fileName: string;
+  /** 0 for text and links. */
+  fileCount: number;
   shortUrl: string;
+  /** What the recipient reads above the files; the file's name stands in for a missing title. */
+  title?: string;
+  message?: string;
+  /** Text and files have a page to read them on; a link only passes through. */
+  kind: ShareResponse["kind"];
   /** Minutes left from now; `undefined` never expires. */
   expiresInMinutes?: number;
   maxUses?: number;
@@ -36,6 +43,13 @@ export interface ShareSettings {
   /** Retrievals allowed from now on; `1` is burn-after-reading. Omit for unlimited. */
   maxUses?: number;
   password?: string;
+  /** `null` clears it. Neither can be set on an end-to-end encrypted share. */
+  title?: string | null;
+  message?: string | null;
+  /** The readable end of the link, `null` for the code again. Needs a password. */
+  alias?: string | null;
+  /** Opens something received through a request link to anybody with its link. */
+  publish?: true;
 }
 
 export interface UploadOptions {
@@ -51,6 +65,24 @@ export interface UploadOptions {
    * cannot be found reliably.
    */
   stripMetadata?: boolean;
+  /**
+   * Makes the small picture shown for a file among several, or `null` for a file
+   * without one. Never asked for a sealed share: the server could look at it.
+   */
+  thumbnail?: (file: File) => Promise<Blob | null>;
+  /**
+   * Answers somebody's request link instead of making a share of one's own: what
+   * is sent belongs to whoever asked. Only for files, and never sealed, since
+   * they would have no key.
+   */
+  request?: RequestAnswer;
+}
+
+export interface RequestAnswer {
+  code: string;
+  password?: string;
+  /** How the sender calls themselves. Nobody checks it. */
+  senderName?: string;
 }
 
 export interface ShareQuery {
@@ -58,6 +90,9 @@ export interface ShareQuery {
   kind?: "link";
   filename?: string;
   title?: string;
+  /** The request link being answered. */
+  request?: string;
+  sender_name?: string;
   language?: string;
   expires_in_hours?: number;
   max_uses?: number;
@@ -78,16 +113,20 @@ export function toResult(
   return {
     code: share.code,
     expiresInMinutes: minutesUntil(share.expires_at),
+    fileCount: share.files.length,
     fileName: share.files[0]?.filename ?? share.title ?? share.code,
     hasPassword: share.has_password,
+    kind: share.kind,
     managementToken: share.management_token ?? undefined,
     maxUses:
       share.uses_remaining === null || share.uses_remaining === undefined
         ? undefined
         : share.use_count + share.uses_remaining,
+    message: share.message ?? undefined,
     scanState: share.scan_state ?? null,
     scanning: share.scanning,
     shortUrl: new URL(share.path, context.baseUrl).toString(),
+    title: share.title ?? undefined,
   };
 }
 
@@ -161,8 +200,16 @@ export async function updateShare(
         ? null
         : settings.expiresInMinutes;
   }
+  if (settings.publish) {
+    body.publish = true;
+  }
   if ("maxUses" in settings) {
     body.max_uses = settings.maxUses ?? null;
+  }
+  for (const key of ["alias", "message", "title"] as const) {
+    if (settings[key] !== undefined) {
+      body[key] = settings[key];
+    }
   }
 
   const headers: Record<string, string> = {
@@ -187,6 +234,41 @@ export async function updateShare(
     }),
     "Update failed"
   );
+}
+
+/**
+ * `PUT /api/v1/shares/{code}/files/{position}/preview`. A share is whole without
+ * it, so nothing here fails the upload it goes with.
+ */
+export async function putThumbnail(
+  context: Context,
+  code: string,
+  position: number,
+  thumbnail: Blob,
+  managementToken?: string
+): Promise<void> {
+  const headers: Record<string, string> = { "Content-Type": thumbnail.type };
+  if (managementToken) {
+    headers["X-Share-Management-Token"] = managementToken;
+  }
+  try {
+    await request(
+      context,
+      `/api/v1/shares/${encodeURIComponent(code)}/files/${position}/preview`,
+      { body: thumbnail, headers, method: "PUT" }
+    );
+  } catch {
+    // Offline for a moment: the tile shows the file itself, or an icon
+  }
+}
+
+/** The password of a request link, for the call that creates the share. */
+export function answerHeaders(
+  answer: RequestAnswer | undefined
+): Record<string, string> {
+  return answer?.password
+    ? { "X-Request-Password": passwordHeader(answer.password) }
+    : {};
 }
 
 function buildSharePath(query: ShareQuery, basePath: string): string {
@@ -215,6 +297,7 @@ export async function createShare(
   if (managementToken) {
     headers["X-Share-Management-Token"] = managementToken;
   }
+  Object.assign(headers, answerHeaders(options.request));
   const response = await send(context, {
     body,
     headers,

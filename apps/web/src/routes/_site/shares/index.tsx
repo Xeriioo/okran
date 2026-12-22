@@ -5,6 +5,7 @@ import { PageHeader, PageShell } from "@/components/page-header";
 import { requireAuth } from "@/lib/route-guard";
 import * as m from "@/paraglide/messages";
 
+import { MyRequests } from "./-components/my-requests";
 import { MyShares } from "./-components/my-shares";
 
 /**
@@ -30,6 +31,7 @@ function SharesPage() {
     <PageShell>
       <PageHeader title={m.shares_page_title()} />
       <div className="mt-6">
+        <MyRequests />
         <MyShares page={page} />
       </div>
     </PageShell>

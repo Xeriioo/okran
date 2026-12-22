@@ -82,14 +82,18 @@ use utoipa::{IntoParams, ToSchema};
 use crate::{
     api::{
         extract::{ApiJson, ApiPath, ApiQuery},
+        gate::Visitor,
+        requests::{self, Place},
+        rights::{Claim, Deed, claimed},
         sealed,
-        shares::{ShareResponse, object_key},
+        shares::{self, ShareResponse, object_key},
         tokens::format_timestamp,
     },
     auth::{extract::MaybeUser, secret::Secret},
     db::repository::{
-        share::{Encryption, NewFile, StorageLocation},
-        upload::{NewUpload, Upload},
+        share::{Encryption, NewFile, Share, ShareKind, StorageLocation},
+        upload::{DepositSession, NewUpload, Upload},
+        user::User,
     },
     error::{Error, ErrorCode, Result},
     state::AppState,
@@ -135,6 +139,17 @@ pub struct CreateUploadParams {
     /// For a file in an encrypted share: its name and media type, sealed.
     /// Replaces `filename`.
     pub sealed_name: Option<String>,
+    /// Code of the request link this answers. The file becomes a new share of
+    /// the account that made the request, which alone can open it. Every
+    /// parameter but `filename` is refused.
+    ///
+    /// The place it takes among the request's `max_deposits` is held from here,
+    /// and given back if the upload is abandoned.
+    #[param(example = "7RT2W9HD")]
+    pub request: Option<String>,
+    /// With `request`: who is sending this, up to 80 characters.
+    #[param(example = "Camille")]
+    pub sender_name: Option<String>,
 }
 
 /// A session that has just been opened.
@@ -158,6 +173,8 @@ pub struct UploadResponse {
     /// resumed after the page is closed, the situation resuming exists for.
     /// `null`
     /// when the uploader is signed in, since their credential already answers.
+    /// Always given for an upload through a request link, signed in or not: the
+    /// upload is the request owner's, so no other credential answers for it.
     pub token: Option<String>,
     /// Whether parts may go straight to the store instead of through here.
     ///
@@ -205,12 +222,21 @@ pub struct CompleteUploadRequest {
     path = "/uploads",
     operation_id = "create_upload",
     tag = UPLOADS_TAG,
-    params(CreateUploadParams),
+    params(
+        CreateUploadParams,
+        ("X-Request-Password" = Option<String>, Header, description = "The request's password, if it has one"),
+        ("X-Share-Management-Token" = Option<String>, Header, description = "With `code`: the token the share's uploader was given"),
+    ),
     responses(
         (status = 201, description = "The session", body = UploadResponse),
         (status = 400, description = "`Upload-Length` missing or unusable", body = crate::error::ErrorBody),
+        (status = 401, description = "This instance requires an account to upload, or the request needs its password", body = crate::error::ErrorBody),
         (status = 403, description = "Not allowed to upload", body = crate::error::ErrorBody),
-        (status = 404, description = "No share has that code", body = crate::error::ErrorBody),
+        (status = 404, description = "No share, or no request, has that code", body = crate::error::ErrorBody),
+        (status = 409, description = "That share holds text", body = crate::error::ErrorBody),
+        (status = 410, description = "The request has expired, was closed, or has all it asked for", body = crate::error::ErrorBody),
+        (status = 413, description = "Larger than this caller may send in one file", body = crate::error::ErrorBody),
+        (status = 429, description = "Too many lookups or password attempts", body = crate::error::ErrorBody),
         (status = 507, description = "No room for it: the body says whether that is the account's quota, its role's, or the instance's", body = crate::error::ErrorBody),
     ),
     security((), ("session" = []), ("bearer" = [])),
@@ -218,42 +244,193 @@ pub struct CompleteUploadRequest {
 pub async fn create(
     State(state): State<AppState>,
     MaybeUser(current): MaybeUser,
-    ApiQuery(params): ApiQuery<CreateUploadParams>,
-    headers: HeaderMap,
+    visitor: Visitor,
+    ApiQuery(mut params): ApiQuery<CreateUploadParams>,
 ) -> Result<Response> {
-    if current.is_none() && !state.config().features.anonymous_upload {
-        return Err(Error::new(ErrorCode::AnonymousUploadDisabled));
+    let declared = declared_length(visitor.headers())?;
+    let Destination {
+        owner,
+        share,
+        deposit,
+        most,
+        place,
+    } = destination(&state, current.as_ref(), &mut params, &visitor).await?;
+    let opened = open_session(
+        &state,
+        Session {
+            owner: owner.as_ref(),
+            share: share.as_ref(),
+            deposit: deposit.clone(),
+            most,
+            declared,
+        },
+        params,
+    )
+    .await;
+    // The session carries the place from here on, and gives it back when it
+    // goes without becoming a share. See `forget`.
+    let (upload, secret) = match opened {
+        Ok(opened) => {
+            if let Some(place) = place {
+                place.kept();
+            }
+            opened
+        }
+        Err(error) => {
+            if let Some(place) = place {
+                place.give_back().await;
+            }
+            return Err(error);
+        }
+    };
+
+    let theirs = current.is_some() && deposit.is_none();
+    Ok((
+        StatusCode::CREATED,
+        [(header::LOCATION, format!("/api/v1/uploads/{}", upload.id))],
+        axum::Json(UploadResponse {
+            id: upload.id.to_string(),
+            offset: 0,
+            length: declared,
+            part_size: part_size(&state),
+            token: (!theirs).then(|| secret.expose().to_owned()),
+            direct: direct_signer(&state, &upload).is_some(),
+        }),
+    )
+        .into_response())
+}
+
+/// Whose upload this is, and where it lands.
+struct Destination {
+    /// The account it counts against, or `None` for an anonymous one.
+    owner: Option<User>,
+    /// The share it adds a file to, or `None` to make a new one.
+    share: Option<Share>,
+    /// Set when what it becomes, or adds to, is a deposit.
+    deposit: Option<DepositSession>,
+    /// A tighter limit on the file than its owner's.
+    most: Option<u64>,
+    /// The place a new deposit takes, until the session exists to carry it.
+    place: Option<Place>,
+}
+
+/// Decides whose upload this is, and refuses whoever may not send it.
+///
+/// Three answers. An answer to a request is the request owner's. A file its
+/// sender adds to a deposit is too: the session is charged to the account, and
+/// needs neither anonymous uploads nor a permission, like the file before it.
+/// Everything else is the caller's own, as it always was.
+async fn destination(
+    state: &AppState,
+    current: Option<&crate::auth::extract::CurrentUser>,
+    params: &mut CreateUploadParams,
+    visitor: &Visitor,
+) -> Result<Destination> {
+    if let Some(code) = params.request.take() {
+        requests::plain_file_only(
+            &[
+                ("code", params.code.is_some()),
+                ("encryption", params.encryption.is_some()),
+                ("key_salt", params.key_salt.is_some()),
+                ("sealed_name", params.sealed_name.is_some()),
+            ],
+            params.filename.as_deref(),
+            visitor.headers(),
+        )?;
+        let admission =
+            requests::admitted(state, &code, params.sender_name.take(), visitor).await?;
+        return Ok(Destination {
+            owner: Some(admission.owner),
+            share: None,
+            deposit: Some(admission.deposit),
+            most: Some(admission.max_file_bytes),
+            place: Some(admission.place),
+        });
     }
-    if let Some(user) = current.as_ref() {
-        user.require(Permission::SharesCreate)?;
+    requests::only_through_one("sender_name", params.sender_name.is_some())?;
+
+    let target = match params.code.as_deref() {
+        Some(code) => claimed(state, code, Deed::Append, current, visitor.headers())
+            .await
+            .map(Some),
+        None => Ok(None),
+    };
+    if let Ok(Some((share, Claim::Token))) = &target
+        && share.private
+    {
+        return Ok(Destination {
+            owner: shares::owner_of(state, share).await?,
+            deposit: Some(DepositSession {
+                request_id: share.request_id,
+                sender_name: None,
+            }),
+            most: shares::sender_limit(state, share, Claim::Token).await?,
+            share: Some(share.clone()),
+            place: None,
+        });
     }
 
-    let declared = declared_length(&headers)?;
+    // Before what the lookup found, so an instance closed to strangers says so
+    // whatever they asked for.
+    match current {
+        None if !state.config().features.anonymous_upload => {
+            return Err(Error::new(ErrorCode::AnonymousUploadDisabled));
+        }
+        None => {}
+        Some(user) => user.require(Permission::SharesCreate)?,
+    }
+    Ok(Destination {
+        owner: current.map(|current| current.user.clone()),
+        share: target?.map(|(share, _)| share),
+        deposit: None,
+        most: None,
+        place: None,
+    })
+}
+
+/// What a session is opened with, once it is known whose it is.
+struct Session<'a> {
+    owner: Option<&'a User>,
+    share: Option<&'a Share>,
+    deposit: Option<DepositSession>,
+    most: Option<u64>,
+    declared: u64,
+}
+
+/// Checks that the file is one that can be stored, and opens the session.
+async fn open_session(
+    state: &AppState,
+    session: Session<'_>,
+    params: CreateUploadParams,
+) -> Result<(Upload, Secret)> {
+    let Session {
+        owner,
+        share,
+        deposit,
+        most,
+        declared,
+    } = session;
     // Their own limit, not the instance's: an operator who raised
     // `server.max_body_bytes` for themselves has not raised it for strangers.
     // Refused here, not at the first `PATCH`, so the client learns before it
     // starts sending.
-    let limit =
-        crate::api::shares::max_file_bytes(&state, current.as_ref().map(|current| &current.user))
-            .await?;
+    let limit = shares::max_file_bytes(state, owner)
+        .await?
+        .min(most.unwrap_or(u64::MAX));
     if declared > limit {
         return Err(Error::new(ErrorCode::PayloadTooLarge).with_detail("limit_bytes", limit));
     }
     // Checked before a byte is accepted, not as they arrive. An upload that
     // cannot possibly fit should be refused while the client can still act
     // on it, not after it has spent an hour sending.
-    let room =
-        crate::api::shares::remaining_room(&state, current.as_ref().map(|current| &current.user))
-            .await?;
+    let room = shares::remaining_room(state, owner).await?;
     if declared > room.bytes {
         return Err(Error::InsufficientStorage(room.tier));
     }
-
-    let share_id = match params.code.as_deref() {
-        Some(code) => Some(resolve_target(&state, code, current.as_ref(), &headers).await?),
-        None => None,
-    };
-    let (filename, sealed_name, encryption) = named(&state, share_id, params).await?;
+    if share.is_some_and(|share| share.kind != ShareKind::File) {
+        return Err(Error::new(ErrorCode::ShareIsText));
+    }
+    let (filename, sealed_name, encryption) = named(state, share, params)?;
 
     let now = OffsetDateTime::now_utc();
     // The key is decided here and never recomputed. Deriving it per request
@@ -264,7 +441,7 @@ pub async fn create(
     // Placed on the declared length, which a resumable upload always has,
     // unlike a direct one whose body may be chunked. So this path can always
     // choose well.
-    let backend = crate::api::shares::place_resumable(&state, declared).await?;
+    let backend = shares::place_resumable(state, declared).await?;
     let store = state.backend(&backend).ok_or(Error::Unavailable)?;
     let sink = Sink::open(
         &store,
@@ -288,11 +465,9 @@ pub async fn create(
         .uploads
         .create(
             &NewUpload {
-                share_id,
-                user_id: current.as_ref().map(|user| user.user.id),
-                role_id: crate::api::shares::charged_role_of(
-                    current.as_ref().map(|current| &current.user),
-                ),
+                share_id: share.map(|share| share.id),
+                user_id: owner.map(|owner| owner.id),
+                role_id: shares::charged_role_of(owner),
                 token_hash: secret.digest(),
                 filename,
                 content_type: None,
@@ -302,58 +477,68 @@ pub async fn create(
                 object_key: key,
                 backend,
                 multipart_id,
+                deposit,
             },
             now,
             now + state.config().share.upload_session_ttl(),
         )
         .await?;
+    Ok((upload, secret))
+}
 
-    Ok((
-        StatusCode::CREATED,
-        [(header::LOCATION, format!("/api/v1/uploads/{}", upload.id))],
-        axum::Json(UploadResponse {
-            id: upload.id.to_string(),
-            offset: 0,
-            length: declared,
-            part_size: u64::try_from(state.config().server.part_size_bytes).unwrap_or(u64::MAX),
-            token: current.is_none().then(|| secret.expose().to_owned()),
-            direct: direct_signer(&state, &upload).is_some(),
-        }),
-    )
-        .into_response())
+/// Removes a session that did not become a share, and gives back the place it
+/// held in a request.
+///
+/// Every way a session ends without a share comes through here: the sweep, a
+/// blocked file type, direct parts of the wrong size. Whoever deletes the row
+/// gives the place back, so two of them at once do it once. A file added to an
+/// existing deposit never held one: the deposit's first file did.
+///
+/// # Errors
+///
+/// Returns [`Error`] if the row cannot be removed.
+pub(crate) async fn forget(state: &AppState, upload: &Upload) -> Result<()> {
+    let removed = state.uploads.delete(upload.id).await?;
+    if removed
+        && upload.share_id.is_none()
+        && let Some(request) = upload
+            .deposit
+            .as_ref()
+            .and_then(|deposit| deposit.request_id)
+    {
+        requests::release(state, request).await;
+    }
+    Ok(())
 }
 
 /// The file's name, sealed or not, and how the target share is sealed.
 ///
 /// An upload into an existing share is sealed the way that share is, so
 /// specifying it alongside `code` is refused.
-async fn named(
+fn named(
     state: &AppState,
-    share_id: Option<ShareId>,
+    share: Option<&Share>,
     params: CreateUploadParams,
 ) -> Result<(Option<String>, Option<String>, Option<Encryption>)> {
-    let filename = crate::api::shares::checked_filename(params.filename)?;
+    let filename = shares::checked_filename(params.filename)?;
     let sealed_name = sealed::checked(params.sealed_name, "sealed_name")?;
-    let encryption =
-        match share_id {
-            None => sealed::requested(state, params.encryption.as_deref(), params.key_salt)?,
-            Some(id) => {
-                if params.encryption.is_some() || params.key_salt.is_some() {
-                    return Err(Error::new(ErrorCode::ConflictingFields)
-                    .with_detail("fields", serde_json::json!(["share", "encryption", "key_salt"]))
+    let encryption = match share {
+        None => sealed::requested(state, params.encryption.as_deref(), params.key_salt)?,
+        Some(share) => {
+            if params.encryption.is_some() || params.key_salt.is_some() {
+                return Err(Error::new(ErrorCode::ConflictingFields)
+                    .with_detail(
+                        "fields",
+                        serde_json::json!(["share", "encryption", "key_salt"]),
+                    )
                     .with_message(
-                    "an upload into an existing share is sealed the way that share is; drop \
-                     `encryption` and `key_salt`",
-                ));
-                }
-                state
-                    .shares
-                    .find_by_id(id)
-                    .await?
-                    .ok_or(Error::NotFound)?
-                    .encryption
+                        "an upload into an existing share is sealed the way that share is; drop \
+                         `encryption` and `key_salt`",
+                    ));
             }
-        };
+            share.encryption.clone()
+        }
+    };
     sealed::coherent(
         encryption.is_some(),
         &[("filename", filename.is_some())],
@@ -468,7 +653,7 @@ pub async fn append(
     let mut body = body;
     let mut throttle = crate::bandwidth::Throttle::new(&state, crate::bandwidth::Direction::Upload);
 
-    while let Some(chunk) = crate::api::shares::next_chunk(&mut body, stall).await? {
+    while let Some(chunk) = shares::next_chunk(&mut body, stall).await? {
         // Outside the stall timer: our own turn is not the client's silence.
         throttle.pass(chunk.len()).await;
         if offset
@@ -694,7 +879,7 @@ pub async fn complete(
             // this is delayed, not leaked.
             tracing::warn!(%error, upload = %upload.id, "could not delete an upload that came out the wrong size");
         }
-        state.uploads.delete(upload.id).await?;
+        forget(&state, &upload).await?;
         return Err(
             Error::new(ErrorCode::UploadPartsMismatch).with_message(format!(
                 "the parts came to {size} bytes, and this upload declared {}",
@@ -820,7 +1005,7 @@ async fn settle(state: &AppState, upload: Upload, size_bytes: u64) -> Result<Res
             // Refused, and its bytes are gone, so the session has nothing left
             // to finish.
             if error.code() == ErrorCode::FileTypeBlocked {
-                state.uploads.delete(upload.id).await?;
+                forget(state, &upload).await?;
             }
             return Err(error);
         }
@@ -830,18 +1015,9 @@ async fn settle(state: &AppState, upload: Upload, size_bytes: u64) -> Result<Res
     let response = match upload.share_id {
         Some(share_id) => {
             state.shares.append_file(share_id, &file, now).await?;
-            crate::api::shares::describe_for_owner(state, share_id).await?
+            shares::describe_for_owner(state, share_id).await?
         }
-        None => {
-            crate::api::shares::create_from_file(
-                state,
-                upload.user_id,
-                file,
-                upload.encryption.clone(),
-                now,
-            )
-            .await?
-        }
+        None => shares::create_from_upload(state, &upload, file, now).await?,
     };
 
     state.uploads.delete(upload.id).await?;
@@ -905,11 +1081,36 @@ async fn continuable(
         .map(Secret::from_client)
         .is_some_and(|presented| presented.digest() == upload.token_hash);
 
-    if owns || holds_token {
+    if (owns || holds_token) && still_received(state, &upload).await? {
         Ok(upload)
     } else {
         Err(Error::NotFound)
     }
+}
+
+/// Whether what a deposit's session brings still has somewhere to go.
+///
+/// Not once its owner's account is gone, since nobody could ever open it. And
+/// not into a deposit published since: its owner published the files they had
+/// seen, and this one would appear behind a public link unseen. Asked before
+/// every chunk, so the last one, which is what adds the file, is covered.
+///
+/// The session is left for the sweep, which frees what had arrived.
+async fn still_received(state: &AppState, upload: &Upload) -> Result<bool> {
+    if upload.deposit.is_none() {
+        return Ok(true);
+    }
+    if upload.user_id.is_none() {
+        return Ok(false);
+    }
+    let Some(share_id) = upload.share_id else {
+        return Ok(true);
+    };
+    Ok(state
+        .shares
+        .find_by_id(share_id)
+        .await?
+        .is_some_and(|share| share.private))
 }
 
 /// The `HEAD` answer, and also what a `PATCH` returns.
@@ -931,42 +1132,6 @@ fn offset_headers(upload: &Upload) -> impl IntoResponse {
             (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
         ],
     )
-}
-
-/// The share `code` names, if this caller may add to it.
-///
-/// The same two proofs `shares::add_file` accepts, and the same `404` when
-/// neither holds, or this endpoint would answer which codes exist.
-async fn resolve_target(
-    state: &AppState,
-    code: &str,
-    current: Option<&crate::auth::extract::CurrentUser>,
-    headers: &HeaderMap,
-) -> Result<ShareId> {
-    let code = tessera_core::RetrievalCode::parse(code).map_err(|_| Error::NotFound)?;
-    let share = state
-        .shares
-        .find_by_code(&code)
-        .await?
-        .ok_or(Error::NotFound)?;
-
-    let owns = current.is_some_and(|user| {
-        share.user_id == Some(user.user.id) && user.permissions.allows(Permission::SharesCreate)
-    });
-    let holds_token = share.management_token_hash.as_ref().is_some_and(|stored| {
-        headers
-            .get("x-share-management-token")
-            .and_then(|value| value.to_str().ok())
-            .map(Secret::from_client)
-            .is_some_and(|presented| presented.digest() == *stored)
-    });
-    if !owns && !holds_token {
-        return Err(Error::NotFound);
-    }
-    if share.kind != crate::db::repository::share::ShareKind::File {
-        return Err(Error::new(ErrorCode::ShareIsText));
-    }
-    Ok(share.id)
 }
 
 /// The sink for a session, or the error a caller should answer with.

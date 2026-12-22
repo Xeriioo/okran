@@ -57,6 +57,7 @@
     "lucide-react": "catalog:",
     "motion": "^14.6.0",
     "next-themes": "catalog:",
+    "pdfjs-dist": "6.5.438",
     "pele": "^1.12.0",
     "react": "catalog:",
     "react-dom": "catalog:",

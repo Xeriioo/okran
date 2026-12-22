@@ -22,8 +22,10 @@ import { uploader } from "@/lib/uploader";
 import * as m from "@/paraglide/messages";
 import { useShareStore } from "@/stores/share";
 
-import { ShareSettingsPanel } from "./share-settings-panel";
+import { linkEndingIn, ShareSettingsPanel } from "./share-settings-panel";
 import type { ShareSettingsSnapshot } from "./share-settings-panel";
+import { ShareWords } from "./share-words";
+import type { Words } from "./share-words";
 
 /** The share to manage. `initial` is the last settings the caller knows of. */
 export interface ManagedShare {
@@ -38,6 +40,10 @@ export interface ManagedShare {
    * the bare link, which cannot open the share.
    */
   keyMissing?: boolean;
+  /** Received through a request link, and not opened to anybody else. */
+  private?: boolean;
+  /** Absent when it cannot have any: a link, or an encrypted share. */
+  words?: Words;
 }
 
 /**
@@ -56,6 +62,7 @@ export function ManageShareDialog({
   verify = false,
   onSettingsChange,
   onDeleted,
+  onWordsChange,
   onForget,
 }: {
   share: ManagedShare | null;
@@ -64,6 +71,7 @@ export function ManageShareDialog({
   verify?: boolean;
   onSettingsChange?: (code: string, snapshot: ShareSettingsSnapshot) => void;
   onDeleted?: (code: string) => void;
+  onWordsChange?: (code: string, words: Words) => void;
   /** When given, "remove from list" appears; it only touches this browser's record. */
   onForget?: (code: string) => void;
 }) {
@@ -81,6 +89,7 @@ export function ManageShareDialog({
               onDeleted={onDeleted}
               onForget={onForget}
               onSettingsChange={onSettingsChange}
+              onWordsChange={onWordsChange}
               share={share}
             />
           ) : (
@@ -90,6 +99,7 @@ export function ManageShareDialog({
               onDeleted={onDeleted}
               onForget={onForget}
               onSettingsChange={onSettingsChange}
+              onWordsChange={onWordsChange}
               share={share}
             />
           ))}
@@ -103,6 +113,7 @@ interface ContentProps {
   onClose: () => void;
   onSettingsChange?: (code: string, snapshot: ShareSettingsSnapshot) => void;
   onDeleted?: (code: string) => void;
+  onWordsChange?: (code: string, words: Words) => void;
   onForget?: (code: string) => void;
 }
 
@@ -143,6 +154,7 @@ function VerifiedShareContent(props: ContentProps) {
           burnAfterReading: data.uses_remaining === 1,
           expiresInMinutes: minutesUntil(data.expires_at),
           hasPassword: data.has_password,
+          alias: props.share.initial.alias,
           passwordIsKey: data.encryption === "password",
         }
       : {
@@ -153,7 +165,14 @@ function VerifiedShareContent(props: ContentProps) {
             props.share.initial.passwordIsKey,
         };
 
-  return <ManageShareContent {...props} share={{ ...props.share, initial }} />;
+  const words =
+    data?.unlocked === true && data.kind !== "link" && !data.encryption
+      ? { message: data.message ?? "", title: data.title ?? "" }
+      : undefined;
+
+  return (
+    <ManageShareContent {...props} share={{ ...props.share, initial, words }} />
+  );
 }
 
 function ManageShareContent({
@@ -161,8 +180,11 @@ function ManageShareContent({
   onClose,
   onSettingsChange,
   onDeleted,
+  onWordsChange,
   onForget,
 }: ContentProps) {
+  const [shortUrl, setShortUrl] = useState(share.shortUrl);
+  const [isPrivate, setIsPrivate] = useState(share.private === true);
   const [confirming, setConfirming] = useState(false);
   const [confirmingForget, setConfirmingForget] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -181,6 +203,21 @@ function ManageShareContent({
       });
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    setIsPrivate(false);
+    try {
+      await uploader.updateShare(share.code, { publish: true });
+      onSettingsChange?.(share.code, share.initial);
+    } catch (error) {
+      setIsPrivate(true);
+      toast.add({
+        description: apiErrorMessage(error, m.common_try_again()),
+        title: m.upload_result_update_failed(),
+        type: "error",
+      });
     }
   };
 
@@ -266,14 +303,43 @@ function ManageShareContent({
 
   return (
     <>
-      <ShareHeader share={share} />
+      <ShareHeader share={{ ...share, shortUrl }}>
+        {share.words && (
+          <div className="-mx-2.5 -mt-1.5 pr-6 text-left">
+            <ShareWords
+              code={share.code}
+              initial={share.words}
+              managementToken={share.managementToken}
+              onSaved={(words) => onWordsChange?.(share.code, words)}
+              placeholder={share.title}
+            />
+          </div>
+        )}
+      </ShareHeader>
+
+      {isPrivate && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>{m.shares_private()}</span>
+          <Button
+            onClick={handlePublish}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            {m.shares_publish()}
+          </Button>
+        </div>
+      )}
 
       <div className="rounded-lg border p-3">
         <ShareSettingsPanel
           code={share.code}
           initial={share.initial}
           managementToken={share.managementToken}
-          onChange={(snapshot) => onSettingsChange?.(share.code, snapshot)}
+          onChange={(snapshot) => {
+            setShortUrl(linkEndingIn(shortUrl, snapshot.alias ?? share.code));
+            onSettingsChange?.(share.code, snapshot);
+          }}
         />
       </div>
 
@@ -352,7 +418,14 @@ function GoneShareContent({ share, onClose, onForget }: ContentProps) {
   );
 }
 
-function ShareHeader({ share }: { share: ManagedShare }) {
+function ShareHeader({
+  children,
+  share,
+}: {
+  /** The title as a field, in place of the one that is only read. */
+  children?: ReactNode;
+  share: ManagedShare;
+}) {
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const canShare = useShareStore((state) => state.canShare);
@@ -382,9 +455,10 @@ function ShareHeader({ share }: { share: ManagedShare }) {
 
   return (
     <ResponsiveDialogHeader>
-      <ResponsiveDialogTitle className="truncate pr-6">
+      <ResponsiveDialogTitle className={children ? "sr-only" : "truncate pr-6"}>
         {share.title}
       </ResponsiveDialogTitle>
+      {children}
       <ResponsiveDialogDescription className="flex items-center gap-1">
         <span className="min-w-0 truncate font-mono text-xs">
           {share.shortUrl}

@@ -169,6 +169,7 @@ export function MyShares({ page }: { page: number }) {
         onDeleted={refresh}
         onOpenChange={setManageOpen}
         onSettingsChange={refresh}
+        onWordsChange={refresh}
         open={manageOpen}
         share={managing}
       />
@@ -206,14 +207,20 @@ function toManaged(share: Share): ManagedShare {
   return {
     code: share.code,
     initial: {
+      alias: share.alias ?? undefined,
       burnAfterReading: share.uses_remaining === 1,
       expiresInMinutes: result.expiresInMinutes,
       hasPassword: share.has_password,
       passwordIsKey: share.encryption === "password",
     },
     keyMissing: share.encryption === "link" && !key,
+    private: share.private,
     shortUrl: key ? `${result.shortUrl}#${key}` : result.shortUrl,
     title: shareName(share) ?? result.fileName,
+    words:
+      share.kind === "link" || share.encryption
+        ? undefined
+        : { message: share.message ?? "", title: share.title ?? "" },
   };
 }
 

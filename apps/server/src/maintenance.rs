@@ -341,6 +341,7 @@ pub async fn sweep_once(state: &AppState, now: OffsetDateTime) {
         "shares past their retention",
         sweep_dead_shares(state, now, state.config().share.retention()).await,
     );
+    sweep_ended_requests(state, now).await;
     // Read each pass, so a shorter retention set in the panel takes effect on
     // the next one. Today counts as one of the days kept.
     let kept = i64::from(state.config().logs.retention_days.max(1)) - 1;
@@ -354,6 +355,23 @@ pub async fn sweep_once(state: &AppState, now: OffsetDateTime) {
     );
     // Last, so the day's row counts what the passes above left behind.
     record_the_day(state, now).await;
+}
+
+/// Removes the request links that have been over for as long as a dead share is
+/// kept.
+///
+/// For the same reason: until then the link can say it is over instead of that
+/// it never was. What was sent through it stays.
+async fn sweep_ended_requests(state: &AppState, now: OffsetDateTime) {
+    let kept = time::Duration::try_from(state.config().share.retention())
+        .unwrap_or_else(|_| time::Duration::days(7));
+    report(
+        "requests past their retention",
+        state
+            .requests
+            .delete_expired_before(now.saturating_sub(kept))
+            .await,
+    );
 }
 
 /// How far back the dashboard's trend goes. A year shows seasonality; rows are
@@ -596,7 +614,7 @@ async fn abandon(state: &AppState, upload: &crate::db::repository::upload::Uploa
             return false;
         }
     }
-    match state.uploads.delete(upload.id).await {
+    match crate::api::uploads::forget(state, upload).await {
         Ok(()) => true,
         Err(error) => {
             tracing::warn!(?error, %upload.id, "could not remove an abandoned upload");

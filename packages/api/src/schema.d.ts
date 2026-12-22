@@ -1944,6 +1944,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the caller's request links, newest first.
+         * @description # Errors
+         *
+         *     `401` when nothing was signed in.
+         */
+        get: operations["list_requests"];
+        put?: never;
+        /**
+         * Makes a link other people can send files to.
+         * @description Whoever has it uploads without an account, through `POST /shares` or
+         *     `POST /uploads` with `?request={code}`. What arrives is the caller's: their
+         *     quota, their limits, and only they can open it.
+         *
+         *     # Errors
+         *
+         *     `400` for a value that is unusable, `401` when nothing was signed in, `403`
+         *     when the account may not upload.
+         */
+        post: operations["create_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requests/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describes a request link to somebody about to answer it.
+         * @description # Errors
+         *
+         *     `401` when the password given was wrong, `404` when nothing has that code,
+         *     `410` when it has expired, was closed, or has all it asked for.
+         */
+        get: operations["describe_request"];
+        put?: never;
+        post?: never;
+        /**
+         * Deletes one of the caller's request links.
+         * @description What was already received stays, and stays private to the caller.
+         *
+         *     # Errors
+         *
+         *     `404` when no request of the caller's has that code.
+         */
+        delete: operations["delete_request"];
+        options?: never;
+        head?: never;
+        /**
+         * Changes one of the caller's request links.
+         * @description Works on one that has ended too, so it can be extended or opened again.
+         *
+         *     # Errors
+         *
+         *     `400` for a value that is unusable, `404` when no request of the caller's has
+         *     that code.
+         */
+        patch: operations["update_request"];
+        trace?: never;
+    };
     "/api/v1/sessions": {
         parameters: {
             query?: never;
@@ -2200,6 +2273,39 @@ export interface paths {
          *     `507` when something is out of room. The body says whose limit it was.
          */
         post: operations["add_share_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shares/{code}/files/{position}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Stores a thumbnail of one file, made by whoever uploaded it.
+         * @description At most 128 KiB of WebP or JPEG. Which of the two is read from the first
+         *     bytes, never from `Content-Type`. One per file: sending another replaces
+         *     it. It goes when the file does, and counts against the owner's quota.
+         *
+         *     The server never makes one itself. Decoding images somebody else chose is a
+         *     lot of memory and a lot of attack surface, and the browser that sent the
+         *     file has already decoded it.
+         *
+         *     # Errors
+         *
+         *     `400` on an encrypted share, whose thumbnail would show what it seals, `404`
+         *     when the caller has no such share or the share no such file, `409` when it
+         *     holds text or already has all the thumbnails one share may, `413` when it is
+         *     too large, `415` when it is neither format.
+         */
+        put: operations["put_file_preview"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3514,6 +3620,41 @@ export interface components {
              */
             uses: number;
         };
+        /**
+         * @description Body of `POST /requests`. The password, if any, travels in
+         *     `X-Share-Password`, as a share's does.
+         */
+        CreateRequestRequest: {
+            /**
+             * Format: int64
+             * @description How long from now it takes files, up to 2160 hours (90 days). Omit for
+             *     168, a week.
+             * @example 168
+             */
+            expires_in_hours?: number | null;
+            /**
+             * Format: int32
+             * @description How many times it may be answered. Omit for no limit.
+             * @example 10
+             */
+            max_deposits?: number | null;
+            /**
+             * Format: int64
+             * @description The largest file it takes. Omit for whatever the account allows.
+             * @example 104857600
+             */
+            max_file_bytes?: number | null;
+            /**
+             * @description A longer explanation, up to 500 characters. Line breaks are kept.
+             * @example The ones from the lake, please.
+             */
+            message?: string | null;
+            /**
+             * @description What is being asked for, up to 191 characters.
+             * @example Photos from Saturday
+             */
+            title: string;
+        };
         /** @description Body of `POST /tokens`. */
         CreateTokenRequest: {
             /**
@@ -3877,7 +4018,7 @@ export interface components {
          *     change, and `details` carries what a translation needs.
          * @enum {string}
          */
-        ErrorCode: "not_found" | "not_signed_in" | "permission_denied" | "session_required" | "password_change_required" | "payload_too_large" | "insufficient_storage" | "range_not_satisfiable" | "too_many_requests" | "scanning" | "unsupported_media_type" | "timeout" | "unavailable" | "internal" | "invalid_body" | "invalid_query" | "invalid_path" | "body_empty" | "body_incomplete" | "body_length_mismatch" | "value_empty" | "value_length" | "value_invalid" | "value_reserved" | "value_out_of_range" | "conflicting_fields" | "invalid_credentials" | "current_password_incorrect" | "reauthentication_required" | "mfa_code_incorrect" | "mfa_challenge_unusable" | "mfa_already_enabled" | "passkey_rejected" | "passkey_invalid" | "passkey_already_registered" | "password_breached" | "registration_closed" | "invite_required" | "invite_unusable" | "registration_link_unusable" | "reset_link_unusable" | "verification_link_unusable" | "device_authorization_pending" | "device_authorization_denied" | "device_code_unusable" | "username_taken" | "email_taken" | "account_exists" | "email_already_verified" | "last_administrator" | "last_sign_in_method" | "unknown_permission" | "role_name_taken" | "builtin_role_immutable" | "share_password_required" | "share_password_incorrect" | "share_expired" | "share_exhausted" | "share_content_removed" | "share_is_file" | "share_encrypted" | "share_password_is_key" | "share_is_text" | "text_too_large" | "code_space_exhausted" | "archive_too_large_for_zip" | "encryption_disabled" | "encryption_invalid" | "upload_offset_mismatch" | "upload_exceeds_length" | "upload_conflict" | "upload_chunk_too_small" | "upload_parts_mismatch" | "upload_not_direct" | "upload_direct_unavailable" | "upload_abandoned" | "resumable_unsupported" | "file_type_blocked" | "anonymous_upload_disabled" | "setting_unknown" | "setting_secret" | "setting_fixed_at_boot" | "setting_invalid" | "confirmation_required" | "provider_insecure" | "provider_unreachable" | "backend_unreachable" | "backend_credential_unreadable" | "backend_credentials_required" | "backend_name_taken" | "backend_in_use" | "invalid_hash_prefix" | "invalid_configuration";
+        ErrorCode: "not_found" | "not_signed_in" | "permission_denied" | "session_required" | "password_change_required" | "payload_too_large" | "insufficient_storage" | "range_not_satisfiable" | "too_many_requests" | "scanning" | "unsupported_media_type" | "timeout" | "unavailable" | "internal" | "invalid_body" | "invalid_query" | "invalid_path" | "body_empty" | "body_incomplete" | "body_length_mismatch" | "value_empty" | "value_length" | "value_invalid" | "value_reserved" | "value_out_of_range" | "conflicting_fields" | "invalid_credentials" | "current_password_incorrect" | "reauthentication_required" | "mfa_code_incorrect" | "mfa_challenge_unusable" | "mfa_already_enabled" | "passkey_rejected" | "passkey_invalid" | "passkey_already_registered" | "password_breached" | "registration_closed" | "invite_required" | "invite_unusable" | "registration_link_unusable" | "reset_link_unusable" | "verification_link_unusable" | "device_authorization_pending" | "device_authorization_denied" | "device_code_unusable" | "username_taken" | "email_taken" | "account_exists" | "email_already_verified" | "last_administrator" | "last_sign_in_method" | "unknown_permission" | "role_name_taken" | "builtin_role_immutable" | "share_password_required" | "share_password_incorrect" | "share_expired" | "share_exhausted" | "share_content_removed" | "share_is_file" | "share_encrypted" | "share_password_is_key" | "share_is_text" | "text_too_large" | "code_space_exhausted" | "archive_too_large_for_zip" | "encryption_disabled" | "encryption_invalid" | "alias_taken" | "alias_needs_password" | "share_previews_full" | "request_password_required" | "request_password_incorrect" | "request_expired" | "request_closed" | "request_full" | "upload_offset_mismatch" | "upload_exceeds_length" | "upload_conflict" | "upload_chunk_too_small" | "upload_parts_mismatch" | "upload_not_direct" | "upload_direct_unavailable" | "upload_abandoned" | "resumable_unsupported" | "file_type_blocked" | "anonymous_upload_disabled" | "setting_unknown" | "setting_secret" | "setting_fixed_at_boot" | "setting_invalid" | "confirmation_required" | "provider_insecure" | "provider_unreachable" | "backend_unreachable" | "backend_credential_unreadable" | "backend_credentials_required" | "backend_name_taken" | "backend_in_use" | "invalid_hash_prefix" | "invalid_configuration";
         /** @description Body of a successful `GET /health`. */
         HealthResponse: {
             /**
@@ -4137,6 +4278,50 @@ export interface components {
             email: string;
         };
         /**
+         * @description Body of `PATCH /requests/{code}`. Omitting a field leaves it alone, and
+         *     `null` clears it where it can be cleared.
+         */
+        PatchRequestRequest: {
+            /** @description Closes it, or opens it again. */
+            closed?: boolean | null;
+            /**
+             * Format: int64
+             * @description How long from now it takes files, up to 2160 hours (90 days). A request
+             *     always ends, so `null` is refused.
+             * @example 168
+             */
+            expires_in_hours?: number | null;
+            /**
+             * Format: int32
+             * @description How many times it may be answered, those already received included.
+             *     `null` removes the limit.
+             * @example 10
+             */
+            max_deposits?: number | null;
+            /**
+             * Format: int64
+             * @description The largest file it takes. `null` leaves it to the account's own limit.
+             * @example 104857600
+             */
+            max_file_bytes?: number | null;
+            /**
+             * @description A longer explanation, up to 500 characters. Line breaks are kept. `null`
+             *     removes it.
+             * @example The ones from the lake, please.
+             */
+            message?: string | null;
+            /**
+             * @description Removes its password. Setting one is `X-Share-Password`; sending both is
+             *     refused.
+             */
+            remove_password?: boolean;
+            /**
+             * @description What is being asked for, up to 191 characters. Cannot be removed.
+             * @example Photos from Saturday
+             */
+            title?: string | null;
+        };
+        /**
          * @description Body of `PATCH /shares/{code}`.
          *
          *     Every field is optional and omitting one leaves that setting alone. Sending
@@ -4148,6 +4333,16 @@ export interface components {
          *     secret.
          */
         PatchShareRequest: {
+            /**
+             * @description A readable name the share also answers to: 3 to 48 of `a` to `z`, `0` to
+             *     `9` and single hyphens between them. Case is folded.
+             *
+             *     A name can be guessed, so the share must have a password, which may be
+             *     set in the same request. A share that has ended gives its name up to the
+             *     next one that asks. `null` removes it.
+             * @example vacances
+             */
+            alias?: string | null;
             /**
              * Format: int64
              * @description How long from now the share should last. `null` means it stops expiring.
@@ -4174,12 +4369,36 @@ export interface components {
              */
             max_uses?: number | null;
             /**
+             * @description A short note shown under the title, up to 500 characters. Line breaks are
+             *     kept; other control characters are refused. `null` or an empty string
+             *     removes it. Refused on an encrypted share, as `title` is.
+             * @example See you on Saturday!
+             */
+            message?: string | null;
+            /**
+             * @description Turns a share received through a request link into an ordinary one,
+             *     which anybody with the link can open. The sender's management token stops
+             *     working. Changes nothing on a share that is already public.
+             */
+            publish?: boolean;
+            /**
              * @description Removes the share's password.
              *
              *     Setting one is `X-Share-Password`; this is the other direction. Sending
              *     both is refused, not guessed at.
              */
             remove_password?: boolean;
+            /**
+             * @description The title and a note's language, sealed, for an encrypted share only.
+             *     `null` removes them.
+             */
+            sealed_details?: string | null;
+            /**
+             * @description The display name, up to 191 characters. `null` or an empty string removes
+             *     it. Refused on an encrypted share, which keeps it in `sealed_details`.
+             * @example Q3 report
+             */
+            title?: string | null;
         };
         /** @description A request waiting for an answer, as the approval page shows it. */
         PendingDeviceResponse: {
@@ -4237,6 +4456,12 @@ export interface components {
              */
             appearance: Record<string, never>;
         };
+        /**
+         * Format: binary
+         * @description The request body of `PUT /shares/{code}/files/{position}/preview`: the image
+         *     itself, as bytes. A named type for the reason [`ShareBody`] is one.
+         */
+        PreviewBody: string;
         /** @description What `POST /admin/settings/preview` answers. */
         PreviewResponse: {
             /** @description What the change would destroy. Empty when it destroys nothing. */
@@ -4253,6 +4478,50 @@ export interface components {
              * @example github
              */
             provider: string;
+        };
+        /**
+         * @description A request link, as the person asked to answer it sees it.
+         *
+         *     What is asked, and by whom, is withheld until the password is presented, for
+         *     the reason a locked share describes nothing.
+         */
+        PublicRequestResponse: {
+            /**
+             * @description The code in its address.
+             * @example 7RT2W9HD
+             */
+            code: string;
+            /**
+             * Format: int32
+             * @description How many more times it can be answered, or `null` for no limit.
+             * @example 9
+             */
+            deposits_remaining?: number | null;
+            /** @description When it stops taking files, RFC 3339. */
+            expires_at: string;
+            /**
+             * Format: int64
+             * @description The largest file it takes, once the request's own limit, its owner's and
+             *     the instance's are all counted.
+             * @example 104857600
+             */
+            max_file_bytes: number;
+            /** @description A longer explanation. May hold line breaks. `null` while locked. */
+            message?: string | null;
+            /** @description Whether a password must be presented to answer it. */
+            needs_password: boolean;
+            /**
+             * @description The username of whoever is asking. `null` while locked.
+             * @example camille
+             */
+            requester?: string | null;
+            /**
+             * @description What is being asked for. `null` while locked.
+             * @example Photos from Saturday
+             */
+            title?: string | null;
+            /** @description Whether the fields above are filled in, and files would be accepted. */
+            unlocked: boolean;
         };
         /**
          * @description A share as a public visitor sees it.
@@ -4293,6 +4562,8 @@ export interface components {
             kind: string;
             /** @description Syntax-highlighting hint. */
             language?: string | null;
+            /** @description A short note from whoever shared it. May hold line breaks. */
+            message?: string | null;
             /**
              * @description Whether it is waiting for the malware scanner and so cannot be
              *     downloaded yet. `false` while locked, since a locked share reveals
@@ -4460,6 +4731,58 @@ export interface components {
             timeout: number;
             /** @description Always `required`. */
             userVerification: string;
+        };
+        /** @description A page of the caller's request links. */
+        RequestPage: {
+            /** @description The requests on this page. */
+            data: components["schemas"]["RequestResponse"][];
+            /** @description The collection they came from. */
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** @description A request link, as the account that made it sees it. */
+        RequestResponse: {
+            /** @description Whether it was closed by hand. It can be opened again. */
+            closed: boolean;
+            /**
+             * @description The code in its address.
+             * @example 7RT2W9HD
+             */
+            code: string;
+            /** @description When it was created, RFC 3339. */
+            created_at: string;
+            /**
+             * Format: int32
+             * @description How many times it has been answered, uploads still arriving included.
+             */
+            deposit_count: number;
+            /** @description When it stops taking files, RFC 3339. */
+            expires_at: string;
+            /** @description Whether a sender must present a password. */
+            has_password: boolean;
+            /**
+             * Format: int32
+             * @description How many times it may be answered, or `null` for no limit.
+             * @example 10
+             */
+            max_deposits?: number | null;
+            /**
+             * Format: int64
+             * @description The largest file it takes, or `null` for whatever the account allows.
+             * @example 104857600
+             */
+            max_file_bytes?: number | null;
+            /** @description A longer explanation, shown under the title. May hold line breaks. */
+            message?: string | null;
+            /**
+             * @description Where it lives, relative to this instance's origin.
+             * @example /r/7RT2W9HD
+             */
+            path: string;
+            /**
+             * @description What is being asked for.
+             * @example Photos from Saturday
+             */
+            title: string;
         };
         /** @description Body of `POST /admin/roles` and `PUT /admin/roles/{id}`. */
         RoleRequest: {
@@ -4735,8 +5058,26 @@ export interface components {
             /** @description The collection they came from. */
             meta: components["schemas"]["PageMeta"];
         };
+        /** @description The request link a share was received through. */
+        ShareRequest: {
+            /**
+             * @description The request's code, as in `/r/{code}`.
+             * @example 7RT2W9HD
+             */
+            code: string;
+            /**
+             * @description What the request asked for.
+             * @example Photos from Saturday
+             */
+            title: string;
+        };
         /** @description A share as the API describes it. Never carries the content. */
         ShareResponse: {
+            /**
+             * @description The readable name it also answers to, as in `/s/vacances`.
+             * @example vacances
+             */
+            alias?: string | null;
             /**
              * @description The retrieval code, as a person reads it.
              * @example 0ZPQ4M7K
@@ -4796,7 +5137,13 @@ export interface components {
              */
             management_token?: string | null;
             /**
-             * @description Where the share lives, relative to this instance's origin.
+             * @description A short note from whoever shared it, shown under the title. May hold line
+             *     breaks.
+             */
+            message?: string | null;
+            /**
+             * @description Where the share lives, relative to this instance's origin: under its
+             *     alias when it has one, else under its code.
              *
              *     Relative by design. The server does not know what host it is reached
              *     through, and guessing wrong behind a reverse proxy produces broken
@@ -4804,6 +5151,12 @@ export interface components {
              * @example /s/0ZPQ4M7K
              */
             path: string;
+            /**
+             * @description Whether only its owner can open it: a share received through a request
+             *     link, until `PATCH /shares/{code}` publishes it. Everyone else gets `404`.
+             */
+            private: boolean;
+            request?: components["schemas"]["ShareRequest"] | null;
             /**
              * @description The threat's name for `infected`; `encrypted` or `too_large` for
              *     `skipped`.
@@ -4823,6 +5176,12 @@ export interface components {
             scanning: boolean;
             /** @description The title and a note's language, sealed, on an encrypted share. */
             sealed_details?: string | null;
+            /**
+             * @description Who sent it, as they called themselves, on a share received through a
+             *     request link. Nobody checked it.
+             * @example Camille
+             */
+            sender_name?: string | null;
             /**
              * Format: int64
              * @description Size of the content in bytes.
@@ -4857,6 +5216,8 @@ export interface components {
              * @example holiday.jpg
              */
             filename?: string | null;
+            /** @description Whether `/s/{code}/preview?file={position}` has a thumbnail of it. */
+            has_preview: boolean;
             /**
              * Format: int32
              * @description Its position in the share, from zero.
@@ -5244,6 +5605,8 @@ export interface components {
              *     resumed after the page is closed, the situation resuming exists for.
              *     `null`
              *     when the uploader is signed in, since their credential already answers.
+             *     Always given for an upload through a request link, signed in or not: the
+             *     upload is the request owner's, so no other credential answers for it.
              */
             token?: string | null;
         };
@@ -9674,6 +10037,297 @@ export interface operations {
             };
         };
     };
+    list_requests: {
+        parameters: {
+            query?: {
+                /** @description How many to return. Capped, and defaulted when omitted. */
+                limit?: number;
+                /** @description How many to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the caller's requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestPage"];
+                };
+            };
+            /** @description `limit` or `offset` is not a number */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The credential does not carry `shares:read` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_request: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A password senders must present */
+                "X-Share-Password"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description A value is unusable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The credential does not carry `shares:create` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No unused code could be found */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    describe_request: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The request's password, if it has one */
+                "X-Request-Password"?: string | null;
+            };
+            path: {
+                /** @description The request's code, normalised as a share's is */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What is being asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicRequestResponse"];
+                };
+            };
+            /** @description Wrong password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Expired, closed, or full */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many lookups or password attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request's code, normalised as a share's is */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The credential does not carry `shares:delete` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No request of yours has that code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_request: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A new password for the request */
+                "X-Share-Password"?: string | null;
+            };
+            path: {
+                /** @description The request's code, normalised as a share's is */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description The request as it now stands */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description A value is unusable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The credential does not carry `shares:create` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No request of yours has that code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_sessions: {
         parameters: {
             query?: never;
@@ -9913,8 +10567,23 @@ export interface operations {
                  *     Replaces `title` and `language`.
                  */
                 sealed_details?: string;
+                /**
+                 * @description Code of the request link this answers. The share then belongs to the
+                 *     account that made the request, which alone can open it. A named file only:
+                 *     every parameter but `filename` and `title` is refused.
+                 * @example 7RT2W9HD
+                 */
+                request?: string;
+                /**
+                 * @description With `request`: who is sending this, up to 80 characters.
+                 * @example Camille
+                 */
+                sender_name?: string;
             };
-            header?: never;
+            header?: {
+                /** @description The request's password, if it has one */
+                "X-Request-Password"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -9943,7 +10612,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description This instance requires an account to upload */
+            /** @description This instance requires an account to upload, or the request needs its password */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9961,8 +10630,35 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description No request has that code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The request has expired, was closed, or has all it asked for */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Body exceeds the configured limit */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many lookups or password attempts */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10190,6 +10886,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Another share already has that alias */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Its content has already been removed, so it cannot be extended or given more uses */
             410: {
                 headers: {
@@ -10319,6 +11024,91 @@ export interface operations {
             };
             /** @description Body exceeds the configured limit */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Out of room; the body says whether that is the account's quota, its role's, or the instance's */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    put_file_preview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description For a share made without an account, the token handed out at creation */
+                "X-Share-Management-Token"?: string | null;
+            };
+            path: {
+                /** @description The share's retrieval code */
+                code: string;
+                /** @description The file's position in the share, from zero */
+                position: number;
+            };
+            cookie?: never;
+        };
+        /** @description The image */
+        requestBody: {
+            content: {
+                "application/octet-stream": components["schemas"]["PreviewBody"];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Empty, or the share is end-to-end encrypted */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No share of yours has that code, or it has no such file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description That share holds text, or holds as many thumbnails as one share may */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Larger than 128 KiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Neither WebP nor JPEG */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10775,8 +11565,28 @@ export interface operations {
                  *     Replaces `filename`.
                  */
                 sealed_name?: string;
+                /**
+                 * @description Code of the request link this answers. The file becomes a new share of
+                 *     the account that made the request, which alone can open it. Every
+                 *     parameter but `filename` is refused.
+                 *
+                 *     The place it takes among the request's `max_deposits` is held from here,
+                 *     and given back if the upload is abandoned.
+                 * @example 7RT2W9HD
+                 */
+                request?: string;
+                /**
+                 * @description With `request`: who is sending this, up to 80 characters.
+                 * @example Camille
+                 */
+                sender_name?: string;
             };
-            header?: never;
+            header?: {
+                /** @description The request's password, if it has one */
+                "X-Request-Password"?: string | null;
+                /** @description With `code`: the token the share's uploader was given */
+                "X-Share-Management-Token"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -10800,6 +11610,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description This instance requires an account to upload, or the request needs its password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Not allowed to upload */
             403: {
                 headers: {
@@ -10809,8 +11628,44 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description No share has that code */
+            /** @description No share, or no request, has that code */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description That share holds text */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The request has expired, was closed, or has all it asked for */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Larger than this caller may send in one file */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many lookups or password attempts */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

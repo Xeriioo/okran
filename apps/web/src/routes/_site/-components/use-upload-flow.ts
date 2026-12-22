@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useCapabilities } from "@/hooks/use-capabilities";
 import type { SharedDraft } from "@/lib/pwa/shared-payload";
+import { thumbnailOf } from "@/lib/thumbnail";
 import { uploader } from "@/lib/uploader";
 
 import { NO_ENCRYPTION, encryptionChoice } from "./encryption-field";
@@ -75,6 +76,7 @@ export function useUploadFlow(shared?: SharedDraft | null) {
             onProgress,
             signal,
             stripMetadata: stripsMetadata(offerMetadata, keepMetadata),
+            thumbnail: thumbnailOf,
           }
         ),
       (reason, at) => setFailure({ at, reason })

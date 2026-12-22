@@ -32,13 +32,10 @@ use crate::{
     api::{
         archive::{self, Format},
         extract::{ApiPath, ApiQuery},
-        gate,
+        gate::{self, Visitor},
         meter::Served,
     },
-    auth::{
-        extract::ClientAddress,
-        proxy::{Origin, UNPLACEABLE},
-    },
+    auth::proxy::UNPLACEABLE,
     db::repository::share::{Content, FilePart, Share, ShareKind},
     error::{Error, ErrorCode, Result},
     state::AppState,
@@ -104,6 +101,7 @@ pub fn routes() -> Router<AppState> {
     let router = Router::new()
         .route("/{code}/raw", get(raw))
         .route("/{code}/download", get(download))
+        .route("/{code}/preview", get(file_preview))
         .route("/{code}/segments", get(segments))
         .route("/{code}/segments/{index}", get(segment));
     #[cfg(feature = "og-images")]
@@ -293,13 +291,12 @@ async fn raw(
     method: Method,
     ApiPath(code): ApiPath<String>,
     ApiQuery(query): ApiQuery<RetrievalQuery>,
-    ClientAddress(Origin { source, .. }): ClientAddress,
-    headers: HeaderMap,
+    visitor: Visitor,
 ) -> Result<Response> {
     // `find` and not `open`: whether this share may be handed out depends on
     // whether the caller holds a ticket for it, and `permit` is where that is
     // known. See `gate`'s module docs.
-    let share = gate::find(&state, &code, &source).await?;
+    let share = gate::find(&state, &code, &visitor).await?;
     // Before authorising: asking for the wrong route is the caller's mistake,
     // and must not use up one of the share's retrievals. Anything refusable
     // without looking at the content belongs before the gate.
@@ -318,15 +315,7 @@ async fn raw(
     // on a request that is then turned away.
     let content = state.shares.content_of(&share).await?;
     crate::scan::release(&state, &content)?;
-    let payload = permit(
-        &state,
-        &share,
-        &headers,
-        query.t.as_deref(),
-        &method,
-        &source,
-    )
-    .await?;
+    let payload = permit(&state, &share, &visitor, &method).await?;
 
     // `text/plain` whatever the uploader claimed, plus `nosniff` so a browser
     // cannot decide otherwise. Without both, a `<script>` uploaded as a note
@@ -337,7 +326,7 @@ async fn raw(
         &state,
         &share,
         &content,
-        &headers,
+        visitor.headers(),
         payload,
         Labels {
             content_type: HeaderValue::from_static("text/plain; charset=utf-8"),
@@ -354,12 +343,12 @@ async fn download(
     method: Method,
     ApiPath(code): ApiPath<String>,
     ApiQuery(query): ApiQuery<RetrievalQuery>,
-    ClientAddress(Origin { source, .. }): ClientAddress,
-    headers: HeaderMap,
+    visitor: Visitor,
 ) -> Result<Response> {
     // See `raw`: the admission decision needs the ticket, so it happens in
     // `permit`, not here.
-    let share = gate::find(&state, &code, &source).await?;
+    let share = gate::find(&state, &code, &visitor).await?;
+    let headers = visitor.headers();
     // No archiver can open an archive of sealed files, so these are fetched one
     // file at a time. Applied to every encrypted file share, not only
     // multi-file ones, so the rule depends only on public share fields and is
@@ -377,22 +366,14 @@ async fn download(
     let content = narrowed(state.shares.content_of(&share).await?, query.file)?;
     crate::scan::release(&state, &content)?;
     crate::upload::blocked::release(&state, &content)?;
-    let payload = permit(
-        &state,
-        &share,
-        &headers,
-        query.t.as_deref(),
-        &method,
-        &source,
-    )
-    .await?;
+    let payload = permit(&state, &share, &visitor, &method).await?;
     if share.kind == ShareKind::Link {
         return follow(&state, &share).await;
     }
     // After `permit`, so the password, expiry and access log are all checked
     // before the client is redirected anywhere.
     if matches!(payload, Payload::Content)
-        && let Some(redirect) = redirect_to_store(&state, &share, &content, &headers).await
+        && let Some(redirect) = redirect_to_store(&state, &share, &content, headers).await
     {
         return Ok(redirect);
     }
@@ -419,7 +400,7 @@ async fn download(
         &state,
         &share,
         &content,
-        &headers,
+        headers,
         payload,
         Labels {
             content_type: HeaderValue::from_static(content_type),
@@ -428,6 +409,66 @@ async fn download(
         },
     )
     .await
+}
+
+/// Serves the thumbnail of one file, for a page that shows several.
+///
+/// # What it costs
+///
+/// Nothing. A gallery of thirty photos asks for thirty of these before anybody
+/// has taken anything, so none spends a retrieval, and none is a view, a
+/// download or a line in the access log.
+///
+/// # Who may
+///
+/// Whoever holds a ticket, since a retrieval has been paid for and the password
+/// given. Without one, only on a share that has neither a password nor a use
+/// limit: a thumbnail is the picture itself, small, so on any other share it
+/// would hand out for free what the lock or the count is there to meter. That
+/// is a `404`, the answer a file without a thumbnail gets, and the page shows a
+/// plain icon for both.
+///
+/// Its bytes answer to the same verdicts as the file's: a file held for
+/// scanning or of a blocked type has no thumbnail to show either.
+async fn file_preview(
+    State(state): State<AppState>,
+    ApiPath(code): ApiPath<String>,
+    ApiQuery(query): ApiQuery<FileQuery>,
+    visitor: Visitor,
+) -> Result<Response> {
+    let share = gate::find(&state, &code, &visitor).await?;
+    let held = gate::holds_ticket(&state, &share, &visitor).await?;
+    gate::admit(&share, held)?;
+    if held == gate::Ticket::Absent && (share.needs_password() || share.use_limit.is_some()) {
+        return Err(Error::NotFound);
+    }
+
+    // No position means the first file, which is the only one of most shares.
+    let content = narrowed(
+        state.shares.content_of(&share).await?,
+        Some(query.file.unwrap_or(0)),
+    )?;
+    crate::scan::release(&state, &content)?;
+    crate::upload::blocked::release(&state, &content)?;
+    let file = content.single_file().ok_or(Error::NotFound)?;
+    let stored = state
+        .previews
+        .find(&file.id)
+        .await?
+        .ok_or(Error::NotFound)?;
+
+    let content_type = HeaderValue::from_str(&stored.content_type).map_err(|_| Error::NotFound)?;
+    let mut response = (StatusCode::OK, stored.content).into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, content_type);
+    // `private`, so nothing between here and the reader keeps a copy of a
+    // locked share's pictures. Short, because one can be replaced.
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, max-age=300"),
+    );
+    harden(headers);
+    Ok(response)
 }
 
 /// Redirects the client to a link share's target.
@@ -590,11 +631,10 @@ async fn segments(
     State(state): State<AppState>,
     ApiPath(code): ApiPath<String>,
     ApiQuery(query): ApiQuery<FileQuery>,
-    ClientAddress(Origin { source, .. }): ClientAddress,
-    headers: HeaderMap,
+    visitor: Visitor,
 ) -> Result<axum::Json<SegmentsResponse>> {
-    let share = gate::find(&state, &code, &source).await?;
-    permit(&state, &share, &headers, None, &Method::HEAD, &source).await?;
+    let share = gate::find(&state, &code, &visitor).await?;
+    permit(&state, &share, &visitor, &Method::HEAD).await?;
     let content = narrowed(state.shares.content_of(&share).await?, query.file)?;
     crate::scan::release(&state, &content)?;
     crate::upload::blocked::release(&state, &content)?;
@@ -624,18 +664,17 @@ async fn segment(
     State(state): State<AppState>,
     ApiPath((code, index)): ApiPath<(String, usize)>,
     ApiQuery(query): ApiQuery<FileQuery>,
-    ClientAddress(Origin { source, .. }): ClientAddress,
-    headers: HeaderMap,
+    visitor: Visitor,
 ) -> Result<Response> {
-    let share = gate::find(&state, &code, &source).await?;
-    permit(&state, &share, &headers, None, &Method::HEAD, &source).await?;
+    let share = gate::find(&state, &code, &visitor).await?;
+    permit(&state, &share, &visitor, &Method::HEAD).await?;
     let content = narrowed(state.shares.content_of(&share).await?, query.file)?;
     crate::scan::release(&state, &content)?;
     crate::upload::blocked::release(&state, &content)?;
     let (_, pieces) = direct_file(&state, &share, &content).ok_or(Error::NotFound)?;
     let piece = pieces.get(index).ok_or(Error::NotFound)?;
 
-    let requested = requested_bytes(&headers, piece.length)
+    let requested = requested_bytes(visitor.headers(), piece.length)
         .ok_or(Error::RangeNotSatisfiable { size: piece.length })?;
     let options = object_store::signer::SignedUrlOptions::new().with_query([(
         "response-content-type",
@@ -658,8 +697,7 @@ async fn segments(
     State(_): State<AppState>,
     ApiPath(_): ApiPath<String>,
     ApiQuery(_): ApiQuery<FileQuery>,
-    ClientAddress(_): ClientAddress,
-    _: HeaderMap,
+    _: Visitor,
 ) -> Result<axum::Json<SegmentsResponse>> {
     Err(Error::NotFound)
 }
@@ -674,8 +712,7 @@ async fn segment(
     State(_): State<AppState>,
     ApiPath(_): ApiPath<(String, usize)>,
     ApiQuery(_): ApiQuery<FileQuery>,
-    ClientAddress(_): ClientAddress,
-    _: HeaderMap,
+    _: Visitor,
 ) -> Result<Response> {
     Err(Error::NotFound)
 }
@@ -718,9 +755,10 @@ fn pieces(file: &FilePart) -> Option<Vec<Piece<'_>>> {
 
 /// The file a browser may fetch from the store itself, and where its pieces are.
 ///
-/// No password and no use limit, for the reasons [`redirect_to_store`] gives.
-/// One file, because an archive does not exist until it is streamed. And
-/// **every** piece on a backend the operator has opened *and* that can sign
+/// No password and no use limit, for the reasons [`redirect_to_store`] gives,
+/// and not a deposit for the same ones: only its owner may read it, and a store
+/// URL works for whoever holds it. One file, because an archive does not exist until it is
+/// streamed. And **every** piece on a backend the operator has opened *and* that can sign
 /// URLs: with only half the pieces directly fetchable, the browser would start
 /// joining and fail to finish. The switch alone is not enough, since a local
 /// directory can have it on with nothing to sign with.
@@ -730,7 +768,7 @@ fn direct_file<'a>(
     share: &Share,
     content: &'a Content,
 ) -> Option<(&'a FilePart, Vec<Piece<'a>>)> {
-    if share.needs_password() || share.use_limit.is_some() {
+    if share.needs_password() || share.use_limit.is_some() || share.private {
         return None;
     }
     let file = content.single_file()?;
@@ -968,15 +1006,13 @@ fn harden(headers: &mut HeaderMap) {
 async fn permit(
     state: &AppState,
     share: &Share,
-    headers: &HeaderMap,
-    ticket: Option<&str>,
+    visitor: &Visitor,
     method: &Method,
-    source: &str,
 ) -> Result<Payload> {
     // First, because the answer decides whether an exhausted share is still
     // collectable: the caller who emptied it is the one now coming for the
     // bytes. `admit` turns anyone else away.
-    let held = gate::holds_ticket(state, share, headers, ticket).await?;
+    let held = gate::holds_ticket(state, share, visitor).await?;
     gate::admit(share, held)?;
 
     // `HEAD` asks what a `GET` would answer, and that is not a retrieval. axum
@@ -989,18 +1025,16 @@ async fn permit(
     // for the same reason a `GET` skips it: the ticket is the proof.
     if method == Method::HEAD {
         if held == gate::Ticket::Absent {
-            gate::unlock(state, share, headers, source).await?;
+            gate::unlock(state, share, visitor).await?;
         }
         return Ok(Payload::Headers);
     }
 
-    if held == gate::Ticket::Held {
-        record_access(state, share, headers, source).await;
-        return Ok(Payload::Content);
+    if held == gate::Ticket::Absent {
+        gate::unlock(state, share, visitor).await?;
+        gate::spend(state, share, visitor).await?;
     }
-    gate::unlock(state, share, headers, source).await?;
-    gate::spend(state, share, headers, source).await?;
-    record_access(state, share, headers, source).await;
+    record_access(state, share, visitor.headers(), visitor.source()).await;
     Ok(Payload::Content)
 }
 
@@ -1669,6 +1703,8 @@ mod tests {
     /// Only the name matters here, and it now comes from the content.
     fn named(filename: Option<&str>) -> Content {
         Content::Files(vec![FilePart {
+            id: "file".to_owned(),
+            has_preview: false,
             segments: Vec::new(),
             filename: filename.map(str::to_owned),
             content_type: None,
@@ -1685,6 +1721,8 @@ mod tests {
     fn a_share_with_several_files_is_offered_as_an_archive() {
         let two = Content::Files(vec![
             FilePart {
+                id: "file".to_owned(),
+                has_preview: false,
                 segments: Vec::new(),
                 filename: Some("one.txt".to_owned()),
                 content_type: None,
@@ -1695,6 +1733,8 @@ mod tests {
                 storage: crate::db::repository::share::StorageLocation::Inline,
             },
             FilePart {
+                id: "file".to_owned(),
+                has_preview: false,
                 segments: Vec::new(),
                 filename: Some("two.txt".to_owned()),
                 content_type: None,

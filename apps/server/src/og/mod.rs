@@ -319,6 +319,8 @@ mod tests {
 
         let cards = Cards::new().expect("the fonts");
         let content = Content::Files(vec![FilePart {
+            id: "file".to_owned(),
+            has_preview: false,
             segments: Vec::new(),
             filename: Some("Q3-2026-finance-and-operations-review.pdf".to_owned()),
             content_type: None,

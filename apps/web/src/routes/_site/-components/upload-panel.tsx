@@ -22,11 +22,15 @@ import { useFilePicker } from "./file-picker";
 import { LinkUploadForm } from "./link-upload-form";
 import { MetadataField } from "./metadata-field";
 import { RecentShares } from "./recent-shares";
+import { RequestBase, RequestFields } from "./request-form";
+import { RequestResult } from "./request-result";
 import { SendingFiles } from "./sending-files";
 import { SharedFiles } from "./shared-files";
 import { UploadProgress } from "./upload-progress";
 import { UploadResult } from "./upload-result";
 import { useFileIntake } from "./use-file-intake";
+import { useRequestDraft } from "./use-request-draft";
+import type { RequestDraft } from "./use-request-draft";
 import { useUploadFlow } from "./use-upload-flow";
 import type { UploadFlow } from "./use-upload-flow";
 
@@ -52,6 +56,7 @@ interface UploadPanelProps {
 
 export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
   const flow = useUploadFlow(shared);
+  const request = useRequestDraft();
   const picker = useFilePicker(flow.sendFiles);
   const sharedFiles = shared?.kind === "file" ? shared.files : null;
   /** Nothing is on its way, so there is still something to choose. */
@@ -82,6 +87,16 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
     );
   }
 
+  if (request.created) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className="m-auto w-full max-w-[29rem]">
+          <RequestResult onReset={request.reset} request={request.created} />
+        </div>
+      </MotionConfig>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="m-auto w-full max-w-[29rem]">
@@ -93,7 +108,10 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
           onValueChange={(value) => flow.setTab(String(value))}
           value={flow.tab}
         >
-          <UploadTabsList busy={flow.busy} />
+          <UploadTabsList
+            busy={flow.busy || request.pending}
+            canRequest={request.allowed}
+          />
           <Panel>
             <PanelTop>
               <TabsContent tabIndex={-1} value="file">
@@ -110,14 +128,20 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
                   />
                 )}
               </TabsContent>
-              <FormTabs flow={flow} shared={shared} />
+              <FormTabs flow={flow} request={request} shared={shared} />
             </PanelTop>
-            <UploadBase
-              flow={flow}
-              onSharedDone={onSharedDone}
-              open={open}
-              sharedFiles={sharedFiles}
-            />
+            {flow.tab === "request" ? (
+              <PanelBase key="request">
+                <RequestBase request={request} />
+              </PanelBase>
+            ) : (
+              <UploadBase
+                flow={flow}
+                onSharedDone={onSharedDone}
+                open={open}
+                sharedFiles={sharedFiles}
+              />
+            )}
           </Panel>
         </Tabs>
         {picking && (
@@ -139,10 +163,16 @@ export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
   );
 }
 
-function UploadTabsList({ busy }: { busy: boolean }) {
+function UploadTabsList({
+  busy,
+  canRequest,
+}: {
+  busy: boolean;
+  canRequest: boolean;
+}) {
   return (
     <TabsList
-      className="mx-auto group-data-horizontal/tabs:h-10 *:min-w-20"
+      className="mx-auto group-data-horizontal/tabs:h-10 *:min-w-18 sm:*:min-w-20"
       inert={busy}
     >
       <TabsTrigger value="file">{m.upload_tab_file()}</TabsTrigger>
@@ -154,6 +184,9 @@ function UploadTabsList({ busy }: { busy: boolean }) {
         {m.upload_tab_code()}
       </TabsTrigger>
       <TabsTrigger value="link">{m.upload_tab_link()}</TabsTrigger>
+      {canRequest && (
+        <TabsTrigger value="request">{m.upload_tab_request()}</TabsTrigger>
+      )}
     </TabsList>
   );
 }
@@ -161,9 +194,11 @@ function UploadTabsList({ busy }: { busy: boolean }) {
 /** The two things one types rather than drops. Still readable while they are sent. */
 function FormTabs({
   flow,
+  request,
   shared,
 }: {
   flow: UploadFlow;
+  request: RequestDraft;
   shared?: SharedDraft | null;
 }) {
   return (
@@ -191,6 +226,14 @@ function FormTabs({
           initialUrl={shared?.kind === "link" ? shared.url : undefined}
           onSubmit={flow.sendLink}
         />
+      </TabsContent>
+      <TabsContent
+        className="p-2.5"
+        inert={request.pending}
+        tabIndex={-1}
+        value="request"
+      >
+        <RequestFields request={request} />
       </TabsContent>
     </>
   );

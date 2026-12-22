@@ -103,6 +103,17 @@ Table email_verifications {
   used_at text
 }
 
+Table file_previews {
+  file_id text [pk, not null]
+  share_id text [not null]
+  content_type text [not null]
+  size_bytes integer [not null]
+  content blob [not null]
+  created_at text [not null]
+
+  Note: '''A thumbnail of one file, made by the browser that sent it: the server checks the first bytes and never decodes one. In the database rather than the blob store because they are small, read many at a time, and must vanish with the content they show, which a foreign key and the sweep see to. Counts against quota like the file.'''
+}
+
 Table file_segments {
   file_id text [pk, not null]
   seq integer [pk, not null]
@@ -213,6 +224,24 @@ Table recovery_codes {
   Note: '''Single-use codes for an account whose authenticator is lost. Only the SHA-256 of each is stored. A used one keeps its row with `used_at` set, so how many are left can be counted.'''
 }
 
+Table requests {
+  id text [pk, not null]
+  code text [not null, unique]
+  user_id text [not null]
+  title text [not null]
+  message text
+  password_hash text
+  max_deposits integer
+  deposit_count integer [not null]
+  max_file_bytes integer
+  closed_at text
+  expires_at text [not null]
+  created_at text [not null]
+  updated_at text [not null]
+
+  Note: '''A link asking people without an account to send files, at `/r/{code}`. What arrives is a row of `shares` belonging to `user_id`. `deposit_count` counts places claimed, not shares received: a place is taken before the bytes arrive, in the statement that compares it with `max_deposits`, and given back if they never become a share. `expires_at` is never empty, since a forgotten link here is an open door into somebody's storage.'''
+}
+
 Table role_permissions {
   role_id text [pk, not null]
   permission text [pk, not null]
@@ -300,8 +329,13 @@ Table shares {
   key_salt text
   sealed_details text
   end_announced_at text
+  message text
+  alias text [unique]
+  request_id text
+  sender_name text
+  private integer [not null]
 
-  Note: '''One share, whatever it holds. The code, the password, the counters and the expiry live here because those rules do not depend on the content. The content does not: it is in `file_shares` and `text_shares`, because a share can hold several files and a column cannot hold several. `role_id` is the role at the moment of upload, `guest` for anonymous, so changing somebody's role later does not retroactively change who an old share counted against. `user_id` being empty means either anonymous or an uploader whose account was deleted, and nothing tells the two apart. `bytes_served` counts bytes that left this process, not bytes that arrived: a proxy in front inflates it by whatever it holds, and a request a CDN answered is never seen at all. `bytes_redirected` is what downloads sent to the store asked for: requested, not delivered, and kept apart from `bytes_served`, which counts only what left this process.'''
+  Note: '''One share, whatever it holds. The code, the password, the counters and the expiry live here because those rules do not depend on the content. The content does not: it is in `file_shares` and `text_shares`, because a share can hold several files and a column cannot hold several. `role_id` is the role at the moment of upload, `guest` for anonymous, so changing somebody's role later does not retroactively change who an old share counted against. `user_id` being empty means either anonymous or an uploader whose account was deleted, and nothing tells the two apart. `bytes_served` counts bytes that left this process, not bytes that arrived: a proxy in front inflates it by whatever it holds, and a request a CDN answered is never seen at all. `bytes_redirected` is what downloads sent to the store asked for: requested, not delivered, and kept apart from `bytes_served`, which counts only what left this process. `private` marks a deposit, something received through a request link: only its owner can read it until they publish it. It is not read off `request_id`, which is emptied when the request is deleted, because deleting a link must not publish what came through it. `alias` is a readable second name, unique, and only ever on a share with a password.'''
 }
 
 Table stats_snapshots {
@@ -387,8 +421,11 @@ Table uploads {
   encryption text
   key_salt text
   sealed_name text
+  request_id text
+  sender_name text
+  private integer [not null]
 
-  Note: '''A file still arriving. A half-uploaded thing is not a `file_shares` row, because every row of that table is content somebody can fetch and this is not yet. `object_key` is chosen when the upload opens and never recomputed, so a resumed upload writes back to the same place. `declared_bytes` is what the client said, and quota counts that rather than what has arrived, or two people could claim the same free space at once.'''
+  Note: '''A file still arriving. A half-uploaded thing is not a `file_shares` row, because every row of that table is content somebody can fetch and this is not yet. `object_key` is chosen when the upload opens and never recomputed, so a resumed upload writes back to the same place. `declared_bytes` is what the client said, and quota counts that rather than what has arrived, or two people could claim the same free space at once. `request_id`, `sender_name` and `private` are set on one that will become a deposit, and such a session holds one of its request's places until it ends.'''
 }
 
 Table user_preferences {
@@ -457,6 +494,8 @@ Ref: auth_flows.user_id > users.id [delete: cascade]
 Ref: credentials.user_id > users.id [delete: cascade]
 Ref: device_authorizations.user_id > users.id [delete: cascade]
 Ref: email_verifications.user_id > users.id [delete: cascade]
+Ref: file_previews.file_id > file_shares.id [delete: cascade]
+Ref: file_previews.share_id > shares.id [delete: cascade]
 Ref: file_segments.file_id > file_shares.id [delete: cascade]
 Ref: file_shares.share_id > shares.id [delete: cascade]
 Ref: identities.user_id > users.id [delete: cascade]
@@ -464,15 +503,18 @@ Ref: mfa_challenges.user_id > users.id [delete: cascade]
 Ref: passkeys.user_id > users.id [delete: cascade]
 Ref: password_reset_tokens.user_id > users.id [delete: cascade]
 Ref: recovery_codes.user_id > users.id [delete: cascade]
+Ref: requests.user_id > users.id [delete: cascade]
 Ref: role_permissions.role_id > roles.id [delete: cascade]
 Ref: sessions.user_id > users.id [delete: cascade]
 Ref: share_tickets.share_id > shares.id [delete: cascade]
+Ref: shares.request_id > requests.id
 Ref: shares.role_id > roles.id
 Ref: shares.user_id > users.id
 Ref: text_shares.share_id > shares.id [delete: cascade]
 Ref: totp_authenticators.user_id > users.id [delete: cascade]
 Ref: upload_parts.upload_id > uploads.id [delete: cascade]
 Ref: upload_segments.upload_id > uploads.id [delete: cascade]
+Ref: uploads.request_id > requests.id
 Ref: uploads.role_id > roles.id
 Ref: uploads.share_id > shares.id [delete: cascade]
 Ref: uploads.user_id > users.id [delete: cascade]

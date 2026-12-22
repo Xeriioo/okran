@@ -10,8 +10,9 @@ import type { PanelWidth } from "@/components/panel";
 import { PanelButton } from "@/components/panel-button";
 import { useJoinedDownload } from "@/hooks/use-joined-download";
 import { useShareTicket } from "@/hooks/use-share";
-import { buildTransferUrl } from "@/lib/api/share";
+import { buildThumbnailUrl, buildTransferUrl } from "@/lib/api/share";
 import * as m from "@/paraglide/messages";
+import { splitPath } from "@/routes/_site/-components/file-kind";
 import { FileHero, TileHero } from "@/routes/_site/-components/file-tile";
 
 import { CopyButton } from "./copy-button";
@@ -21,16 +22,23 @@ import { FileList } from "./file-list";
 import { PreviewPlaceholder } from "./file-previews/preview-placeholder";
 import { resolveFilePreview } from "./file-previews/registry";
 import type { FilePreviewComponent } from "./file-previews/types";
+import { FileViewer } from "./file-viewer";
+import { Gallery } from "./gallery";
 import { OneTimeNotice } from "./one-time-notice";
 import { ShareTerms } from "./share-terms";
 import { TextPreview } from "./text-preview";
+import { SHARES_PHOTOS } from "./use-picture";
 import type { TextContent } from "./use-text-content";
 import { useTextContent } from "./use-text-content";
+import { viewedKindOf } from "./viewed-file";
+import type { ViewedFile } from "./viewed-file";
 
 type PublicShare = components["schemas"]["PublicShareResponse"];
 
 /** How long the button says the download started before it can be pressed again as "Download". */
 const STARTED_MS = 4000;
+/** A photo without a thumbnail stands in for itself up to this size. */
+const MAX_TILE_BYTES = 6 * 1024 * 1024;
 
 /**
  * What the panel should render for this share. Resolved once,
@@ -40,6 +48,8 @@ const STARTED_MS = 4000;
 type PreviewPlan =
   | { type: "text" }
   | { type: "file"; Component: FilePreviewComponent }
+  /** Several files, at least one of which the page can show. */
+  | { type: "gallery" }
   | { type: "none" };
 
 /**
@@ -57,10 +67,12 @@ function resolvePreviewPlan(data: PublicShare): PreviewPlan {
   if (data.kind === "text") {
     return { type: "text" };
   }
-  // A multi-file share downloads as an archive. Previewing its first file would
-  // suggest that file is what was shared.
-  if (isLastRetrieval(data) || data.files.length > 1) {
+  if (isLastRetrieval(data)) {
     return { type: "none" };
+  }
+  if (data.files.length > 1) {
+    const shows = data.files.some((file) => viewedKindOf(file.filename ?? ""));
+    return { type: shows ? "gallery" : "none" };
   }
   const filename = data.files[0]?.filename;
   const Component = filename ? resolveFilePreview(filename) : null;
@@ -78,12 +90,28 @@ export function RevealedShare({
 }) {
   const plan = resolvePreviewPlan(data);
   const oneTime = isLastRetrieval(data);
-  const { failed, onDownload, onReveal, requested, state, ticket } =
-    useDownload({ code, data, password, plan });
+  const {
+    failed,
+    onDownload,
+    onDownloadOne,
+    onReveal,
+    requested,
+    state,
+    ticket,
+  } = useDownload({ code, data, password, plan });
   // One-time text fetches its ticket only on "View text", with no download button
   // before that: downloading would spend the one retrieval and show nothing.
+  const files = viewedFiles(code, data, ticket.data?.ticket);
+  const photos = files.filter(isPhoto);
+  const [viewing, setViewing] = useState<number | null>(null);
   const textHidden = plan.type === "text" && oneTime && !requested;
   const textShown = plan.type === "text" && !textHidden;
+  const listed = listedFiles(data, photos);
+  const handleSave = async (file: ViewedFile, held: File | null) => {
+    if (!(await sharedPhoto(held))) {
+      onDownloadOne(file.id);
+    }
+  };
   const text = useTextContent({
     language: data.language,
     sizeBytes: data.size_bytes,
@@ -102,12 +130,14 @@ export function RevealedShare({
             code={code}
             failed={ticket.isError}
             files={data.files}
+            onOpen={setViewing}
+            photos={photos}
             launched={state === "started"}
             plan={plan}
             ticket={ticket.data?.ticket}
           />
         )}
-        <PanelHeading title={titleOf(data)}>
+        <PanelHeading message={data.message} title={titleOf(data)}>
           <p>{detailsOf(data)}</p>
         </PanelHeading>
         {textShown && (
@@ -119,25 +149,18 @@ export function RevealedShare({
       </PanelTop>
 
       <PanelBase>
-        {data.files.length > 1 && (
+        {listed.length > 0 && (
           <FileList
-            files={data.files.map((file, index) => ({
-              id: index,
-              path: file.filename ?? "",
-              sizeBytes: file.size_bytes,
-            }))}
+            files={listed}
+            onDownload={ticket.data ? onDownloadOne : undefined}
+            onOpen={files.length > 0 ? setViewing : undefined}
           />
         )}
-        {oneTime && !textShown && (
-          <OneTimeNotice>
-            {textHidden ? m.share_one_time_text() : m.share_one_time_file()}
-          </OneTimeNotice>
-        )}
-        {failed && (
-          <p className="text-destructive text-sm" role="alert">
-            {m.share_join_failed_title()}
-          </p>
-        )}
+        <Notices
+          failed={failed}
+          file={!textHidden}
+          oneTime={oneTime && !textShown}
+        />
         {textHidden ? (
           <PanelButton
             icon={<Eye />}
@@ -147,6 +170,7 @@ export function RevealedShare({
         ) : (
           <SaveButtons
             onDownload={onDownload}
+            several={data.files.length > 1}
             state={state}
             text={textShown && !ticket.isError ? text : undefined}
           />
@@ -156,17 +180,119 @@ export function RevealedShare({
           usesRemaining={data.uses_remaining}
         />
       </PanelBase>
+      {viewing !== null && (
+        <FileViewer
+          files={files}
+          onClosed={() => setViewing(null)}
+          onSave={handleSave}
+          originOf={(id) =>
+            document.querySelector<HTMLElement>(`[data-photo="${id}"]`)
+          }
+          startId={viewing}
+        />
+      )}
     </Panel>
   );
+}
+
+/** What to know before pressing the button, or after it did nothing. */
+function Notices({
+  failed,
+  file,
+  oneTime,
+}: {
+  failed: boolean;
+  file: boolean;
+  oneTime: boolean;
+}) {
+  return (
+    <>
+      {oneTime && (
+        <OneTimeNotice>
+          {file ? m.share_one_time_file() : m.share_one_time_text()}
+        </OneTimeNotice>
+      )}
+      {failed && (
+        <p className="text-destructive text-sm" role="alert">
+          {m.share_join_failed_title()}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Hands a photo to the phone's own sheet, the only way for a page to put one in
+ * the photo library. False when that is not possible and it has to be downloaded.
+ */
+async function sharedPhoto(held: File | null): Promise<boolean> {
+  if (!(SHARES_PHOTOS && held && navigator.canShare({ files: [held] }))) {
+    return false;
+  }
+  try {
+    await navigator.share({ files: [held] });
+    return true;
+  } catch (error) {
+    // Closed without choosing: not a reason to download it instead
+    return error instanceof DOMException && error.name === "AbortError";
+  }
+}
+
+/** The photos are on show above, so the list is for what is not. */
+function listedFiles(data: PublicShare, photos: ViewedFile[]) {
+  if (data.files.length < 2) {
+    return [];
+  }
+  return data.files
+    .map((file, id) => ({
+      id,
+      path: file.filename ?? "",
+      sizeBytes: file.size_bytes,
+    }))
+    .filter(({ id }) => !photos.some((photo) => photo.id === id));
+}
+
+function isPhoto({ kind }: ViewedFile): boolean {
+  return kind === "image" || kind === "svg" || kind === "video";
+}
+
+/** The files the page can show. None before the ticket that lets it fetch them. */
+function viewedFiles(
+  code: string,
+  data: PublicShare,
+  ticket: string | undefined
+): ViewedFile[] {
+  if (!ticket || data.kind !== "file") {
+    return [];
+  }
+  return data.files.flatMap((file, id) => {
+    const { name } = splitPath(file.filename ?? "");
+    const kind = viewedKindOf(name);
+    if (!kind) {
+      return [];
+    }
+    const url = buildTransferUrl(code, "download", ticket, id);
+    const itself =
+      kind === "image" && file.size_bytes <= MAX_TILE_BYTES ? url : undefined;
+    return {
+      id,
+      kind,
+      name,
+      thumb: file.has_preview ? buildThumbnailUrl(code, id, ticket) : itself,
+      url,
+    };
+  });
 }
 
 /** Copy leads when there is text to copy, or some on its way; Download steps back beside it. */
 function SaveButtons({
   onDownload,
+  several,
   state,
   text,
 }: {
   onDownload: () => void;
+  several: boolean;
   state: DownloadState;
   text?: TextContent;
 }) {
@@ -176,7 +302,12 @@ function SaveButtons({
       {copyable && (
         <CopyButton text={text.status === "ready" ? text.code : null} />
       )}
-      <DownloadButton onClick={onDownload} secondary={copyable} state={state} />
+      <DownloadButton
+        all={several}
+        onClick={onDownload}
+        secondary={copyable}
+        state={state}
+      />
     </div>
   );
 }
@@ -249,6 +380,16 @@ function useDownload({
   return {
     failed: manualRequested && ticket.isError && !ticket.isFetching,
     onDownload: handleDownload,
+    onDownloadOne: (id: number) => {
+      if (ticket.data) {
+        window.location.href = buildTransferUrl(
+          code,
+          "download",
+          ticket.data.ticket,
+          id
+        );
+      }
+    },
     onReveal: () => setManualRequested(true),
     requested: manualRequested,
     state: downloadState(ticket.isFetching, joined.joining, started),
@@ -262,6 +403,8 @@ function FileFront({
   failed,
   files,
   launched,
+  onOpen,
+  photos,
   plan,
   ticket,
 }: {
@@ -270,12 +413,21 @@ function FileFront({
   files: PublicShare["files"];
   /** The download just started. */
   launched: boolean;
+  onOpen: (id: number) => void;
+  photos: ViewedFile[];
   plan: PreviewPlan;
   ticket?: string;
 }) {
   const [file] = files;
   if (!file) {
     return null;
+  }
+  if (photos.length > 0 && files.length > 1) {
+    return (
+      <DotReveal launched={launched}>
+        <Gallery files={photos} onOpen={onOpen} />
+      </DotReveal>
+    );
   }
   if (files.length > 1) {
     return <TileHero launched={launched} mark="archive" />;
@@ -303,6 +455,12 @@ function widthOf(
 ): PanelWidth {
   if (plan.type === "text" && !textHidden) {
     return "text";
+  }
+  if (plan.type === "gallery") {
+    const photos = data.files.filter(({ filename }) =>
+      ["image", "svg", "video"].includes(viewedKindOf(filename ?? "") ?? "")
+    );
+    return photos.length > 4 ? "gallery" : "media";
   }
   return plan.type === "file" || data.files.length > 1 ? "media" : "narrow";
 }

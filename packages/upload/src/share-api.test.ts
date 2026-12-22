@@ -51,6 +51,14 @@ describe("updateShare", () => {
     expect(body).toEqual({ max_uses: 1 });
   });
 
+  it("sends the words and the link's end, and clears them with null", async () => {
+    await updateShare("abc", { alias: "holidays", title: "Crozon" });
+    expect(lastRequest().body).toEqual({ alias: "holidays", title: "Crozon" });
+
+    await updateShare("abc", { alias: null, message: null });
+    expect(lastRequest().body).toEqual({ alias: null, message: null });
+  });
+
   it("an expiry of 0 or undefined is sent as null (never expires)", async () => {
     await updateShare("abc", { expiresInMinutes: 0 });
     expect(lastRequest().body).toEqual({ expires_in_minutes: null });
