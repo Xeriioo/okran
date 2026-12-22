@@ -1484,6 +1484,12 @@ async fn the_ceiling_still_governs_what_may_be_asked_for() {
     assert_eq!(refused.status(), StatusCode::BAD_REQUEST);
 }
 
+/// A moment when the ticket of a retrieval made just now has lapsed unused, so
+/// the sweep no longer waits for its holder.
+fn after_the_ticket() -> OffsetDateTime {
+    OffsetDateTime::now_utc() + time::Duration::hours(2)
+}
+
 /// A share's row and its content have different reasons to survive. The row is
 /// what lets a link say "this expired" instead of "no such code", worth keeping
 /// for a while. The content is worth nothing the moment the share dies,
@@ -1521,7 +1527,7 @@ async fn a_dead_share_loses_its_content_but_keeps_its_row() {
         "the content is still held before a sweep"
     );
 
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     // The row survives, so the link still explains itself.
     let response = app.get(&format!("/api/v1/shares/{code}")).await;
@@ -1590,7 +1596,7 @@ async fn reaped_shares_free_their_quota() {
         StatusCode::OK,
     )
     .await;
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     // The row is still there answering 410, but its 6000 bytes are not.
     upload(&app, "?filename=now-it-fits.bin", &vec![4_u8; 6000]).await;
@@ -1619,7 +1625,7 @@ async fn reaping_an_inline_share_actually_frees_the_database() {
         .expect("a share id");
 
     expect_status(app.get(&format!("/s/{code}/raw")).await, StatusCode::OK).await;
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     // The quota already says these bytes are free…
     assert_eq!(
@@ -1785,7 +1791,7 @@ async fn a_share_whose_object_already_vanished_is_still_reaped() {
         .await
         .expect("could not remove the object by hand");
 
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     assert_eq!(
         app.state
@@ -4317,7 +4323,7 @@ async fn a_dead_share_is_reaped_from_the_backend_holding_it() {
     )
     .await;
 
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     assert!(
         app.state
@@ -6509,7 +6515,7 @@ async fn a_share_whose_content_was_removed_cannot_be_revived() {
             "raw"
         };
         expect_status(app.get(&format!("/s/{code}/{route}")).await, StatusCode::OK).await;
-        tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+        tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
         let patch = async |body: &'static str| {
             app.send(
