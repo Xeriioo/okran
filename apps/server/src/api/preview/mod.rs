@@ -611,7 +611,7 @@ pub mod testing {
 /// misses against the lookup limit. Neither fits here: a crawler following a
 /// dead link should get a page that explains itself, and must not be able to
 /// exhaust a limit meant for code guessing. The gate still does the finding,
-/// through [`glance`](crate::api::gate::glance), so a deposit is described to
+/// through `gate::glance`, so a deposit is described to
 /// nobody.
 pub async fn lookup(state: &AppState, code: &str) -> Option<(Share, Content)> {
     let share = crate::api::gate::glance(state, code).await?;

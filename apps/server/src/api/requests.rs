@@ -2,7 +2,7 @@
 //!
 //! The link lives here. What is sent through it does not: a deposit is an
 //! ordinary share made by the ordinary routes, `POST /shares` and
-//! `POST /uploads` with `?request={code}`, which come to [`admitted`] to learn
+//! `POST /uploads` with `?request={code}`, which come to `admitted` to learn
 //! whose account it lands in and what it may be.
 //!
 //! # The owner answers for a deposit, the sender does not

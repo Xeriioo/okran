@@ -2,7 +2,7 @@
 //!
 //! Two proofs are accepted: being signed in as the account that owns it, or
 //! holding the management token its sender was handed at creation. Every route
-//! that manages a share asks [`claimed`] with the [`Deed`] it is about to do,
+//! that manages a share asks `claimed` with the `Deed` it is about to do,
 //! so what a token is worth is written down once.
 //!
 //! # What a token is worth on a deposit
@@ -10,8 +10,8 @@
 //! On a share somebody made without an account, everything: they are the only
 //! one who could ever manage it. A deposit is different, since it belongs to
 //! the account whose request it answered. Its sender has just enough to finish
-//! sending or to take it all back: [`Deed::Append`] and [`Deed::Delete`], for
-//! [`DEPOSIT_TOKEN_LIFE`]. Not reading it, not changing it, and nothing at all
+//! sending or to take it all back: `Deed::Append` and `Deed::Delete`, for
+//! `DEPOSIT_TOKEN_LIFE`. Not reading it, not changing it, and nothing at all
 //! after a day, when the owner has long started relying on what they received.
 
 use axum::http::HeaderMap;
