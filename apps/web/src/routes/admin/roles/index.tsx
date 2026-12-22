@@ -161,7 +161,10 @@ function RoleRow({
                 button leaves its place empty instead of standing there greyed out. */}
             <Button
               aria-label={m.roles_delete_aria({ name: role.name })}
-              className={cn(ROW_BUTTON, role.is_system && "invisible")}
+              className={cn(
+                ROW_BUTTON,
+                role.is_system && "invisible max-sm:hidden"
+              )}
               disabled={role.is_system}
               onClick={onDelete}
               size="icon"

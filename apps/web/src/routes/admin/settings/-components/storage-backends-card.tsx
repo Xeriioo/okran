@@ -185,9 +185,9 @@ function BackendRow({
       problemTitle={backend.last_error ?? undefined}
       used={backend.used_bytes}
     >
-      <div className="mt-1 flex items-baseline gap-x-6 gap-y-0.5 text-muted-foreground text-sm max-sm:flex-col">
+      <div className="mt-1 flex items-baseline gap-x-6 gap-y-0.5 text-muted-foreground text-xs max-sm:flex-col">
         <span
-          className="min-w-0 max-w-full flex-1 truncate font-mono text-xs"
+          className="min-w-0 max-w-full flex-1 truncate font-mono"
           title={location}
         >
           {location}

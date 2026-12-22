@@ -69,7 +69,7 @@ function Figure({
   children: ReactNode;
 }) {
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 text-sm sm:grid-cols-1">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-4 gap-y-0.5 text-sm sm:grid-cols-1">
       <dt className="text-muted-foreground max-sm:text-foreground">{label}</dt>
       <dd className="text-xl leading-7 tracking-tight tabular-nums max-sm:row-span-2 max-sm:text-base">
         {value}

@@ -58,9 +58,10 @@ export function RecentShares() {
               title={shareLabel(share)}
               trailing={
                 <>
-                  <span className="block text-foreground">
+                  <span className="sm:block sm:text-foreground">
                     {formatBytes(share.size_bytes)}
                   </span>
+                  <span className="sm:hidden"> · </span>
                   {formatDate(share.created_at)}
                 </>
               }

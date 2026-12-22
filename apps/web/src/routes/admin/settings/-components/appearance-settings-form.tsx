@@ -24,7 +24,7 @@ import { asEnum } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
 import { AppearancePreview } from "./appearance-preview";
-import { SelectField } from "./form-fields";
+import { ROW_LABEL, SelectField } from "./form-fields";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
 import { SETTINGS_FORM, SettingsCard } from "./settings-page";
@@ -194,7 +194,7 @@ function AppearanceSettingsFields({
             render={({ field }) => (
               <Field>
                 <FieldContent>
-                  <FieldLabel>
+                  <FieldLabel className={ROW_LABEL}>
                     {m.settings_appearance_form_theme_label()}
                   </FieldLabel>
                   <FieldDescription>
@@ -202,6 +202,7 @@ function AppearanceSettingsFields({
                   </FieldDescription>
                 </FieldContent>
                 <ThemePicker
+                  className="grid-cols-2 *:rounded-[0.8125rem]"
                   onSelect={field.onChange}
                   options={themeOptions()}
                   value={field.value}
@@ -216,7 +217,7 @@ function AppearanceSettingsFields({
             render={({ field }) => (
               <Field>
                 <FieldContent>
-                  <FieldLabel>
+                  <FieldLabel className={ROW_LABEL}>
                     {m.settings_appearance_form_accent_label()}
                   </FieldLabel>
                   <FieldDescription>

@@ -99,15 +99,25 @@ function ShareRow({
         share={share}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className={cn(ROW_TITLE, dead && "text-muted-foreground")}>
-          {label}
-        </p>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className={cn(ROW_TITLE, dead && "text-muted-foreground")}>
+            {label}
+          </p>
+          <p className="shrink-0 text-muted-foreground text-sm tabular-nums">
+            {sizeLabel(share)}
+          </p>
+        </div>
         <p className={cn(ROW_DETAIL, "whitespace-normal")}>
           <ShareDetail share={share} />
         </p>
         <p className={cn(ROW_DETAIL, "whitespace-normal")}>
-          {sizeLabel(share)} · {m.all_shares_col_served()}{" "}
-          {formatBytes(share.bytes_served)} · {formatDate(share.created_at)}
+          {formatDate(share.created_at)}
+          {share.bytes_served > 0 && (
+            <>
+              {" · "}
+              {m.all_shares_col_served()} {formatBytes(share.bytes_served)}
+            </>
+          )}
         </p>
       </div>
       <ShareMenu label={label} onDelete={onDelete} shareId={share.id} />

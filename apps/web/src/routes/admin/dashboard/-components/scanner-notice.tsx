@@ -22,7 +22,11 @@ export function ScannerNotice() {
   }
 
   return (
-    <Notice icon={<IconShieldOff />} tone="danger">
+    <Notice
+      className="px-4 py-1.5 sm:px-5"
+      icon={<IconShieldOff />}
+      tone="danger"
+    >
       {m.dashboard_scanner_unreachable({
         deferred: formatNumber(scanner.data.deferred, getLocale()),
       })}{" "}

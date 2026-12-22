@@ -18,7 +18,7 @@ export function SettingsPage({ children }: { children: ReactNode }) {
  * whole page sits between the panels, in line with their text.
  */
 export const SETTINGS_FORM =
-  "flex flex-col gap-4 *:data-[slot=notice]:px-4 sm:*:data-[slot=notice]:px-5";
+  "flex flex-col gap-4 *:data-[slot=notice]:px-4 *:data-[slot=notice]:py-1.5 sm:*:data-[slot=notice]:px-5";
 
 /**
  * Setting rows, held apart by their own height like every other row of the console. A

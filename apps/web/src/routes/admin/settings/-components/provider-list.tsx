@@ -79,6 +79,28 @@ function providerEntries(settings: Settings): ProviderEntry[] {
   ];
 }
 
+function ProviderStatus({
+  configured,
+  className,
+}: {
+  configured: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "shrink-0 text-sm",
+        !configured && "text-muted-foreground",
+        className
+      )}
+    >
+      {configured
+        ? m.settings_auth_providers_status_on()
+        : m.settings_auth_providers_status_off()}
+    </span>
+  );
+}
+
 /**
  * One row per provider with its on/off status; a row opens that provider's form in a
  * side panel. The list stays one line per provider however many there are, and the
@@ -106,21 +128,23 @@ export function ProviderList({ settings }: { settings: Settings }) {
                 <ProviderIcon provider={entry.icon} size={20} />
               </IconTile>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className={ROW_TITLE}>{entry.title}</span>
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className={ROW_TITLE}>{entry.title}</span>
+                  {/* On a phone it shares the name's line, to leave the description
+                      the whole width. */}
+                  <ProviderStatus
+                    className="sm:hidden"
+                    configured={entry.configured}
+                  />
+                </span>
                 <span className={cn(ROW_DETAIL, "whitespace-normal")}>
                   {entry.description}
                 </span>
               </span>
-              <span
-                className={cn(
-                  "shrink-0 text-sm",
-                  !entry.configured && "text-muted-foreground"
-                )}
-              >
-                {entry.configured
-                  ? m.settings_auth_providers_status_on()
-                  : m.settings_auth_providers_status_off()}
-              </span>
+              <ProviderStatus
+                className="max-sm:hidden"
+                configured={entry.configured}
+              />
               <IconChevronRight
                 aria-hidden="true"
                 className="shrink-0 text-muted-foreground"

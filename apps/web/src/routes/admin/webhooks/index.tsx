@@ -36,7 +36,7 @@ const ROWS = cn(
   "[&_li_p:first-child]:font-normal [&_li_p:first-child]:text-[0.9375rem] [&_li_p:last-child]:text-sm",
   "[&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:border-0 [&_[data-slot=badge]]:bg-transparent [&_[data-slot=badge]]:p-0 [&_[data-slot=badge]]:font-normal [&_[data-slot=badge]]:text-muted-foreground [&_[data-slot=badge]]:text-sm",
   "[&_[data-slot=badge]:not(:last-child)]:after:content-['·']",
-  "[&_[data-slot=button]]:h-8.5 [&_[data-slot=button]]:rounded-[0.8125rem] [&_[data-slot=button]]:px-3 [&_[data-slot=button]]:font-normal [&_[data-slot=button]]:text-muted-foreground [&_[data-slot=button]]:text-sm [&_[data-slot=button]]:pointer-coarse:h-10",
+  "[&_[data-slot=button]]:h-8.5 [&_[data-slot=button]]:rounded-[0.8125rem] [&_[data-slot=button]]:px-3 [&_[data-slot=button]]:font-normal [&_[data-slot=button]]:text-muted-foreground [&_[data-slot=button]]:text-sm [&_[data-slot=button]]:pointer-coarse:h-10 [&_[data-slot=button]_svg]:size-4",
   "[&>div]:items-start [&>div]:px-0 [&>div]:py-3 [&>div>svg]:hidden"
 );
 

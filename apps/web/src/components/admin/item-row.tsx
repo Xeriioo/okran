@@ -22,6 +22,7 @@ export function ItemRow({
   tile: ReactNode;
   title: ReactNode;
   detail?: ReactNode;
+  /** A phone has no room for it beside the name, so there it is one more line. */
   trailing?: ReactNode;
   actions?: ReactNode;
   /** Under the detail line, for a row that says more. */
@@ -40,10 +41,13 @@ export function ItemRow({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className={ROW_TITLE}>{title}</div>
         {detail && <div className={ROW_DETAIL}>{detail}</div>}
+        {trailing && (
+          <div className={cn(ROW_DETAIL, "sm:hidden")}>{trailing}</div>
+        )}
         {children}
       </div>
       {trailing && (
-        <div className="shrink-0 text-right text-muted-foreground text-sm leading-5.5 tabular-nums">
+        <div className="shrink-0 text-right text-muted-foreground text-sm leading-5.5 tabular-nums max-sm:hidden">
           {trailing}
         </div>
       )}

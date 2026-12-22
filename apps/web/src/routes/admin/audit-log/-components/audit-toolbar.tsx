@@ -89,7 +89,7 @@ export function AuditToolbar({
           }
           value={search.outcome ?? ANY}
         >
-          <SelectTrigger aria-label={m.audit_outcome_label()} className="w-32">
+          <SelectTrigger aria-label={m.audit_outcome_label()} className="w-36">
             <SelectValue>
               {(value: string) =>
                 value === ANY
