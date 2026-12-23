@@ -18,6 +18,9 @@
 # report: it is what most static-file serving compresses at, so this lands
 # close to the real transfer without claiming to be exact.
 #
+# The build also leaves a `.br` next to each script (apps/web/vite-plugins.ts).
+# Those are the same files a second time, so nothing here counts them.
+#
 # No budget here. The server image has one because its two numbers were fixed
 # by a product decision this repo already made (see rust.yml); nobody has set
 # a frontend bundle budget, so this script only reports — inventing a number
@@ -41,16 +44,16 @@ TEXT_EXT_RE='\.(js|mjs|css|html|json|svg|wasm)$'
 
 # ------------------------------------------------------------------ measure
 
-uncompressed=$(find "$DIST" -type f -printf '%s\n' | awk '{s+=$1} END{print s+0}')
+uncompressed=$(find "$DIST" -type f ! -name "*.br" -printf '%s\n' | awk '{s+=$1} END{print s+0}')
 
 gzip_total=0
 while IFS= read -r -d '' f; do
   size=$(gzip -c -6 "$f" | wc -c)
   gzip_total=$(( gzip_total + size ))
-done < <(find "$DIST" -type f -regextype posix-extended -iregex ".*${TEXT_EXT_RE}" -print0)
+done < <(find "$DIST" -type f ! -name "*.br" -regextype posix-extended -iregex ".*${TEXT_EXT_RE}" -print0)
 
 # Everything else (fonts, images, source maps) travels as-is.
-other_bytes=$(find "$DIST" -type f -regextype posix-extended ! -iregex ".*${TEXT_EXT_RE}" -printf '%s\n' \
+other_bytes=$(find "$DIST" -type f ! -name "*.br" -regextype posix-extended ! -iregex ".*${TEXT_EXT_RE}" -printf '%s\n' \
   | awk '{s+=$1} END{print s+0}')
 transfer=$(( gzip_total + other_bytes ))
 
@@ -94,7 +97,7 @@ delta() {
   echo
   echo "| Size | File |"
   echo "| ---: | --- |"
-  find "$DIST" -type f -printf '%s\t%P\n' \
+  find "$DIST" -type f ! -name "*.br" -printf '%s\t%P\n' \
     | { sort -t'	' -k1,1rn || true; } \
     | head -8 \
     | awk -F'	' '{ printf "| %.1f KB | `%s` |\n", $1 / 1000, $2 }'
