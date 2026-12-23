@@ -3,7 +3,10 @@
 use std::{
     io::Read as _,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
     time::Duration,
 };
 
@@ -757,6 +760,9 @@ async fn upload_file(
     .await
 }
 
+/// How often a part under way says how far it has got.
+const BETWEEN_REPORTS: Duration = Duration::from_millis(50);
+
 /// Sends the parts of an upload from `offset` on, retrying what the network
 /// drops, until the server says the file is whole.
 #[expect(
@@ -785,7 +791,20 @@ async fn send_parts(
     loop {
         let bytes = outgoing.take(part).await?;
         let sent = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
-        match client.send_part(upload, offset, bytes).await {
+        let passed = Arc::new(AtomicU64::new(0));
+        let sending = client.send_part(upload, offset, bytes, &passed);
+        tokio::pin!(sending);
+        // A part takes a while on a slow line, so how far it has got is told
+        // as it goes and not only once it has arrived.
+        let answer = loop {
+            tokio::select! {
+                answer = &mut sending => break answer,
+                () = tokio::time::sleep(BETWEEN_REPORTS) => {
+                    progress(name, offset + passed.load(Ordering::Relaxed), declared);
+                }
+            }
+        };
+        match answer {
             Ok(Some(share)) => {
                 progress(name, declared, declared);
                 return Ok(share);
