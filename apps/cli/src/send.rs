@@ -27,7 +27,7 @@ use crate::{
 const ATTEMPTS: u32 = 5;
 
 /// What to send.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Content {
     /// Files, each under its own name, in one share.
     Files(Vec<PathBuf>),
@@ -73,7 +73,7 @@ pub struct Recipient {
     clippy::struct_excessive_bools,
     reason = "one per flag of the command, and any of them goes with any other"
 )]
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Options {
     /// Seal the content before it leaves this machine.
     pub encrypt: bool,
@@ -349,6 +349,29 @@ pub async fn send(
             Err(error) => return Err(error),
         }
     }
+    let Some(earlier) = earlier_send(client, &content, &options) else {
+        return send_once(client, content, options, progress).await;
+    };
+    match send_once(client, content.clone(), options.clone(), &mut *progress).await {
+        // The share it was filling is gone: deleted, or expired since. What is
+        // written down leads nowhere, and would on every later run.
+        Err(Error::Server {
+            status: 404 | 410, ..
+        }) => {
+            earlier.remove();
+            send_once(client, content, options, progress).await
+        }
+        answer => answer,
+    }
+}
+
+/// One go at [`send`], carrying on an earlier one where there is one.
+async fn send_once(
+    client: &Client,
+    content: Content,
+    options: Options,
+    progress: Progress<'_>,
+) -> Result<Sent> {
     let mut skipped_empty = 0;
     let mut language = None;
     let (share, sealing, job) = match content {
@@ -518,28 +541,43 @@ async fn send_note(
 /// rather than start a new one.
 #[must_use]
 pub fn will_resume(client: &Client, paths: &[PathBuf], options: &Options) -> bool {
-    let Some(dir) = options.resume.as_deref() else {
-        return false;
-    };
-    let Ok((entries, _)) = expand(paths, &options.leave_out, !options.encrypt) else {
-        return false;
-    };
+    interrupted(client, paths, options).is_some()
+}
+
+/// The interrupted send that sending `content` would carry on.
+fn earlier_send(client: &Client, content: &Content, options: &Options) -> Option<Job> {
+    match content {
+        Content::Files(paths) => interrupted(client, paths, options),
+        Content::Note { .. } | Content::Link(_) => None,
+    }
+}
+
+fn interrupted(client: &Client, paths: &[PathBuf], options: &Options) -> Option<Job> {
+    let (entries, _) = expand(paths, &options.leave_out, !options.encrypt).ok()?;
     let paths: Vec<PathBuf> = entries.into_iter().map(|entry| entry.path).collect();
-    let paths = paths.as_slice();
-    let Ok(fingerprints) = fingerprints(paths) else {
-        return false;
-    };
-    Job::for_send(
-        dir,
-        client.server(),
-        paths,
-        options.encrypt,
-        options.password.is_some(),
-        options.to.as_ref().map(|to| to.code.as_str()),
-    )
-    .ok()
-    .and_then(|job| job.load())
-    .is_some_and(|state| state.fingerprints == fingerprints)
+    let fingerprints = fingerprints(&paths).ok()?;
+    let job = job(client, &paths, options).ok()??;
+    let state = job.load()?;
+    (state.fingerprints == fingerprints).then_some(job)
+}
+
+/// Where the send of `paths` is written down, if it is at all.
+fn job(client: &Client, paths: &[PathBuf], options: &Options) -> Result<Option<Job>> {
+    options
+        .resume
+        .as_deref()
+        .map(|dir| {
+            Job::for_send(
+                dir,
+                client.server(),
+                client.token(),
+                paths,
+                options.encrypt,
+                options.password.is_some(),
+                options.to.as_ref().map(|to| to.code.as_str()),
+            )
+        })
+        .transpose()
 }
 
 /// Each file as it is now, refusing anything that cannot be sent.
@@ -592,20 +630,7 @@ async fn send_files(
     let paths: Vec<PathBuf> = entries.iter().map(|entry| entry.path.clone()).collect();
     let paths = paths.as_slice();
     let fingerprints = fingerprints(paths)?;
-    let job = options
-        .resume
-        .as_deref()
-        .map(|dir| {
-            Job::for_send(
-                dir,
-                client.server(),
-                paths,
-                options.encrypt,
-                options.password.is_some(),
-                options.to.as_ref().map(|to| to.code.as_str()),
-            )
-        })
-        .transpose()?;
+    let job = job(client, paths, options)?;
     let earlier = job
         .as_ref()
         .and_then(Job::load)

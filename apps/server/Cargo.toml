@@ -1,6 +1,6 @@
 [package]
 name = "okran-server"
-description = "Okran — anonymous file courier backend (single-binary Rust monolith)"
+description = "Okran server: self-hosted file sharing in a single binary"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

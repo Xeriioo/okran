@@ -52,7 +52,7 @@ There is also a [Compose file](docker-compose.yml), and the [releases](https://g
 
 Photos and videos open as a gallery, PDFs page by page, and code with its syntax highlighted. A share can have a lifetime, a number of downloads, a password, a title and a message. Several files download as one archive.
 
-End-to-end encryption happens in the browser. The key is the part of the link after `#`, which the server never receives.
+End-to-end encryption is off until you turn it on in the admin panel. Files are then encrypted in the browser, and the key is the part of the link after `#`, which the server never receives.
 
 With an account, a share of files can also:
 
@@ -93,7 +93,7 @@ On Arch Linux, install the package from the [latest release](https://github.com/
 ```sh
 okran                              # pick files in a full-screen view
 okran send report.pdf --expires 7d
-okran send photos/ --encrypt
+okran send photos/ --encrypt       # end-to-end encrypted
 git diff | okran send -            # recognised as a diff
 okran send photos/ --album         # others can add theirs
 okran send poster.pdf --review     # others can comment and approve
@@ -138,7 +138,7 @@ OKRAN_SERVER__DATA_DIR=/var/lib/okran
 OKRAN_DATABASE__URL=postgres://okran:secret@localhost/okran
 ```
 
-Start from the [personal](okran.personal.env.example) or the [public](okran.public.env.example) example. [SETTINGS.md](apps/server/SETTINGS.md) describes every setting.
+Start from the [personal](okran.personal.env.example) or the [public](okran.public.env.example) example. The [settings page](https://okran.app/docs/settings) lists them all, and [SETTINGS.md](apps/server/SETTINGS.md) explains each one.
 
 ## Development
 

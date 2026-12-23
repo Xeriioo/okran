@@ -440,6 +440,11 @@ impl Client {
         &self.server
     }
 
+    /// The account's token, when there is one.
+    pub(crate) fn token(&self) -> Option<&str> {
+        self.token.as_deref()
+    }
+
     /// Whether requests carry an account's token.
     #[must_use]
     pub const fn signed_in(&self) -> bool {

@@ -938,6 +938,69 @@ async fn an_interrupted_encrypted_send_picks_up_where_it_stopped() {
 }
 
 #[tokio::test]
+async fn an_interrupted_send_is_its_senders_and_starts_over_once_its_share_is_gone() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let server = server().await;
+    let dir = tempfile::tempdir().expect("temp dir");
+    let state = tempfile::tempdir().expect("state dir");
+    let paths = vec![
+        write(dir.path(), "a.bin", &content(3000, 1)),
+        write(dir.path(), "b.bin", &content(20 * 1024 * 1024, 2)),
+    ];
+    let options = || Options {
+        resume: Some(state.path().to_owned()),
+        ..Options::default()
+    };
+    let owner = alice(&server).await;
+
+    // Cut off in the second file, so the share exists with the first in it.
+    let reached = AtomicBool::new(false);
+    let mut report = |name: &str, done: u64, _: u64| {
+        if name == "b.bin" && done > 0 {
+            reached.store(true, Ordering::SeqCst);
+        }
+    };
+    let first = send::send(
+        &owner,
+        Content::Files(paths.clone()),
+        options(),
+        &mut report,
+    );
+    let watch = async {
+        while !reached.load(Ordering::SeqCst) {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+    };
+    tokio::select! {
+        finished = first => panic!("the first run should have been cut off: {finished:?}"),
+        () = watch => {}
+    }
+    assert!(send::will_resume(&owner, &paths, &options()));
+    let stranger = Client::new(server.url.clone(), None).expect("a client");
+    assert!(!send::will_resume(&stranger, &paths, &options()));
+
+    let begun = shares::all_mine(&owner).await.expect("their shares");
+    let begun = begun.first().expect("the share begun");
+    owner.delete_share(&begun.code).await.expect("deleted");
+
+    let sent = send::send(&owner, Content::Files(paths), options(), &mut |_, _, _| {})
+        .await
+        .expect("a new share");
+    assert_ne!(sent.code, begun.code);
+    let out = tempfile::tempdir().expect("output dir");
+    let fetched = fetch(address(&sent), None, out.path())
+        .await
+        .expect("fetched");
+    assert_eq!(fetched.files.len(), 2);
+    assert_eq!(
+        std::fs::read_dir(state.path()).expect("state dir").count(),
+        0,
+        "a finished send leaves no state behind"
+    );
+}
+
+#[tokio::test]
 async fn a_directory_goes_into_one_share_and_comes_back_as_it_was() {
     let server = server().await;
     let client = Client::new(server.url.clone(), None).expect("a client");

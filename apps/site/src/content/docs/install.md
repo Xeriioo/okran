@@ -14,7 +14,7 @@ docker run -d --name okran --restart unless-stopped \
 
 Open `http://localhost:12923`. Everything Okran keeps is in the `okran-data` volume.
 
-Images are built for `linux/amd64` and `linux/arm64`. Tags are `latest`, a major version (`1`), a minor version (`1.0`) and an exact release (`1.0.0`).
+Images are built for `linux/amd64` and `linux/arm64`. Tags are `latest`, a major version (`1`), a minor version (`1.1`) and an exact release (`1.1.0`).
 
 > **Note.** The container runs as user 65532. A named volume works as is. If you mount a host directory instead, that user must be able to write to it.
 

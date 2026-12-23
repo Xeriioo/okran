@@ -52,7 +52,7 @@ Under Users you can:
 - delete it: the account is scrubbed, and its shares stay up as anonymous ones
 - reset its two-step verification
 
-There is no password field for other people's accounts. With mail set up, they use "Forgot password". Otherwise:
+There is no password field for other people's accounts. With mail set up, they use "Forgot your password?". Otherwise:
 
 ```sh
 okran-server reset-password --username ada

@@ -1,6 +1,6 @@
 ---
 name: Okran
-description: Anonymous file courier with fast, frictionless ephemeral sharing
+description: Self-hosted file sharing, where shares delete themselves
 colors:
   primary: "hsl(var(--primary))"
   primary-foreground: "hsl(var(--primary-foreground))"

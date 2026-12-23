@@ -97,12 +97,18 @@ pub(crate) struct Job {
 }
 
 impl Job {
-    /// The state file for sending `paths` to `server`, with the same choices
-    /// about sealing: a plain send and an encrypted one of the same files are
-    /// different sends.
+    /// The state file for sending `paths` to `server` as the holder of `token`,
+    /// with the same choices about sealing: a plain send and an encrypted one of
+    /// the same files are different sends. So are two people's: neither may add
+    /// to the other's share.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "everything that tells one send from another"
+    )]
     pub(crate) fn for_send(
         dir: &Path,
         server: &Url,
+        token: Option<&str>,
         paths: &[PathBuf],
         encrypt: bool,
         password: bool,
@@ -112,6 +118,11 @@ impl Job {
             "{}\n{encrypt}\n{password}\n",
             server.origin().ascii_serialization()
         );
+        if let Some(token) = token {
+            identity.push_str("as ");
+            identity.push_str(token);
+            identity.push('\n');
+        }
         // Answering a request is a different send from keeping the files.
         if let Some(request) = to {
             identity.push_str("to ");
@@ -199,14 +210,19 @@ mod tests {
         std::fs::write(&file, b"hello").expect("written");
         let server = Url::parse("https://share.example").expect("a url");
         let paths = [file];
-        let job = |encrypt, to| {
-            Job::for_send(dir.path(), &server, &paths, encrypt, false, to)
+        let job = |token, encrypt, to| {
+            Job::for_send(dir.path(), &server, token, &paths, encrypt, false, to)
                 .expect("a job")
                 .path
         };
-        assert_eq!(job(false, None), job(false, None));
-        assert_ne!(job(false, None), job(true, None));
-        assert_ne!(job(false, None), job(false, Some("H3GBBRCT")));
+        assert_eq!(job(None, false, None), job(None, false, None));
+        assert_ne!(job(None, false, None), job(None, true, None));
+        assert_ne!(job(None, false, None), job(None, false, Some("H3GBBRCT")));
+        assert_ne!(job(None, false, None), job(Some("alice"), false, None));
+        assert_ne!(
+            job(Some("bob"), false, None),
+            job(Some("alice"), false, None)
+        );
     }
 
     #[test]
