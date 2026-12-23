@@ -9,7 +9,10 @@ interface Props {
   title: string;
 }
 const { bare = false, description, title } = Astro.props;
-const address = new URL(Astro.url.pathname.replace(/\.html$/u, ""), Astro.site);
+const address = new URL(
+  Astro.url.pathname.replace(/(?:index)?\.html$/u, ""),
+  Astro.site
+);
 ---
 
 <!doctype html>
