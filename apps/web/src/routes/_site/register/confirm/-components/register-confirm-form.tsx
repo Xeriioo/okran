@@ -1,11 +1,11 @@
+import { IconMail, IconUnlink } from "@tabler/icons-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { useConfirmRegistration } from "@tessera/auth/hooks";
-import { buttonVariants } from "@tessera/ui/components/button";
-import { cn } from "@tessera/ui/lib/utils";
 import { useEffect, useMemo, useRef } from "react";
 
 import { AuthCard } from "@/components/auth-card";
+import { PanelButton } from "@/components/panel-button";
 import * as m from "@/paraglide/messages";
 
 type ErrorCode = components["schemas"]["ErrorBody"]["code"];
@@ -47,11 +47,7 @@ function errorContent(code: ErrorCode | undefined): {
   }
 }
 
-export function RegisterConfirmForm({
-  className,
-  token,
-  ...props
-}: React.ComponentProps<"div"> & { token: string | null }) {
+export function RegisterConfirmForm({ token }: { token: string | null }) {
   const navigate = useNavigate();
   const confirmRegistration = useConfirmRegistration();
   // StrictMode runs effects twice; once a token is spent, never send it again.
@@ -92,22 +88,22 @@ export function RegisterConfirmForm({
 
   return (
     <AuthCard
-      className={className}
-      {...props}
       description={
         content
           ? content.description
           : m.auth_register_confirm_pending_description()
       }
+      icon={content ? IconUnlink : IconMail}
       title={content ? content.title : m.auth_register_confirm_pending_title()}
     >
       {content ? (
-        <Link
-          className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full")}
-          to="/register"
-        >
-          {m.auth_register_confirm_retry()}
-        </Link>
+        <PanelButton
+          label={m.auth_register_confirm_retry()}
+          nativeButton={false}
+          render={<Link to="/register" />}
+          type={undefined}
+          variant="secondary"
+        />
       ) : null}
     </AuthCard>
   );

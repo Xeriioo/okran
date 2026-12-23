@@ -14,11 +14,5 @@ export const Route = createFileRoute("/_site/register/confirm/")({
 
 function RouteComponent() {
   const { token } = Route.useSearch();
-  return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <RegisterConfirmForm token={token ?? null} />
-      </div>
-    </div>
-  );
+  return <RegisterConfirmForm token={token ?? null} />;
 }

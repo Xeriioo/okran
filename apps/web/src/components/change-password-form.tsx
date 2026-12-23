@@ -10,6 +10,7 @@ import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { PanelButton } from "@/components/panel-button";
 import { PasswordRequirements } from "@/components/password-requirements";
 import { SignInAgain } from "@/components/sign-in-again";
 import { useHasPassword } from "@/hooks/use-account";
@@ -217,17 +218,24 @@ export function ChangePasswordForm({
 
       {needsSignIn ? <SignInAgain message={m.user_reauth_required()} /> : null}
 
-      <div className={cn("flex", isPage ? "pt-2" : "justify-end")}>
-        <Button
-          className={cn(isPage && "w-full")}
+      {isPage ? (
+        <PanelButton
           disabled={changePassword.isPending}
+          label={submitLabel(changePassword.isPending, hasPassword)}
           type="submit"
-          variant={isPage ? "default" : "outline"}
-        >
-          <IconDeviceFloppy size={16} />
-          {submitLabel(changePassword.isPending, hasPassword)}
-        </Button>
-      </div>
+        />
+      ) : (
+        <div className="flex justify-end">
+          <Button
+            disabled={changePassword.isPending}
+            type="submit"
+            variant="outline"
+          >
+            <IconDeviceFloppy size={16} />
+            {submitLabel(changePassword.isPending, hasPassword)}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

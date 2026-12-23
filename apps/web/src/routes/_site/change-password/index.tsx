@@ -1,3 +1,4 @@
+import { IconLock } from "@tabler/icons-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 
@@ -40,19 +41,16 @@ function ChangePasswordPage() {
   };
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <AuthCard
-          description={
-            account.must_change_password
-              ? m.change_password_required_description()
-              : m.user_password_description()
-          }
-          title={m.change_password_title()}
-        >
-          <ChangePasswordForm onSuccess={handleSuccess} variant="page" />
-        </AuthCard>
-      </div>
-    </div>
+    <AuthCard
+      description={
+        account.must_change_password
+          ? m.change_password_required_description()
+          : m.user_password_description()
+      }
+      icon={IconLock}
+      title={m.change_password_title()}
+    >
+      <ChangePasswordForm onSuccess={handleSuccess} variant="page" />
+    </AuthCard>
   );
 }

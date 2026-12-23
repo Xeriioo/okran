@@ -14,7 +14,7 @@ export function CodeSlots({ length }: { length: number }) {
         { length: Math.min(GROUP, length - group * GROUP) },
         (_slot, index) => (
           <InputOTPSlot
-            className="h-11 w-auto min-w-0 flex-1 font-mono text-base"
+            className="h-12 w-auto min-w-0 flex-1 font-mono text-base"
             index={group * GROUP + index}
             key={index}
           />

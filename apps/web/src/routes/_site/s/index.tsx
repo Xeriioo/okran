@@ -1,3 +1,4 @@
+import { IconCloudDownload } from "@tabler/icons-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { InputOTP } from "@tessera/ui/components/input-otp";
 import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
@@ -42,30 +43,29 @@ function RouteComponent() {
   };
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <AuthCard
-        description={m.share_retrieve_description()}
-        title={m.share_retrieve_title()}
-      >
-        <form onSubmit={handleSubmit}>
-          <InputOTP
-            aria-label={m.share_code_label()}
-            autoCapitalize="characters"
-            autoCorrect="off"
-            autoFocus
-            containerClassName="gap-2"
-            inputMode="url"
-            key={codeLength}
-            lang="en"
-            maxLength={codeLength}
-            onChange={handleChange}
-            pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
-            value={code}
-          >
-            <CodeSlots length={codeLength} />
-          </InputOTP>
-        </form>
-      </AuthCard>
-    </div>
+    <AuthCard
+      description={m.share_retrieve_description()}
+      icon={IconCloudDownload}
+      title={m.share_retrieve_title()}
+    >
+      <form onSubmit={handleSubmit}>
+        <InputOTP
+          aria-label={m.share_code_label()}
+          autoCapitalize="characters"
+          autoCorrect="off"
+          autoFocus
+          containerClassName="gap-2"
+          inputMode="url"
+          key={codeLength}
+          lang="en"
+          maxLength={codeLength}
+          onChange={handleChange}
+          pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
+          value={code}
+        >
+          <CodeSlots length={codeLength} />
+        </InputOTP>
+      </form>
+    </AuthCard>
   );
 }

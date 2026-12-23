@@ -22,8 +22,12 @@ export const Route = createFileRoute("/_site")({
   component: SiteLayout,
 });
 
-/** `/s`, where a code is typed, `/s/<code>`, and `/r/<code>` where files are asked for. */
-const SHARE_PAGE = /^\/[rs](?:\/|$)/u;
+/**
+ * The pages with one panel in the middle: `/s`, where a code is typed, `/s/<code>`,
+ * `/r/<code>` where files are asked for, and everything on the way to an account.
+ */
+const PANEL_PAGE =
+  /^\/(?:[rs]|login|register|forgot-password|reset-password|change-password|verify-email|device)(?:\/|$)/u;
 
 function SiteLayout() {
   const pathname = useRouterState({
@@ -32,7 +36,7 @@ function SiteLayout() {
 
   return (
     <>
-      {(pathname === "/" || SHARE_PAGE.test(pathname)) && <DotSea />}
+      {(pathname === "/" || PANEL_PAGE.test(pathname)) && <DotSea />}
       <Header />
       <PageTransition className="min-w-0" transitionKey={pathname}>
         <Outlet />

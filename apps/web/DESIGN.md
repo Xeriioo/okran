@@ -199,6 +199,15 @@ Rounded corners are used consistently but restfully. Primary radius is 8px (md),
 - **Placeholder:** Muted-foreground color for accessible placeholder text.
 - **File input:** Styled file button with foreground text, no visible file input styling.
 
+### Panels
+
+Every public page is one panel on the sea of dots (`components/panel.tsx`): a raised layer that says what the page is about, and a lower one with what goes with it.
+
+- **Raised layer:** a dot glyph on a dot surface, then the title, then one line only when it tells the visitor something they need. Errors that concern the whole page go here, in place of that line, as plain destructive text.
+- **Lower layer:** fields (48px high, 16px text), one `PanelButton` in the primary colour, then lesser actions (40px, outline or ghost). A hairline separates two different ways to do the same thing.
+- **Under the panel:** the way to another page, on calm sea (`data-calm-sea`).
+- **Pages on the way to an account** use `AuthCard`, which is that panel with a page around it. Steps of one flow keep the same `AuthCard` mounted, so the dots regroup into the next glyph. On sign-in a single provider is the main action and comes before the password; with sign-ups closed too, the password form waits behind a button.
+
 ### Cards
 
 - **Background:** Card color, distinct from page background.

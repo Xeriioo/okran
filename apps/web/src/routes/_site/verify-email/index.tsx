@@ -19,11 +19,5 @@ export const Route = createFileRoute("/_site/verify-email/")({
 function RouteComponent() {
   const { token } = Route.useSearch();
 
-  return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <VerifyEmailCard token={token} />
-      </div>
-    </div>
-  );
+  return <VerifyEmailCard token={token} />;
 }
