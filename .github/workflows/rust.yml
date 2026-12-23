@@ -865,10 +865,10 @@ jobs:
           compression-level: 0
           retention-days: 1
 
-  # Pushes the image main just built and tested as `:sha-<commit>`, which
-  # `fork-image.yml` only has to name when that commit is tagged. Its own job for
-  # the same reason as `publish` below, which pushes the same name, for both
-  # architectures, when `PUBLISH_IMAGES` is set.
+  # Pushes the image main just built and tested as `:sha-<commit>`, to
+  # try a commit before its release. Its own job for the same reason as `publish`
+  # below, which pushes the same name, for both architectures, when
+  # `PUBLISH_IMAGES` is set.
   publish-tested:
     name: publish tested image
     runs-on: ubuntu-latest
@@ -927,7 +927,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Image names must be lowercase; the owner is `Limatura`.
+      # Image names must be lowercase; the owner is `Xeriioo`.
       - name: Image name
         id: image
         run: echo "name=ghcr.io/${REPO,,}" >> "$GITHUB_OUTPUT"
@@ -945,8 +945,8 @@ jobs:
           tags: |
             ${{ steps.image.outputs.name }}:main
             ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
-          # Both platforms, unlike the docker job's build; `nightly.yml` and
-          # `release.yml` read this cache.
+          # Both platforms, unlike the docker job's build; `release.yml`
+          # reads this cache.
           cache-from: |
             type=gha,scope=server
             type=gha,scope=publish

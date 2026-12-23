@@ -1,5 +1,5 @@
 # The `tess` command, from the archive the release already built and tested.
-# `fork-image.yml` runs this with PKGVER set and tess-linux-<arch>.tar.gz
+# `release.yml` runs this with PKGVER set and tess-linux-<arch>.tar.gz
 # beside it, so nothing is downloaded or compiled here.
 pkgname=tessera-cli
 pkgver="${PKGVER:?set PKGVER to the release version}"

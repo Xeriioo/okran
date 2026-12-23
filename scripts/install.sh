@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs `tess`, the Tessera command-line client, from a GitHub Release.
 #
-#   curl -fsSL https://raw.githubusercontent.com/Limatura/tessera/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Xeriioo/tessera/main/scripts/install.sh | sh
 #   curl -fsSL .../install.sh | sh -s -- --version 0.1.0 --dir /usr/local/bin
 #
 # Without --version it installs the latest release that is not a pre-release.
@@ -10,7 +10,7 @@
 # the release page.
 set -eu
 
-repo=${TESS_REPO:-Limatura/tessera}
+repo=${TESS_REPO:-Xeriioo/tessera}
 version=${TESS_VERSION:-}
 dir=${TESS_INSTALL_DIR:-"$HOME/.local/bin"}
 

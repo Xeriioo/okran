@@ -27,7 +27,7 @@ function helpLinks(): { icon: React.ReactNode; title: string; url: string }[] {
     {
       icon: <IconBug />,
       title: m.nav_report_bug(),
-      url: "https://github.com/Limatura/tessera/issues",
+      url: "https://github.com/Xeriioo/tessera/issues",
     },
     {
       icon: <IconFileDescription />,
