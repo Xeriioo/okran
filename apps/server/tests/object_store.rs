@@ -36,11 +36,11 @@
 //!   -v /tmp/garage.toml:/etc/garage.toml:ro \
 //!   -e GARAGE_RPC_SECRET=$(openssl rand -hex 32) \
 //!   -e GARAGE_DEFAULT_ACCESS_KEY=okrantest \
-//!   -e GARAGE_DEFAULT_SECRET_KEY=okrantestsecret \
+//!   -e GARAGE_DEFAULT_SECRET_KEY=okran-test-secret \
 //!   -e GARAGE_DEFAULT_BUCKET=okran \
 //!   dxflrs/garage:v2.6.0 /garage server --single-node --default-bucket
 //!
-//! AWS_ACCESS_KEY_ID=okrantest AWS_SECRET_ACCESS_KEY=okrantestsecret \
+//! AWS_ACCESS_KEY_ID=okrantest AWS_SECRET_ACCESS_KEY=okran-test-secret \
 //! AWS_REGION=garage AWS_ENDPOINT=http://127.0.0.1:3900 \
 //! AWS_ALLOW_HTTP=true AWS_VIRTUAL_HOSTED_STYLE_REQUEST=false \
 //! OKRAN_TEST_STORAGE_URL=s3://okran \

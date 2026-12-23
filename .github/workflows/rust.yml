@@ -433,7 +433,7 @@ jobs:
             -v /tmp/garage/garage.toml:/etc/garage.toml:ro \
             -e GARAGE_RPC_SECRET="$(openssl rand -hex 32)" \
             -e GARAGE_DEFAULT_ACCESS_KEY=okrantest \
-            -e GARAGE_DEFAULT_SECRET_KEY=okrantestsecret \
+            -e GARAGE_DEFAULT_SECRET_KEY=okran-test-secret \
             -e GARAGE_DEFAULT_BUCKET=okran \
             dxflrs/garage:v2.6.0 /garage server --single-node --default-bucket
           for _ in $(seq 1 60); do
@@ -460,7 +460,7 @@ jobs:
         run: |
           docker run -d --name okran-rustfs -p 19002:9000 \
             -e RUSTFS_ACCESS_KEY=okrantest \
-            -e RUSTFS_SECRET_KEY=okrantestsecret \
+            -e RUSTFS_SECRET_KEY=okran-test-secret \
             rustfs/rustfs:1.1.0
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:19002 && break
@@ -468,7 +468,7 @@ jobs:
           done
           for name in okran okran-cold; do
             docker run --rm --network host rclone/rclone:1.76.1 mkdir \
-              ":s3,provider=Other,access_key_id=okrantest,secret_access_key=okrantestsecret,endpoint='http://127.0.0.1:19002':$name"
+              ":s3,provider=Other,access_key_id=okrantest,secret_access_key=okran-test-secret,endpoint='http://127.0.0.1:19002':$name"
           done
 
       # Containers are created with a Shared Key signature; `LC_ALL=C` keeps `date` unlocalised.
@@ -521,7 +521,7 @@ jobs:
           OKRAN_TEST_STORAGE_URL: s3://okran
           OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
           AWS_ACCESS_KEY_ID: okrantest
-          AWS_SECRET_ACCESS_KEY: okrantestsecret
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: garage
           AWS_ENDPOINT: http://127.0.0.1:3900
           AWS_ALLOW_HTTP: "true"
@@ -535,7 +535,7 @@ jobs:
           OKRAN_TEST_STORAGE_URL: s3://okran
           OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
           AWS_ACCESS_KEY_ID: okrantest
-          AWS_SECRET_ACCESS_KEY: okrantestsecret
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:19002
           AWS_ALLOW_HTTP: "true"
@@ -571,7 +571,7 @@ jobs:
         run: |
           docker run -d --name okran-minio -p 19100:9000 \
             -e MINIO_ROOT_USER=okrantest \
-            -e MINIO_ROOT_PASSWORD=okrantestsecret \
+            -e MINIO_ROOT_PASSWORD=okran-test-secret \
             pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:19100 && break
@@ -583,7 +583,7 @@ jobs:
         run: |
           cat > /tmp/seaweed-s3.json <<'JSON'
           {"identities":[{"name":"okran",
-            "credentials":[{"accessKey":"okrantest","secretKey":"okrantestsecret"}],
+            "credentials":[{"accessKey":"okrantest","secretKey":"okran-test-secret"}],
             "actions":["Admin","Read","Write","List","Tagging"]}]}
           JSON
           docker run -d --name okran-seaweed -p 18333:8333 \
@@ -599,7 +599,7 @@ jobs:
         run: |
           docker run -d --name okran-versity -p 18111:7070 \
             -e ROOT_ACCESS_KEY_ID=okrantest \
-            -e ROOT_SECRET_ACCESS_KEY=okrantestsecret \
+            -e ROOT_SECRET_ACCESS_KEY=okran-test-secret \
             versity/versitygw:v1.12.0 posix /tmp/vgw
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:18111 && break
@@ -623,7 +623,7 @@ jobs:
           for port in 19100 18333 18111 18090; do
             for name in okran okran-cold; do
               docker run --rm --network host rclone/rclone:1.76.1 mkdir \
-                ":s3,provider=Other,access_key_id=okrantest,secret_access_key=okrantestsecret,endpoint='http://127.0.0.1:$port':$name"
+                ":s3,provider=Other,access_key_id=okrantest,secret_access_key=okran-test-secret,endpoint='http://127.0.0.1:$port':$name"
             done
           done
 
@@ -632,7 +632,7 @@ jobs:
           OKRAN_TEST_STORAGE_URL: s3://okran
           OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
           AWS_ACCESS_KEY_ID: okrantest
-          AWS_SECRET_ACCESS_KEY: okrantestsecret
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:19100
           AWS_ALLOW_HTTP: "true"
@@ -646,7 +646,7 @@ jobs:
           OKRAN_TEST_STORAGE_URL: s3://okran
           OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
           AWS_ACCESS_KEY_ID: okrantest
-          AWS_SECRET_ACCESS_KEY: okrantestsecret
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:18333
           AWS_ALLOW_HTTP: "true"
@@ -660,7 +660,7 @@ jobs:
           OKRAN_TEST_STORAGE_URL: s3://okran
           OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
           AWS_ACCESS_KEY_ID: okrantest
-          AWS_SECRET_ACCESS_KEY: okrantestsecret
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:18111
           AWS_ALLOW_HTTP: "true"
@@ -675,7 +675,7 @@ jobs:
           OKRAN_TEST_STORAGE_URL: s3://okran
           OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
           AWS_ACCESS_KEY_ID: okrantest
-          AWS_SECRET_ACCESS_KEY: okrantestsecret
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:18090
           AWS_ALLOW_HTTP: "true"
