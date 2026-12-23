@@ -296,11 +296,11 @@ parking_lot = "0.13"
 rust-embed = "8.12"
 # Checking an operator's own card layout before it is drawn.
 #
-# Already in the tree (`takumi-html` parses with them), but used directly here:
-# the check is about which elements and attributes a layout uses, and takumi
-# returns a laid-out node tree with that information already discarded.
-html5ever = { version = "0.39", optional = true }
-markup5ever_rcdom = { version = "0.39", optional = true }
+# The check is about which elements and attributes a layout uses, and takumi
+# returns a laid-out node tree with that information already discarded. The two
+# versions move together: `markup5ever_rcdom` requires its `html5ever`.
+html5ever = { version = "0.40", optional = true }
+markup5ever_rcdom = { version = "0.40", optional = true }
 
 # Syntax colouring for the card a text share gets.
 #
