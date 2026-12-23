@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use sea_orm::{
     ActiveValue::Set,
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, PaginatorTrait as _, QueryFilter,
-    QueryOrder as _, QuerySelect as _, QueryTrait as _, TransactionTrait as _,
+    QueryOrder as _, QuerySelect as _, QueryTrait as _,
     sea_query::{Expr, SimpleExpr},
 };
 use tessera_core::{RequestId, RoleId, ShareId, UploadId, UserId};
@@ -332,7 +332,7 @@ impl UploadRepository {
         expires_at: OffsetDateTime,
     ) -> Result<Upload, UploadRepositoryError> {
         let id = UploadId::generate();
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         UploadEntity::insert(upload::ActiveModel {
             id: Set(id.to_string()),
             share_id: Set(new.share_id.map(|id| id.to_string())),
@@ -491,7 +491,7 @@ impl UploadRepository {
         parts: &[TakenPart],
         now: OffsetDateTime,
     ) -> Result<bool, UploadRepositoryError> {
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         for part in parts {
             UploadPartEntity::insert(upload_part::ActiveModel {
                 upload_id: Set(id.to_string()),

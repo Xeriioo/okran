@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use sea_orm::{
     ActiveValue::Set, ColumnTrait as _, DatabaseConnection, EntityTrait as _, QueryFilter as _,
-    QueryOrder as _, TransactionTrait as _,
+    QueryOrder as _,
 };
 use tessera_core::{ApiTokenId, Permission, PermissionSet, UserId};
 use time::OffsetDateTime;
@@ -129,7 +129,7 @@ impl ApiTokenRepository {
             revoked_at: None,
         };
 
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         ApiTokenEntity::insert(api_token::ActiveModel {
             id: Set(token.id.to_string()),
             user_id: Set(token.user_id.to_string()),
