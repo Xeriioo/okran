@@ -148,7 +148,7 @@ start_s3proxy() {
 }
 
 suite() {
-  cargo nextest run --locked -p okran-server --test it --all-features --profile stores \
+  cargo nextest run --locked --workspace --all-features --test it --profile stores \
     --run-ignored all "$@"
 }
 both='test(/^object_store(_multipart)?::/)'

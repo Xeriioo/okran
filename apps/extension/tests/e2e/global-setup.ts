@@ -89,9 +89,11 @@ function prepareExtension(scratch: string, origins: string[]): string {
 async function startOkran(scratch: string) {
   const port = await freePort();
   const dataDir = path.join(scratch, "data");
+  // The server refuses an `OKRAN_` variable it does not know, and this one is ours.
+  const { OKRAN_SERVER_BIN: _, ...inherited } = process.env;
   const child = spawn(SERVER_BIN, [], {
     env: {
-      ...process.env,
+      ...inherited,
       OKRAN_AUTH__ADMIN_PASSWORD: ADMIN_PASSWORD,
       OKRAN_DATABASE__URL: `sqlite://${dataDir}/okran.db?mode=rwc`,
       OKRAN_SERVER__ASSETS_DIR: WEB,

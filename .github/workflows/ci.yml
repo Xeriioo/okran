@@ -346,12 +346,13 @@ jobs:
       - uses: ./.github/actions/rust
         with:
           cache-key: test
-          # `test` saves the cache these share.
+          # `test` saves the cache these share. It only fits a build that picks
+          # the same features, hence `--workspace` below for one package's tests.
           save-cache: "false"
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
         with: { tool: cargo-nextest }
       - name: Build the suite
-        run: cargo nextest run --locked -p okran-server --test it --all-features --no-run
+        run: cargo nextest run --locked --workspace --all-features --test it --no-run
 
       # Over TCP: during its first start each one runs a private server that
       # answers on the socket only, before the account exists.
@@ -375,7 +376,7 @@ jobs:
         env:
           OKRAN_TEST_DATABASE_URL: postgres://okran:okran@localhost:5432/okran_test
         run: |
-          cargo nextest run --locked -p okran-server --test it --all-features --profile ci \
+          cargo nextest run --locked --workspace --all-features --test it --profile ci \
             --run-ignored all -E 'test(/^backends::/)'
 
       # Runs even when PostgreSQL failed, so one run reports both.
@@ -384,7 +385,7 @@ jobs:
         env:
           OKRAN_TEST_DATABASE_URL: mysql://okran:okran@localhost:3306/okran_test
         run: |
-          cargo nextest run --locked -p okran-server --test it --all-features --profile ci \
+          cargo nextest run --locked --workspace --all-features --test it --profile ci \
             --run-ignored all -E 'test(/^backends::/)'
 
   storage:
@@ -408,12 +409,13 @@ jobs:
       - uses: ./.github/actions/rust
         with:
           cache-key: test
-          # `test` saves the cache these share.
+          # `test` saves the cache these share. It only fits a build that picks
+          # the same features, hence `--workspace` below for one package's tests.
           save-cache: "false"
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
         with: { tool: cargo-nextest }
       - name: Build the suite
-        run: cargo nextest run --locked -p okran-server --test it --all-features --no-run
+        run: cargo nextest run --locked --workspace --all-features --test it --no-run
       - name: Wait for the stores
         run: |
           for _ in $(seq 1 180); do
@@ -443,7 +445,7 @@ jobs:
             echo "no second bucket configured; skipping the cross-bucket test"
             filter="${filter} - test(a_file_is_read_from_the_bucket_it_names)"
           fi
-          cargo nextest run --locked -p okran-server --test it --all-features --profile stores \
+          cargo nextest run --locked --workspace --all-features --test it --profile stores \
             --run-ignored all -E "$filter"
 
       - name: What the stores said, if a suite failed
@@ -700,10 +702,10 @@ jobs:
           OKRAN_FEATURES__ENCRYPTION=true \
             nohup "$RUNNER_TEMP/okran-server" > "$RUNNER_TEMP/okran-e2e-server.log" 2>&1 &
           for _ in $(seq 1 120); do
-            curl -sf -o /dev/null http://127.0.0.1:12923/api/v1/health && exit 0
+            curl -sf -o /dev/null http://127.0.0.1:12923/health && exit 0
             sleep 0.5
           done
-          echo "::error::okran-server did not answer /api/v1/health within 60 seconds"
+          echo "::error::okran-server did not answer /health within 60 seconds"
           cat "$RUNNER_TEMP/okran-e2e-server.log"
           exit 1
 
