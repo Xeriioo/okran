@@ -39,7 +39,7 @@ export default defineConfig(({ command }) => ({
     // dependency pulled into the main bundle by mistake still trips it.
     chunkSizeWarningLimit: 800,
     // The many small shared chunks are left as they are. Grouping them was
-    // measured four ways over HTTP/2: fewer requests, but every page loaded 45 %
+    // measured three ways over HTTP/2: fewer requests, but every page loaded 45 %
     // more code or worse, and showed up 0.2 to 0.4 s later.
   },
   test: {
