@@ -119,40 +119,10 @@ export interface SendResponse {
 }
 
 /**
- * Sends a body with upload progress where the platform has a way to report it.
- *
- * `fetch` has no upload progress events, so this uses `XMLHttpRequest` where
- * it exists (a page, Firefox's extension background). A Chrome extension's
- * service worker has no `XMLHttpRequest`, so there it is `fetch`, and progress
- * jumps to 100 when the request finishes; a resumable upload still moves
- * part by part.
+ * Sends a body and reports its progress. `XMLHttpRequest`, because `fetch` has
+ * no upload progress events.
  */
 export function send(
-  context: Context,
-  sending: SendRequest
-): Promise<SendResponse> {
-  if (typeof XMLHttpRequest === "undefined") {
-    return sendWithFetch(context, sending);
-  }
-  return sendWithXhr(context, sending);
-}
-
-async function sendWithFetch(
-  context: Context,
-  sending: SendRequest
-): Promise<SendResponse> {
-  const response = await request(context, sending.path, {
-    body: sending.body,
-    headers: sending.headers,
-    method: sending.method,
-    signal: sending.signal,
-  });
-  sending.onProgress?.(100);
-  const body: unknown = await response.json().catch(() => null);
-  return { body, status: response.status };
-}
-
-function sendWithXhr(
   context: Context,
   sending: SendRequest
 ): Promise<SendResponse> {

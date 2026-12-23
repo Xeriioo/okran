@@ -43,8 +43,7 @@ COPY packages/config/package.json packages/config/
 COPY packages/crypto/package.json packages/crypto/
 
 # `--filter web...` pulls in the SPA the binary embeds (the admin panel is part
-# of it) and everything it depends on, and nothing else: no docs site, no
-# extension.
+# of it) and everything it depends on, and nothing else: no docs site.
 # `--frozen-lockfile` makes an undeclared dependency fail the build instead of
 # quietly resolving.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \

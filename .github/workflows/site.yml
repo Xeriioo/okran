@@ -1,0 +1,64 @@
+name: site
+
+# Puts okran.app online: every push to main that changes what the site is made
+# of. `ci.yml` has built it and checked its types on the pull request.
+#
+# The version it shows is the server's, so a release deploys it too.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/site/**"
+      - "packages/ui/**"
+      - "packages/config/**"
+      - "apps/server/package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/actions/node/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+# One at a time and never cut short. A newer push waits, then deploys.
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: deploy okran.app
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+      - run: pnpm turbo run build --filter=site
+
+      # Not a dependency of the site: it is 100 MB that every install would pay
+      # for, and only this uses it. The token can edit Workers and nothing else.
+      - name: Deploy
+        working-directory: apps/site
+        run: npx --yes wrangler@4.177.0 deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+
+      # Cloudflare takes up to a minute to serve a new version everywhere.
+      - name: Check it is the one online
+        run: |
+          built=$(sha256sum < apps/site/dist/index.html)
+          for _ in $(seq 1 24); do
+            if [ "$(curl -fsS https://okran.app/ | sha256sum)" = "$built" ]; then
+              echo "okran.app serves this build"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::okran.app does not serve this build after two minutes"
+          exit 1

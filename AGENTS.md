@@ -7,7 +7,6 @@ Self-hosted file sharing: one Rust server with the web app embedded in it, and c
 - `apps/server`: the server. Every business rule lives here.
 - `apps/web`: the React app, with the admin panel under `/admin`. Its standards are in [apps/web/AGENTS.md](apps/web/AGENTS.md), its look in [apps/web/DESIGN.md](apps/web/DESIGN.md).
 - `apps/cli`: `okran`, the command line and full-screen client.
-- `apps/extension`: the browser extension.
 - `apps/dev`: fake sign-in providers and scanner for local work.
 - `crates/`, `packages/`: code shared between them.
 - `docs/`: how the server behaves and why. Read the page for the area you are changing.

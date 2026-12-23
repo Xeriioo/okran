@@ -12,7 +12,7 @@
   "commit": false,
   "privatePackages": { "version": true, "tag": false },
   "ignore": ["site"],
-  "fixed": [["okran-server", "web", "extension"]],
+  "fixed": [["okran-server", "web"]],
   "linked": [],
   "updateInternalDependencies": "patch",
   "snapshot": {

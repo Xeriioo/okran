@@ -20,7 +20,7 @@ Only the latest release receives fixes. Self-hosters should upgrade rather than 
 
 ## Scope
 
-In scope: the server, the web app, the CLI, the browser extension and the Docker image built from this repository.
+In scope: the server, the web app, the CLI and the Docker image built from this repository.
 
 Out of scope:
 

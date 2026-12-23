@@ -1,8 +1,0 @@
-.output
-stats.html
-stats-*.json
-web-ext.config.ts
-
-# Playwright
-/playwright-report/
-/test-results/

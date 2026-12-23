@@ -1,11 +1,8 @@
 /**
- * Making and managing shares, for any client of an Okran instance: the web
- * app, served by the instance itself, and the browser extension, which talks
- * to whichever instance its user configured.
+ * Making and managing shares on an Okran instance.
  *
  * No framework here: everything is a function returning a `Promise`, which a
- * caller wraps in `useMutation`, a service worker's message handler, or
- * nothing at all.
+ * caller wraps in `useMutation` or in nothing at all.
  */
 import { toContext } from "./context";
 import type { UploaderConfig } from "./context";

@@ -50,7 +50,7 @@ body:
     id: client
     attributes:
       label: Browser or client
-      placeholder: Firefox 131, Safari on iOS 18, the CLI, the extension, ...
+      placeholder: Firefox 131, Safari on iOS 18, the CLI, ...
   - type: textarea
     id: logs
     attributes:

@@ -10,7 +10,6 @@ target/
 .tanstack/
 .turbo
 .wrangler/
-.wxt/
 
 # Generated
 apps/web/src/routeTree.gen.ts

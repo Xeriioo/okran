@@ -4,7 +4,7 @@ name: ci
 # diff can affect; the rest are skipped, and `ci ok` counts a skip as a pass.
 #
 # One workflow and not one per language, so that a job can use what another one
-# built: the server is compiled once and three jobs drive it.
+# built: the server is compiled once and the jobs that drive it share it.
 #
 # Main does two things more: it saves the caches, which pull requests only read,
 # and it publishes the image that `release.yml` later puts a version on.
@@ -52,7 +52,6 @@ jobs:
       contract: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.server == 'true' || steps.filter.outputs.contract == 'true' }}
       js: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js == 'true' }}
       web: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.web == 'true' }}
-      extension: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.extension == 'true' }}
       image: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.image == 'true' }}
       publish: ${{ steps.filter.outputs.server == 'true' || steps.filter.outputs.web == 'true' || steps.filter.outputs.image == 'true' }}
       workflows: ${{ steps.filter.outputs.workflows }}
@@ -124,7 +123,7 @@ jobs:
               - "!.config/**"
               - "!*.md"
               - "!docs/**"
-            web: &web
+            web:
               - "apps/web/**"
               - "packages/**"
               - "package.json"
@@ -133,12 +132,6 @@ jobs:
               - "vite.config.ts"
               - ".github/actions/**"
               - ".github/workflows/ci.yml"
-              - "!**/*.md"
-            extension:
-              - "apps/extension/**"
-              - *web
-              # It opens a share in the site, and nothing else of it.
-              - "!apps/web/src/routes/admin/**"
               - "!**/*.md"
             # What can break the image and nothing else: how it is put together.
             # The sources are compiled and tested by the other jobs, and main
@@ -456,7 +449,7 @@ jobs:
 
   # ------------------------------------------------ the server, built once
 
-  # What `fuzz`, `e2e` and `extension e2e` drive. Main keeps the binary under a
+  # What `fuzz` and `e2e` drive. Main keeps the binary under a
   # hash of what it is made of, so a pull request that leaves the server alone
   # compiles nothing.
   server:
@@ -465,7 +458,7 @@ jobs:
     timeout-minutes: 20
     needs: changes
     if: >-
-      needs.changes.outputs.contract == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.extension == 'true'
+      needs.changes.outputs.contract == 'true' || needs.changes.outputs.web == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -479,8 +472,7 @@ jobs:
         if: steps.built.outputs.cache-hit != 'true'
         with:
           cache-key: server
-      # No web bundle: `e2e` serves the pages itself, and `extension e2e` points
-      # the server at a directory.
+      # No web bundle: `e2e` serves the pages itself.
       - name: Build
         if: steps.built.outputs.cache-hit != 'true'
         run: |
@@ -730,42 +722,6 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # The browser extension, loaded into Chromium against a real server
-  # (apps/extension/tests/e2e): right-click uploads, the popup, sign-in through
-  # the site. Its Playwright setup starts the server itself, pointed at the site
-  # built here.
-  extension-e2e:
-    name: extension e2e
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: [changes, server]
-    if: needs.changes.outputs.extension == 'true'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/node
-      - uses: ./.github/actions/playwright
-        with:
-          package: extension
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: okran-server
-          path: ${{ runner.temp }}
-      - run: pnpm turbo run build --filter=web
-      - name: Run the tests
-        run: |
-          chmod +x "$RUNNER_TEMP/okran-server"
-          OKRAN_SERVER_BIN="$RUNNER_TEMP/okran-server" pnpm --filter extension test:e2e
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: extension-playwright-report
-          path: apps/extension/playwright-report/
-          retention-days: 14
-          if-no-files-found: ignore
-
   # ------------------------------------------------------------- the image
 
   # Only for a pull request that changes how the image is put together, and with
@@ -986,7 +942,7 @@ jobs:
     name: ci ok
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [changes, checks, features, test, backends, storage, server, fuzz, web, e2e, extension-e2e, image, workflows]
+    needs: [changes, checks, features, test, backends, storage, server, fuzz, web, e2e, image, workflows]
     if: always()
     steps:
       - name: Every job passed or was skipped

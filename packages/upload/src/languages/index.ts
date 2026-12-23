@@ -6,7 +6,7 @@
  * Adding a language:
  *
  * 1. `languages.json`: its name, its extensions, the files known by name. The
- *    site's select, the extension and `okran` (which embeds the file) follow.
+ *    site's select and `okran` (which embeds the file) follow.
  * 2. `rules.json`: guessing it from the text, if it can be told apart, with a
  *    text to recognise in `examples.json`
  * 3. `GRAMMARS` in apps/web `lib/shiki.ts`: highlighting on the share page

@@ -13,7 +13,7 @@ export interface Group {
 const GUIDES: [string, string[]][] = [
   ["Start", ["install", "reverse-proxy", "upgrade", "backup"]],
   ["Share", ["share", "encryption", "requests", "collaborate"]],
-  ["Tools", ["terminal", "extension", "api"]],
+  ["Tools", ["terminal", "api"]],
   ["People", ["users", "sign-in", "limits"]],
   [
     "Run the server",
