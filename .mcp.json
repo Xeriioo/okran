@@ -1,9 +1,5 @@
 {
   "mcpServers": {
-    "better-t-stack": {
-      "command": "pnpm",
-      "args": ["dlx", "create-better-t-stack@latest", "mcp"]
-    },
     "context7": {
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp"]
@@ -11,14 +7,6 @@
     "shadcn": {
       "command": "npx",
       "args": ["-y", "shadcn@latest", "mcp"]
-    },
-    "better-auth": {
-      "type": "http",
-      "url": "https://mcp.inkeep.com/better-auth/mcp"
-    },
-    "magicuidesign-mcp": {
-      "command": "npx",
-      "args": ["-y", "@magicuidesign/mcp@latest"]
     }
   }
 }

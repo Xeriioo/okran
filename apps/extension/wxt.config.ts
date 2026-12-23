@@ -10,7 +10,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: "__MSG_extName__",
     description: "__MSG_extDescription__",
-    default_locale: "zh_TW",
+    default_locale: "en",
     action: { default_title: "__MSG_extName__" },
     permissions: [
       // The right-click menu.

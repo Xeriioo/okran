@@ -95,9 +95,7 @@ jobs:
       - run: pnpm turbo run check-types ${TURBO_SCM_BASE:+--affected}
         if: steps.scope.outputs.web == 'true'
 
-      # Format and lint, from the root vite.config.ts. apps/docs is a separate
-      # git submodule (tessera-docs) with its own config; Vite+ uses the root
-      # config and never a nested one, and apps/docs is in its ignore patterns.
+      # Format and lint, from the root vite.config.ts.
       #
       # Not filtered by --affected: it walks the whole tree in one process
       # either way, so narrowing its input would only add bookkeeping for no

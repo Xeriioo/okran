@@ -118,7 +118,6 @@
   "header_dashboard": "Dashboard",
   "header_home": "Home",
   "home_api_status": "API Status",
-  "home_description": "The default locale is set to Traditional Chinese.",
   "home_subtitle": "This app uses the shared monorepo i18n package.",
   "home_title": "Welcome to the Web app",
   "share_retrieve_title": "Retrieve a share",

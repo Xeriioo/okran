@@ -35,8 +35,6 @@
     "@codemirror/legacy-modes": "6.5.5",
     "@hookform/resolvers": "^7.0.25",
     "@inlang/paraglide-js": "^3.5.1",
-    "@number-flow/react": "^0.6.2",
-    "@shikijs/engine-javascript": "4.8.0",
     "@shikijs/langs": "4.8.0",
     "@shikijs/themes": "4.8.0",
     "@simplewebauthn/browser": "^14.2.0",

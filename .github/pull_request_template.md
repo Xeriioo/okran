@@ -1,4 +1,4 @@
-<!-- English or Chinese are both fine. See CONTRIBUTING.md for the checks CI runs. -->
+<!-- English or French are both fine. See CONTRIBUTING.md for the checks CI runs. -->
 
 ## What and why
 

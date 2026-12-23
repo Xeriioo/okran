@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for wanting to help. Issues and pull requests are welcome in English or Chinese.
+Thanks for wanting to help. Issues and pull requests are welcome in English or French.
 
 Found a security problem? Do not open an issue; see [SECURITY.md](SECURITY.md).
 
@@ -23,7 +23,7 @@ On first start the server creates an administrator and prints its password in th
 
 ## Layout
 
-- `apps/server`: the Rust server. All business rules live here. Its [README](apps/server/README.md) covers configuration, storage, testing and the lint policy in detail.
+- `apps/server`: the Rust server. All business rules live here. Its [README](../apps/server/README.md) covers configuration, storage, testing and the lint policy in detail.
 - `apps/web`: the React app, the admin panel under `/admin` included.
 - `apps/cli`, `apps/extension`: other clients of the same API.
 - `crates/`, `packages/`: code shared between them.
@@ -66,6 +66,5 @@ cargo insta review   # accept the updated contract snapshot
 - Keep one change per pull request.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `fix: ...`, `feat(web): ...`. `pnpm commit` walks you through one.
 - Add tests for behaviour you change. A bug fix should come with a test that fails without it.
-- Changes to the web app are reviewed by the frontend maintainer before merging.
 
-By contributing you agree that your work is licensed under the [AGPL-3.0](LICENSE), like the rest of the project.
+By contributing you agree that your work is licensed under the [AGPL-3.0](../LICENSE), like the rest of the project.

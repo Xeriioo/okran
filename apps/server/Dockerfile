@@ -39,7 +39,6 @@ COPY apps/web/package.json apps/web/
 COPY packages/api/package.json packages/api/
 COPY packages/auth/package.json packages/auth/
 COPY packages/ui/package.json packages/ui/
-COPY packages/env/package.json packages/env/
 COPY packages/config/package.json packages/config/
 COPY packages/crypto/package.json packages/crypto/
 

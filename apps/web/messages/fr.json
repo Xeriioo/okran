@@ -118,7 +118,6 @@
   "header_dashboard": "Tableau de bord",
   "header_home": "Accueil",
   "home_api_status": "État de l’API",
-  "home_description": "La langue par défaut est l’anglais.",
   "home_subtitle": "Cette application utilise le paquet i18n commun du monorepo.",
   "home_title": "Bienvenue dans l’application web",
   "share_retrieve_title": "Récupérer un partage",

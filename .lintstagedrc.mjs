@@ -18,7 +18,7 @@ export default {
   // files, so a commit touching only *.d.ts would give it an empty target
   // list and it'd exit 1 with "No files found to lint", aborting the hook.
   //
-  // apps/server, apps/docs, packages/ui, and the agent-config dirs are all in
+  // apps/server, packages/ui, and the agent-config dirs are all in
   // the `lint.ignorePatterns` in vite.config.ts (generated/vendored code we don't lint).
   // Same failure mode as *.d.ts: if every staged file falls under one of
   // these, oxlint's target list is empty and it exits 1, aborting the hook.
@@ -27,12 +27,10 @@ export default {
   "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": (files) => {
     const ignoredDirs = [
       "apps/server/",
-      "apps/docs/",
       "packages/ui/",
       ".agents/",
       ".claude/",
       ".codex/",
-      ".roo/",
     ];
     const targets = files.filter(
       (file) =>

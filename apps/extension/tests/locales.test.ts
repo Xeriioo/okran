@@ -2,7 +2,7 @@
  * The translations against each other and against the code.
  *
  * `browser.i18n` never fails on a missing translation: it shows the default
- * locale's (zh_TW) instead, silently. So a key added to one file only, a
+ * locale's (en) instead, silently. So a key added to one file only, a
  * `$2` dropped in translation, or a key nothing uses any more is only ever
  * caught here.
  */
@@ -15,7 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const LOCALES = path.join(ROOT, "locales");
-const DEFAULT_LOCALE = "zh_TW";
+const DEFAULT_LOCALE = "en";
 /** Where keys are used: the code, and the manifest's `__MSG_…__`. */
 const SOURCES = ["entrypoints", "lib", "components", "hooks"];
 
