@@ -25,13 +25,13 @@ On first start the server creates an administrator and prints its password in th
 
 - `apps/server`: the Rust server. All business rules live here. Its [README](../apps/server/README.md) covers configuration, storage, testing and the lint policy in detail.
 - `apps/web`: the React app, the admin panel under `/admin` included.
-- `apps/cli`, `apps/extension`: other clients of the same API.
+- `apps/cli`: the command line, a client of the same API.
 - `crates/`, `packages/`: code shared between them.
 - `docs/`: how the server behaves and why. Read the page for the area you are changing.
 
 ## Releases
 
-A change people will notice comes with a changeset (`pnpm changeset`), saying in plain words what is different and whether it is a patch, minor or major change. On `main`, CI gathers the pending ones in a "chore: release" pull request with the next version and the changelog. Merging it tags the version and publishes everything under that one number: the image, `okran`, the server, the Arch package, the browser extension and the notes.
+A change people will notice comes with a changeset (`pnpm changeset`), saying in plain words what is different and whether it is a patch, minor or major change. On `main`, CI gathers the pending ones in a "chore: release" pull request with the next version and the changelog. Merging it tags the version and publishes everything under that one number: the image, `okran`, the server, the Arch package and the notes.
 
 ## Checks
 

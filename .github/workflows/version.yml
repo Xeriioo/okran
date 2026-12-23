@@ -37,13 +37,11 @@ jobs:
         run: |
           expected=$(node -p "require('./apps/server/package.json').version")
           status=0
-          for app in web extension; do
-            v=$(node -p "require('./apps/$app/package.json').version")
-            if [ "$v" != "$expected" ]; then
-              echo "::error file=apps/$app/package.json::$v, expected $expected (fixed group)"
-              status=1
-            fi
-          done
+          web=$(node -p "require('./apps/web/package.json').version")
+          if [ "$web" != "$expected" ]; then
+            echo "::error file=apps/web/package.json::$web, expected $expected (fixed group)"
+            status=1
+          fi
           cargo=$(sed -n '/^\[workspace\.package\]/,/^\[/ s/^version = "\(.*\)"/\1/p' Cargo.toml)
           if [ "$cargo" != "$expected" ]; then
             echo "::error file=Cargo.toml::$cargo, expected $expected; run scripts/sync-cargo-version.sh"

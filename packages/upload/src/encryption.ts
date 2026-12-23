@@ -40,9 +40,7 @@ export interface Sealing {
 }
 
 /**
- * Makes the key. `ready()` is awaited first; a caller whose bundle cannot find
- * the `.wasm` beside `@okran/crypto` (an extension's service worker) calls
- * `ready(url)` itself beforehand, and this then reuses that load.
+ * Makes the key, once the `.wasm` beside `@okran/crypto` has loaded.
  *
  * Deriving one from a password takes a fraction of a second
  * on a desktop and more on a phone, and blocks while it runs, so this yields a

@@ -645,22 +645,11 @@
 
 @layer base {
   /* Inter has no CJK glyphs, and bundling a CJK face costs megabytes. Use the
-     system's own, per language so zh-CN gets Simplified glyph forms rather than
-     a Traditional or Japanese fallback. The extension sets those `lang` values;
-     the web app, in English or French, only needs the default for file names and
-     shared text. */
+     system's own: the app is in English or French, and these are for file names
+     and shared text. */
   :root {
     --font-cjk:
       "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC";
-  }
-  :root:lang(zh-TW) {
-    --font-cjk:
-      "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC";
-  }
-  /* Not Yu Gothic UI: Windows' condensed UI face, whose narrow kana and tight
-     spacing read as cramped in body text. Meiryo is the roomy Windows fallback. */
-  :root:lang(ja) {
-    --font-cjk: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", Meiryo;
   }
   * {
     @apply border-border outline-ring/50;
