@@ -319,6 +319,7 @@ mod tests {
 
         let cards = Cards::new().expect("the fonts");
         let content = Content::Files(vec![FilePart {
+            item: None,
             id: "file".to_owned(),
             has_preview: false,
             segments: Vec::new(),

@@ -10,6 +10,10 @@ import { Panel, PanelBase, PanelHeading, PanelTop } from "@/components/panel";
 import { PanelButton } from "@/components/panel-button";
 import { useCapabilities } from "@/hooks/use-capabilities";
 import type { PublicFileRequest } from "@/hooks/use-requests";
+import { assignItems } from "@/lib/expected-items";
+import { expiryLabel } from "@/lib/expiry-label";
+import { acceptAttribute, takesFile, typeNames } from "@/lib/file-types";
+import { reportMailedLink } from "@/lib/mailed-link";
 import { thumbnailOf } from "@/lib/thumbnail";
 import { uploader } from "@/lib/uploader";
 import * as m from "@/paraglide/messages";
@@ -23,6 +27,8 @@ import {
 import { SendingFiles } from "@/routes/_site/-components/sending-files";
 import { useFileIntake } from "@/routes/_site/-components/use-file-intake";
 import { useSubmit } from "@/routes/_site/-components/use-submit";
+
+import { ExpectedFiles } from "./expected-files";
 
 /** Asked once per browser: friends answer more than one request. */
 const NAME_KEY = "tessera-sender-name";
@@ -47,26 +53,38 @@ export function AnswerRequest({
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? "");
   const [keepMetadata, setKeepMetadata] = useState(false);
   const [files, setFiles] = useState<FileEntry[]>([]);
+  /** Chosen and not sent yet, where the request says what it expects. */
+  const [chosen, setChosen] = useState<FileEntry[]>([]);
   const [failure, setFailure] = useState<Failure | null>(null);
   const landed = useLanded(status === "done");
 
   const offered = offersMetadata(capabilities, "file");
   const open = status === "idle" && !failure;
+  const listed = request.items.length > 0;
 
-  const send = (entries: FileEntry[]) => {
-    const tooBig = entries.find(
-      ({ file }) => file.size > request.max_file_bytes
-    );
-    if (tooBig) {
-      toast.add({
-        description: m.api_error_payload_too_large_limit({
-          limit: formatBytes(request.max_file_bytes),
-        }),
-        title: tooBig.file.name,
-        type: "error",
-      });
+  useEffect(() => reportMailedLink("opened"), []);
+  useEffect(() => {
+    if (status === "done") {
+      reportMailedLink("done");
+    }
+  }, [status]);
+
+  /** Named, they go to their own lines and wait there; otherwise they leave. */
+  const take = (entries: FileEntry[]) => {
+    if (isRefused(entries, request)) {
       return;
     }
+    if (!listed) {
+      send(entries);
+      return;
+    }
+    setChosen((current) => {
+      const taken = new Set(current.flatMap(({ item }) => item ?? []));
+      return [...current, ...assignItems(entries, request.items, taken)];
+    });
+  };
+
+  const send = (entries: FileEntry[]) => {
     const senderName = name.trim();
     localStorage.setItem(NAME_KEY, senderName);
     setFiles(entries);
@@ -91,66 +109,78 @@ export function AnswerRequest({
     );
   };
 
-  const picker = useFilePicker(send);
+  const picker = useFilePicker(take, acceptAttribute(request.accepts));
   const held = useFileIntake({
     enabled: open,
     guarded: status === "uploading",
-    onFiles: send,
+    onFiles: take,
   });
 
   if (landed) {
-    return <Sent files={files} onAgain={reset} request={request} />;
+    return (
+      <Sent
+        files={files}
+        onAgain={() => {
+          setChosen([]);
+          reset();
+        }}
+        request={request}
+      />
+    );
   }
 
   return (
     <div className="w-full max-w-[29rem]">
       {picker.input}
-      <header
-        className="flex flex-col items-center px-4 pb-6 text-center"
-        data-calm-sea
-      >
-        <p className="text-muted-foreground text-sm">
-          {m.request_from({ name: request.requester ?? "" })}
-        </p>
-        <h1 className="mt-1 text-balance text-2xl leading-tight tracking-tight wrap-anywhere">
-          {request.title}
-        </h1>
-        {request.message && (
-          <p className="mt-2.5 whitespace-pre-line text-pretty text-sm leading-relaxed wrap-anywhere">
-            {request.message}
-          </p>
-        )}
-      </header>
+      <Asked request={request} />
       <Panel>
         <PanelTop>
-          <DropZone
-            failed={failure !== null}
-            held={held}
-            maxBytes={request.max_file_bytes}
-            onClick={() => picker.open()}
-            progress={open ? null : (failure?.at ?? progress)}
-          />
+          {listed && open ? (
+            <ExpectedFiles
+              accepts={request.accepts}
+              files={chosen}
+              held={held !== null}
+              items={request.items}
+              onAdd={(entries, item) => {
+                if (!isRefused(entries, request)) {
+                  setChosen((current) => [
+                    ...current,
+                    ...entries.map((entry) => ({ ...entry, item })),
+                  ]);
+                }
+              }}
+              onRemove={(gone) =>
+                setChosen((current) =>
+                  current.filter((entry) => entry !== gone)
+                )
+              }
+            />
+          ) : (
+            <DropZone
+              failed={failure !== null}
+              held={held}
+              maxBytes={request.max_file_bytes}
+              onClick={() => picker.open()}
+              progress={open ? null : (failure?.at ?? progress)}
+            />
+          )}
         </PanelTop>
         {open ? (
           <PanelBase key="who">
-            <label
-              className="flex items-center justify-between gap-4 text-sm"
-              htmlFor="sender-name"
-            >
-              <span className="shrink-0">{m.request_your_name()}</span>
-              {/* 16px on a phone: iOS zooms the page into anything smaller */}
-              <input
-                autoComplete="name"
-                className="h-9 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-right text-base outline-none transition-colors placeholder:text-muted-foreground hover:bg-tile/60 focus:bg-tile sm:text-sm"
-                id="sender-name"
-                maxLength={64}
-                onChange={(event) => setName(event.target.value)}
-                placeholder={m.request_optional()}
-                value={name}
-              />
-            </label>
+            <SenderName name={name} onChange={setName} />
             {offered && (
               <MetadataField keep={keepMetadata} onChange={setKeepMetadata} />
+            )}
+            {listed && (
+              <PanelButton
+                disabled={chosen.length === 0}
+                label={
+                  chosen.length > 1
+                    ? m.request_send_count({ count: chosen.length })
+                    : m.request_send_one()
+                }
+                onClick={() => send(chosen)}
+              />
             )}
           </PanelBase>
         ) : (
@@ -166,7 +196,7 @@ export function AnswerRequest({
           </PanelBase>
         )}
       </Panel>
-      {open && (
+      {open && !listed && (
         <div className="mt-4 flex justify-center pointer-coarse:hidden">
           <Button
             className="h-8.5 rounded-[0.8125rem] px-3 text-muted-foreground"
@@ -180,6 +210,86 @@ export function AnswerRequest({
         </div>
       )}
     </div>
+  );
+}
+
+/** Says why, when one of these is not something the request takes. */
+function isRefused(entries: FileEntry[], request: PublicFileRequest): boolean {
+  const wrong = entries.find(
+    ({ file }) => !takesFile(request.accepts, file.name)
+  );
+  const offending =
+    wrong ?? entries.find(({ file }) => file.size > request.max_file_bytes);
+  if (!offending) {
+    return false;
+  }
+  toast.add({
+    description: wrong
+      ? m.request_accepts({ types: typeNames(request.accepts) })
+      : m.api_error_payload_too_large_limit({
+          limit: formatBytes(request.max_file_bytes),
+        }),
+    title: offending.file.name,
+    type: "error",
+  });
+  return true;
+}
+
+/** What is wanted, by whom and until when, over the surface that takes it. */
+function Asked({ request }: { request: PublicFileRequest }) {
+  return (
+    <header
+      className="flex flex-col items-center px-4 pb-6 text-center"
+      data-calm-sea
+    >
+      <p className="text-muted-foreground text-sm">
+        {m.request_from({ name: request.requester ?? "" })}
+      </p>
+      <h1 className="mt-1 text-balance text-2xl leading-tight tracking-tight wrap-anywhere">
+        {request.title}
+      </h1>
+      <p className="mt-1.5 text-muted-foreground text-sm">
+        {request.accepts.length > 0 && (
+          <>
+            {m.request_accepts({ types: typeNames(request.accepts) })}
+            {" · "}
+          </>
+        )}
+        {expiryLabel(request.expires_at)}
+      </p>
+      {request.message && (
+        <p className="mt-2.5 whitespace-pre-line text-pretty text-sm leading-relaxed wrap-anywhere">
+          {request.message}
+        </p>
+      )}
+    </header>
+  );
+}
+
+function SenderName({
+  name,
+  onChange,
+}: {
+  name: string;
+  onChange: (name: string) => void;
+}) {
+  return (
+    <label
+      className="flex items-center justify-between gap-4 text-sm"
+      htmlFor="sender-name"
+    >
+      <span className="shrink-0">{m.request_your_name()}</span>
+      {/* 16px on a phone: iOS zooms the page into anything smaller */}
+      <input
+        autoComplete="name"
+        className="h-9 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-right text-base outline-none transition-colors placeholder:text-muted-foreground hover:bg-tile/60 focus:bg-tile sm:text-sm"
+        id="sender-name"
+        maxLength={64}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={m.request_optional()}
+        value={name}
+      />
+    </label>
   );
 }
 

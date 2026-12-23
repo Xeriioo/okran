@@ -1,6 +1,8 @@
 import { Check, Download, LoaderCircle } from "lucide-react";
+import { useEffect } from "react";
 
 import { PanelButton } from "@/components/panel-button";
+import { reportMailedLink } from "@/lib/mailed-link";
 import * as m from "@/paraglide/messages";
 
 export type DownloadState =
@@ -27,13 +29,20 @@ export function DownloadButton({
   secondary?: boolean;
   state: DownloadState;
 }) {
+  const started = state === "started";
+  useEffect(() => {
+    if (started) {
+      reportMailedLink("done");
+    }
+  }, [started]);
+
   const busy = state !== "idle" && state !== "started";
   const inTab = state === "joining" || state === "decrypting";
   return (
     <>
       <PanelButton
         disabled={busy}
-        icon={<StateIcon busy={busy} started={state === "started"} />}
+        icon={<StateIcon busy={busy} started={started} />}
         label={labelOf(state, all)}
         onClick={onClick}
         variant={secondary ? "outline" : "default"}

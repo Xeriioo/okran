@@ -140,6 +140,7 @@ Table file_shares {
   scan_state text
   scan_detail text
   detected_type text
+  item text
 
   Note: '''One file of a file share. One row per share today; `position` is there for when a share can hold several.'''
 }
@@ -214,6 +215,19 @@ Table pending_registrations {
   Note: '''A registration waiting on its address. The account does not exist until the mail is opened, so what would become one waits here instead. That is also what keeps "is this address registered" from being a question anyone can ask.'''
 }
 
+Table recipients {
+  id text [pk, not null]
+  share_id text
+  request_id text
+  email text [not null]
+  token text [not null, unique]
+  sent_at text
+  opened_at text
+  done_at text
+  reminded_at text
+  created_at text [not null]
+}
+
 Table recovery_codes {
   id text [pk, not null]
   user_id text [not null]
@@ -238,6 +252,8 @@ Table requests {
   expires_at text [not null]
   created_at text [not null]
   updated_at text [not null]
+  items text
+  accepts text
 
   Note: '''A link asking people without an account to send files, at `/r/{code}`. What arrives is a row of `shares` belonging to `user_id`. `deposit_count` counts places claimed, not shares received: a place is taken before the bytes arrive, in the statement that compares it with `max_deposits`, and given back if they never become a share. `expires_at` is never empty, since a forgotten link here is an open door into somebody's storage.'''
 }
@@ -424,6 +440,7 @@ Table uploads {
   request_id text
   sender_name text
   private integer [not null]
+  item text
 
   Note: '''A file still arriving. A half-uploaded thing is not a `file_shares` row, because every row of that table is content somebody can fetch and this is not yet. `object_key` is chosen when the upload opens and never recomputed, so a resumed upload writes back to the same place. `declared_bytes` is what the client said, and quota counts that rather than what has arrived, or two people could claim the same free space at once. `request_id`, `sender_name` and `private` are set on one that will become a deposit, and such a session holds one of its request's places until it ends.'''
 }
@@ -502,6 +519,8 @@ Ref: identities.user_id > users.id [delete: cascade]
 Ref: mfa_challenges.user_id > users.id [delete: cascade]
 Ref: passkeys.user_id > users.id [delete: cascade]
 Ref: password_reset_tokens.user_id > users.id [delete: cascade]
+Ref: recipients.request_id > requests.id [delete: cascade]
+Ref: recipients.share_id > shares.id [delete: cascade]
 Ref: recovery_codes.user_id > users.id [delete: cascade]
 Ref: requests.user_id > users.id [delete: cascade]
 Ref: role_permissions.role_id > roles.id [delete: cascade]

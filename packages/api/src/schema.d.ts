@@ -1944,6 +1944,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipients/{token}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Records what the holder of a mailed link did with it.
+         * @description Reported by the page, as `POST /shares/{code}/events` is, and worth as much:
+         *     it tells the sender somebody opened their link and decides nothing. Not by
+         *     the server when the page is fetched, because mail filters fetch every link
+         *     they see.
+         *
+         *     # Errors
+         *
+         *     `400` when `kind` is neither, `429` when the source is asking too often.
+         *     `204` otherwise, for a token nobody has too.
+         */
+        post: operations["record_recipient_event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/requests": {
         parameters: {
             query?: never;
@@ -2015,6 +2043,37 @@ export interface paths {
          *     that code.
          */
         patch: operations["update_request"];
+        trace?: never;
+    };
+    "/api/v1/requests/{code}/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists who a request link was mailed to.
+         * @description # Errors
+         *
+         *     `404` when the caller has no request with that code.
+         */
+        get: operations["list_request_recipients"];
+        put?: never;
+        /**
+         * Mails a request link to people.
+         * @description Each gets a link of their own, so the list says who opened it and who sent
+         *     something. Whoever has not is reminded once, a day before it ends.
+         *
+         *     # Errors
+         *
+         *     As `POST /shares/{code}/recipients`.
+         */
+        post: operations["mail_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/sessions": {
@@ -2370,6 +2429,43 @@ export interface paths {
         get: operations["watch_managed_share"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shares/{code}/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists who a share was mailed to.
+         * @description # Errors
+         *
+         *     `404` when the caller has no share with that code.
+         */
+        get: operations["list_share_recipients"];
+        put?: never;
+        /**
+         * Mails a share to people.
+         * @description Each gets a link of their own, so the list says who opened it and who
+         *     downloaded it. Whoever has not is reminded once, a day before it expires.
+         *
+         *     The mail never carries what opens a protected share. A password has to reach
+         *     them another way, and a share whose key is in its link cannot be mailed at
+         *     all: this server does not have the key.
+         *
+         *     # Errors
+         *
+         *     `400` for an address that is not one, `403` until the caller has confirmed
+         *     their own, `404` when they have no share with that code, `409` when the
+         *     instance does not mail links, `429` past the day's number of addresses.
+         */
+        post: operations["mail_share"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3405,6 +3501,11 @@ export interface components {
             /** @description Whether an upload may be end-to-end encrypted. See `docs/encryption.md`. */
             encryption: boolean;
             /**
+             * @description Whether a signed-in account can have its links mailed from here. See
+             *     `POST /shares/{code}/recipients`.
+             */
+            invitations: boolean;
+            /**
              * Format: int64
              * @description The longest lifetime an uploader may ask for, in hours.
              *
@@ -3627,12 +3728,29 @@ export interface components {
          */
         CreateRequestRequest: {
             /**
+             * @description The file extensions it takes, up to 30. Omit for any.
+             * @example [
+             *       "pdf",
+             *       "jpg"
+             *     ]
+             */
+            accepts?: string[];
+            /**
              * Format: int64
              * @description How long from now it takes files, up to 2160 hours (90 days). Omit for
              *     168, a week.
              * @example 168
              */
             expires_in_hours?: number | null;
+            /**
+             * @description What is expected, by name, up to 30 of them. Senders say which one each
+             *     file is. Omit to ask for files in general.
+             * @example [
+             *       "Passport",
+             *       "Proof of address"
+             *     ]
+             */
+            items?: string[];
             /**
              * Format: int32
              * @description How many times it may be answered. Omit for no limit.
@@ -4019,7 +4137,7 @@ export interface components {
          *     change, and `details` carries what a translation needs.
          * @enum {string}
          */
-        ErrorCode: "not_found" | "not_signed_in" | "permission_denied" | "session_required" | "password_change_required" | "payload_too_large" | "insufficient_storage" | "range_not_satisfiable" | "too_many_requests" | "scanning" | "unsupported_media_type" | "timeout" | "unavailable" | "internal" | "invalid_body" | "invalid_query" | "invalid_path" | "body_empty" | "body_incomplete" | "body_length_mismatch" | "value_empty" | "value_length" | "value_invalid" | "value_reserved" | "value_out_of_range" | "conflicting_fields" | "invalid_credentials" | "current_password_incorrect" | "reauthentication_required" | "mfa_code_incorrect" | "mfa_challenge_unusable" | "mfa_already_enabled" | "passkey_rejected" | "passkey_invalid" | "passkey_already_registered" | "password_breached" | "registration_closed" | "invite_required" | "invite_unusable" | "registration_link_unusable" | "reset_link_unusable" | "verification_link_unusable" | "device_authorization_pending" | "device_authorization_denied" | "device_code_unusable" | "username_taken" | "email_taken" | "account_exists" | "email_already_verified" | "last_administrator" | "last_sign_in_method" | "unknown_permission" | "role_name_taken" | "builtin_role_immutable" | "share_password_required" | "share_password_incorrect" | "share_expired" | "share_exhausted" | "share_content_removed" | "share_is_file" | "share_encrypted" | "share_password_is_key" | "share_is_text" | "text_too_large" | "code_space_exhausted" | "archive_too_large_for_zip" | "encryption_disabled" | "encryption_invalid" | "alias_taken" | "alias_needs_password" | "share_previews_full" | "request_password_required" | "request_password_incorrect" | "request_expired" | "request_closed" | "request_full" | "upload_offset_mismatch" | "upload_exceeds_length" | "upload_conflict" | "upload_chunk_too_small" | "upload_parts_mismatch" | "upload_not_direct" | "upload_direct_unavailable" | "upload_abandoned" | "resumable_unsupported" | "file_type_blocked" | "anonymous_upload_disabled" | "setting_unknown" | "setting_secret" | "setting_fixed_at_boot" | "setting_invalid" | "confirmation_required" | "provider_insecure" | "provider_unreachable" | "backend_unreachable" | "backend_credential_unreadable" | "backend_credentials_required" | "backend_name_taken" | "backend_in_use" | "invalid_hash_prefix" | "invalid_configuration";
+        ErrorCode: "not_found" | "not_signed_in" | "permission_denied" | "session_required" | "password_change_required" | "payload_too_large" | "insufficient_storage" | "range_not_satisfiable" | "too_many_requests" | "scanning" | "unsupported_media_type" | "timeout" | "unavailable" | "internal" | "invalid_body" | "invalid_query" | "invalid_path" | "body_empty" | "body_incomplete" | "body_length_mismatch" | "value_empty" | "value_length" | "value_invalid" | "value_reserved" | "value_out_of_range" | "conflicting_fields" | "invalid_credentials" | "current_password_incorrect" | "reauthentication_required" | "mfa_code_incorrect" | "mfa_challenge_unusable" | "mfa_already_enabled" | "passkey_rejected" | "passkey_invalid" | "passkey_already_registered" | "password_breached" | "registration_closed" | "invite_required" | "invite_unusable" | "registration_link_unusable" | "reset_link_unusable" | "verification_link_unusable" | "device_authorization_pending" | "device_authorization_denied" | "device_code_unusable" | "email_not_verified" | "mail_disabled" | "username_taken" | "email_taken" | "account_exists" | "email_already_verified" | "last_administrator" | "last_sign_in_method" | "unknown_permission" | "role_name_taken" | "builtin_role_immutable" | "share_password_required" | "share_password_incorrect" | "share_expired" | "share_exhausted" | "share_content_removed" | "share_is_file" | "share_encrypted" | "share_password_is_key" | "share_is_text" | "text_too_large" | "code_space_exhausted" | "archive_too_large_for_zip" | "encryption_disabled" | "encryption_invalid" | "alias_taken" | "alias_needs_password" | "share_previews_full" | "request_password_required" | "request_password_incorrect" | "request_expired" | "request_closed" | "request_full" | "request_file_type" | "upload_offset_mismatch" | "upload_exceeds_length" | "upload_conflict" | "upload_chunk_too_small" | "upload_parts_mismatch" | "upload_not_direct" | "upload_direct_unavailable" | "upload_abandoned" | "resumable_unsupported" | "file_type_blocked" | "anonymous_upload_disabled" | "setting_unknown" | "setting_secret" | "setting_fixed_at_boot" | "setting_invalid" | "confirmation_required" | "provider_insecure" | "provider_unreachable" | "backend_unreachable" | "backend_credential_unreadable" | "backend_credentials_required" | "backend_name_taken" | "backend_in_use" | "invalid_hash_prefix" | "invalid_configuration";
         /** @description Body of a successful `GET /health`. */
         HealthResponse: {
             /**
@@ -4158,6 +4276,17 @@ export interface components {
              */
             password: string;
         };
+        /** @description Body of `POST /shares/{code}/recipients` and `/requests/{code}/recipients`. */
+        MailLinkRequest: {
+            /**
+             * @description Who to send the link to, up to 20 addresses. One it was already sent to
+             *     gets it again.
+             * @example [
+             *       "camille@example.com"
+             *     ]
+             */
+            emails: string[];
+        };
         /**
          * @description One event from `GET /shares/{code}/manage/events`, as the OpenAPI document
          *     describes it. Never built: the handler writes the event itself.
@@ -4283,6 +4412,8 @@ export interface components {
          *     `null` clears it where it can be cleared.
          */
         PatchRequestRequest: {
+            /** @description The file extensions it takes. Replaces the list; empty for any. */
+            accepts?: string[] | null;
             /** @description Closes it, or opens it again. */
             closed?: boolean | null;
             /**
@@ -4292,6 +4423,11 @@ export interface components {
              * @example 168
              */
             expires_in_hours?: number | null;
+            /**
+             * @description What is expected, by name. Replaces the list; empty to ask for files in
+             *     general.
+             */
+            items?: string[] | null;
             /**
              * Format: int32
              * @description How many times it may be answered, those already received included.
@@ -4488,6 +4624,14 @@ export interface components {
          */
         PublicRequestResponse: {
             /**
+             * @description The file extensions it takes. Empty for any.
+             * @example [
+             *       "pdf",
+             *       "jpg"
+             *     ]
+             */
+            accepts: string[];
+            /**
              * @description The code in its address.
              * @example 7RT2W9HD
              */
@@ -4500,6 +4644,15 @@ export interface components {
             deposits_remaining?: number | null;
             /** @description When it stops taking files, RFC 3339. */
             expires_at: string;
+            /**
+             * @description What is expected, by name. Empty when files in general are, and while
+             *     locked.
+             * @example [
+             *       "Passport",
+             *       "Proof of address"
+             *     ]
+             */
+            items: string[];
             /**
              * Format: int64
              * @description The largest file it takes, once the request's own limit, its owner's and
@@ -4587,6 +4740,45 @@ export interface components {
              * @description How many retrievals remain, or `null` for unlimited.
              */
             uses_remaining?: number | null;
+        };
+        /** @description Body of `POST /recipients/{token}/events`. */
+        RecipientEventRequest: {
+            /**
+             * @description `opened`, or `done` once they downloaded the share or answered the
+             *     request.
+             * @example opened
+             */
+            kind: string;
+        };
+        /** @description Everybody a link was mailed to. */
+        RecipientList: {
+            /** @description In the order they were added. */
+            data: components["schemas"]["RecipientResponse"][];
+        };
+        /** @description Somebody a link was mailed to. */
+        RecipientResponse: {
+            /**
+             * @description When they first downloaded the share, or answered the request.
+             * @example 2026-12-23T09:14:00Z
+             */
+            done_at?: string | null;
+            /**
+             * @description Their address.
+             * @example camille@example.com
+             */
+            email: string;
+            /**
+             * @description When they first opened the link.
+             * @example 2026-12-23T09:12:00Z
+             */
+            opened_at?: string | null;
+            /** @description When they were reminded that the link is about to end. */
+            reminded_at?: string | null;
+            /**
+             * @description When the mail last went out. `null` when the relay refused it.
+             * @example 2026-12-23T09:00:00Z
+             */
+            sent_at?: string | null;
         };
         /** @description New recovery codes. Shown once: only their digests are kept. */
         RecoveryCodesResponse: {
@@ -4714,6 +4906,16 @@ export interface components {
              */
             url: string;
         };
+        /** @description Something a request expects, as the account that made it sees it. */
+        RequestItem: {
+            /**
+             * @description What it is.
+             * @example Passport
+             */
+            name: string;
+            /** @description Whether a file was sent as this. */
+            received: boolean;
+        };
         /** @description `PublicKeyCredentialRequestOptionsJSON`. */
         RequestOptions: {
             /**
@@ -4742,6 +4944,14 @@ export interface components {
         };
         /** @description A request link, as the account that made it sees it. */
         RequestResponse: {
+            /**
+             * @description The file extensions it takes. Empty for any.
+             * @example [
+             *       "pdf",
+             *       "jpg"
+             *     ]
+             */
+            accepts: string[];
             /** @description Whether it was closed by hand. It can be opened again. */
             closed: boolean;
             /**
@@ -4760,6 +4970,8 @@ export interface components {
             expires_at: string;
             /** @description Whether a sender must present a password. */
             has_password: boolean;
+            /** @description What it expects. Empty when it asks for files in general. */
+            items: components["schemas"]["RequestItem"][];
             /**
              * Format: int32
              * @description How many times it may be answered, or `null` for no limit.
@@ -5224,6 +5436,11 @@ export interface components {
             filename?: string | null;
             /** @description Whether `/s/{code}/preview?file={position}` has a thumbnail of it. */
             has_preview: boolean;
+            /**
+             * @description Which of the things its request expects it was sent as.
+             * @example Passport
+             */
+            item?: string | null;
             /**
              * Format: int32
              * @description Its position in the share, from zero.
@@ -10043,6 +10260,49 @@ export interface operations {
             };
         };
     };
+    record_recipient_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description What the link carries as `to` */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipientEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded, or nobody has that token */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `kind` is not `opened` or `done` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many events from this source */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_requests: {
         parameters: {
             query?: {
@@ -10334,6 +10594,146 @@ export interface operations {
             };
         };
     };
+    list_request_recipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request's code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Who it was mailed to, and what they did */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipientList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The credential does not carry `shares:read` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such request, or it is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    mail_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request's code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Everybody it was mailed to, these included. One without `sent_at` was not reached */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipientList"];
+                };
+            };
+            /** @description An unusable address */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The caller's own address is not confirmed, or the credential does not carry `shares:create` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such request, or it is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description This instance does not mail links */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The request has ended, was closed, or has all it asked for */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many addresses today */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_sessions: {
         parameters: {
             query?: never;
@@ -10601,6 +11001,11 @@ export interface operations {
                  * @example Camille
                  */
                 sender_name?: string;
+                /**
+                 * @description With `request`: which of the things it expects this file is, by name.
+                 * @example Passport
+                 */
+                item?: string;
             };
             header?: {
                 /** @description The request's password, if it has one */
@@ -10984,6 +11389,12 @@ export interface operations {
                  *     `filename` there.
                  */
                 sealed_name?: string;
+                /**
+                 * @description For the sender of a deposit: which of the things the request expects
+                 *     this file is, by name.
+                 * @example Passport
+                 */
+                item?: string;
             };
             header?: never;
             path: {
@@ -11210,6 +11621,137 @@ export interface operations {
             };
             /** @description No share you manage has that code */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_share_recipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The share's retrieval code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Who it was mailed to, and what they did */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipientList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such share, or it is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    mail_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The share's retrieval code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Everybody it was mailed to, these included. One without `sent_at` was not reached */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipientList"];
+                };
+            };
+            /** @description An unusable address, or a share that cannot be mailed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The caller's own address is not confirmed, or the credential does not carry `shares:create` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such share, or it is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description This instance does not mail links */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share has expired, or has no download left */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many addresses today */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11602,6 +12144,12 @@ export interface operations {
                  * @example Camille
                  */
                 sender_name?: string;
+                /**
+                 * @description With `request`, or `code` for the sender of a deposit: which of the
+                 *     things the request expects this file is, by name.
+                 * @example Passport
+                 */
+                item?: string;
             };
             header?: {
                 /** @description The request's password, if it has one */

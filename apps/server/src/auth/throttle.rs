@@ -458,6 +458,11 @@ pub struct Throttles {
     /// owner's inbox needs a limit of its own. Not a setting: past it the files
     /// still arrive, only quietly.
     pub notice: Throttle,
+
+    /// Links mailed, keyed on the account sending them. Every address counts,
+    /// as it is what a stranger's inbox receives. Not a setting: whoever needs
+    /// more has a newsletter to send, and this is not the tool for one.
+    pub invitation: Throttle,
 }
 
 impl Default for Throttles {
@@ -507,6 +512,7 @@ impl Throttles {
             speed: build(&config.speed),
             pwned: build(&config.pwned),
             notice: Throttle::new(NOTICE_MAX_MAILS, NOTICE_WINDOW, keys),
+            invitation: Throttle::new(INVITATION_MAX_MAILS, INVITATION_WINDOW, keys),
         }
     }
 }
@@ -543,6 +549,12 @@ pub const NOTICE_MAX_MAILS: u32 = 6;
 
 /// How long that limit lasts.
 pub const NOTICE_WINDOW: Duration = Duration::from_hours(1);
+
+/// Links one account may mail in [`INVITATION_WINDOW`], counted by address.
+pub const INVITATION_MAX_MAILS: u32 = 60;
+
+/// How long that limit lasts.
+pub const INVITATION_WINDOW: Duration = Duration::from_hours(24);
 
 /// Speed tests one source may run in an hour.
 ///

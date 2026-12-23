@@ -299,6 +299,10 @@ error_codes! {
     /// The device code is unknown, expired, or already redeemed. The program
     /// starts again.
     DeviceCodeUnusable => BAD_REQUEST, "this sign-in request is not usable; start again";
+    /// This needs an address the account has shown to be its own.
+    EmailNotVerified => FORBIDDEN, "confirm your address first";
+    /// This instance does not mail links, or sends no mail at all.
+    MailDisabled => CONFLICT, "this instance does not send links by mail";
     /// Another account has this name.
     UsernameTaken => CONFLICT, "that username is taken";
     /// Another account has this address.
@@ -368,6 +372,8 @@ error_codes! {
     RequestClosed => GONE, "this request is closed";
     /// The request has been answered as many times as it allows.
     RequestFull => GONE, "this request has received everything it asked for";
+    /// Not one of the file types the request takes. `details.accepts`.
+    RequestFileType => UNSUPPORTED_MEDIA_TYPE, "this request does not take that type of file";
 
     // ── Uploads ─────────────────────────────────────────────────────────
     /// The chunk starts somewhere other than where the upload is. `details.offset`.

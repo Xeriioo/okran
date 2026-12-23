@@ -381,6 +381,8 @@ export const mailSettingsSchema = z
       }),
     // mail.deposit_notices
     depositNotices: z.boolean(),
+    // mail.invitations
+    invitations: z.boolean(),
     // mail.registration_ttl_hours
     registrationTtlHours: z
       .number()

@@ -50,6 +50,8 @@ pub struct Model {
     pub sender_name: Option<String>,
     /// Whether what this becomes is readable by its owner alone.
     pub private: bool,
+    /// Which of the request's items the sender said it is.
+    pub item: Option<String>,
 }
 
 /// No relations declared: the foreign key is enforced by the database, and

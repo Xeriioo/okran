@@ -11,9 +11,12 @@ import { formatBytes } from "@tessera/ui/lib/format";
 
 import { PanelButton } from "@/components/panel-button";
 import { useCapabilities } from "@/hooks/use-capabilities";
+import { FILE_TYPE_SETS, TYPE_SET_NAMES } from "@/lib/file-types";
+import type { FileTypeSet } from "@/lib/file-types";
 import { getLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
 
+import { ExpectedItemsField } from "./expected-items-field";
 import type { RequestDraft } from "./use-request-draft";
 
 const DAYS = [1, 7, 30, 90] as const;
@@ -27,37 +30,43 @@ const FIELD =
 /** What is being asked for, typed large as whoever answers will read it. */
 export function RequestFields({ request }: { request: RequestDraft }) {
   return (
-    <div className="flex min-h-34 flex-col gap-0.5">
-      <textarea
-        aria-label={m.share_title_label()}
-        autoFocus
-        className={`${FIELD} text-lg leading-snug wrap-anywhere`}
-        maxLength={191}
-        onChange={(event) =>
-          request.change({
-            title: event.target.value.replaceAll(/\s*\n\s*/gu, " "),
-          })
-        }
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            request.submit();
+    <>
+      <div className="flex min-h-34 flex-col gap-0.5">
+        <textarea
+          aria-label={m.share_title_label()}
+          autoFocus
+          className={`${FIELD} text-lg leading-snug wrap-anywhere`}
+          maxLength={191}
+          onChange={(event) =>
+            request.change({
+              title: event.target.value.replaceAll(/\s*\n\s*/gu, " "),
+            })
           }
-        }}
-        placeholder={m.request_title_placeholder()}
-        rows={1}
-        value={request.fields.title}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              request.submit();
+            }
+          }}
+          placeholder={m.request_title_placeholder()}
+          rows={1}
+          value={request.fields.title}
+        />
+        <textarea
+          aria-label={m.share_message_label()}
+          className={`${FIELD} flex-1 text-base leading-relaxed wrap-anywhere sm:text-sm`}
+          maxLength={500}
+          onChange={(event) => request.change({ message: event.target.value })}
+          placeholder={m.share_message_placeholder()}
+          rows={2}
+          value={request.fields.message}
+        />
+      </div>
+      <ExpectedItemsField
+        items={request.fields.items}
+        onChange={(items) => request.change({ items })}
       />
-      <textarea
-        aria-label={m.share_message_label()}
-        className={`${FIELD} flex-1 text-base leading-relaxed wrap-anywhere sm:text-sm`}
-        maxLength={500}
-        onChange={(event) => request.change({ message: event.target.value })}
-        placeholder={m.share_message_placeholder()}
-        rows={2}
-        value={request.fields.message}
-      />
-    </div>
+    </>
   );
 }
 
@@ -77,6 +86,14 @@ export function RequestBase({ request }: { request: RequestDraft }) {
           onChange={(value) => request.change({ days: Number(value) })}
           options={DAYS.map(String)}
           value={String(fields.days)}
+        />
+        <Choice
+          id="request-types"
+          label={m.request_types()}
+          name={(value) => TYPE_SET_NAMES[value as FileTypeSet]()}
+          onChange={(value) => request.change({ types: value as FileTypeSet })}
+          options={Object.keys(FILE_TYPE_SETS)}
+          value={fields.types}
         />
         <Choice
           id="request-size"
