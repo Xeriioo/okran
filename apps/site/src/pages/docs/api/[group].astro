@@ -65,7 +65,7 @@ const headings = operations.map(({ id, title: text }) => ({
         <dl>
           {call.responses.map(({ description: about, status }) => (
             <div>
-              <dt>{status}</dt>
+              <dt>{`${status} `}</dt>
               <dd set:html={about} />
             </div>
           ))}
