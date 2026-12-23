@@ -458,17 +458,17 @@ jobs:
       # Stricter than Garage on multipart. Buckets via rclone: MinIO's `mc` image is gone.
       - name: Start RustFS
         run: |
-          docker run -d --name tessera-rustfs -p 39002:9000 \
+          docker run -d --name tessera-rustfs -p 19002:9000 \
             -e RUSTFS_ACCESS_KEY=tesseratest \
             -e RUSTFS_SECRET_KEY=tesseratestsecret \
             rustfs/rustfs:1.1.0
           for _ in $(seq 1 60); do
-            curl -s -o /dev/null http://127.0.0.1:39002 && break
+            curl -s -o /dev/null http://127.0.0.1:19002 && break
             sleep 1
           done
           for name in tessera tessera-cold; do
             docker run --rm --network host rclone/rclone:1.76.1 mkdir \
-              ":s3,provider=Other,access_key_id=tesseratest,secret_access_key=tesseratestsecret,endpoint='http://127.0.0.1:39002':$name"
+              ":s3,provider=Other,access_key_id=tesseratest,secret_access_key=tesseratestsecret,endpoint='http://127.0.0.1:19002':$name"
           done
 
       # Containers are created with a Shared Key signature; `LC_ALL=C` keeps `date` unlocalised.
@@ -503,15 +503,15 @@ jobs:
       # No `--user`: reqwest rejects credentials in URLs.
       - name: Start a WebDAV server
         run: |
-          docker run -d --name tessera-webdav -p 38080:8080 \
+          docker run -d --name tessera-webdav -p 18080:8080 \
             rclone/rclone:1.76.1 serve webdav /data --addr :8080
           for _ in $(seq 1 60); do
-            curl -s -o /dev/null http://127.0.0.1:38080/ && break
+            curl -s -o /dev/null http://127.0.0.1:18080/ && break
             sleep 1
           done
           for name in tessera tessera-cold; do
             code=$(curl -s -o /dev/null -w '%{http_code}' -X MKCOL \
-              "http://127.0.0.1:38080/$name")
+              "http://127.0.0.1:18080/$name")
             echo "collection $name: $code"
             [ "$code" = 201 ] || { echo "::error::could not create $name"; exit 1; }
           done
@@ -537,7 +537,7 @@ jobs:
           AWS_ACCESS_KEY_ID: tesseratest
           AWS_SECRET_ACCESS_KEY: tesseratestsecret
           AWS_REGION: us-east-1
-          AWS_ENDPOINT: http://127.0.0.1:39002
+          AWS_ENDPOINT: http://127.0.0.1:19002
           AWS_ALLOW_HTTP: "true"
           AWS_VIRTUAL_HOSTED_STYLE_REQUEST: "false"
         run: |
@@ -559,8 +559,8 @@ jobs:
       # No multipart binary; serial because concurrent first writes race on MKCOL.
       - name: Run the object store suite against WebDAV
         env:
-          TESSERA_TEST_STORAGE_URL: http://127.0.0.1:38080/tessera
-          TESSERA_TEST_STORAGE_URL_SECOND: http://127.0.0.1:38080/tessera-cold
+          TESSERA_TEST_STORAGE_URL: http://127.0.0.1:18080/tessera
+          TESSERA_TEST_STORAGE_URL_SECOND: http://127.0.0.1:18080/tessera-cold
           TESSERA_TEST_STORAGE_OPTIONS: allow_http=true
         run: |
           cargo nextest run --profile ci --all-features \
@@ -569,12 +569,12 @@ jobs:
       # Official MinIO images are gone; pgsty/minio is the maintained fork.
       - name: Start MinIO
         run: |
-          docker run -d --name tessera-minio -p 39100:9000 \
+          docker run -d --name tessera-minio -p 19100:9000 \
             -e MINIO_ROOT_USER=tesseratest \
             -e MINIO_ROOT_PASSWORD=tesseratestsecret \
             pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
           for _ in $(seq 1 60); do
-            curl -s -o /dev/null http://127.0.0.1:39100 && break
+            curl -s -o /dev/null http://127.0.0.1:19100 && break
             sleep 1
           done
 
@@ -586,41 +586,41 @@ jobs:
             "credentials":[{"accessKey":"tesseratest","secretKey":"tesseratestsecret"}],
             "actions":["Admin","Read","Write","List","Tagging"]}]}
           JSON
-          docker run -d --name tessera-seaweed -p 38333:8333 \
+          docker run -d --name tessera-seaweed -p 18333:8333 \
             -v /tmp/seaweed-s3.json:/s3.json:ro \
             chrislusf/seaweedfs:4.59 \
             server -s3 -s3.port=8333 -s3.config=/s3.json -dir=/data -volume.max=30
           for _ in $(seq 1 60); do
-            curl -s -o /dev/null http://127.0.0.1:38333 && break
+            curl -s -o /dev/null http://127.0.0.1:18333 && break
             sleep 1
           done
 
       - name: Start VersityGW
         run: |
-          docker run -d --name tessera-versity -p 38111:7070 \
+          docker run -d --name tessera-versity -p 18111:7070 \
             -e ROOT_ACCESS_KEY_ID=tesseratest \
             -e ROOT_SECRET_ACCESS_KEY=tesseratestsecret \
             versity/versitygw:v1.12.0 posix /tmp/vgw
           for _ in $(seq 1 60); do
-            curl -s -o /dev/null http://127.0.0.1:38111 && break
+            curl -s -o /dev/null http://127.0.0.1:18111 && break
             sleep 1
           done
 
       # By digest: release 4.3.0.
       - name: Start s3proxy
         run: |
-          docker run -d --name tessera-s3proxy -p 38090:80 \
+          docker run -d --name tessera-s3proxy -p 18090:80 \
             -e S3PROXY_AUTHORIZATION=none -e S3PROXY_ENDPOINT=http://0.0.0.0:80 \
             -e JCLOUDS_PROVIDER=filesystem -e JCLOUDS_FILESYSTEM_BASEDIR=/data \
             andrewgaul/s3proxy@sha256:5158d3f0ffb7412b44017819219e2b261bfad2ea2e94d845ce6306a40a30fc1b
           for _ in $(seq 1 60); do
-            curl -s -o /dev/null http://127.0.0.1:38090 && break
+            curl -s -o /dev/null http://127.0.0.1:18090 && break
             sleep 1
           done
 
       - name: Create their buckets
         run: |
-          for port in 39100 38333 38111 38090; do
+          for port in 19100 18333 18111 18090; do
             for name in tessera tessera-cold; do
               docker run --rm --network host rclone/rclone:1.76.1 mkdir \
                 ":s3,provider=Other,access_key_id=tesseratest,secret_access_key=tesseratestsecret,endpoint='http://127.0.0.1:$port':$name"
@@ -634,7 +634,7 @@ jobs:
           AWS_ACCESS_KEY_ID: tesseratest
           AWS_SECRET_ACCESS_KEY: tesseratestsecret
           AWS_REGION: us-east-1
-          AWS_ENDPOINT: http://127.0.0.1:39100
+          AWS_ENDPOINT: http://127.0.0.1:19100
           AWS_ALLOW_HTTP: "true"
           AWS_VIRTUAL_HOSTED_STYLE_REQUEST: "false"
         run: |
@@ -648,7 +648,7 @@ jobs:
           AWS_ACCESS_KEY_ID: tesseratest
           AWS_SECRET_ACCESS_KEY: tesseratestsecret
           AWS_REGION: us-east-1
-          AWS_ENDPOINT: http://127.0.0.1:38333
+          AWS_ENDPOINT: http://127.0.0.1:18333
           AWS_ALLOW_HTTP: "true"
           AWS_VIRTUAL_HOSTED_STYLE_REQUEST: "false"
         run: |
@@ -662,7 +662,7 @@ jobs:
           AWS_ACCESS_KEY_ID: tesseratest
           AWS_SECRET_ACCESS_KEY: tesseratestsecret
           AWS_REGION: us-east-1
-          AWS_ENDPOINT: http://127.0.0.1:38111
+          AWS_ENDPOINT: http://127.0.0.1:18111
           AWS_ALLOW_HTTP: "true"
           AWS_VIRTUAL_HOSTED_STYLE_REQUEST: "false"
         run: |
@@ -677,7 +677,7 @@ jobs:
           AWS_ACCESS_KEY_ID: tesseratest
           AWS_SECRET_ACCESS_KEY: tesseratestsecret
           AWS_REGION: us-east-1
-          AWS_ENDPOINT: http://127.0.0.1:38090
+          AWS_ENDPOINT: http://127.0.0.1:18090
           AWS_ALLOW_HTTP: "true"
           AWS_VIRTUAL_HOSTED_STYLE_REQUEST: "false"
         run: |

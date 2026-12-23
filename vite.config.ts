@@ -38,6 +38,9 @@ export default defineConfig({
       // to compare, so formatting it would fail that check.
       "packages/crypto/src/wasm/**",
       "packages/metadata/src/wasm/**",
+      // Written by changesets when a release is cut, and merged as it comes: a
+      // formatting complaint there turns `main` red right after each release.
+      "**/CHANGELOG.md",
       // Prose, not code — formatting it here fights whatever wrapping/style the
       // authors actually used. `pull_request` CI checks out PR head merged into
       // `main`, so any pre-existing formatting drift on `main` under this path
