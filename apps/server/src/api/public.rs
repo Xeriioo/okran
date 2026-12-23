@@ -165,7 +165,6 @@ async fn og_image(
 ) -> Result<Response> {
     use crate::api::preview::Preview;
 
-    let cards = state.cards.as_ref().ok_or(Error::NotFound)?;
     let (share, content) = crate::api::preview::lookup(&state, &code)
         .await
         .ok_or(Error::NotFound)?;
@@ -198,7 +197,7 @@ async fn og_image(
     let png = if let Some(held) = state.drawn_cards.get(&etag) {
         held
     } else {
-        let drawn = draw(&state, Arc::clone(cards), preview, code, layout).await?;
+        let drawn = draw(&state, Arc::clone(&state.cards), preview, code, layout).await?;
         state.drawn_cards.insert(&etag, drawn.clone());
         drawn
     };

@@ -70,7 +70,10 @@ pub mod uploads;
 pub mod verification;
 pub mod webhooks;
 
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::{Arc, LazyLock},
+    time::Duration,
+};
 
 use axum::{
     Json, Router,
@@ -153,6 +156,9 @@ pub const REQUEST_ID_HEADER: &str = "x-request-id";
 
 /// Path the generated contract is served from.
 pub const OPENAPI_PATH: &str = "/openapi.json";
+
+/// The document served there, built by the first request for it.
+static CONTRACT: LazyLock<serde_json::Value> = LazyLock::new(openapi_json);
 
 /// Path the Swagger UI is mounted at.
 pub const DOCS_PATH: &str = "/docs";
@@ -535,7 +541,6 @@ pub fn build(state: AppState) -> Router {
     // The contract is served unconditionally. Turning the browsable docs off is
     // about not shipping a UI, not hiding the API: client generators and the CI
     // drift check both read this, and the spec is in the repository anyway.
-    let contract = openapi_json();
     let mut app = Router::new()
         .merge(routes)
         // Outside the contract by design: these are where a link points, not
@@ -543,7 +548,7 @@ pub fn build(state: AppState) -> Router {
         .nest(public::SHARE_PREFIX, public::routes())
         .route(
             OPENAPI_PATH,
-            axum::routing::get(move || std::future::ready(Json(contract))),
+            axum::routing::get(|| std::future::ready(Json(&*CONTRACT))),
         )
         // Before the fallback, which would answer these with a missing-asset
         // 404. Outside the contract, like the share routes: a stylesheet
