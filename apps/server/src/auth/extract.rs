@@ -361,6 +361,18 @@ mod tests {
 
     use super::*;
 
+    #[test]
+    fn a_credential_is_marked_as_seen_once_a_minute() {
+        let last = OffsetDateTime::UNIX_EPOCH;
+        let after = |seconds| is_worth_recording(last, last + time::Duration::seconds(seconds));
+
+        assert!(!after(0));
+        assert!(!after(59));
+        assert!(after(60));
+        // A clock set back must not stop the server from answering.
+        assert!(!after(-3600));
+    }
+
     fn parts_with(header_name: &'static str, value: &str) -> Parts {
         let mut request = Request::new(());
         request.headers_mut().insert(
