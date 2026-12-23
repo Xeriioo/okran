@@ -48,9 +48,7 @@ export default defineConfig({
       "docs/**",
       ".tbls.yml",
       ".github/workflows/rust.yml",
-      ".agents/**",
       ".claude/**",
-      ".codex/**",
       "**/*.toml",
     ],
   },
@@ -59,9 +57,7 @@ export default defineConfig({
     ignorePatterns: [
       ...(core.ignorePatterns ?? []),
       "apps/server/**",
-      ".agents/**",
       ".claude/**",
-      ".codex/**",
       "packages/ui/**",
       // Written by `scripts/crypto-wasm.sh` and compared against a fresh build in
       // CI. Linting generated glue finds nothing anybody could fix here.
