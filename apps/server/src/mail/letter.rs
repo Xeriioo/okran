@@ -11,16 +11,50 @@
 
 use std::fmt::Write as _;
 
+use time::OffsetDateTime;
+
 use crate::config::{Language, SiteConfig};
 
 /// Files named in a mail before the rest become a count.
 const NAMED_FILES: usize = 8;
+
+const MONTHS_EN: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+const MONTHS_FR: [&str; 12] = [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+];
 
 /// One outgoing message.
 #[derive(Debug, Clone)]
 pub struct Letter {
     /// Who it goes to.
     pub to: String,
+    /// Who an answer goes to, when that is not the instance.
+    pub reply_to: Option<String>,
     /// Subject line.
     pub subject: String,
     /// The plain text version.
@@ -42,6 +76,48 @@ pub struct Received<'a> {
     pub link: &'a str,
 }
 
+/// A share somebody sends by mail.
+#[derive(Debug, Clone, Copy)]
+pub struct Shared<'a> {
+    /// The username of whoever sends it.
+    pub sender: &'a str,
+    /// What the share is called.
+    pub title: Option<&'a str>,
+    /// The words that came with it.
+    pub message: Option<&'a str>,
+    /// Each file's name and size. Empty for a note or a link.
+    pub files: &'a [(String, u64)],
+    /// Whether opening it takes a password, which the mail does not carry.
+    pub has_password: bool,
+    /// When it ends.
+    pub expires_at: Option<OffsetDateTime>,
+    /// Where it is.
+    pub link: &'a str,
+    /// Whether they were already sent it once.
+    pub again: bool,
+}
+
+/// A request for files somebody sends by mail.
+#[derive(Debug, Clone, Copy)]
+pub struct Asked<'a> {
+    /// The username of whoever asks.
+    pub sender: &'a str,
+    /// What is being asked for.
+    pub title: &'a str,
+    /// The words that came with it.
+    pub message: Option<&'a str>,
+    /// What is expected, by name.
+    pub items: &'a [String],
+    /// Whether answering takes a password, which the mail does not carry.
+    pub has_password: bool,
+    /// When it stops taking files.
+    pub expires_at: OffsetDateTime,
+    /// Where to answer.
+    pub link: &'a str,
+    /// Whether they were already sent it once.
+    pub again: bool,
+}
+
 /// Writes this instance's letters, in its language and under its name.
 #[derive(Debug, Clone)]
 pub struct Writer {
@@ -56,6 +132,8 @@ pub struct Writer {
 struct Page<'a> {
     title: String,
     lead: String,
+    /// Somebody's own words, line breaks included.
+    message: String,
     files: Vec<(String, String)>,
     action: &'a str,
     link: &'a str,
@@ -287,22 +365,11 @@ impl Writer {
             (Language::Fr, None, 1) => "Vous avez reçu un fichier".to_owned(),
             (Language::Fr, None, _) => format!("Vous avez reçu {count} fichiers"),
         };
-        let mut listed: Vec<_> = files
-            .iter()
-            .take(NAMED_FILES)
-            .map(|(name, bytes)| (name.clone(), self.size(*bytes)))
-            .collect();
-        let more = count.saturating_sub(NAMED_FILES);
-        if more > 0 {
-            let rest = match self.language {
-                Language::En => format!("{more} more"),
-                Language::Fr => format!("{more} de plus"),
-            };
-            listed.push((rest, String::new()));
-        }
+        let listed = self.named(files);
         let page = Page {
             title,
             lead: request.to_owned(),
+            message: String::new(),
             files: listed,
             action: match self.language {
                 Language::En => "See the files",
@@ -357,9 +424,145 @@ impl Writer {
         format!("{whole}{point}{tenth} {last}")
     }
 
+    /// The mail that brings somebody a share.
+    #[must_use]
+    pub fn shared(&self, to: &str, shared: Shared<'_>) -> Letter {
+        let Shared { sender, files, .. } = shared;
+        let what = match (self.language, files.len()) {
+            (Language::En, 0) => format!("{sender} shared something with you"),
+            (Language::En, 1) => format!("{sender} shared a file with you"),
+            (Language::En, count) => format!("{sender} shared {count} files with you"),
+            (Language::Fr, 0) => format!("{sender} partage quelque chose avec vous"),
+            (Language::Fr, 1) => format!("{sender} partage un fichier avec vous"),
+            (Language::Fr, count) => format!("{sender} partage {count} fichiers avec vous"),
+        };
+        let mut notes = Vec::new();
+        if shared.has_password {
+            notes.push(self.password_note(sender));
+        }
+        if let Some(at) = shared.expires_at {
+            let day = self.day(at);
+            notes.push(match self.language {
+                Language::En => format!("The link works until {day}."),
+                Language::Fr => format!("Le lien fonctionne jusqu’au {day}."),
+            });
+        }
+        let page = Page {
+            title: what,
+            lead: shared.title.unwrap_or_default().to_owned(),
+            message: shared.message.unwrap_or_default().to_owned(),
+            files: self.named(files),
+            action: match self.language {
+                Language::En => "Open",
+                Language::Fr => "Ouvrir",
+            },
+            link: shared.link,
+            notes,
+        };
+        let subject = self.subject(&page.title, shared.title, shared.again);
+        self.letter(to, subject, &page)
+    }
+
+    /// The mail that asks somebody for files.
+    #[must_use]
+    pub fn asked(&self, to: &str, asked: Asked<'_>) -> Letter {
+        let Asked { sender, .. } = asked;
+        let day = self.day(asked.expires_at);
+        let mut notes = Vec::new();
+        if asked.has_password {
+            notes.push(self.password_note(sender));
+        }
+        notes.push(match self.language {
+            Language::En => {
+                format!("You need no account. Files are taken until {day}, and only {sender} can open them.")
+            }
+            Language::Fr => {
+                format!("Aucun compte n’est nécessaire. Les fichiers sont acceptés jusqu’au {day} et ne seront visibles que par {sender}.")
+            }
+        });
+        let page = Page {
+            title: match self.language {
+                Language::En => format!("{sender} is asking you for files"),
+                Language::Fr => format!("{sender} vous demande des fichiers"),
+            },
+            lead: asked.title.to_owned(),
+            message: asked.message.unwrap_or_default().to_owned(),
+            files: asked
+                .items
+                .iter()
+                .map(|item| (item.clone(), String::new()))
+                .collect(),
+            action: match self.language {
+                Language::En => "Send files",
+                Language::Fr => "Envoyer des fichiers",
+            },
+            link: asked.link,
+            notes,
+        };
+        let subject = self.subject(&page.title, Some(asked.title), asked.again);
+        self.letter(to, subject, &page)
+    }
+
+    /// What it is about, then what it is called, as in "camille shared a file
+    /// with you: Contract".
+    fn subject(&self, what: &str, called: Option<&str>, again: bool) -> String {
+        let subject = match (self.language, called) {
+            (_, None) => what.to_owned(),
+            (Language::En, Some(called)) => format!("{what}: {called}"),
+            (Language::Fr, Some(called)) => format!("{what} : {called}"),
+        };
+        match (again, self.language) {
+            (false, _) => subject,
+            (true, Language::En) => format!("Reminder: {subject}"),
+            (true, Language::Fr) => format!("Rappel : {subject}"),
+        }
+    }
+
+    fn password_note(&self, sender: &str) -> String {
+        match self.language {
+            Language::En => format!("It asks for a password. {sender} has it."),
+            Language::Fr => format!("Un mot de passe sera demandé. {sender} vous le donnera."),
+        }
+    }
+
+    /// A day, as somebody reading the mail says it. In UTC, which is why there
+    /// is no hour: the reader's own is not known here.
+    fn day(&self, at: OffsetDateTime) -> String {
+        let month = usize::from(u8::from(at.month())).saturating_sub(1);
+        let names = match self.language {
+            Language::En => MONTHS_EN,
+            Language::Fr => MONTHS_FR,
+        };
+        let month = names.get(month).copied().unwrap_or_default();
+        let day = match (self.language, at.day()) {
+            (Language::Fr, 1) => "1er".to_owned(),
+            (_, day) => day.to_string(),
+        };
+        format!("{day} {month} {}", at.year())
+    }
+
+    /// The first files by name, and the rest as a count.
+    fn named(&self, files: &[(String, u64)]) -> Vec<(String, String)> {
+        let mut listed: Vec<_> = files
+            .iter()
+            .take(NAMED_FILES)
+            .map(|(name, bytes)| (name.clone(), self.size(*bytes)))
+            .collect();
+        let more = files.len().saturating_sub(NAMED_FILES);
+        if more > 0 {
+            let rest = match self.language {
+                Language::En => format!("{more} more"),
+                Language::Fr => format!("{more} de plus"),
+            };
+            listed.push((rest, String::new()));
+        }
+        listed
+    }
+
     fn letter(&self, to: &str, subject: String, page: &Page<'_>) -> Letter {
         Letter {
             to: to.to_owned(),
+            reply_to: None,
             subject,
             text: self.text(page),
             html: self.html(page),
@@ -367,9 +570,14 @@ impl Writer {
     }
 
     fn text(&self, page: &Page<'_>) -> String {
-        let mut out = format!("{}\n\n{}\n\n", page.title, page.lead);
+        let mut out = String::new();
+        for part in [&page.title, &page.lead, &page.message] {
+            if !part.is_empty() {
+                // Writing to a `String` cannot fail
+                let _ = write!(out, "{part}\n\n");
+            }
+        }
         for (name, size) in &page.files {
-            // Writing to a `String` cannot fail
             let _ = writeln!(out, "  {}", format!("{name}  {size}").trim_end());
         }
         if !page.files.is_empty() {
@@ -401,6 +609,14 @@ impl Writer {
                 r#"<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px">{files}</table>"#
             );
         }
+        let message = if page.message.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<p class="fg" style="margin:14px 0 0;font-size:14px;line-height:1.5;color:#1b1b1b;white-space:pre-line;word-break:break-word">{}</p>"#,
+                escaped(&page.message)
+            )
+        };
         let notes = page.notes.iter().fold(String::new(), |mut out, note| {
             let _ = write!(
                 out,
@@ -413,6 +629,7 @@ impl Writer {
             .replace("{{lang}}", self.language.as_str())
             .replace("{{files}}", &files)
             .replace("{{notes}}", &notes)
+            .replace("{{message}}", &message)
             // What somebody typed goes in last, so a placeholder in it stays text
             .replace("{{action}}", page.action)
             .replace("{{link}}", &escaped(page.link))
@@ -491,6 +708,62 @@ mod tests {
         assert!(!letter.html.contains("<img"));
         assert!(letter.html.contains("&#123;&#123;link&#125;&#125;"));
         assert!(letter.html.contains("Photos &amp; &quot;more&quot;"));
+    }
+
+    #[test]
+    fn a_link_sent_by_mail_says_who_what_and_until_when() {
+        let files = [("contract.pdf".to_owned(), 2048)];
+        let shared = Shared {
+            sender: "camille",
+            title: Some("Contract"),
+            message: Some("Two lines,\n<b>one</b> bold"),
+            files: &files,
+            has_password: true,
+            expires_at: Some(time::macros::datetime!(2027-01-01 10:00 UTC)),
+            link: "https://share.example/s/AB12?to=t",
+            again: false,
+        };
+        let letter = writer(Language::Fr).shared("a@example.com", shared);
+        assert_eq!(
+            letter.subject,
+            "camille partage un fichier avec vous : Contract"
+        );
+        assert!(letter.text.contains("Two lines,\n<b>one</b> bold"));
+        assert!(!letter.html.contains("<b>one"));
+        assert!(letter.text.contains("jusqu’au 1er janvier 2027"));
+        assert!(letter.text.contains("mot de passe"));
+        assert!(!letter.html.contains("{{"), "{}", letter.html);
+
+        let again = writer(Language::En).shared(
+            "a@example.com",
+            Shared {
+                again: true,
+                ..shared
+            },
+        );
+        assert!(again.subject.starts_with("Reminder: camille shared a file"));
+    }
+
+    #[test]
+    fn a_request_sent_by_mail_lists_what_is_expected() {
+        let items = ["Passport".to_owned(), "Proof of address".to_owned()];
+        let letter = writer(Language::En).asked(
+            "a@example.com",
+            Asked {
+                sender: "camille",
+                title: "Your file",
+                message: None,
+                items: &items,
+                has_password: false,
+                expires_at: time::macros::datetime!(2026-12-31 10:00 UTC),
+                link: "https://share.example/r/AB12?to=t",
+                again: false,
+            },
+        );
+        assert_eq!(letter.subject, "camille is asking you for files: Your file");
+        assert!(letter.text.contains("  Proof of address"));
+        assert!(letter.text.contains("until 31 December 2026"));
+        assert!(!letter.text.contains("password"));
     }
 
     #[test]

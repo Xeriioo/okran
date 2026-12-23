@@ -3,6 +3,7 @@ import { formatBytes } from "@tessera/ui/lib/format";
 import { cn } from "@tessera/ui/lib/utils";
 import { Download } from "lucide-react";
 
+import { reportMailedLink } from "@/lib/mailed-link";
 import * as m from "@/paraglide/messages";
 import { extensionOf, splitPath } from "@/routes/_site/-components/file-kind";
 import { FileTile, tileMarkOf } from "@/routes/_site/-components/file-tile";
@@ -84,7 +85,10 @@ export function FileList({
                 aria-label={`${m.share_download()} ${name}`}
                 className="-mr-1.5 size-10 rounded-full text-muted-foreground"
                 disabled={disabled}
-                onClick={() => onDownload(file.id)}
+                onClick={() => {
+                  reportMailedLink("done");
+                  onDownload(file.id);
+                }}
                 size="icon"
                 type="button"
                 variant="ghost"

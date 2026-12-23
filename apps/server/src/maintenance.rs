@@ -63,6 +63,11 @@ pub async fn sweep_expired(state: AppState, shutdown: CancellationToken) {
     loop {
         let now = OffsetDateTime::now_utc();
         sweep_once(&state, now).await;
+        match crate::mail::remind_ending(&state, now).await {
+            Ok(0) => {}
+            Ok(sent) => tracing::info!(sent, "reminded people of links about to end"),
+            Err(error) => tracing::warn!(?error, "could not send reminders"),
+        }
 
         // On its own cadence, and read fresh each pass so changing the setting
         // takes effect without a restart. Counted, not timed, so a

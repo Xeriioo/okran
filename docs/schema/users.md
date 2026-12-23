@@ -185,6 +185,7 @@ erDiagram
   TEXT request_id FK
   TEXT sender_name
   INTEGER private
+  TEXT item
 }
 "identities" {
   TEXT provider PK
@@ -299,6 +300,8 @@ erDiagram
   TEXT expires_at
   TEXT created_at
   TEXT updated_at
+  TEXT items
+  TEXT accepts
 }
 "roles" {
   TEXT id PK

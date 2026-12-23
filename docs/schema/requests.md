@@ -24,7 +24,7 @@ CREATE TABLE requests (
     expires_at     TEXT NOT NULL,
     created_at     TEXT NOT NULL,
     updated_at     TEXT NOT NULL
-)
+, items TEXT, accepts TEXT)
 ```
 
 </details>
@@ -33,7 +33,7 @@ CREATE TABLE requests (
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | TEXT |  | false | [shares](shares.md) [uploads](uploads.md) |  |  |
+| id | TEXT |  | false | [shares](shares.md) [uploads](uploads.md) [recipients](recipients.md) |  |  |
 | code | TEXT |  | false |  |  |  |
 | user_id | TEXT |  | false |  | [users](users.md) |  |
 | title | TEXT |  | false |  |  |  |
@@ -46,6 +46,8 @@ CREATE TABLE requests (
 | expires_at | TEXT |  | false |  |  |  |
 | created_at | TEXT |  | false |  |  |  |
 | updated_at | TEXT |  | false |  |  |  |
+| items | TEXT |  | true |  |  |  |
+| accepts | TEXT |  | true |  |  |  |
 
 ## Constraints
 
@@ -72,6 +74,7 @@ erDiagram
 
 "shares" }o--o| "requests" : ""
 "uploads" }o--o| "requests" : ""
+"recipients" }o--o| "requests" : ""
 "requests" }o--|| "users" : ""
 
 "requests" {
@@ -88,6 +91,8 @@ erDiagram
   TEXT expires_at
   TEXT created_at
   TEXT updated_at
+  TEXT items
+  TEXT accepts
 }
 "shares" {
   TEXT id PK
@@ -139,6 +144,19 @@ erDiagram
   TEXT request_id FK
   TEXT sender_name
   INTEGER private
+  TEXT item
+}
+"recipients" {
+  TEXT id PK
+  TEXT share_id FK
+  TEXT request_id FK
+  TEXT email
+  TEXT token
+  TEXT sent_at
+  TEXT opened_at
+  TEXT done_at
+  TEXT reminded_at
+  TEXT created_at
 }
 "users" {
   TEXT id PK

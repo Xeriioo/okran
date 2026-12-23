@@ -23,6 +23,7 @@ use crate::{
         pending_registration::PendingRegistrationRepository,
         preference::PreferenceRepository,
         preview::PreviewRepository,
+        recipient::RecipientRepository,
         request::RequestRepository,
         role::RoleRepository,
         session::SessionRepository,
@@ -89,6 +90,8 @@ pub struct AppState {
     pub previews: PreviewRepository,
     /// Links other people send files through.
     pub requests: RequestRepository,
+    /// People a share or a request link was mailed to.
+    pub recipients: RecipientRepository,
     /// Download authorisations.
     pub tickets: ShareTicketRepository,
     /// Settings changed from the admin panel.
@@ -423,6 +426,7 @@ impl AppState {
             shares: ShareRepository::new(db.clone()),
             previews: PreviewRepository::new(db.clone()),
             requests: RequestRepository::new(db.clone()),
+            recipients: RecipientRepository::new(db.clone()),
             tickets: ShareTicketRepository::new(db.clone()),
             webhooks: crate::db::repository::webhook::WebhookRepository::new(
                 db.clone(),

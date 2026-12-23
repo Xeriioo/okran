@@ -93,6 +93,8 @@ export interface ShareQuery {
   /** The request link being answered. */
   request?: string;
   sender_name?: string;
+  /** Which of the things the request expects this file is. */
+  item?: string;
   language?: string;
   expires_in_hours?: number;
   max_uses?: number;

@@ -79,10 +79,23 @@ pub async fn all_mine(client: &Client) -> Result<Vec<RequestLink>> {
 ///
 /// # Errors
 ///
-/// When one is larger than the request takes, or cannot be read.
-pub fn check_sizes(asked: &Asked, paths: &[PathBuf]) -> Result<()> {
+/// When one is larger than the request takes, of a type it does not, or cannot
+/// be read.
+pub fn check_files(asked: &Asked, paths: &[PathBuf]) -> Result<()> {
     let (entries, _) = send::expand(paths, &[], true)?;
     for entry in entries {
+        let name = entry.name.to_lowercase();
+        let taken = |extension: &String| {
+            name.strip_suffix(extension.as_str())
+                .is_some_and(|rest| rest.ends_with('.'))
+        };
+        if !asked.accepts.is_empty() && !asked.accepts.iter().any(taken) {
+            return Err(Error::Usage(format!(
+                "`{}` is not a type this request takes: {}",
+                entry.name,
+                asked.accepts.join(", ")
+            )));
+        }
         let size = std::fs::metadata(&entry.path)?.len();
         if size > asked.max_file_bytes {
             return Err(Error::Usage(format!(

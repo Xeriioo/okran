@@ -55,6 +55,10 @@ struct HandOn {
     /// machine the terminal runs on, if the terminal allows it.
     #[arg(long)]
     copy: bool,
+    /// Also mail the link to this address, once per person. You see on the
+    /// site who opened it.
+    #[arg(long, value_name = "ADDRESS")]
+    mail: Vec<String>,
 }
 
 #[derive(Debug, Args)]
@@ -73,12 +77,16 @@ struct SendArgs {
         value_name = "LINK",
         conflicts_with_all = [
             "encrypt", "password", "title", "message", "name", "expires", "max_uses", "qr", "copy",
+            "mail",
         ]
     )]
     to: Option<String>,
     /// The name to send under, for whoever asked.
     #[arg(long, value_name = "NAME", requires = "to")]
     from: Option<String>,
+    /// Which of the things a request expects this is, by name: `Passport`.
+    #[arg(long = "as", value_name = "ITEM", requires = "to")]
+    item: Option<String>,
     /// What to call the share on its page.
     #[arg(long)]
     title: Option<String>,
@@ -172,6 +180,12 @@ enum RequestCommand {
         /// The largest file it takes: `500MB`, `2GB`.
         #[arg(long, value_name = "SIZE", value_parser = requests::size)]
         max_size: Option<u64>,
+        /// Something you expect, by name; repeat it for each.
+        #[arg(long = "item", value_name = "NAME")]
+        items: Vec<String>,
+        /// The file types it takes: `pdf,jpg`.
+        #[arg(long, value_name = "TYPES", value_delimiter = ',')]
+        accept: Vec<String>,
         #[arg(long, help = "Ask for a password, or read it from TESSERA_PASSWORD")]
         password: bool,
         #[command(flatten)]
@@ -429,17 +443,26 @@ async fn send_content(mut args: SendArgs) -> Result<()> {
         keep_metadata: args.keep_metadata,
     };
     options.check(&content)?;
-    let (client, receiver) = match args.to {
-        Some(link) => {
-            let (client, asked, mut to) = answering(&link, args.instance.server).await?;
-            if let Content::Files(paths) = &content {
-                requests::check_sizes(&asked, paths)?;
-            }
-            to.sender = args.from;
-            options.to = Some(to);
-            (client, Some(asked.requester.unwrap_or_default()))
+    if options.encrypt && options.password.is_none() && !args.hand_on.mail.is_empty() {
+        return Err(Error::Usage(
+            "the key of this share is in its link, which the instance cannot mail; add \
+             --password, or send the link yourself"
+                .to_owned(),
+        ));
+    }
+    let (client, receiver) = if let Some(link) = args.to {
+        let (client, asked, mut to) = answering(&link, args.instance.server).await?;
+        if let Content::Files(paths) = &content {
+            requests::check_files(&asked, paths)?;
         }
-        None => (sending_client(args.instance)?, None),
+        to.sender = args.from;
+        to.item = args.item;
+        options.to = Some(to);
+        (client, Some(asked.requester.unwrap_or_default()))
+    } else {
+        let client = sending_client(args.instance)?;
+        can_mail(&client, &args.hand_on.mail).await?;
+        (client, None)
     };
     options.keep_metadata |= keeps_metadata(&client, &content).await;
     if let Content::Files(paths) = &content
@@ -457,7 +480,8 @@ async fn send_content(mut args: SendArgs) -> Result<()> {
     }
     if let Some(link) = sent.link {
         writeln!(std::io::stdout(), "{link}")?;
-        return hand_on(&link, &args.hand_on);
+        hand_on(&link, &args.hand_on)?;
+        return mail(&client, "shares", &sent.code, &args.hand_on.mail).await;
     }
     match receiver.filter(|name| !name.is_empty()) {
         Some(name) => anstream::eprintln!("{OK}✓{OK:#} Sent to {STRONG}{name}{STRONG:#}"),
@@ -500,10 +524,14 @@ async fn answering(link: &str, server: Option<Url>) -> Result<(Client, Asked, Re
     if let Some(message) = &asked.message {
         anstream::eprintln!("{message}");
     }
+    for item in &asked.items {
+        anstream::eprintln!("  {item}");
+    }
     let to = Recipient {
         code: target.code,
         password,
         sender: None,
+        item: None,
     };
     Ok((client, asked, to))
 }
@@ -562,10 +590,13 @@ async fn request(command: RequestCommand) -> Result<()> {
             expires,
             max_answers,
             max_size,
+            items,
+            accept,
             password,
             hand_on: hand,
         } => {
             let client = signed_in_client(instance)?;
+            can_mail(&client, &hand.mail).await?;
             let mut asked = Changes::default()
                 .set("title", Some(title))
                 .set("expires_in_hours", Some(expiry::whole_hours(expires)?));
@@ -578,13 +609,20 @@ async fn request(command: RequestCommand) -> Result<()> {
             if let Some(size) = max_size {
                 asked = asked.set("max_file_bytes", Some(size));
             }
+            if !items.is_empty() {
+                asked = asked.set("items", Some(items));
+            }
+            if !accept.is_empty() {
+                asked = asked.set("accepts", Some(accept));
+            }
             if password {
                 asked = asked.password(Some(new_password()?));
             }
             let made = client.create_request(&asked).await?;
             let link = link::to_request(client.server(), &made.code);
             writeln!(std::io::stdout(), "{link}")?;
-            hand_on(&link, &hand)
+            hand_on(&link, &hand)?;
+            mail(&client, "requests", &made.code, &hand.mail).await
         }
         RequestCommand::Ls { instance } => {
             let client = signed_in_client(instance)?;
@@ -760,6 +798,45 @@ fn hand_on(link: &str, asked: &HandOn) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Refuses `--mail` before anything is sent, where it could only fail after.
+async fn can_mail(client: &Client, to: &[String]) -> Result<()> {
+    if to.is_empty() {
+        return Ok(());
+    }
+    if !client.signed_in() {
+        return Err(Error::Usage(
+            "a mail is sent in your name; run `tess login` first".to_owned(),
+        ));
+    }
+    if !client.capabilities().await?.invitations {
+        return Err(Error::Usage(
+            "this instance does not send links by mail".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+/// Mails the link, and says who it reached.
+async fn mail(client: &Client, kind: &str, code: &str, to: &[String]) -> Result<()> {
+    if to.is_empty() {
+        return Ok(());
+    }
+    let mailed = client.mail_link(kind, code, to).await?;
+    let (reached, refused): (Vec<_>, Vec<_>) =
+        mailed.iter().partition(|person| person.sent_at.is_some());
+    for person in reached {
+        anstream::eprintln!("{OK}✓{OK:#} Mailed to {STRONG}{}{STRONG:#}", person.email);
+    }
+    if refused.is_empty() {
+        return Ok(());
+    }
+    let refused: Vec<_> = refused.iter().map(|person| person.email.as_str()).collect();
+    Err(Error::Usage(format!(
+        "the link works, but this address did not take the mail: {}",
+        refused.join(", ")
+    )))
 }
 
 /// Prints the account's shares.

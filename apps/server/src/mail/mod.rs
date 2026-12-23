@@ -12,10 +12,12 @@
 //! as an error to report.
 
 mod deposit;
+mod invite;
 mod letter;
 
 pub use deposit::tell_owner;
-pub use letter::{Letter, Received, Writer};
+pub use invite::{Mailed, invite, remind_ending};
+pub use letter::{Asked, Letter, Received, Shared, Writer};
 
 /// Anything that stopped a message being handed to the relay.
 #[derive(Debug, thiserror::Error)]
@@ -131,8 +133,16 @@ mod smtp {
         ///
         /// [`MailError`] when the message cannot be built or the relay refuses.
         pub async fn send(&self, letter: Letter) -> Result<(), MailError> {
+            let mut builder = Message::builder();
+            if let Some(address) = &letter.reply_to {
+                builder = builder.reply_to(
+                    address
+                        .parse()
+                        .map_err(|_| MailError::Build(format!("bad reply address `{address}`")))?,
+                );
+            }
             let message =
-                Message::builder()
+                builder
                     .from(self.from.parse().map_err(|_| {
                         MailError::Build(format!("bad from address `{}`", self.from))
                     })?)
@@ -237,6 +247,7 @@ mod smtp {
             mailer
                 .send(Letter {
                     to: "someone@example.com".to_owned(),
+                    reply_to: None,
                     subject: "plain".to_owned(),
                     text: "hello".to_owned(),
                     html: "<p>hello</p>".to_owned(),

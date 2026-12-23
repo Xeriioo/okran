@@ -71,9 +71,5 @@ pub enum Error {
 /// What every command returns.
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
-/// The release this was built for, or the crate's version in a build of one's
-/// own. A release may carry a number of its own on top of the crate's.
-pub const VERSION: &str = match option_env!("TESSERA_RELEASE") {
-    Some(release) if !release.is_empty() => release,
-    _ => env!("CARGO_PKG_VERSION"),
-};
+/// The version, shared by everything a release publishes.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -13,7 +13,7 @@ Send files, a folder, a piece of code or a link, and get a short code and a URL.
 
 Tessera is one server binary with the web interface inside. It keeps its data in SQLite, PostgreSQL or MySQL, and files on disk or in object storage.
 
-This is a fork of [Limatura/tessera](https://github.com/Limatura/tessera) with its own interface, request links and terminal view.
+It started as a fork of [Limatura/tessera](https://github.com/Limatura/tessera) and has its own releases since 2.0.
 
 ## Install
 
@@ -126,8 +126,6 @@ pnpm server:dev
 ```
 
 The [documentation](docs/README.md) explains how the parts work, and [openapi.json](openapi.json) is the API contract. See [CONTRIBUTING.md](CONTRIBUTING.md) to help, and [SECURITY.md](SECURITY.md) to report a security problem.
-
-A release is a tag: `git tag -m v1.0.1.7 v1.0.1.7 && git push origin v1.0.1.7` builds and publishes the image, `tess`, the packages and the notes.
 
 ## License
 

@@ -631,6 +631,7 @@ mod tests {
     /// name and the size from.
     fn content() -> Content {
         Content::Files(vec![FilePart {
+            item: None,
             id: "file".to_owned(),
             has_preview: false,
             segments: Vec::new(),
@@ -647,6 +648,7 @@ mod tests {
     /// The same, with a name on the one file.
     fn named(filename: &str) -> Content {
         Content::Files(vec![FilePart {
+            item: None,
             id: "file".to_owned(),
             has_preview: false,
             segments: Vec::new(),

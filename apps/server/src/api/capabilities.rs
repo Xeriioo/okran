@@ -139,6 +139,10 @@ pub struct Capabilities {
     /// feature and a broken one.
     pub password_reset: bool,
 
+    /// Whether a signed-in account can have its links mailed from here. See
+    /// `POST /shares/{code}/recipients`.
+    pub invitations: bool,
+
     /// Whether this instance writes down who fetches a share.
     ///
     /// `false` by default. When `true`, every retrieval records the visitor's
@@ -243,6 +247,7 @@ impl Capabilities {
             strip_metadata: config.share.strip_metadata,
             registration_requires_confirmation: config.mail.is_configured(),
             password_reset: config.mail.is_configured(),
+            invitations: accounts && config.mail.is_configured() && config.mail.invitations,
             access_log: config.share.access_log.enabled,
             code_length: config.share.code_length,
             // `usize` is the type axum's body limit wants and `u64` is the type

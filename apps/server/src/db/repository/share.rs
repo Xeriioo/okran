@@ -22,6 +22,7 @@ use crate::{
             file_preview::{self, Entity as FilePreviewEntity},
             file_segment::{self, Entity as FileSegmentEntity},
             file_share::{self, Entity as FileShareEntity},
+            recipient::{self, Entity as RecipientEntity},
             share::{self, Entity as ShareEntity},
             share_ticket::{self, Entity as ShareTicketEntity},
             text_share::{self, Entity as TextShareEntity},
@@ -317,6 +318,8 @@ pub struct NewFile {
     /// The name and media type, sealed, when the share is encrypted. The two
     /// fields above are `None` in that case.
     pub sealed_name: Option<String>,
+    /// Which of a request's items it was sent as.
+    pub item: Option<String>,
     /// The initial scan state: `None` when no scanner is configured.
     pub scan: Option<Scan>,
     /// How many bytes.
@@ -399,6 +402,8 @@ pub struct FilePart {
     pub has_preview: bool,
     /// What it was uploaded as.
     pub filename: Option<String>,
+    /// Which of a request's items it was sent as.
+    pub item: Option<String>,
     /// The media type, when one was worked out. Recorded, never echoed.
     pub content_type: Option<String>,
     /// What the first bytes say it is, when they say it is a program. See
@@ -556,6 +561,7 @@ impl Content {
                     id: model.id.clone(),
                     has_preview: previewed.contains(&model.id),
                     filename: model.filename.clone(),
+                    item: model.item.clone(),
                     content_type: model.content_type.clone(),
                     detected_type: model.detected_type.clone(),
                     sealed_name: model.sealed_name.clone(),
@@ -1080,6 +1086,7 @@ impl ShareRepository {
                     size_bytes: Set(i64::try_from(file.size_bytes).unwrap_or(i64::MAX)),
                     storage: Set(file.storage.as_str().to_owned()),
                     object_key: Set(file.storage.object_key().map(str::to_owned)),
+                    item: Set(file.item.clone()),
                     created_at: Set(share.created_at),
                 })
                 .exec(&self.connection)
@@ -1183,6 +1190,7 @@ impl ShareRepository {
             size_bytes: Set(i64::try_from(file.size_bytes).unwrap_or(i64::MAX)),
             storage: Set(file.storage.as_str().to_owned()),
             object_key: Set(file.storage.object_key().map(str::to_owned)),
+            item: Set(file.item.clone()),
             created_at: Set(now),
         })
         .exec(&self.connection)
@@ -1684,6 +1692,73 @@ impl ShareRepository {
             .into_iter()
             .map(|(request, unopened)| (request, u64::try_from(unopened).unwrap_or(0)))
             .collect())
+    }
+
+    /// Which of its items each of these requests has received, by the request's
+    /// identifier.
+    ///
+    /// Whatever became of the file since: something received and deleted was
+    /// still received, as long as its share has a row.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ShareRepositoryError`] if a query fails.
+    pub async fn received_items(
+        &self,
+        requests: &[RequestId],
+    ) -> Result<HashMap<String, HashSet<String>>, ShareRepositoryError> {
+        let mut received = HashMap::new();
+        for request in requests {
+            let request = request.to_string();
+            let deposits = ShareEntity::find()
+                .select_only()
+                .column(share::Column::Id)
+                .filter(share::Column::RequestId.eq(&request))
+                .into_query();
+            let items: Vec<String> = FileShareEntity::find()
+                .select_only()
+                .column(file_share::Column::Item)
+                .distinct()
+                .filter(file_share::Column::Item.is_not_null())
+                .filter(file_share::Column::ShareId.in_subquery(deposits))
+                .into_tuple()
+                .all(&self.connection)
+                .await?;
+            received.insert(request, items.into_iter().collect());
+        }
+        Ok(received)
+    }
+
+    /// The live shares that were mailed to somebody and end between `now` and
+    /// `until`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ShareRepositoryError`] if the query fails or a row is not
+    /// usable.
+    pub async fn mailed_ending_between(
+        &self,
+        now: OffsetDateTime,
+        until: OffsetDateTime,
+        most: u64,
+    ) -> Result<Vec<Share>, ShareRepositoryError> {
+        let mailed = RecipientEntity::find()
+            .select_only()
+            .column(recipient::Column::ShareId)
+            .filter(recipient::Column::ShareId.is_not_null())
+            .into_query();
+        ShareEntity::find()
+            .filter(share::Column::DisabledAt.is_null())
+            .filter(share::Column::ExpiresAt.gt(now))
+            .filter(share::Column::ExpiresAt.lte(until))
+            .filter(share::Column::Id.in_subquery(mailed))
+            .order_by_asc(share::Column::ExpiresAt)
+            .limit(most)
+            .all(&self.connection)
+            .await?
+            .into_iter()
+            .map(|model| Share::from_model(model).map_err(Into::into))
+            .collect()
     }
 
     /// Spends one of a share's permitted retrievals.

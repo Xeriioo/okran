@@ -61,6 +61,8 @@ pub mod action {
     /// A share was asked for by code: a retrieval was spent, or the code was
     /// wrong.
     pub const SHARE_RETRIEVE: &str = "share.retrieve";
+    /// A share was mailed to somebody.
+    pub const SHARE_MAIL: &str = "share.mail";
     /// A share's content was handed over.
     pub const SHARE_DOWNLOAD: &str = "share.download";
     /// A share was removed by its owner, or by the sweep once it was finished.
@@ -73,6 +75,8 @@ pub mod action {
     pub const REQUEST_UPDATE: &str = "request.update";
     /// A request link was removed by its owner.
     pub const REQUEST_DELETE: &str = "request.delete";
+    /// A request link was mailed to somebody.
+    pub const REQUEST_MAIL: &str = "request.mail";
     /// Someone signed in, or tried to.
     pub const AUTH_LOGIN: &str = "auth.login";
     /// Someone signed out.
@@ -107,6 +111,7 @@ pub mod action {
     /// Every one, for a filter to check against and a screen to offer.
     pub const ALL: &[&str] = &[
         SHARE_CREATE,
+        SHARE_MAIL,
         SHARE_RETRIEVE,
         SHARE_DOWNLOAD,
         SHARE_DELETE,
@@ -114,6 +119,7 @@ pub mod action {
         REQUEST_CREATE,
         REQUEST_UPDATE,
         REQUEST_DELETE,
+        REQUEST_MAIL,
         AUTH_LOGIN,
         AUTH_LOGOUT,
         SETTINGS_UPDATE,
@@ -134,8 +140,13 @@ pub mod action {
     /// The ones `audit.record_share_events` switches off. Not
     /// [`SHARE_ADMIN_DELETE`]: that is an administrator's action, and those
     /// are always recorded.
-    pub(super) const SHARE_EVENTS: &[&str] =
-        &[SHARE_CREATE, SHARE_RETRIEVE, SHARE_DOWNLOAD, SHARE_DELETE];
+    pub(super) const SHARE_EVENTS: &[&str] = &[
+        SHARE_CREATE,
+        SHARE_MAIL,
+        SHARE_RETRIEVE,
+        SHARE_DOWNLOAD,
+        SHARE_DELETE,
+    ];
 }
 
 /// Who did it.

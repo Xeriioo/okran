@@ -26,6 +26,7 @@ pub mod mfa_challenge;
 pub mod passkey;
 pub mod password_reset_token;
 pub mod pending_registration;
+pub mod recipient;
 pub mod recovery_code;
 pub mod request;
 pub mod role;
