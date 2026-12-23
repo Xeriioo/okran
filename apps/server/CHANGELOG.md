@@ -1,5 +1,11 @@
 # okran-server
 
+## 1.1.1
+
+### Patch Changes
+
+- [#12](https://github.com/Xeriioo/okran/pull/12) [`600db39`](https://github.com/Xeriioo/okran/commit/600db396b333912ba293cea31cb5ec6f7cd2ed46) Thanks [@Xeriioo](https://github.com/Xeriioo)! - `okran send` no longer carries on a send that another account began, and starts over when the share it was filling has been deleted. Both ended in "the requested resource does not exist", on every later run too. An empty `OKRAN_TOKEN` counts as not set.
+
 ## 1.1.0
 
 ### Minor Changes
