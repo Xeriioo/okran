@@ -8,8 +8,8 @@ use std::collections::{HashMap, HashSet};
 
 use sea_orm::{
     ActiveValue::Set,
-    ColumnTrait as _, DatabaseConnection, EntityTrait as _, PaginatorTrait as _, QueryFilter as _,
-    QueryOrder as _, QuerySelect as _, QueryTrait as _,
+    ColumnTrait as _, Condition, DatabaseConnection, EntityTrait as _, PaginatorTrait as _,
+    QueryFilter as _, QueryOrder as _, QuerySelect as _, QueryTrait as _,
     sea_query::{Expr, ExprTrait as _, Func, Iden, Query, SelectStatement},
 };
 use tessera_core::{DomainError, RequestId, RetrievalCode, RoleId, ShareId, ShareTicketId, UserId};
@@ -29,6 +29,40 @@ use crate::{
         repository::{quota::Scope, scan::Scan, total, user::CorruptRow},
     },
 };
+
+/// Which of an account's shares a listing is about.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Listed {
+    /// All of them.
+    #[default]
+    All,
+    /// The ones the account made itself.
+    Made,
+    /// The ones that came through its request links, those of a link since
+    /// deleted included for as long as they are not published.
+    Received,
+    /// The ones that came through one request link.
+    Through(RequestId),
+}
+
+impl Listed {
+    fn condition(self) -> Condition {
+        // `private` as well as `request_id`: deleting a request empties the
+        // second, and what came through it is still something received.
+        match self {
+            Self::All => Condition::all(),
+            Self::Made => Condition::all()
+                .add(share::Column::RequestId.is_null())
+                .add(share::Column::Private.eq(false)),
+            Self::Received => Condition::any()
+                .add(share::Column::RequestId.is_not_null())
+                .add(share::Column::Private.eq(true)),
+            Self::Through(request) => {
+                Condition::all().add(share::Column::RequestId.eq(request.to_string()))
+            }
+        }
+    }
+}
 
 /// `length()`, which every dialect here answers in bytes for a blob.
 ///
@@ -1570,9 +1604,14 @@ impl ShareRepository {
     /// # Errors
     ///
     /// Returns [`ShareRepositoryError`] if the query fails.
-    pub async fn count_for_user(&self, user_id: UserId) -> Result<u64, ShareRepositoryError> {
+    pub async fn count_for_user(
+        &self,
+        user_id: UserId,
+        listed: Listed,
+    ) -> Result<u64, ShareRepositoryError> {
         Ok(ShareEntity::find()
             .filter(share::Column::UserId.eq(user_id.to_string()))
+            .filter(listed.condition())
             .count(&self.connection)
             .await?)
     }
@@ -1589,11 +1628,13 @@ impl ShareRepository {
     pub async fn list_for_user(
         &self,
         user_id: UserId,
+        listed: Listed,
         limit: u64,
         offset: u64,
     ) -> Result<Vec<Share>, ShareRepositoryError> {
         let models = ShareEntity::find()
             .filter(share::Column::UserId.eq(user_id.to_string()))
+            .filter(listed.condition())
             .order_by_desc(share::Column::CreatedAt)
             // ULIDs are time-ordered, so this breaks a tie the way a reader
             // expects. Without it two shares created in the same microsecond
@@ -1608,6 +1649,41 @@ impl ShareRepository {
             .into_iter()
             .map(|model| Share::from_model(model).map_err(Into::into))
             .collect()
+    }
+
+    /// How many deposits of each of these requests can still be opened and
+    /// have not been yet. Requests with none are left out.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ShareRepositoryError`] if the query fails.
+    pub async fn unopened_deposits(
+        &self,
+        requests: &[RequestId],
+        now: OffsetDateTime,
+    ) -> Result<HashMap<String, u64>, ShareRepositoryError> {
+        if requests.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let rows: Vec<(String, i64)> = ShareEntity::find()
+            .select_only()
+            .column(share::Column::RequestId)
+            .column_as(share::Column::Id.count(), "unopened")
+            .filter(share::Column::RequestId.is_in(requests.iter().map(ToString::to_string)))
+            .filter(share::Column::LastAccessedAt.is_null())
+            .filter(
+                share::Column::ExpiresAt
+                    .is_null()
+                    .or(share::Column::ExpiresAt.gt(now)),
+            )
+            .group_by(share::Column::RequestId)
+            .into_tuple()
+            .all(&self.connection)
+            .await?;
+        Ok(rows
+            .into_iter()
+            .map(|(request, unopened)| (request, u64::try_from(unopened).unwrap_or(0)))
+            .collect())
     }
 
     /// Spends one of a share's permitted retrievals.
@@ -1802,7 +1878,7 @@ impl ShareRepository {
         // The three ways `Share::availability_at` calls a share finished. A
         // removed one is among them: only the content of the first two is ever
         // removed while the row stays.
-        let dead = sea_orm::Condition::any()
+        let dead = Condition::any()
             .add(share::Column::DisabledAt.is_not_null())
             .add(share::Column::ExpiresAt.lte(now))
             .add(Expr::col(share::Column::UseCount).gte(Expr::col(share::Column::UseLimit)));
@@ -2307,8 +2383,7 @@ impl ShareRepository {
     /// touched since. Defined once so the sweep and the count that warns about
     /// it cannot disagree. [`Share::died_at`] gives the same answer for one
     /// share, for a screen that wants the date.
-    fn dead_before(cutoff: OffsetDateTime) -> sea_orm::Condition {
-        use sea_orm::Condition;
+    fn dead_before(cutoff: OffsetDateTime) -> Condition {
         let expired = share::Column::ExpiresAt
             .is_not_null()
             .and(share::Column::ExpiresAt.lt(cutoff));

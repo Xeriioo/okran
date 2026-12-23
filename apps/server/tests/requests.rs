@@ -6,7 +6,7 @@
 
 mod common;
 
-use std::{convert::Infallible, time::Duration};
+use std::{convert::Infallible, slice::from_ref, time::Duration};
 
 use axum::{
     body::{Body, Bytes},
@@ -519,4 +519,141 @@ async fn taking_a_deposit_back_frees_its_place_once() {
     )
     .await;
     assert_taken(&app, &owner, &request, 2, "it was answered all the same").await;
+}
+
+/// The codes a listing of shares gives for `query`.
+async fn listed(app: &TestApp, owner: &str, query: &str) -> Vec<String> {
+    let page = answer(
+        app,
+        Method::GET,
+        &format!("/api/v1/shares{query}"),
+        &[("cookie", owner)],
+        Body::empty(),
+        StatusCode::OK,
+    )
+    .await;
+    let codes: Vec<String> = page
+        .get("data")
+        .and_then(Value::as_array)
+        .expect("a page")
+        .iter()
+        .map(|share| text(share, "code"))
+        .collect();
+    let total = page.pointer("/meta/total").and_then(Value::as_u64);
+    assert_eq!(total, u64::try_from(codes.len()).ok(), "{query}: the total");
+    codes
+}
+
+/// How many deposits of a request its owner has yet to open.
+async fn unopened(app: &TestApp, owner: &str, request: &str) -> u64 {
+    let page = answer(
+        app,
+        Method::GET,
+        "/api/v1/requests",
+        &[("cookie", owner)],
+        Body::empty(),
+        StatusCode::OK,
+    )
+    .await;
+    page.get("data")
+        .and_then(Value::as_array)
+        .expect("a page")
+        .iter()
+        .find(|row| text(row, "code") == request)
+        .and_then(|row| row.get("unopened_count")?.as_u64())
+        .expect("the request and its count")
+}
+
+#[tokio::test]
+async fn what_was_received_is_listed_apart_from_what_was_shared() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "camille").await;
+    let first = ask(&app, &owner, &json!({ "title": "Photos" })).await;
+    let second = ask(&app, &owner, &json!({ "title": "Invoices" })).await;
+    let photo = deposit(&app, &first).await.code;
+    let invoice = deposit(&app, &second).await.code;
+    let own = text(
+        &body_json(
+            expect_status(
+                call(
+                    &app,
+                    Method::POST,
+                    "/api/v1/shares?filename=mine.jpg",
+                    &[("cookie", owner.as_str())],
+                    JPEG,
+                )
+                .await,
+                StatusCode::CREATED,
+            )
+            .await,
+        )
+        .await,
+        "code",
+    );
+
+    assert_eq!(listed(&app, &owner, "").await.len(), 3);
+    assert_eq!(
+        listed(&app, &owner, "?received=false").await,
+        from_ref(&own)
+    );
+    assert_eq!(
+        listed(&app, &owner, "?received=true").await,
+        [invoice.clone(), photo.clone()]
+    );
+    assert_eq!(
+        listed(&app, &owner, &format!("?request={first}")).await,
+        from_ref(&photo)
+    );
+
+    // Somebody else's request is no request at all.
+    let other = register(&app, "noor").await;
+    let refused = call(
+        &app,
+        Method::GET,
+        &format!("/api/v1/shares?request={first}"),
+        &[("cookie", other.as_str())],
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(refused.status(), StatusCode::NOT_FOUND);
+
+    // Without its request, a deposit is still something received.
+    let deleted = call(
+        &app,
+        Method::DELETE,
+        &format!("/api/v1/requests/{first}"),
+        &[("cookie", owner.as_str())],
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(deleted.status(), StatusCode::NO_CONTENT);
+    assert_eq!(
+        listed(&app, &owner, "?received=false").await,
+        from_ref(&own)
+    );
+    assert_eq!(
+        listed(&app, &owner, "?received=true").await,
+        [invoice, photo]
+    );
+}
+
+#[tokio::test]
+async fn a_deposit_counts_as_new_until_it_is_opened() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "camille").await;
+    let request = ask(&app, &owner, &json!({ "title": "Photos" })).await;
+    let sent = deposit(&app, &request).await;
+    deposit(&app, &request).await;
+    assert_eq!(unopened(&app, &owner, &request).await, 2);
+
+    let opened = call(
+        &app,
+        Method::POST,
+        &format!("/api/v1/shares/{}/unlock", sent.code),
+        &[("cookie", owner.as_str())],
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(opened.status(), StatusCode::OK);
+    assert_eq!(unopened(&app, &owner, &request).await, 1);
 }

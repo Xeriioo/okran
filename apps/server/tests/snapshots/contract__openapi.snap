@@ -3113,6 +3113,12 @@ expression: document
             "description": "What is being asked for.",
             "example": "Photos from Saturday",
             "type": "string"
+          },
+          "unopened_count": {
+            "description": "How many of those have not been opened yet, expired ones aside.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
@@ -3122,6 +3128,7 @@ expression: document
           "has_password",
           "expires_at",
           "deposit_count",
+          "unopened_count",
           "closed",
           "created_at"
         ],
@@ -10719,7 +10726,7 @@ expression: document
         ]
       },
       "get": {
-        "description": "# Why this is paged\n\nOne person's shares are bounded by what one person uploaded, which holds for\nthe web page and not for a script. An account with fifty thousand shares made\nevery visit read fifty thousand rows and build fifty thousand responses.\n\n# Errors\n\n`401` when nothing was signed in.",
+        "description": "# Why this is paged\n\nOne person's shares are bounded by what one person uploaded, which holds for\nthe web page and not for a script. An account with fifty thousand shares made\nevery visit read fifty thousand rows and build fifty thousand responses.\n\n# Errors\n\n`401` when nothing was signed in, `404` when `request` is not the code of\none of the caller's request links.",
         "operationId": "list_shares",
         "parameters": [
           {
@@ -10743,6 +10750,24 @@ expression: document
               "minimum": 0,
               "type": "integer"
             }
+          },
+          {
+            "description": "`true` for what came through the caller's request links only, `false`\nfor everything else. Both when omitted.",
+            "in": "query",
+            "name": "received",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only what came through the request link with this code.",
+            "in": "query",
+            "name": "request",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -10764,7 +10789,7 @@ expression: document
                 }
               }
             },
-            "description": "`limit` or `offset` is not a number"
+            "description": "A parameter is not what it should be"
           },
           "401": {
             "content": {
@@ -10785,6 +10810,16 @@ expression: document
               }
             },
             "description": "The credential does not carry `shares:read`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No request of yours has the code in `request`"
           }
         },
         "security": [

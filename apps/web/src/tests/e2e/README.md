@@ -57,6 +57,10 @@ Signed-in tests go in a `test.describe(..., { tag: "@authenticated" }, ...)` blo
 - Anonymous: `/admin` sends the visitor to `/login?redirect=…`; a wrong password shows the error and stays on the page; signing in through the form lands on the admin dashboard, and Logout ends that session
 - `@authenticated`: `/admin` opens on the dashboard; the user menu leads to the admin console; `GET /api/v1/auth/session` answers for the admin
 
+`received.spec.ts`, `@authenticated`:
+
+- Make a request link, answer it from a browser with no session, and find the file under that link as new, and not in My shares
+
 `encrypted-share.spec.ts`, anonymous (needs `TESSERA_FEATURES__ENCRYPTION=true`):
 
 - A link-keyed snippet: the result URL carries the key after `#`, no request body sent to `/api/` contains the plaintext, the full link opens it, and the link without the fragment shows "This link is incomplete"

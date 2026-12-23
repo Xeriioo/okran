@@ -48,14 +48,20 @@ const CODE_FORM = "upload-code";
 const LINK_FORM = "upload-link";
 
 interface UploadPanelProps {
+  /** The tab to open on, files otherwise. */
+  initialTab?: "file" | "request";
   /** What the system share sheet sent, to prefill the matching tab with. */
   shared?: SharedDraft | null;
   /** The shared files were uploaded or discarded. */
   onSharedDone?: () => void;
 }
 
-export function UploadPanel({ shared, onSharedDone }: UploadPanelProps) {
-  const flow = useUploadFlow(shared);
+export function UploadPanel({
+  initialTab,
+  shared,
+  onSharedDone,
+}: UploadPanelProps) {
+  const flow = useUploadFlow(shared, initialTab);
   const request = useRequestDraft();
   const picker = useFilePicker(flow.sendFiles);
   const sharedFiles = shared?.kind === "file" ? shared.files : null;

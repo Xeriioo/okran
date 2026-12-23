@@ -1,16 +1,20 @@
 import {
-  keepPreviousData,
   queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "@tessera/api";
+import type { components } from "@tessera/api/schema";
 import { useEffect } from "react";
 
 import { rejectAll } from "@/lib/bulk-delete";
 import type { BulkDeleteResult } from "@/lib/bulk-delete";
 import { watchManagedShare } from "@/lib/watch-managed-share";
+
+import { MY_REQUESTS_KEY } from "./use-requests";
+
+type SharePage = components["schemas"]["SharePage"];
 
 /** Rows per page. The server caps it at 200; this is a number a table can show at once. */
 export const SHARES_PAGE_SIZE = 20;
@@ -21,27 +25,40 @@ export const SHARES_PAGE_SIZE = 20;
  */
 export const MY_SHARES_KEY = ["shares", "mine"] as const;
 
+/** Which of the account's shares: made by it, received, or received through one request. */
+export type ShareSource = "made" | "received" | { request: string };
+
+function sourceQuery(source: ShareSource) {
+  return typeof source === "object"
+    ? { request: source.request }
+    : { received: source === "received" };
+}
+
 /**
  * The signed-in account's own shares. The server filters by the session's user
  * id (see `list_for_user`); the frontend neither needs to nor can choose whose.
  *
  * `offset` is in the queryKey so each page is cached separately. Paging keeps
  * the previous page as placeholder data, so the table does not vanish and
- * reappear on every page change.
+ * reappear on every page change. Another source starts empty: showing one
+ * request's files under another's name would be wrong, however briefly.
  */
-export function sharesQueryOptions(offset: number) {
+export function sharesQueryOptions(source: ShareSource, offset: number) {
+  const query = sourceQuery(source);
+  const sourceKey = JSON.stringify(query);
   return queryOptions({
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === sourceKey ? previous : undefined,
     queryFn: async () => {
       const { data, error } = await api.GET("/api/v1/shares", {
-        params: { query: { limit: SHARES_PAGE_SIZE, offset } },
+        params: { query: { ...query, limit: SHARES_PAGE_SIZE, offset } },
       });
       if (error) {
         throw error;
       }
       return data;
     },
-    queryKey: [...MY_SHARES_KEY, offset],
+    queryKey: [...MY_SHARES_KEY, sourceKey, offset] as const,
   });
 }
 
@@ -50,9 +67,10 @@ export function sharesQueryOptions(offset: number) {
  * one on the page gets its own event stream, and what it pushes replaces that
  * row in the cached page.
  */
-export function useMyShares(offset: number) {
+export function useMyShares(source: ShareSource, offset: number) {
   const queryClient = useQueryClient();
-  const query = useQuery(sharesQueryOptions(offset));
+  const sourceKey = JSON.stringify(sourceQuery(source));
+  const query = useQuery(sharesQueryOptions(source, offset));
   const scanningCodes = (query.data?.data ?? [])
     .filter((share) => share.scanning)
     .map((share) => share.code)
@@ -66,8 +84,8 @@ export function useMyShares(offset: number) {
         watchManagedShare({
           code,
           onShare: (share) =>
-            queryClient.setQueryData(
-              sharesQueryOptions(offset).queryKey,
+            queryClient.setQueryData<SharePage>(
+              [...MY_SHARES_KEY, sourceKey, offset],
               (page) =>
                 page && {
                   ...page,
@@ -83,7 +101,7 @@ export function useMyShares(offset: number) {
         stop();
       }
     };
-  }, [offset, queryClient, scanningCodes]);
+  }, [offset, queryClient, scanningCodes, sourceKey]);
 
   return query;
 }
@@ -116,6 +134,8 @@ export function useDeleteMyShares() {
     onSuccess: ({ done }) => {
       if (done.length > 0) {
         queryClient.invalidateQueries({ queryKey: MY_SHARES_KEY });
+        // A deposit that was still new no longer counts in its request
+        queryClient.invalidateQueries({ queryKey: MY_REQUESTS_KEY });
       }
     },
   });

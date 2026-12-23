@@ -149,6 +149,8 @@ pub struct RequestResponse {
     pub max_deposits: Option<u32>,
     /// How many times it has been answered, uploads still arriving included.
     pub deposit_count: u32,
+    /// How many of those have not been opened yet, expired ones aside.
+    pub unopened_count: u64,
     /// The largest file it takes, or `null` for whatever the account allows.
     #[schema(example = 104_857_600_u64)]
     pub max_file_bytes: Option<u64>,
@@ -158,8 +160,8 @@ pub struct RequestResponse {
     pub created_at: String,
 }
 
-impl From<&FileRequest> for RequestResponse {
-    fn from(request: &FileRequest) -> Self {
+impl RequestResponse {
+    fn new(request: &FileRequest, unopened_count: u64) -> Self {
         Self {
             code: request.code.as_str().to_owned(),
             path: format!("/r/{}", request.code),
@@ -169,6 +171,7 @@ impl From<&FileRequest> for RequestResponse {
             expires_at: format_timestamp(request.expires_at),
             max_deposits: request.max_deposits,
             deposit_count: request.deposit_count,
+            unopened_count,
             max_file_bytes: request.max_file_bytes,
             closed: request.closed_at.is_some(),
             created_at: format_timestamp(request.created_at),
@@ -284,7 +287,7 @@ pub async fn create(
         }))
         .record(&state, &origin)
         .await;
-    Ok((StatusCode::CREATED, Json(RequestResponse::from(&request))))
+    Ok((StatusCode::CREATED, Json(RequestResponse::new(&request, 0))))
 }
 
 /// Inserts the request, trying another code each time one is already taken.
@@ -336,14 +339,33 @@ pub async fn list(
         .requests
         .list_for_user(current.user.id, limit, offset)
         .await?;
+    let unopened = unopened_of(&state, &requests).await?;
     Ok(Json(RequestPage {
-        data: requests.iter().map(RequestResponse::from).collect(),
+        data: requests
+            .iter()
+            .map(|request| {
+                let count = unopened.get(&request.id.to_string()).copied();
+                RequestResponse::new(request, count.unwrap_or(0))
+            })
+            .collect(),
         meta: PageMeta {
             total: state.requests.count_for_user(current.user.id).await?,
             limit,
             offset,
         },
     }))
+}
+
+/// How many deposits of each request wait to be opened, by its identifier.
+async fn unopened_of(
+    state: &AppState,
+    requests: &[FileRequest],
+) -> Result<std::collections::HashMap<String, u64>> {
+    let ids: Vec<_> = requests.iter().map(|request| request.id).collect();
+    Ok(state
+        .shares
+        .unopened_deposits(&ids, OffsetDateTime::now_utc())
+        .await?)
 }
 
 /// Describes a request link to somebody about to answer it.
@@ -457,7 +479,11 @@ pub async fn update(
         }))
         .record(&state, &origin)
         .await;
-    Ok(Json(RequestResponse::from(&request)))
+    let unopened = unopened_of(&state, std::slice::from_ref(&request)).await?;
+    Ok(Json(RequestResponse::new(
+        &request,
+        unopened.values().sum(),
+    )))
 }
 
 /// What a `PATCH` asks for, each value checked.
@@ -542,7 +568,11 @@ pub async fn delete(
 }
 
 /// The caller's request with this code. Another account's answers like none.
-async fn own(state: &AppState, current: &CurrentUser, code: &str) -> Result<FileRequest> {
+pub(crate) async fn own(
+    state: &AppState,
+    current: &CurrentUser,
+    code: &str,
+) -> Result<FileRequest> {
     let code = RetrievalCode::parse(code).map_err(|_| Error::NotFound)?;
     state
         .requests
