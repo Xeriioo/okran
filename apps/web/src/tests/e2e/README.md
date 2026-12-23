@@ -7,7 +7,7 @@ The suite needs a backend with a known admin password and end-to-end encryption 
 ```bash
 cargo build -p okran-server      # a debug build is enough
 OKRAN_SERVER__PORT=8788 OKRAN_SERVER__DATA_DIR=/tmp/okran-e2e \
-  OKRAN_DATABASE__URL=sqlite:///tmp/okran-e2e/tessera.db \
+  OKRAN_DATABASE__URL=sqlite:///tmp/okran-e2e/okran.db \
   OKRAN_AUTH__ADMIN_PASSWORD='E2e-Okran-9vQx-Lm4p' \
   OKRAN_FEATURES__ENCRYPTION=true target/debug/okran-server &
 OKRAN_API_ORIGIN=http://127.0.0.1:8788 E2E_ADMIN_PASSWORD='E2e-Okran-9vQx-Lm4p' \

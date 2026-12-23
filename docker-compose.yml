@@ -31,7 +31,7 @@ services:
       # Inside a container the loopback address would only be reachable from
       # inside the container.
       OKRAN_SERVER__HOST: 0.0.0.0
-      OKRAN_DATABASE__URL: sqlite:///data/tessera.db?mode=rwc
+      OKRAN_DATABASE__URL: sqlite:///data/okran.db?mode=rwc
       OKRAN_SERVER__DATA_DIR: /data
     # No `healthcheck:` here — the image declares its own, which re-executes the
     # binary with `--health-check` so the probe reads the same configuration and

@@ -26,7 +26,7 @@ Prefix `OKRAN_`, then the setting's name in capitals, with `__` in place of each
 
 Lists are written `["a","b"]`. `server.trusted_proxies` and `share.blocked_extensions` also accept `a,b`.
 
-A misspelled `OKRAN_` variable stops the server at start. Names beginning with `TESSERA_` are still read; `OKRAN_` wins.
+A misspelled `OKRAN_` variable stops the server at start.
 
 ## In the panel
 
@@ -70,7 +70,7 @@ Passwords and client secrets can be saved from the panel but are never shown aga
 
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `database.url` | `sqlite://data/tessera.db` | `sqlite:`, `postgres:` or `mysql:` (also `mariadb:`). Start |
+| `database.url` | `sqlite://data/okran.db` | `sqlite:`, `postgres:` or `mysql:` (also `mariadb:`). Start |
 | `database.max_connections` | `8` | connection pool size. Start |
 | `database.acquire_timeout_secs` | `10` | wait for a connection. Start |
 | `database.run_migrations` | `true` | update the schema at start. Start |

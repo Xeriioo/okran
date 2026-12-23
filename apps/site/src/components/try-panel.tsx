@@ -103,10 +103,10 @@ export function TryPanel() {
   }
 
   return (
-    <div className="w-full max-w-[29rem]">
-      <div className="relative z-10 overflow-hidden rounded-[1.125rem] border border-raised-border bg-raised">
+    <div className="relative w-full">
+      <div className="relative z-10 overflow-hidden rounded-2xl border border-raised-border bg-raised">
         <button
-          className="group relative flex h-60 w-full cursor-pointer flex-col items-center justify-center rounded-[1.0625rem] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
+          className="group relative flex h-[17.875rem] w-full cursor-pointer flex-col items-center justify-center rounded-[0.9375rem] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
           disabled={stage.is !== "empty"}
           onClick={() => input.current?.click()}
           onDragLeave={() => setHeld(false)}
@@ -124,7 +124,7 @@ export function TryPanel() {
           <DotSurface dragging={held} level={level} ripple={drops} />
           <motion.span
             animate={{ scale: held ? 0.97 : 1 }}
-            className="relative flex flex-col items-center px-6"
+            className="relative -top-1 flex flex-col items-center px-6"
             transition={{ duration: 0.25, ease: EASE_OUT }}
           >
             <Mark stage={stage} />
@@ -147,7 +147,7 @@ export function TryPanel() {
         {stage.is !== "empty" && (
           <motion.div
             animate={{ height: "auto" }}
-            className="-mt-[1.125rem] overflow-hidden rounded-b-[1.125rem] border border-t-0 bg-panel pt-[1.125rem]"
+            className="absolute inset-x-0 top-full -mt-4 overflow-hidden rounded-b-2xl border border-t-0 bg-panel pt-4"
             exit={{ height: 0 }}
             initial={{ height: 0 }}
             transition={{ duration: reduced ? 0 : 0.5, ease: EASE_OUT }}

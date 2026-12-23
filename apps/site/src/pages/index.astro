@@ -11,8 +11,10 @@ import { TryPanel } from "@/components/try-panel";
 import Base from "@/layouts/base.astro";
 import { REPOSITORY } from "@/lib/site";
 
-const docker = `docker run -d --name okran --restart unless-stopped \\
-  -p 12923:12923 -v okran-data:/data ghcr.io/xeriioo/okran:latest`;
+const docker = `docker run -d --name okran \\
+  --restart unless-stopped \\
+  -p 12923:12923 -v okran-data:/data \\
+  ghcr.io/xeriioo/okran:latest`;
 
 const commands = [
   ["okran send photos/ --encrypt", "a folder, encrypted before it leaves"],
@@ -46,7 +48,7 @@ const facts = [
 >
   <Hero />
 
-  <section class="mx-auto grid max-w-7xl items-center gap-12 px-5 py-28 sm:px-8 lg:grid-cols-2 lg:py-40">
+  <section class="mx-auto grid max-w-7xl items-center gap-x-8 gap-y-12 px-5 py-28 sm:px-8 lg:grid-cols-2 lg:py-40">
     <div class="rise">
       <h2 class="display text-4xl sm:text-6xl">Try the panel</h2>
       <p class="mt-5 max-w-md text-pretty text-muted-foreground sm:text-lg">
@@ -58,25 +60,23 @@ const facts = [
         a password.
       </p>
     </div>
-    <div class="flex min-h-[22rem] items-start justify-center lg:justify-end">
-      <TryPanel client:visible />
-    </div>
+    <TryPanel client:visible />
   </section>
 
   <section class="border-y bg-panel">
-    <div class="mx-auto max-w-7xl px-5 py-28 sm:px-8 lg:py-36">
-      <div class="rise grid gap-6 lg:grid-cols-2 lg:items-end">
+    <div class="mx-auto max-w-7xl px-5 py-28 sm:px-8 lg:py-40">
+      <div class="rise grid gap-x-8 gap-y-5 lg:grid-cols-2 lg:items-baseline-last">
         <h2 class="display text-4xl sm:text-6xl">
           Without leaving the terminal
         </h2>
-        <p class="max-w-md text-pretty text-muted-foreground sm:text-lg lg:justify-self-end">
+        <p class="max-w-md text-pretty text-muted-foreground sm:text-lg">
           Run okran alone to pick files in a full-screen view, or give it a
           path. It runs on Linux and Windows.
         </p>
       </div>
       <video
         aria-label="Files are picked in okran, sent, and come back as a link and a QR code"
-        class="mt-12 block h-auto w-full rounded-2xl border border-raised-border"
+        class="mt-12 block aspect-[152/91] w-full rounded-2xl bg-raised object-cover outline outline-raised-border -outline-offset-1"
         data-play
         height="862"
         loop
@@ -87,10 +87,12 @@ const facts = [
         src="/terminal.mp4"
         width="1440"
       ></video>
-      <dl class="mt-10 grid gap-x-12 lg:grid-cols-2">
+      <dl class="mt-12 grid gap-x-8 lg:grid-cols-2">
         {commands.map(([line, what]) => (
           <div class="min-w-0 border-t py-4">
-            <dt class="break-words font-mono text-sm">{line}</dt>
+            <dt class="font-mono text-[clamp(0.6875rem,3.2vw,0.875rem)] leading-5">
+              {line}
+            </dt>
             <dd class="mt-1 text-muted-foreground text-sm">{what}</dd>
           </div>
         ))}
@@ -99,8 +101,8 @@ const facts = [
   </section>
 
   <section class="mx-auto max-w-7xl px-5 py-28 sm:px-8 lg:py-40">
-    <div class="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
-      <div class="lg:sticky lg:top-28 lg:self-start">
+    <div class="grid gap-x-8 gap-y-10 lg:grid-cols-12">
+      <div class="lg:col-span-4 lg:self-center lg:pr-8">
         <h2 class="display text-3xl sm:text-4xl">
           Opened, not just downloaded
         </h2>
@@ -110,18 +112,18 @@ const facts = [
         </p>
       </div>
       <Figure
-        alt="Five photos shared together, shown as a gallery"
-        class="rise"
+        alt="Photos of a road trip in Iceland shared together, shown as a gallery"
+        class="rise lg:col-span-8"
         src={share}
       />
     </div>
-    <div class="mt-28 grid gap-10 lg:mt-40 lg:grid-cols-[2fr_1fr] lg:gap-16">
+    <div class="mt-28 grid gap-x-8 gap-y-10 lg:mt-40 lg:grid-cols-12">
       <Figure
-        alt="A picture with two numbered comments on it and the conversation beside it"
-        class="rise max-lg:order-2"
+        alt="A photo of sea stacks with two numbered comments on it and the conversation beside it"
+        class="rise max-lg:order-2 lg:col-span-8"
         src={review}
       />
-      <div class="lg:sticky lg:top-28 lg:self-start">
+      <div class="lg:col-span-4 lg:self-center lg:pr-8">
         <h2 class="display text-3xl sm:text-4xl">
           A comment lands where it belongs
         </h2>
@@ -131,8 +133,8 @@ const facts = [
         </p>
       </div>
     </div>
-    <div class="mt-28 grid gap-10 lg:mt-40 lg:grid-cols-[1fr_2fr] lg:gap-16">
-      <div class="lg:sticky lg:top-28 lg:self-start">
+    <div class="mt-28 grid gap-x-8 gap-y-10 lg:mt-40 lg:grid-cols-12">
+      <div class="lg:col-span-4 lg:self-center lg:pr-8">
         <h2 class="display text-3xl sm:text-4xl">Ask for files</h2>
         <p class="mt-4 text-pretty text-muted-foreground">
           Give someone a request link and what they send is listed under it,
@@ -141,7 +143,7 @@ const facts = [
       </div>
       <Figure
         alt="The received files page, with request links on the left and deliveries on the right"
-        class="rise"
+        class="rise lg:col-span-8"
         src={received}
       />
     </div>
@@ -182,17 +184,17 @@ const facts = [
   </section>
 
   <section class="mx-auto max-w-7xl px-5 py-28 sm:px-8 lg:py-40">
-    <div class="grid gap-14 lg:grid-cols-2 lg:gap-20">
+    <h2 class="display rise text-4xl sm:text-6xl">Yours to run</h2>
+    <div class="mt-5 grid gap-x-8 gap-y-12 lg:mt-8 lg:grid-cols-2 lg:items-baseline">
       <div class="min-w-0">
-        <h2 class="display rise text-4xl sm:text-6xl">Yours to run</h2>
-        <p class="mt-5 max-w-md text-pretty text-muted-foreground sm:text-lg">
+        <p class="max-w-md text-pretty text-muted-foreground sm:text-lg">
           One command starts it. The first start creates an administrator and
           prints the password once in the logs.
         </p>
         <div class="mt-8">
           <Command code={docker} label="Copy the install command" />
         </div>
-        <p class="mt-5 text-muted-foreground text-sm">
+        <p class="mt-5 text-pretty text-muted-foreground text-sm">
           Uploads without an account are on at first.{" "}
           <a
             class="text-foreground underline underline-offset-4"
@@ -205,7 +207,7 @@ const facts = [
       </div>
       <dl>
         {facts.map(([name, value]) => (
-          <div class="grid gap-1 border-t py-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
+          <div class="grid gap-1 border-t py-4 first:border-t-0 first:pt-0 sm:grid-cols-[11rem_1fr] sm:gap-x-8">
             <dt class="text-muted-foreground">{name}</dt>
             <dd class="text-pretty">{value}</dd>
           </div>
@@ -216,7 +218,7 @@ const facts = [
   </section>
 
   <section class="border-t">
-    <div class="mx-auto flex max-w-7xl flex-col items-center px-5 py-32 text-center sm:px-8 lg:py-44">
+    <div class="mx-auto flex max-w-7xl flex-col items-center px-5 py-28 text-center sm:px-8 lg:py-40">
       <Logo class="size-24 sm:size-32" />
       <h2 class="display mt-10 text-4xl sm:text-6xl">Put it on your server</h2>
       <div class="mt-9 flex flex-wrap justify-center gap-3">

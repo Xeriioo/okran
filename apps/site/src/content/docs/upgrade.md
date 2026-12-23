@@ -1,6 +1,6 @@
 ---
 title: Upgrade
-description: Move to a new release of Okran, or come over from Tessera.
+description: Move to a new release of Okran.
 ---
 
 ## Before you upgrade
@@ -40,35 +40,3 @@ tar -xzf okran-server-linux-x86_64.tar.gz
 sudo install -m 0755 okran-server /usr/local/bin/
 sudo systemctl restart okran
 ```
-
-## Coming from Tessera
-
-Okran was called Tessera up to Tessera 2.1.0. Its version numbers started again at 1.0.0, so 1.0.0 is newer than 2.1.0.
-
-Your database, links, encrypted shares and sessions carry over as they are. What changes:
-
-| Tessera                         | Okran                   |
-| ------------------------------- | ----------------------- |
-| image `ghcr.io/xeriioo/tessera` | `ghcr.io/xeriioo/okran` |
-| binary `tessera-server`         | `okran-server`          |
-| command `tess`                  | `okran`                 |
-| variables `TESSERA_...`         | `OKRAN_...`             |
-
-Variables starting with `TESSERA_` are still read. If both spellings of one are set, `OKRAN_` wins.
-
-With Docker, change the image and keep your volume and your settings.
-
-> **Warning.** Keep your existing Compose file and only change the image in it. The file Okran ships uses a different project and volume name, so starting it in place of yours gives you an empty instance. Your data is still in the old volume.
-
-If you do switch to the new file, point it at the old volume. `docker volume ls` shows its name, which is usually `tessera_tessera-data`:
-
-```yaml
-volumes:
-  okran-data:
-    external: true
-    name: tessera_tessera-data
-```
-
-With systemd, install `okran-server` and change `ExecStart` in your existing unit to `/usr/local/bin/okran-server`. Keep its user, directory and environment file, then run `sudo systemctl daemon-reload` and restart it.
-
-On your computers, install [`okran`](/docs/terminal). It finds the sign-in that `tess` saved.

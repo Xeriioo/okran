@@ -73,7 +73,7 @@ levels:
 ```bash
 OKRAN_SERVER__PORT=9000
 OKRAN_SERVER__HOST=0.0.0.0
-OKRAN_DATABASE__URL=sqlite://data/tessera.db     # or postgres:// / mysql://
+OKRAN_DATABASE__URL=sqlite://data/okran.db     # or postgres:// / mysql://
 OKRAN_SERVER__DATA_DIR=data                      # the key file, and the first backend
 OKRAN_TELEMETRY__FORMAT=json                     # pretty | json
 OKRAN_TELEMETRY__FILTER=info,okran_server=debug

@@ -7,12 +7,12 @@ description: What to copy from an Okran instance and how to put it back.
 
 | What | Where it is | Notes |
 | --- | --- | --- |
-| Database | `tessera.db` in the data directory, or your PostgreSQL or MySQL server | accounts, shares, settings and notes |
+| Database | `okran.db` in the data directory, or your PostgreSQL or MySQL server | accounts, shares, settings and notes |
 | Files | `blobs` in the data directory, or your [storage backends](/docs/storage) | every uploaded file |
 | Secret key | `secret.key` in the data directory, or `security.secret_key` | opens the stored credentials |
 | Your configuration | `docker-compose.yml`, `.env`, `okran.env`, proxy config |  |
 
-The data directory is `/data` in the container and `/var/lib/okran/data` with the systemd unit. The database file is still called `tessera.db`, the project's former name.
+The data directory is `/data` in the container and `/var/lib/okran/data` with the systemd unit.
 
 > **Warning.** Keep `secret.key` with the database. It encrypts storage credentials, webhook addresses, two-factor secrets and the mail, sign-in and scanner passwords held in the database. Without it they cannot be read, and the server does not start if it cannot open its storage backends.
 
@@ -42,7 +42,7 @@ sudo systemctl start okran
 To copy the database while the server runs, use SQLite's backup command. A plain `cp` of a database in use can miss what is still in its `-wal` file.
 
 ```sh
-sqlite3 /var/lib/okran/data/tessera.db ".backup '/backups/tessera.db'"
+sqlite3 /var/lib/okran/data/okran.db ".backup '/backups/okran.db'"
 ```
 
 The container image has no `sqlite3`. Run it on the host against the volume's directory, which `docker volume inspect` prints.
@@ -69,7 +69,7 @@ Objects in S3, Azure, GCS or WebDAV are not part of the data directory. Protect 
 
 1. Stop the server.
 2. Put back the data directory, or restore the database and then the files.
-3. For SQLite, when you restore a single database file, delete any `tessera.db-wal` and `tessera.db-shm` left next to it.
+3. For SQLite, when you restore a single database file, delete any `okran.db-wal` and `okran.db-shm` left next to it.
 4. In a container, the files must be owned by user 65532.
 5. Start the same version that made the backup, or a newer one.
 
