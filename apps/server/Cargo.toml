@@ -194,7 +194,7 @@ ciborium = { version = "0.2", default-features = false, features = ["std"] }
 # so requesting the other would put two implementations in the binary.
 jsonwebtoken = { version = "12", default-features = false, features = [
   "aws_lc_rs",
-  # For the tests, not the server: `tests/common/provider.rs` signs a logout
+  # For the tests, not the server: `tests/it/common/provider.rs` signs a logout
   # token with a PEM key, because the endpoint that reads one verifies the
   # signature and a fixture that cannot sign proves nothing. Cargo unifies
   # features across normal and dev dependencies, so declaring it separately
@@ -384,7 +384,7 @@ futures-util = "0.3"
 http-body = "1"
 http-body-util = "0.1"
 insta = { version = "1.48", features = ["json", "redactions"] }
-# The stand-in identity provider in `tests/common/provider.rs` keeps its
+# The stand-in identity provider in `tests/it/common/provider.rs` keeps its
 # scripted answers behind a lock.
 parking_lot = "0.13"
 proptest = "1.11"

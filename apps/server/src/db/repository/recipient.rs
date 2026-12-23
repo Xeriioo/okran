@@ -67,13 +67,15 @@ impl RecipientRepository {
             .await
     }
 
-    /// The row of this address for this link, made when there is none.
+    /// The row of this address for this link, made under `id` when there is
+    /// none.
     ///
     /// # Errors
     ///
     /// Returns [`DbErr`] if a query fails.
     pub async fn ensure(
         &self,
+        id: ulid::Ulid,
         of: Sent,
         email: &str,
         now: OffsetDateTime,
@@ -85,7 +87,7 @@ impl RecipientRepository {
             Sent::Share(id) => (Some(id.to_string()), None),
             Sent::Request(id) => (None, Some(id.to_string())),
         };
-        let id = ulid::Ulid::generate().to_string();
+        let id = id.to_string();
         let inserted = RecipientEntity::insert(recipient::ActiveModel {
             id: Set(id.clone()),
             share_id: Set(share_id),

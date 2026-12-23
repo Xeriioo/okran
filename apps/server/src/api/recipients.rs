@@ -342,8 +342,19 @@ async fn send(
 
     let now = OffsetDateTime::now_utc();
     let mut to = Vec::with_capacity(emails.len());
+    // One generator for them all: its ids rise, and they are what puts people
+    // written to at the same moment in the order they were given.
+    let mut ids = ulid::Generator::new();
     for email in &emails {
-        to.push(state.recipients.ensure(mailed.sent(), email, now).await?);
+        let id = ids
+            .generate()
+            .unwrap_or_else(ulid::Overflow::commit_overflow_random);
+        to.push(
+            state
+                .recipients
+                .ensure(id, mailed.sent(), email, now)
+                .await?,
+        );
     }
     invite(state, mailed, &current.user, &to).await?;
     Ok(to.len())

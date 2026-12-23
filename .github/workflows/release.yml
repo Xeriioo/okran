@@ -1,7 +1,7 @@
 name: release
 
-# Builds and publishes one version: the image to GHCR, and a GitHub Release
-# carrying the binaries from `binaries.yml` and an Arch package.
+# Publishes one version: the image on GHCR, and a GitHub Release carrying the
+# server out of that image, the binaries from `binaries.yml` and an Arch package.
 # Called by `version.yml` after it tags `v<version>`; run it by hand only to
 # retry a release whose tag already exists.
 #
@@ -30,13 +30,19 @@ permissions:
   contents: read
 
 jobs:
+  # The image is not built here. `ci.yml` built, started and tested one for this
+  # very commit, and this gives it its version, so what ships is what was tested.
   image:
     name: image
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
+      actions: read
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.tested.outputs.digest }}
+      name: ${{ steps.tested.outputs.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,7 +50,6 @@ jobs:
           persist-credentials: false
 
       - name: Check the tag matches the sources
-        id: source
         run: |
           server=$(node -p "require('./apps/server/package.json').version")
           cargo=$(sed -n '/^\[workspace\.package\]/,/^\[/ s/^version = "\(.*\)"/\1/p' Cargo.toml)
@@ -52,14 +57,8 @@ jobs:
             echo "::error::tag v$VERSION, package.json $server, Cargo.toml $cargo"
             exit 1
           fi
-          # The tag's commit, not `github.sha`: a manual run is on whatever
-          # branch it was started from.
-          echo "rev=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
         env:
           VERSION: ${{ inputs.version }}
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        id: buildx
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -67,34 +66,99 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # `value=` because this is not a tag-push event, so the action cannot read
-      # the version from the ref. The `{{major}}` patterns emit nothing for a
-      # pre-release; `latest` is spelled out for the same reason.
-      - name: Image tags
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ghcr.io/${{ github.repository }}
-          flavor: latest=false
-          tags: |
-            type=semver,pattern={{version}},value=v${{ inputs.version }}
-            type=semver,pattern={{major}}.{{minor}},value=v${{ inputs.version }}
-            type=semver,pattern={{major}},value=v${{ inputs.version }},enable=${{ !startsWith(inputs.version, '0.') }}
-            type=raw,value=latest,enable=${{ !contains(inputs.version, '-') }}
+      # The release starts with the same push as that run, so it is usually still
+      # building.
+      - name: Wait for the image of this commit
+        id: tested
+        run: |
+          # The tag's commit, not `github.sha`: a manual run is on whatever
+          # branch it was started from.
+          commit=$(git rev-parse HEAD)
+          # Image names must be lowercase.
+          image="ghcr.io/${REPO,,}"
+          echo "name=$image" >> "$GITHUB_OUTPUT"
+          for _ in $(seq 1 150); do
+            if digest=$(docker buildx imagetools inspect "$image:sha-$commit" --format '{{.Manifest.Digest}}' 2> /dev/null); then
+              echo "digest=$digest" >> "$GITHUB_OUTPUT"
+              echo "$image@$digest"
+              exit 0
+            fi
+            ci=$(gh run list --repo "$REPO" --workflow ci.yml --commit "$commit" --event push \
+              --json conclusion --jq '.[0].conclusion // ""')
+            if [ -n "$ci" ] && [ "$ci" != success ]; then
+              echo "::error::CI on $commit ended as $ci, so there is no image to release. Once it passes, run this workflow by hand."
+              exit 1
+            fi
+            sleep 20
+          done
+          echo "::error::no image for $commit after 50 minutes"
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
 
-      - name: Build and publish
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      # For a pre-release, only its own tag, so nobody following `1.2` or
+      # `latest` gets a release candidate.
+      - name: Give it its version
+        run: |
+          tags=(-t "$IMAGE:$VERSION")
+          case "$VERSION" in
+            *-*) ;;
+            *)
+              tags+=(-t "$IMAGE:${VERSION%.*}" -t "$IMAGE:latest")
+              [ "${VERSION%%.*}" = 0 ] || tags+=(-t "$IMAGE:${VERSION%%.*}")
+              ;;
+          esac
+          docker buildx imagetools create "${tags[@]}" "$IMAGE@$DIGEST"
+        env:
+          DIGEST: ${{ steps.tested.outputs.digest }}
+          IMAGE: ${{ steps.tested.outputs.name }}
+          VERSION: ${{ inputs.version }}
+
+  # `okran-server` for running without Docker: the binary in the image, which is
+  # static and needs nothing else from it.
+  server:
+    name: server archives
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          context: .
-          file: apps/server/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          # Written by main's `:main` build in rust.yml.
-          cache-from: type=gha,scope=publish
-          build-args: |
-            OKRAN_BUILD_REV=${{ steps.source.outputs.rev }}
+          ref: v${{ inputs.version }}
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Package
+        run: |
+          mkdir dist
+          for pair in amd64:x86_64 arm64:aarch64; do
+            stage=$(mktemp -d)
+            container=$(docker create --pull always --platform "linux/${pair%:*}" "$IMAGE")
+            docker cp "$container:/usr/local/bin/okran-server" "$stage/okran-server"
+            docker rm "$container" > /dev/null
+            # `docker create` takes another architecture without complaint when
+            # the one it was asked for is missing.
+            arch=${pair#*:}
+            file "$stage/okran-server" | grep -q "${arch/_/-}"
+            cp LICENSE README.md "$stage/"
+            tar -czf "dist/okran-server-linux-$arch.tar.gz" -C "$stage" okran-server LICENSE README.md
+          done
+          tar -xzf dist/okran-server-linux-x86_64.tar.gz -C "$RUNNER_TEMP" okran-server
+          "$RUNNER_TEMP/okran-server" --version
+        env:
+          IMAGE: ${{ needs.image.outputs.name }}@${{ needs.image.outputs.digest }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-server
+          path: dist/*
+          retention-days: 7
 
   binaries:
     name: binaries
@@ -137,7 +201,7 @@ jobs:
 
   github-release:
     name: GitHub Release
-    needs: [image, binaries, arch]
+    needs: [image, server, binaries, arch]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

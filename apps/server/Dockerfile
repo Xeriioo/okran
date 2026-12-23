@@ -71,6 +71,9 @@ COPY --from=web /build/apps/web/dist web/
 # images carry a real musl cross toolchain and run natively on the amd64
 # builder, so both architectures cost about the same.
 #
+# CI builds each architecture on a machine of that architecture instead, with the
+# same images: they are published for both.
+#
 # One stage per target, selected by `TARGETARCH` below. `CARGO_BUILD_TARGET` is
 # what makes the rest of the stage architecture-agnostic: every `cargo build`
 # after this point honours it without a `--target` flag, and `$CARGO_BUILD_TARGET`
@@ -81,8 +84,18 @@ ENV CARGO_BUILD_TARGET=x86_64-unknown-linux-musl
 FROM --platform=$BUILDPLATFORM messense/rust-musl-cross:aarch64-musl AS toolchain-arm64
 ENV CARGO_BUILD_TARGET=aarch64-unknown-linux-musl
 
+# The workspace's manifest and lock file with our own version blanked. Every
+# release changes it, and nothing else in them, and would otherwise recompile
+# every dependency below.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS manifests
+WORKDIR /manifests
+COPY Cargo.toml Cargo.lock ./
+RUN sed -i '/^\[workspace\.package\]/,/^\[/ s/^version = ".*"/version = "0.0.0"/' Cargo.toml \
+  && sed -i '/^name = "okran-/{n;s/^version = ".*"/version = "0.0.0"/}' Cargo.lock
+
+# Every dependency, compiled. CI caches this stage and nothing after it.
 ARG TARGETARCH
-FROM toolchain-${TARGETARCH} AS builder
+FROM toolchain-${TARGETARCH} AS dependencies
 
 WORKDIR /build
 
@@ -99,7 +112,7 @@ RUN rustup target add "$CARGO_BUILD_TARGET"
 #
 # The stubs carry `//!` headers because the workspace warns on `missing_docs`,
 # which applies to every crate root including these throwaways.
-COPY Cargo.toml Cargo.lock ./
+COPY --from=manifests /manifests ./
 #
 # Every workspace member needs its manifest here, the ones the server does not
 # depend on included: `members` is a glob, and a member missing from it is a
@@ -130,9 +143,12 @@ RUN mkdir -p crates/okran-core/src crates/okran-crypto/src crates/okran-metadata
   && cargo build --profile server --locked -p okran-server --bins \
   && rm -rf crates/okran-core/src crates/okran-crypto/src crates/okran-metadata/src apps/server/src apps/server/build.rs
 
+FROM dependencies AS builder
+
 # Real sources. `apps/web` is copied for its `index.html`, which build.rs reads;
 # the bundle itself arrives from the stage above rather than from the context,
 # so a stale local `dist` cannot end up in the image.
+COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 COPY apps/server apps/server
 COPY apps/web apps/web
@@ -164,9 +180,9 @@ ENV OKRAN_BUILD_REV=${OKRAN_BUILD_REV}
 # strips symbols, so there is no separate strip step.
 #
 # FINAL_RUSTC_ARGS reaches the last compile only, the one that links everything,
-# so changing it keeps the dependency layer above. Pull requests pass
-# `-C lto=thin`, which is quicker and makes a slightly different binary; an
-# image meant to be run leaves it empty.
+# so changing it keeps the dependency layer above. Pull requests ask for thin
+# link-time optimisation, which is quicker and makes a slightly different binary;
+# an image meant to be run leaves it empty.
 ARG FINAL_RUSTC_ARGS=""
 RUN rm -rf "target/server/build/okran-"* \
   "target/$CARGO_BUILD_TARGET/server/build/okran-"* \

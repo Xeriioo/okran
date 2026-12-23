@@ -22,7 +22,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
 
-# Read-only; see `rust.yml` for the reasoning.
+# Read-only; see `ci.yml` for the reasoning.
 permissions:
   contents: read
 

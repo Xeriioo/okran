@@ -19,7 +19,7 @@
     "server:dev:fakes": "set -a; . ./.dev/fakes.env; [ -f ./.dev/local.env ] && . ./.dev/local.env; set +a; cargo run --bin okran-server",
     "server:build": "cargo build --profile server --bin okran-server",
     "server:test": "cargo nextest run --workspace",
-    "server:test:backends": "cargo nextest run --run-ignored all -E 'binary(backends)'",
+    "server:test:backends": "cargo nextest run --run-ignored all -E 'test(/^backends::/)'",
     "server:fmt": "cargo +nightly fmt --all",
     "server:lint": "cargo +nightly fmt --all --check && cargo clippy --workspace --all-targets --all-features -- -D warnings",
     "server:doc": "cargo doc --workspace --no-deps --all-features --document-private-items",

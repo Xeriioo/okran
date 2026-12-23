@@ -113,7 +113,7 @@ Test names, so the claims are checkable.
 | A wrong password does not burn the link | `a_rejected_password_does_not_burn_the_link` |
 | Asking the wrong route spends nothing | `asking_the_wrong_route_does_not_spend_a_retrieval` |
 
-All in `apps/server/tests/shares.rs`, except the password one which is in `auth.rs`.
+All in `apps/server/tests/it/shares.rs`, except the password one which is in `auth.rs`.
 
 Link previews spend nothing either. See `link-previews.md`.
 

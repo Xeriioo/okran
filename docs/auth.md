@@ -98,7 +98,7 @@ Off by default, because it is a request to somebody else's service on a path tha
 
 A form can look a password up as it is typed, before it is sent: `GET /api/v1/auth/pwned/{prefix}` takes the first five characters of the SHA-1 and answers with the breached suffixes under them, padding removed, and the browser compares. The password stays in the browser and this server passes on the same five characters it already sends. Every lookup counts against `auth.throttle.pwned`, its own counter so that typing a password does not spend the address's sign-in attempts. A service that does not answer is a `503` here, since there is nothing to fall back to, and the form shows no warning; the check still runs when it is sent.
 
-Tested in `tests/pwned.rs`, against a service that answers the way the real one does and records what it was asked. `the_real_service_still_answers_the_way_this_reads` puts the same questions to the real API and is `#[ignore]`d.
+Tested in `tests/it/pwned.rs`, against a service that answers the way the real one does and records what it was asked. `the_real_service_still_answers_the_way_this_reads` puts the same questions to the real API and is `#[ignore]`d.
 
 ## Proving an address
 

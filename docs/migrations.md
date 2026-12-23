@@ -54,7 +54,7 @@ Two of them needed per-dialect rollback SQL, and those files live in `sql/down/`
 
 `scripts/schema-docs.py` builds the schema it documents by replaying every `sql/*.sqlite.sql` in name order. A rollback left in that directory sorts **after** the migration it undoes, because `.` sorts before `_`. The generated schema would come out rolled back, and the `checks` job would pass because the files match what the script produced. Nothing else would catch it.
 
-`a_full_rollback_runs_on_this_dialect` in `tests/backends.rs` runs the whole down path, and the CI matrix runs it against PostgreSQL and MySQL as well as SQLite.
+`a_full_rollback_runs_on_this_dialect` in `tests/it/backends.rs` runs the whole down path, and the CI matrix runs it against PostgreSQL and MySQL as well as SQLite.
 
 Four rollbacks were broken on MySQL and only found by actually running them.
 

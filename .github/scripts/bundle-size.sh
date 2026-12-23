@@ -22,7 +22,7 @@
 # Those are the same files a second time, so nothing here counts them.
 #
 # No budget here. The server image has one because its two numbers were fixed
-# by a product decision this repo already made (see rust.yml); nobody has set
+# by a product decision this repo already made (see ci.yml); nobody has set
 # a frontend bundle budget, so this script only reports — inventing a number
 # to enforce would be a decision this script has no standing to make.
 

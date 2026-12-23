@@ -99,7 +99,7 @@ Measured against `rclone serve webdav`: a four-test suite run in parallel was re
 
 ## What CI proves
 
-The object-store job runs the full suite against eight implementations on every PR.
+The `object store` job runs the full suite against eight implementations on every PR that touches the server. `.github/scripts/object-stores.sh` starts them, on any machine with Docker.
 
 | Store | Why it is in the list |
 | --- | --- |
@@ -121,7 +121,7 @@ Because Garage enforces neither part-size rule, a mistake in the part arithmetic
 - **SeaweedFS** without an identities file rejects every write with `PermissionDenied`, whatever credentials are sent. This is why it looked incompatible at first.
 - **Azurite** needs `LC_ALL=C` when signing with `openssl` in a shell script. Without it `date` emits a localised day name and the request answers `403` with no explanation.
 - **WebDAV** needs `allow_http=true` and MKCOL for parent collections.
-- **A store with no disk space** marks its volumes read-only and answers writes with an error the gateway reports as a plain `500`. The test failure says `internal error` and nothing about disk. See the CI notes in `.github/workflows/rust.yml`.
+- **A store with no disk space** marks its volumes read-only and answers writes with an error the gateway reports as a plain `500`. The test failure says `internal error` and nothing about disk. `object-stores.sh logs` prints what each store said.
 
 ## Stores that do not work
 

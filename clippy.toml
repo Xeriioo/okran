@@ -9,7 +9,7 @@ msrv = "1.100"
 # instead of scattering `#[expect(...)]` across test modules.
 #
 # These switches only reach code inside a `#[test]` function body. Helpers
-# outside one (`tests/common/mod.rs`, benchmark setup) restate the exemption
+# outside one (`tests/it/common/mod.rs`, benchmark setup) restate the exemption
 # with a module-level `#![expect(..., reason = "...")]`.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true

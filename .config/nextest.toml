@@ -1,7 +1,7 @@
 [store]
 dir = "target/nextest"
 
-# Tests in `tests/backends.rs` all point at one external database, so they are
+# Tests in `tests/it/backends.rs` all point at one external database, so they are
 # not independent the way the rest of the suite is. Running them concurrently on
 # a *fresh* database makes four processes race to create `seaql_migrations`, and
 # Postgres rejects the losers with a duplicate-key error on `pg_type`.
@@ -21,7 +21,7 @@ status-level = "fail"
 final-status-level = "slow"
 
 [[profile.default.overrides]]
-filter = 'binary(backends)'
+filter = 'test(/^backends::/)'
 test-group = 'shared-database'
 
 [profile.ci]
@@ -35,8 +35,14 @@ fail-fast = false
 status-level = "retry"
 
 [[profile.ci.overrides]]
-filter = 'binary(backends)'
+filter = 'test(/^backends::/)'
 test-group = 'shared-database'
 
 [profile.ci.junit]
 path = "junit.xml"
+
+# The object store suites (`.github/scripts/object-stores.sh`), which run side by
+# side and would all write the report above to one file.
+[profile.stores]
+retries = { backoff = "exponential", count = 2, delay = "1s", jitter = true }
+slow-timeout = { period = "30s", terminate-after = 4 }

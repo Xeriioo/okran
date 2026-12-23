@@ -1,0 +1,1001 @@
+name: ci
+
+# Every check, on every pull request and on main. `changes` decides which jobs a
+# diff can affect; the rest are skipped, and `ci ok` counts a skip as a pass.
+#
+# One workflow and not one per language, so that a job can use what another one
+# built: the server is compiled once and three jobs drive it.
+#
+# Main does two things more: it saves the caches, which pull requests only read,
+# and it publishes the image that `release.yml` later puts a version on.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Only pull requests: a newer push makes an older PR run moot, but each push
+  # to main publishes an image and records a baseline of its own.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # Incremental artefacts are never reused by a fresh runner, only cached.
+  CARGO_INCREMENTAL: "0"
+  # Halves the target dir, and with it the cache; local `cargo test` keeps full
+  # debug info.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  # Lints are `warn` locally; CI makes them blocking.
+  RUSTFLAGS: -D warnings
+
+# Read-only by default; jobs that need more ask for it.
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: what changed
+    runs-on: ubuntu-latest
+    # `paths-filter` needs `pull-requests: read` to list PR files.
+    permissions:
+      contents: read
+      pull-requests: read
+    timeout-minutes: 5
+    outputs:
+      cli: ${{ steps.filter.outputs.cli }}
+      cli_manifest: ${{ steps.filter.outputs.cli_manifest }}
+      server: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.server == 'true' }}
+      rust: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.server == 'true' || steps.filter.outputs.rust == 'true' }}
+      features: ${{ steps.filter.outputs.features }}
+      contract: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.server == 'true' || steps.filter.outputs.contract == 'true' }}
+      js: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js == 'true' }}
+      web: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.web == 'true' }}
+      extension: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.extension == 'true' }}
+      image: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.image == 'true' }}
+      publish: ${{ steps.filter.outputs.server == 'true' || steps.filter.outputs.web == 'true' || steps.filter.outputs.image == 'true' }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # Lets a `!` pattern drop files the others matched.
+          predicate-quantifier: some-with-excludes
+          # This file is in every filter whose jobs it defines, so a change to
+          # CI is tried on the jobs it changes.
+          filters: |
+            # A CLI-only diff scopes Cargo to the client, including its
+            # real-server tests. `rust` takes precedence over it.
+            cli:
+              - "apps/cli/**"
+              - "!**/*.md"
+            cli_manifest:
+              - "apps/cli/Cargo.toml"
+            server:
+              - "apps/server/**"
+              - "crates/**"
+              - "Cargo.toml"
+              - "Cargo.lock"
+              - "rust-toolchain.toml"
+              - ".cargo/**"
+              - ".config/nextest.toml"
+              - ".github/actions/rust/**"
+              - ".github/scripts/object-stores.sh"
+              - ".github/workflows/ci.yml"
+              # `okran` embeds these, and a server test compares itself to them.
+              - "packages/upload/src/languages/*.json"
+              - "!**/*.md"
+            rust:
+              - "apps/dev/**"
+              - "packages/crypto/src/wasm/**"
+              - "packages/metadata/src/wasm/**"
+              - "scripts/crypto-wasm.sh"
+              - "clippy.toml"
+              - "rustfmt.toml"
+              - "deny.toml"
+              - "openapi.json"
+              - ".tbls.yml"
+              - "docs/schema/**"
+              - "scripts/schema-docs.py"
+            # The powerset only matters when features move, and they are
+            # declared in the manifests.
+            features:
+              - "Cargo.toml"
+              - "apps/server/Cargo.toml"
+              - "crates/*/Cargo.toml"
+            contract:
+              - ".config/schemathesis.toml"
+              - ".github/scripts/fuzz-seed.sh"
+              - "openapi.json"
+            # Formatting covers the whole tree, so this is everything but Rust.
+            js:
+              - "**"
+              - "!apps/cli/**"
+              - "!apps/dev/**"
+              - "!apps/server/**"
+              - "!crates/**"
+              - "!Cargo.*"
+              - "!*.toml"
+              - "!.cargo/**"
+              - "!.config/**"
+              - "!*.md"
+              - "!docs/**"
+            web: &web
+              - "apps/web/**"
+              - "packages/**"
+              - "package.json"
+              - "pnpm-lock.yaml"
+              - "pnpm-workspace.yaml"
+              - "vite.config.ts"
+              - ".github/actions/**"
+              - ".github/workflows/ci.yml"
+              - "!**/*.md"
+            extension:
+              - "apps/extension/**"
+              - *web
+              # It opens a share in the site, and nothing else of it.
+              - "!apps/web/src/routes/admin/**"
+              - "!**/*.md"
+            # What can break the image and nothing else: how it is put together.
+            # The sources are compiled and tested by the other jobs, and main
+            # builds the image for every change to them.
+            image:
+              - "apps/server/Dockerfile"
+              - "apps/server/build.rs"
+              - ".dockerignore"
+              - "Cargo.lock"
+              - "Cargo.toml"
+              - "**/Cargo.toml"
+              - "rust-toolchain.toml"
+              - "package.json"
+              - "apps/web/package.json"
+              - "packages/*/package.json"
+              - ".github/scripts/image*"
+              - ".github/workflows/ci.yml"
+            workflows:
+              - ".github/workflows/**"
+              - ".github/actions/**"
+              - ".github/scripts/**"
+              - ".github/zizmor.yml"
+
+  # ------------------------------------------------------------------ Rust
+
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: changes
+    if: >-
+      needs.changes.outputs.rust == 'true' || needs.changes.outputs.cli == 'true'
+    env:
+      FULL: ${{ needs.changes.outputs.rust }}
+      SCOPE: ${{ needs.changes.outputs.rust == 'true' && '--workspace' || '--package=okran-cli' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+        with:
+          cache-key: checks
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        # Must match the wasm-bindgen version pinned in crates/okran-crypto.
+        if: env.FULL == 'true' || needs.changes.outputs.cli_manifest == 'true'
+        with:
+          tool: ${{ env.FULL == 'true' && 'cargo-deny,cargo-machete,wasm-bindgen@0.2.130' || 'cargo-deny,cargo-machete' }}
+
+      # rustfmt.toml uses nightly-only import grouping.
+      - name: Install nightly rustfmt
+        run: rustup toolchain install nightly --profile minimal --component rustfmt
+
+      - name: fmt
+        run: cargo +nightly fmt "${SCOPE/--workspace/--all}" --check
+
+      - name: clippy
+        # The client fixture compiles a minimal server. Lint the server in
+        # the full workspace job, where all its features are enabled.
+        run: |
+          args=("$SCOPE")
+          if [ "$FULL" != true ]; then
+            args+=(--no-deps)
+          fi
+          cargo clippy --locked "${args[@]}" --all-targets --all-features -- -D warnings
+
+      # `RUSTFLAGS` does not reach rustdoc lints.
+      - name: rustdoc
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --locked "$SCOPE" --no-deps --all-features --document-private-items
+
+      # `git status`, not `git diff`: a new table adds an untracked file.
+      # openapi.json has no step here: a test in `test` compares it.
+      - name: Fail if the schema docs drifted
+        if: env.FULL == 'true'
+        run: |
+          python3 scripts/schema-docs.py
+          if [ -n "$(git status --porcelain -- docs/schema)" ]; then
+            git status --short -- docs/schema
+            echo "::error::docs/schema is out of date. Run 'python3 scripts/schema-docs.py' and commit the result."
+            exit 1
+          fi
+
+      - name: Fail if a wasm module drifted
+        if: env.FULL == 'true'
+        run: |
+          rustup target add wasm32-unknown-unknown
+          ./scripts/crypto-wasm.sh
+          if [ -n "$(git status --porcelain -- packages/crypto/src/wasm packages/metadata/src/wasm)" ]; then
+            git status --short -- packages/crypto/src/wasm packages/metadata/src/wasm
+            echo "::error::A wasm module is out of date. Run './scripts/crypto-wasm.sh' and commit the result."
+            exit 1
+          fi
+
+      # cargo-audit is left out on purpose; see deny.toml.
+      - name: security and licences
+        if: env.FULL == 'true' || needs.changes.outputs.cli_manifest == 'true'
+        run: cargo deny check
+
+      - name: unused dependencies
+        if: env.FULL == 'true' || needs.changes.outputs.cli_manifest == 'true'
+        run: cargo machete
+
+      # Checks the resolved tree: banned crates can arrive transitively.
+      - name: Assert no IO crate reaches okran-core
+        if: env.FULL == 'true'
+        run: |
+          cargo tree -p okran-core --edges normal --prefix none \
+            | sed 's/ v[0-9].*//' | sort -u > /tmp/core-deps.txt
+          status=0
+          for banned in axum tokio sea-orm sqlx object_store hyper reqwest figment; do
+            if grep -qx "$banned" /tmp/core-deps.txt; then
+              echo "::error::\`$banned\` reached okran-core. The domain crate must stay IO-free."
+              cargo tree -p okran-core --edges normal -i "$banned" || true
+              status=1
+            fi
+          done
+          echo "okran-core depends on $(wc -l < /tmp/core-deps.txt) crates"
+          exit $status
+
+  # Pairs of features are about 67 checks and each feature alone about 12, so
+  # pull requests check each feature in one job and main the pairs in four.
+  features:
+    name: feature matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: changes
+    if: needs.changes.outputs.features == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(github.event_name == 'pull_request' && '["1/1"]' || '["1/4", "2/4", "3/4", "4/4"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+        with:
+          cache-key: features
+          save-cache: ${{ matrix.part == '1/4' }}
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with: { tool: cargo-hack }
+
+      # No `--locked`: `--no-dev-deps` rewrites the manifest, which it forbids.
+      - name: cargo hack
+        env:
+          DEPTH: ${{ github.event_name == 'pull_request' && '1' || '2' }}
+          PART: ${{ matrix.part }}
+        run: cargo hack --feature-powerset --depth "$DEPTH" --partition "$PART" --no-dev-deps check -p okran-server
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: changes
+    if: >-
+      needs.changes.outputs.rust == 'true' || needs.changes.outputs.cli == 'true'
+    env:
+      SCOPE: ${{ needs.changes.outputs.rust == 'true' && '--workspace' || '--package=okran-cli' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+        with:
+          cache-key: test
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with: { tool: cargo-nextest }
+
+      - run: cargo nextest run --locked "$SCOPE" --profile ci --all-features
+
+      # nextest writes under `[store] dir` in `.config/nextest.toml`, which is in
+      # the checkout, not `CARGO_TARGET_DIR`.
+      - name: Upload test report
+        if: always()
+        # For reading later. Losing it says nothing about the change.
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nextest-junit
+          path: target/nextest/ci/junit.xml
+          if-no-files-found: ignore
+
+  # One job for both: the build is the expensive part, and it is the same for
+  # each database.
+  backends:
+    name: database backends
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Not `services:`, which holds up every step until both answer. Here they
+      # start while the tests compile.
+      - name: Start PostgreSQL and MySQL
+        run: |
+          (
+            docker run -d --name okran-postgres -p 5432:5432 -e POSTGRES_USER=okran \
+              -e POSTGRES_PASSWORD=okran -e POSTGRES_DB=okran_test postgres:19-alpine
+            docker run -d --name okran-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root \
+              -e MYSQL_USER=okran -e MYSQL_PASSWORD=okran -e MYSQL_DATABASE=okran_test mysql:9
+          ) > "$RUNNER_TEMP/databases.log" 2>&1 &
+      - uses: ./.github/actions/rust
+        with:
+          cache-key: test
+          # `test` saves the cache these share. It only fits a build that picks
+          # the same features, hence `--workspace` below for one package's tests.
+          save-cache: "false"
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with: { tool: cargo-nextest }
+      - name: Build the suite
+        run: cargo nextest run --locked --workspace --all-features --test it --no-run
+
+      # Over TCP: during its first start each one runs a private server that
+      # answers on the socket only, before the account exists.
+      - name: Wait for the databases
+        run: |
+          for _ in $(seq 1 90); do
+            if docker exec okran-postgres pg_isready -q -h 127.0.0.1 -U okran -d okran_test &&
+              docker exec okran-mysql mysql -h127.0.0.1 -uokran -pokran -e 'SELECT 1' okran_test > /dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::a database did not start"
+          cat "$RUNNER_TEMP/databases.log"
+          docker logs --tail 40 okran-postgres
+          docker logs --tail 40 okran-mysql
+          exit 1
+
+      # These tests are `#[ignore]`d; `--run-ignored all` opts in.
+      - name: Run the backend suite against PostgreSQL
+        env:
+          OKRAN_TEST_DATABASE_URL: postgres://okran:okran@localhost:5432/okran_test
+        run: |
+          cargo nextest run --locked --workspace --all-features --test it --profile ci \
+            --run-ignored all -E 'test(/^backends::/)'
+
+      # Runs even when PostgreSQL failed, so one run reports both.
+      - name: Run the backend suite against MySQL
+        if: ${{ !cancelled() }}
+        env:
+          OKRAN_TEST_DATABASE_URL: mysql://okran:okran@localhost:3306/okran_test
+        run: |
+          cargo nextest run --locked --workspace --all-features --test it --profile ci \
+            --run-ignored all -E 'test(/^backends::/)'
+
+  storage:
+    name: object store
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # While the tests compile. The step after the build reads the result.
+      - name: Start the stores
+        run: |
+          (
+            status=0
+            .github/scripts/object-stores.sh start || status=$?
+            echo "$status" > "$RUNNER_TEMP/stores.exit"
+          ) > "$RUNNER_TEMP/stores.log" 2>&1 &
+      - uses: ./.github/actions/rust
+        with:
+          cache-key: test
+          # `test` saves the cache these share. It only fits a build that picks
+          # the same features, hence `--workspace` below for one package's tests.
+          save-cache: "false"
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with: { tool: cargo-nextest }
+      - name: Build the suite
+        run: cargo nextest run --locked --workspace --all-features --test it --no-run
+      - name: Wait for the stores
+        run: |
+          for _ in $(seq 1 180); do
+            [ -f "$RUNNER_TEMP/stores.exit" ] && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/stores.log"
+          exit "$(cat "$RUNNER_TEMP/stores.exit" || echo 1)"
+
+      - name: Run the suite against each store
+        run: .github/scripts/object-stores.sh test
+
+      # Optional; a provider outage should not block merges.
+      - name: Run the object store suite against a real provider
+        if: vars.STORAGE_PROVIDER_URL != ''
+        continue-on-error: true
+        env:
+          OKRAN_TEST_STORAGE_URL: ${{ vars.STORAGE_PROVIDER_URL }}
+          OKRAN_TEST_STORAGE_URL_SECOND: ${{ vars.STORAGE_PROVIDER_URL_SECOND }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.STORAGE_PROVIDER_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_PROVIDER_SECRET }}
+          AWS_REGION: ${{ vars.STORAGE_PROVIDER_REGION }}
+          AWS_ENDPOINT: ${{ vars.STORAGE_PROVIDER_ENDPOINT }}
+        run: |
+          filter='test(/^object_store(_multipart)?::/)'
+          if [ -z "${OKRAN_TEST_STORAGE_URL_SECOND}" ]; then
+            echo "no second bucket configured; skipping the cross-bucket test"
+            filter="${filter} - test(a_file_is_read_from_the_bucket_it_names)"
+          fi
+          cargo nextest run --locked --workspace --all-features --test it --profile stores \
+            --run-ignored all -E "$filter"
+
+      - name: What the stores said, if a suite failed
+        if: failure()
+        run: .github/scripts/object-stores.sh logs
+
+  # ------------------------------------------------ the server, built once
+
+  # What `fuzz`, `e2e` and `extension e2e` drive. Main keeps the binary under a
+  # hash of what it is made of, so a pull request that leaves the server alone
+  # compiles nothing.
+  server:
+    name: server binary
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: changes
+    if: >-
+      needs.changes.outputs.contract == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.extension == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: built
+        with:
+          path: okran-server
+          key: okran-server-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'crates/**', 'apps/server/Cargo.toml', 'apps/server/build.rs', 'apps/server/src/**', 'apps/server/assets/**', 'packages/upload/src/languages/*.json') }}
+      - uses: ./.github/actions/rust
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          cache-key: server
+      # No web bundle: `e2e` serves the pages itself, and `extension e2e` points
+      # the server at a directory.
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          cargo build --locked -p okran-server --bin okran-server --all-features
+          strip --strip-debug -o okran-server target/debug/okran-server
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref == 'refs/heads/main' && steps.built.outputs.cache-hit != 'true'
+        with:
+          path: okran-server
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: okran-server
+          path: okran-server
+          compression-level: 1
+          retention-days: 1
+
+  fuzz:
+    name: contract fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [changes, server]
+    if: needs.changes.outputs.contract == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: okran-server
+
+      - name: Start an instance and seed it
+        id: instance
+        run: |
+          chmod +x okran-server
+          mkdir -p /tmp/fuzz
+          OKRAN_DATABASE__URL='sqlite:///tmp/fuzz/fuzz.db?mode=rwc' \
+          OKRAN_SERVER__DATA_DIR=/tmp/fuzz \
+          OKRAN_SERVER__PORT=13999 \
+            ./okran-server > /tmp/fuzz/server.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:13999/health > /dev/null 2>&1 && break
+            sleep 0.5
+          done
+          .github/scripts/fuzz-seed.sh http://127.0.0.1:13999 /tmp/fuzz/server.log > /tmp/fuzz/seed.env
+          # Real credential for this job; keep it out of logs.
+          echo "::add-mask::$(grep '^token=' /tmp/fuzz/seed.env | cut -d= -f2-)"
+          cat /tmp/fuzz/seed.env >> "$GITHUB_OUTPUT"
+
+      # Auth via config, not `-H`, or `ignored_auth` reports false bypasses.
+      - name: Compose the run configuration
+        env:
+          TOKEN: ${{ steps.instance.outputs.token }}
+        run: |
+          cp .config/schemathesis.toml /tmp/fuzz/run.toml
+          printf '\n[auth.openapi.bearer]\nbearer = "%s"\n' "$TOKEN" >> /tmp/fuzz/run.toml
+
+      - name: Schemathesis
+        run: |
+          # filter_too_much: /admin refuses API tokens, so `ignored_auth` filters most examples.
+          # Excluded: unsupported body type (append_to_upload), 303 off-API (start, callback),
+          # IdP-signed body (backchannel_logout). All covered by tests/it/*.rs.
+          uvx schemathesis --config-file /tmp/fuzz/run.toml \
+            run http://127.0.0.1:13999/openapi.json \
+            -w 4 --suppress-health-check=filter_too_much \
+            --exclude-operation-id append_to_upload \
+            --exclude-operation-id start \
+            --exclude-operation-id callback \
+            --exclude-operation-id backchannel_logout \
+            --report-junit-path /tmp/fuzz/report.xml
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: schemathesis-report
+          path: |
+            /tmp/fuzz/report.xml
+            /tmp/fuzz/server.log
+          retention-days: 7
+
+  # ------------------------------------------------------------ JavaScript
+
+  web:
+    name: types & lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: changes
+    if: needs.changes.outputs.js == 'true'
+    outputs:
+      report: ${{ steps.bundle-size.outputs.report }}
+    env:
+      # Turbo works out which packages a diff reaches. Without a base to compare
+      # with, it runs them all.
+      TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      TURBO_SCM_HEAD: HEAD
+    steps:
+      # Without file contents: Turbo needs the history, and only the names in it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: ./.github/actions/node
+
+      # `test` checks openapi.json against the server; this checks the client
+      # types against openapi.json, the half that `tsc` cannot catch.
+      - name: Fail if the client types drifted
+        run: |
+          pnpm web:api:generate
+          if ! git diff --exit-code -- packages/api/src/schema.d.ts; then
+            echo "::error::packages/api/src/schema.d.ts is out of date. Run 'pnpm web:api:generate' and commit the result."
+            exit 1
+          fi
+
+      # turbo.json holds the order: the web app's build writes the route tree and
+      # the translations its types and tests need.
+      - name: Build, check types and test
+        run: |
+          affected=--affected
+          git cat-file -e "$TURBO_SCM_BASE^{commit}" 2> /dev/null || affected=
+          pnpm turbo run build check-types test ${affected:+"$affected"}
+
+      # Not filtered by Turbo: it walks the whole tree in one process either way.
+      - name: Format and lint
+        run: pnpm exec vp check
+
+      # A dist from this run only. The baseline is cached by the commit that
+      # pushed it, so the restore always reflects main's tip.
+      - name: Restore main's bundle-size baseline
+        if: needs.changes.outputs.web == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/okran-bundle-size/web/main.txt
+          key: bundle-size-main-${{ github.sha }}
+          restore-keys: bundle-size-main-
+      - name: Measure the web bundle
+        id: bundle-size
+        if: needs.changes.outputs.web == 'true'
+        run: |
+          [ -d apps/web/dist ] || pnpm turbo run build --filter=web
+          .github/scripts/bundle-size.sh web apps/web/dist
+          .github/scripts/bundle-size-finalize.sh
+          cp /tmp/okran-bundle-size/web/current.txt /tmp/okran-bundle-size/web/main.txt
+      - name: Save this build as the cached baseline
+        if: github.ref == 'refs/heads/main' && needs.changes.outputs.web == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/okran-bundle-size/web/main.txt
+          key: bundle-size-main-${{ github.sha }}
+
+  # Its own job so that only it can write to pull requests.
+  bundle-size-comment:
+    name: bundle size comment
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    timeout-minutes: 5
+    needs: web
+    # Not for a fork's pull request: its token is read-only, so the post
+    # would fail and turn a passing run red.
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.web.outputs.report != ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Post the bundle-size table
+        run: .github/scripts/pr-comment.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MARKER: "<!-- okran:bundle-size -->"
+          BODY: ${{ needs.web.outputs.report }}
+
+  # A real browser against a real server, through upload, retrieval, encryption
+  # and sign-in (apps/web/src/tests/e2e). Two halves, each with a server of its
+  # own: one browser at a time, because deriving a key from a password takes a
+  # whole core and parallel ones timed out.
+  #
+  # A server-only change does not run this: its tests guard its behaviour, and
+  # this guards the pages.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [changes, server]
+    if: needs.changes.outputs.web == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
+    env:
+      # For a throwaway instance; the tests read it from here. Made up on each
+      # run, so that no scanner takes it for a real one.
+      E2E_ADMIN_PASSWORD: E2e-Okran-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+      - uses: ./.github/actions/playwright
+        with:
+          package: web
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: okran-server
+          path: ${{ runner.temp }}
+
+      # Encryption is off by default and encrypted-share.spec.ts needs it.
+      - name: Start the server
+        run: |
+          data="$RUNNER_TEMP/okran-e2e"
+          mkdir -p "$data"
+          chmod +x "$RUNNER_TEMP/okran-server"
+          OKRAN_SERVER__DATA_DIR="$data" \
+          OKRAN_DATABASE__URL="sqlite://$data/okran.db" \
+          OKRAN_AUTH__ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD" \
+          OKRAN_FEATURES__ENCRYPTION=true \
+            nohup "$RUNNER_TEMP/okran-server" > "$RUNNER_TEMP/okran-e2e-server.log" 2>&1 &
+          for _ in $(seq 1 120); do
+            curl -sf -o /dev/null http://127.0.0.1:12923/health && exit 0
+            sleep 0.5
+          done
+          echo "::error::okran-server did not answer /health within 60 seconds"
+          cat "$RUNNER_TEMP/okran-e2e-server.log"
+          exit 1
+
+      # playwright.config.ts builds the site and serves it, with /api proxied to
+      # the server above.
+      - name: Run the tests
+        run: pnpm --filter web test:e2e --shard="$HALF/2"
+        env:
+          HALF: ${{ matrix.half }}
+
+      - name: Collect the server log
+        if: failure()
+        run: cp "$RUNNER_TEMP/okran-e2e-server.log" apps/web/playwright-report/server.log || true
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.half }}
+          path: apps/web/playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # The browser extension, loaded into Chromium against a real server
+  # (apps/extension/tests/e2e): right-click uploads, the popup, sign-in through
+  # the site. Its Playwright setup starts the server itself, pointed at the site
+  # built here.
+  extension-e2e:
+    name: extension e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [changes, server]
+    if: needs.changes.outputs.extension == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+      - uses: ./.github/actions/playwright
+        with:
+          package: extension
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: okran-server
+          path: ${{ runner.temp }}
+      - run: pnpm turbo run build --filter=web
+      - name: Run the tests
+        run: |
+          chmod +x "$RUNNER_TEMP/okran-server"
+          OKRAN_SERVER_BIN="$RUNNER_TEMP/okran-server" pnpm --filter extension test:e2e
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension-playwright-report
+          path: apps/extension/playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # ------------------------------------------------------------- the image
+
+  # Only for a pull request that changes how the image is put together, and with
+  # quicker optimisation than the one that ships: this shows it builds, starts
+  # and stays small. Main builds the real one, in `publish`.
+  image:
+    name: docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: changes
+    if: github.ref != 'refs/heads/main' && needs.changes.outputs.image == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          tags: okran-server:ci
+          load: true
+          cache-from: type=gha,scope=image-amd64
+          build-args: |
+            OKRAN_BUILD_REV=${{ github.sha }}
+            FINAL_RUSTC_ARGS=-C lto=thin
+      - name: Smoke-test
+        run: .github/scripts/image-smoke.sh okran-server:ci
+      # Smoke alarm for unintended growth, about 1.4x the size when last set
+      # (binary 41 MB: 28 MB backend, 13 MB embedded web). See image-size.sh.
+      - name: Measure the footprint against its budget
+        run: .github/scripts/image-size.sh okran-server:ci
+        env:
+          BINARY_BUDGET_MB: "56"
+          ROOTFS_BUDGET_MB: "60"
+
+  # Main's image, for each architecture on a machine of that architecture. Both
+  # are started and measured before they leave, and are pushed without a name:
+  # `publish-tags` gives them one.
+  publish:
+    name: publish image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 45
+    needs: changes
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.publish == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The compiled dependencies are the part worth keeping. Saving the final
+      # stage too would upload a few hundred MB that no later commit can use.
+      - name: Build the dependencies
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          target: dependencies
+          outputs: type=cacheonly
+          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          cache-to: type=gha,scope=image-${{ matrix.arch }},mode=max
+
+      - name: Describe the image
+        id: meta
+        run: |
+          # Image names must be lowercase.
+          echo "name=ghcr.io/${REPO,,}" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('./apps/server/package.json').version")" >> "$GITHUB_OUTPUT"
+        env:
+          REPO: ${{ github.repository }}
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          tags: okran-server:ci
+          load: true
+          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          build-args: OKRAN_BUILD_REV=${{ github.sha }}
+          labels: &labels |
+            org.opencontainers.image.title=Okran
+            org.opencontainers.image.description=${{ github.event.repository.description }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=https://okran.app
+            org.opencontainers.image.licenses=AGPL-3.0-only
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+
+      - name: Smoke-test
+        run: .github/scripts/image-smoke.sh okran-server:ci
+      - name: Restore main's image-size baseline
+        if: matrix.arch == 'amd64'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/okran-image-size/main.txt
+          key: image-size-main-${{ github.sha }}
+          restore-keys: image-size-main-
+      - name: Measure the footprint against its budget
+        if: matrix.arch == 'amd64'
+        run: |
+          .github/scripts/image-size.sh okran-server:ci
+          cp /tmp/okran-image-size/current.txt /tmp/okran-image-size/main.txt
+        env:
+          BINARY_BUDGET_MB: "56"
+          ROOTFS_BUDGET_MB: "60"
+      - name: Save this build as the cached baseline
+        if: matrix.arch == 'amd64'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/okran-image-size/main.txt
+          key: image-size-main-${{ github.sha }}
+
+      # The same build, which the builder still holds, so this only uploads.
+      - name: Push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          outputs: type=image,name=${{ steps.meta.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          build-args: OKRAN_BUILD_REV=${{ github.sha }}
+          labels: *labels
+      - name: Hand over the digest
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          retention-days: 1
+
+  # `:main`, and `:sha-<commit>`, which `release.yml` waits for. After every
+  # check, so what a release ships has passed them all.
+  publish-tags:
+    name: publish image
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    timeout-minutes: 10
+    needs: [ok, publish]
+    # Spelled out: `success()` also looks at the jobs behind `ok`, and counts a
+    # skipped one as a failure.
+    if: ${{ !cancelled() && needs.ok.result == 'success' && needs.publish.result == 'success' }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: digests
+          pattern: digest-*
+          merge-multiple: true
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Name the image
+        working-directory: digests
+        run: |
+          image="ghcr.io/${REPO,,}"
+          sources=()
+          for digest in *; do
+            sources+=("$image@sha256:$digest")
+          done
+          docker buildx imagetools create -t "$image:main" -t "$image:sha-$SHA" "${sources[@]}"
+          docker buildx imagetools inspect "$image:sha-$SHA"
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+
+  # ---------------------------------------------------------- CI on itself
+
+  workflows:
+    name: workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: shellcheck .github/scripts/*.sh scripts/*.sh
+      # The container rather than a wrapper action.
+      - name: actionlint
+        run: docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yml
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with: { tool: zizmor }
+      - name: zizmor
+        run: zizmor .github/workflows/ .github/actions/
+
+  # The one check a branch rule needs to require. Requiring jobs by name does not
+  # work: a skipped matrix job reports under its unexpanded name, and the pull
+  # request waits for one that never comes. Skipped is fine here, it means the
+  # change could not affect that job; failed or cancelled is not.
+  ok:
+    name: ci ok
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [changes, checks, features, test, backends, storage, server, fuzz, web, e2e, extension-e2e, image, workflows]
+    if: always()
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *) echo "::error::a required job ended as $result"; exit 1 ;;
+            esac
+          done

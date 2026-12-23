@@ -16,7 +16,7 @@ OKRAN_API_ORIGIN=http://127.0.0.1:8788 E2E_ADMIN_PASSWORD='E2e-Okran-9vQx-Lm4p' 
 
 `E2E_ADMIN_PASSWORD` must match `OKRAN_AUTH__ADMIN_PASSWORD`; without it the setup project fails with a message saying so. `E2E_ADMIN_USERNAME` defaults to `admin`, the server's default. A configured admin password is not marked "must change", which a generated one would be. The password has to pass the instance's password policy, so do not shorten it to something weak.
 
-CI runs these in the `e2e` job of `.github/workflows/web.yml` on GitHub-hosted runners, whenever `web` is affected. It starts the backend with the same admin password and encryption switch as above.
+CI runs these in the `e2e` job of `.github/workflows/ci.yml`, in two halves side by side, whenever the site or a shared package changes. It starts the backend with the same admin password and encryption switch as above.
 
 [ref]: https://github.com/nelsonlaidev/nelsonlai.dev
 

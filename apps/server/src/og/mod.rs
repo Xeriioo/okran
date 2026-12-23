@@ -43,7 +43,7 @@ mod card;
 pub mod code;
 pub mod layout;
 
-use std::result::Result;
+use std::{result::Result, sync::OnceLock};
 
 use takumi::{from_html, prelude::*, render, write_image};
 
@@ -82,13 +82,15 @@ pub enum CardError {
     Render(String),
 }
 
-/// The faces, decoded once.
+/// The faces, decoded once, by the first card drawn.
 ///
 /// Decoding is the expensive part of drawing a card, several times the cost of
-/// the drawing itself, so this is built at startup and shared. Which faces and
-/// why is recorded in `assets/fonts/README.md`.
+/// the drawing itself, so the result is shared. It waits for a card because an
+/// instance nobody pastes links from never needs it. Which faces and why is
+/// recorded in `assets/fonts/README.md`.
+#[derive(Default)]
 pub struct Cards {
-    fonts: Fonts,
+    fonts: OnceLock<Result<Fonts, String>>,
 }
 
 impl std::fmt::Debug for Cards {
@@ -152,29 +154,34 @@ pub const FACES: [(&str, &[u8]); 8] = [
 ];
 
 impl Cards {
-    /// Decodes the embedded faces.
+    /// The decoded faces.
     ///
     /// # Errors
     ///
     /// Returns [`CardError::Font`] if a face will not decode, which can only
     /// mean the embedded bytes are wrong: a build problem, not a runtime one.
-    pub fn new() -> Result<Self, CardError> {
-        let mut fonts = Fonts::default();
-        for (_, face) in FACES {
-            fonts
-                .register(FontResource::new(face))
-                .map_err(|error| CardError::Font(error.to_string()))?;
-        }
-        Ok(Self { fonts })
+    fn fonts(&self) -> Result<&Fonts, CardError> {
+        self.fonts
+            .get_or_init(|| {
+                let mut fonts = Fonts::default();
+                for (_, face) in FACES {
+                    fonts
+                        .register(FontResource::new(face))
+                        .map_err(|error| error.to_string())?;
+                }
+                Ok(fonts)
+            })
+            .as_ref()
+            .map_err(|error| CardError::Font(error.clone()))
     }
 
     /// Draws `preview` for the share reached by `code`, as a PNG.
     ///
     /// # Errors
     ///
-    /// Returns [`CardError`] if the layout will not parse or the image will not
-    /// encode. Neither depends on the share, so both mean this module is broken
-    /// and not the request.
+    /// Returns [`CardError`] if a font will not decode, the layout will not
+    /// parse or the image will not encode. None depends on the share, so each
+    /// means this module is broken and not the request.
     pub fn draw(&self, preview: &Preview, code: &str) -> Result<Vec<u8>, CardError> {
         self.draw_with(preview, code, "")
     }
@@ -209,7 +216,7 @@ impl Cards {
         let options = RenderOptions::builder()
             .viewport(Viewport::new((WIDTH, HEIGHT)))
             .node(node)
-            .fonts(&self.fonts)
+            .fonts(self.fonts()?)
             .build();
         let image = render(options).map_err(|error| CardError::Render(error.to_string()))?;
 
@@ -317,7 +324,7 @@ mod tests {
             Content, Encryption, FilePart, ShareKind, StorageLocation,
         };
 
-        let cards = Cards::new().expect("the fonts");
+        let cards = Cards::default();
         let content = Content::Files(vec![FilePart {
             item: None,
             contributor: None,

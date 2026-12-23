@@ -16,6 +16,12 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "web#check-types": {
+      "dependsOn": ["^check-types", "build"]
+    },
+    "web#test": {
+      "dependsOn": ["build"]
+    },
     "test:e2e": {
       "cache": false,
       "passThroughEnv": [

@@ -197,13 +197,9 @@ pub struct AppState {
     /// Separate from [`Self::oidc`]: they are fetched for a different reason,
     /// from a different URL, and most instances never need them.
     pub oidc_keys: Arc<crate::auth::oidc::jwks::Keys>,
-    /// Fonts for link-preview cards, decoded once at start-up.
-    ///
-    /// `None` when the embedded faces would not decode. That is a build fault
-    /// and should not stop an instance serving files, so it costs the pictures
-    /// and nothing else: the route answers `404` and the page keeps its words.
+    /// Draws link-preview cards, and holds their fonts once one was drawn.
     #[cfg(feature = "og-images")]
-    pub cards: Option<Arc<crate::og::Cards>>,
+    pub cards: Arc<crate::og::Cards>,
     /// How many cards may be rendered at once.
     ///
     /// Rendering is CPU work on a public, unthrottled route, and its cost per
@@ -444,13 +440,7 @@ impl AppState {
             oidc: Arc::new(crate::auth::oidc::discovery::Discovery::default()),
             oidc_keys: Arc::new(crate::auth::oidc::jwks::Keys::default()),
             #[cfg(feature = "og-images")]
-            cards: match crate::og::Cards::new() {
-                Ok(cards) => Some(Arc::new(cards)),
-                Err(error) => {
-                    tracing::error!(%error, "link-preview cards are unavailable");
-                    None
-                }
-            },
+            cards: Arc::default(),
             #[cfg(any(feature = "storage-s3", feature = "storage-gcs"))]
             clocks: Arc::default(),
             #[cfg(feature = "og-images")]

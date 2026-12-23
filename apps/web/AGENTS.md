@@ -84,7 +84,7 @@ pnpm fix                  # Auto-fix linting and formatting issues
 # From apps/web
 pnpm dev                  # Start dev server
 pnpm build                # Vite production build
-pnpm check-types          # Type check + build (catches routing issues)
+pnpm check-types          # Build, then type check (catches routing issues)
 ```
 
 ### Key Concepts
