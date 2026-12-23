@@ -3,12 +3,12 @@
 //! The server stores what it is given and never looks inside beyond the first
 //! bytes. They live in the database and not in a blob store; see the migration.
 
+use okran_core::ShareId;
 use sea_orm::{
     ActiveValue::Set,
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, QueryFilter as _, QuerySelect as _,
     sea_query::{Expr, OnConflict},
 };
-use tessera_core::ShareId;
 use time::OffsetDateTime;
 
 use crate::db::{

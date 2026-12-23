@@ -1,4 +1,4 @@
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -6,9 +6,9 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
-import { toast } from "@tessera/ui/components/toast";
-import { minutesUntil } from "@tessera/upload";
+} from "@okran/ui/components/responsive-dialog";
+import { toast } from "@okran/ui/components/toast";
+import { minutesUntil } from "@okran/upload";
 import { Check, Copy, QrCode, Share2, ShieldAlert, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";

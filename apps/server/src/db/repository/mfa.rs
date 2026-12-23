@@ -5,11 +5,11 @@
 //! change touches more than one of them: confirming an authenticator issues
 //! the codes, and removing it takes them away.
 
+use okran_core::UserId;
 use sea_orm::{
     ActiveModelTrait as _, ColumnTrait as _, Condition, DatabaseConnection, EntityTrait as _,
     PaginatorTrait as _, QueryFilter as _, QuerySelect as _, Set, sea_query::Expr,
 };
-use tessera_core::UserId;
 use time::OffsetDateTime;
 
 use crate::{

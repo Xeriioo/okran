@@ -1,5 +1,3 @@
-import { IconBug, IconFileDescription } from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
 import {
   Sidebar,
   SidebarContent,
@@ -10,8 +8,10 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@tessera/ui/components/sidebar";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/sidebar";
+import { cn } from "@okran/ui/lib/utils";
+import { IconBug, IconFileDescription } from "@tabler/icons-react";
+import { Link } from "@tanstack/react-router";
 import type * as React from "react";
 
 import { useAdminNav } from "@/components/admin/nav-items";
@@ -27,7 +27,7 @@ function helpLinks(): { icon: React.ReactNode; title: string; url: string }[] {
     {
       icon: <IconBug />,
       title: m.nav_report_bug(),
-      url: "https://github.com/Xeriioo/tessera/issues",
+      url: "https://github.com/Xeriioo/okran/issues",
     },
     {
       icon: <IconFileDescription />,
@@ -60,10 +60,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               render={
                 <Link aria-label={m.app_sidebar_home_aria()} to="/admin" />
               }
-              tooltip="Tessera Admin"
+              tooltip="Okran Admin"
             >
               <Logo className="size-6! shrink-0" />
-              <span className="font-semibold text-sm">Tessera Admin</span>
+              <span className="font-semibold text-sm">Okran Admin</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

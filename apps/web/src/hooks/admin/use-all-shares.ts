@@ -1,3 +1,4 @@
+import { api } from "@okran/api";
 import {
   keepPreviousData,
   queryOptions,
@@ -5,7 +6,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "@tessera/api";
 
 import { MY_SHARES_KEY } from "@/hooks/use-shares";
 import { PAGE_SIZE } from "@/lib/admin/page-search";

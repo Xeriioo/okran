@@ -1,5 +1,5 @@
-import { useSession } from "@tessera/auth/hooks";
-import { toast } from "@tessera/ui/components/toast";
+import { useSession } from "@okran/auth/hooks";
+import { toast } from "@okran/ui/components/toast";
 import { useState } from "react";
 
 import { useCreateRequest } from "@/hooks/use-requests";

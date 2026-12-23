@@ -1,4 +1,4 @@
-//! `tess login`: get an API token for this machine.
+//! `okran login`: get an API token for this machine.
 //!
 //! Three ways, for three situations:
 //!
@@ -18,7 +18,7 @@ use crate::{
     client::{Client, DeviceSignIn, PasswordSignIn},
 };
 
-/// What a token from `tess login --password` may do, less what the account
+/// What a token from `okran login --password` may do, less what the account
 /// itself may not: the same as one approved in a browser.
 const TOKEN_PERMISSIONS: [&str; 3] = ["shares:create", "shares:read", "shares:delete"];
 
@@ -55,7 +55,7 @@ pub async fn wait_for_approval(client: &Client, started: &DeviceSignIn) -> Resul
                 }
                 "device_code_unusable" => {
                     return Err(Error::Usage(
-                        "the sign-in was not approved in time; run `tess login` again".to_owned(),
+                        "the sign-in was not approved in time; run `okran login` again".to_owned(),
                     ));
                 }
                 _ => {
@@ -128,8 +128,8 @@ pub fn client_name() -> String {
         .map(|name| name.trim().to_owned())
         .filter(|name| !name.is_empty());
     let name = match host {
-        Some(host) => format!("tessera CLI on {host}"),
-        None => "tessera CLI".to_owned(),
+        Some(host) => format!("okran CLI on {host}"),
+        None => "okran CLI".to_owned(),
     };
     name.chars().take(MAX_CLIENT_NAME_LENGTH).collect()
 }

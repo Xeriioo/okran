@@ -1,7 +1,7 @@
+import { api } from "@okran/api";
+import type { components } from "@okran/api/schema";
+import { passwordHeader } from "@okran/upload";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { api } from "@tessera/api";
-import type { components } from "@tessera/api/schema";
-import { passwordHeader } from "@tessera/upload";
 
 export type PublicShare = components["schemas"]["PublicShareResponse"];
 type Ticket = components["schemas"]["TicketResponse"];

@@ -5,8 +5,8 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-} from "@tessera/ui/components/drawer";
-import { ScrollArea } from "@tessera/ui/components/scroll-area";
+} from "@okran/ui/components/drawer";
+import { ScrollArea } from "@okran/ui/components/scroll-area";
 import {
   Sheet,
   SheetContent,
@@ -14,9 +14,9 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "@tessera/ui/components/sheet";
-import { useIsMobile } from "@tessera/ui/hooks/use-mobile";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/sheet";
+import { useIsMobile } from "@okran/ui/hooks/use-mobile";
+import { cn } from "@okran/ui/lib/utils";
 
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import type { LogEntry } from "@/lib/admin/log-entries";

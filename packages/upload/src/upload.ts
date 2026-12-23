@@ -1,5 +1,5 @@
-import { sealedSize } from "@tessera/crypto";
-import { stripMetadata } from "@tessera/metadata";
+import { sealedSize } from "@okran/crypto";
+import { stripMetadata } from "@okran/metadata";
 
 import { request } from "./context";
 import type { Context } from "./context";

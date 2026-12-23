@@ -1,3 +1,12 @@
+import { Button } from "@okran/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@okran/ui/components/dropdown-menu";
+import { formatBytes } from "@okran/ui/lib/format";
 import {
   IconDots,
   IconGauge,
@@ -14,15 +23,6 @@ import {
   IconUserX,
 } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { Button } from "@tessera/ui/components/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@tessera/ui/components/dropdown-menu";
-import { formatBytes } from "@tessera/ui/lib/format";
 import { createElement } from "react";
 
 import { ROW_BUTTON } from "@/components/admin/controls";

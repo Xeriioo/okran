@@ -1,4 +1,4 @@
-import { api } from "@tessera/api";
+import { api } from "@okran/api";
 
 /**
  * Tells whoever mailed this link that it was opened, or that its reader has what

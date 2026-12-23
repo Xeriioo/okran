@@ -1,5 +1,5 @@
 /**
- * The right-click menu: one "Tessera" entry, whose items are the ones that
+ * The right-click menu: one "Okran" entry, whose items are the ones that
  * fit what was clicked (an image, a link, a selection, the page itself).
  */
 import { i18n } from "#i18n";
@@ -13,7 +13,7 @@ import { serverItem } from "./storage";
 import { runUpload } from "./upload";
 import type { UploadSource } from "./upload";
 
-const ROOT = "tessera";
+const ROOT = "okran";
 
 type MenuId =
   | "upload-image"

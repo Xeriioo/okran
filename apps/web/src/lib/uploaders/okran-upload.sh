@@ -1,20 +1,20 @@
 #!/bin/sh
-# Uploads a file to Tessera and copies the link to the clipboard.
+# Uploads a file to Okran and copies the link to the clipboard.
 #
-#   tessera-upload report.pdf
-#   flameshot gui --raw | tessera-upload --name shot.png
-#   echo hello | tessera-upload            (no name: becomes a note)
+#   okran-upload report.pdf
+#   flameshot gui --raw | okran-upload --name shot.png
+#   echo hello | okran-upload            (no name: becomes a note)
 #
 # This file contains an API key. Keep it private (chmod 700).
-# TESSERA_URL and TESSERA_TOKEN in the environment override the values below.
+# OKRAN_URL and OKRAN_TOKEN in the environment override the values below.
 
 set -eu
 
-TESSERA_URL=${TESSERA_URL:-'__TESSERA_URL__'}
-TESSERA_TOKEN=${TESSERA_TOKEN:-'__TESSERA_TOKEN__'}
+OKRAN_URL=${OKRAN_URL:-'__OKRAN_URL__'}
+OKRAN_TOKEN=${OKRAN_TOKEN:-'__OKRAN_TOKEN__'}
 
 usage() {
-	echo "usage: tessera-upload [--name NAME] [FILE | -]" >&2
+	echo "usage: okran-upload [--name NAME] [FILE | -]" >&2
 	exit 2
 }
 
@@ -42,7 +42,7 @@ elif [ $# -eq 1 ]; then
 	file=$1
 fi
 if [ "$file" != - ] && [ ! -f "$file" ]; then
-	echo "tessera-upload: $file: no such file" >&2
+	echo "okran-upload: $file: no such file" >&2
 	exit 1
 fi
 if [ -z "$name" ] && [ "$file" != - ]; then
@@ -73,8 +73,8 @@ body=$(mktemp)
 trap 'rm -f "$body"' EXIT INT TERM
 
 status=$(curl -sS -o "$body" -w '%{http_code}' \
-	-H "Authorization: Bearer $TESSERA_TOKEN" \
-	-T "$file" "${TESSERA_URL%/}/$target") || exit 1
+	-H "Authorization: Bearer $OKRAN_TOKEN" \
+	-T "$file" "${OKRAN_URL%/}/$target") || exit 1
 
 if [ "$status" != 201 ]; then
 	# Errors come back as one `error: ...` line.
@@ -101,4 +101,4 @@ copy() {
 	fi
 }
 printf '%s' "$link" | copy 2>/dev/null ||
-	echo "tessera-upload: no clipboard tool found, link printed only" >&2
+	echo "okran-upload: no clipboard tool found, link printed only" >&2

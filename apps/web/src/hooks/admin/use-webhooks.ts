@@ -1,4 +1,4 @@
-import { api } from "@tessera/api";
+import { api } from "@okran/api";
 
 import type { WebhooksSource } from "@/components/webhooks/types";
 

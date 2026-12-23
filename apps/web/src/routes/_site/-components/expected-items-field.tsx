@@ -1,5 +1,5 @@
+import { Button } from "@okran/ui/components/button";
 import { IconPlus, IconX } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
 import { useState } from "react";
 
 import * as m from "@/paraglide/messages";

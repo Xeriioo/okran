@@ -1,4 +1,4 @@
-import type { FileEntry } from "@tessera/upload";
+import type { FileEntry } from "@okran/upload";
 
 /** Letters and digits alone, so "Proof of address" is found in "proof_of-address.pdf". */
 function wordsOf(text: string): string[] {

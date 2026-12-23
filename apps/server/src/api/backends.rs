@@ -1,6 +1,6 @@
 //! Storage backends, from the panel.
 //!
-//! The same operations `tessera-server backends` offers, over HTTP. The command
+//! The same operations `okran-server backends` offers, over HTTP. The command
 //! line exists for an instance with no panel (`features.admin` off, or a
 //! configuration that broke it); this exists because adding a bucket from a
 //! terminal is not how most operators want to spend an afternoon.
@@ -54,7 +54,7 @@ pub struct BackendResponse {
     pub name: String,
     /// Where it is, without credentials: no user, password, query or
     /// fragment. A local directory is its path.
-    #[schema(example = "s3://my-bucket/tessera")]
+    #[schema(example = "s3://my-bucket/okran")]
     pub url: String,
     /// The access key ID with all but four characters at each end hidden, or
     /// `null` when there is none or it is too short to show any of.
@@ -148,7 +148,7 @@ pub struct BackendRequest {
     ///
     /// For S3, GCS and Azure the credentials go in `options`: `object_store`
     /// takes only the bucket from an `s3://` URL and ignores a `key:secret@`.
-    #[schema(example = "s3://my-bucket/tessera")]
+    #[schema(example = "s3://my-bucket/okran")]
     pub url: String,
     /// Backend-specific options, passed to `object_store` unchanged:
     /// `aws_endpoint`, `aws_region`, `aws_access_key_id`,
@@ -179,7 +179,7 @@ pub struct ReplaceBackendRequest {
     /// as long as the backend stays on the same store: same scheme, same
     /// server, same options. Moving to another bucket keeps them; moving to
     /// another endpoint is refused until credentials are sent.
-    #[schema(example = "s3://my-bucket/tessera")]
+    #[schema(example = "s3://my-bucket/okran")]
     pub url: String,
     /// Backend-specific options, passed to `object_store` unchanged. Omit to
     /// keep the stored ones; `{}` clears them.
@@ -229,7 +229,7 @@ pub async fn list(
     current: CurrentUser,
 ) -> Result<Json<Vec<BackendResponse>>> {
     require_admin_feature(&state)?;
-    admitted(&current, tessera_core::Permission::SettingsRead)?;
+    admitted(&current, okran_core::Permission::SettingsRead)?;
     describe_all(&state).await
 }
 
@@ -270,7 +270,7 @@ pub async fn add(
     ApiJson(body): ApiJson<BackendRequest>,
 ) -> Result<Json<BackendResponse>> {
     require_admin_feature(&state)?;
-    admitted(&current, tessera_core::Permission::SettingsWrite)?;
+    admitted(&current, okran_core::Permission::SettingsWrite)?;
 
     let backend = StorageBackend {
         name: body.name.clone(),
@@ -335,7 +335,7 @@ pub async fn replace(
     ApiJson(body): ApiJson<ReplaceBackendRequest>,
 ) -> Result<Json<BackendResponse>> {
     require_admin_feature(&state)?;
-    admitted(&current, tessera_core::Permission::SettingsWrite)?;
+    admitted(&current, okran_core::Permission::SettingsWrite)?;
 
     let pool = state.backends.load();
     let stored = pool.row(&name).ok_or(Error::NotFound)?;
@@ -410,7 +410,7 @@ pub async fn remove(
     ApiJson(body): ApiJson<ConfirmOwnerRequest>,
 ) -> Result<StatusCode> {
     require_admin_feature(&state)?;
-    admitted(&current, tessera_core::Permission::SettingsWrite)?;
+    admitted(&current, okran_core::Permission::SettingsWrite)?;
     confirm_owner(&state, &origin, &current, body).await?;
 
     if !state
@@ -459,7 +459,7 @@ pub async fn update(
     ApiJson(body): ApiJson<UpdateBackendRequest>,
 ) -> Result<Json<BackendResponse>> {
     require_admin_feature(&state)?;
-    admitted(&current, tessera_core::Permission::SettingsWrite)?;
+    admitted(&current, okran_core::Permission::SettingsWrite)?;
 
     if !state
         .storage_backends
@@ -502,7 +502,7 @@ pub async fn set_default(
     ApiPath(name): ApiPath<String>,
 ) -> Result<Json<BackendResponse>> {
     require_admin_feature(&state)?;
-    admitted(&current, tessera_core::Permission::SettingsWrite)?;
+    admitted(&current, okran_core::Permission::SettingsWrite)?;
 
     if !state
         .storage_backends

@@ -1,13 +1,13 @@
-import { IconChevronRight } from "@tabler/icons-react";
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@tessera/ui/components/sheet";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/sheet";
+import { cn } from "@okran/ui/lib/utils";
+import { IconChevronRight } from "@tabler/icons-react";
 import { useState } from "react";
 import type * as React from "react";
 

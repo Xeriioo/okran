@@ -1,11 +1,11 @@
+import { api } from "@okran/api";
+import type { components } from "@okran/api/schema";
+import { Button } from "@okran/ui/components/button";
+import { toast } from "@okran/ui/components/toast";
+import { formatBytes } from "@okran/ui/lib/format";
+import { cn } from "@okran/ui/lib/utils";
 import { IconReplace, IconTrash } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
-import { api } from "@tessera/api";
-import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
-import { toast } from "@tessera/ui/components/toast";
-import { formatBytes } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
 import { useRef, useState } from "react";
 
 import { apiErrorMessage } from "@/lib/api-error";

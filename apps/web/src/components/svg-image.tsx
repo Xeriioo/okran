@@ -1,4 +1,4 @@
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
 import * as m from "@/paraglide/messages";

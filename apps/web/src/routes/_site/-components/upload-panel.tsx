@@ -1,13 +1,13 @@
-import { IconFolder } from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
-import { Button } from "@tessera/ui/components/button";
-import { Skeleton } from "@tessera/ui/components/skeleton";
+import { Button } from "@okran/ui/components/button";
+import { Skeleton } from "@okran/ui/components/skeleton";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@tessera/ui/components/tabs";
+} from "@okran/ui/components/tabs";
+import { IconFolder } from "@tabler/icons-react";
+import { Link } from "@tanstack/react-router";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import { Suspense, lazy, useEffect, useState } from "react";
 

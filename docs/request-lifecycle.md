@@ -80,12 +80,12 @@ Internal failures in the database, the storage layer, IO or config all map to `i
 
 ## The OpenAPI document
 
-`openapi.json` at the repository root is a build artefact of `api/mod.rs`, produced by the `tessera-openapi` binary. The frontend, the CLI and the Discord bot generate clients from it.
+`openapi.json` at the repository root is a build artefact of `api/mod.rs`, produced by the `okran-openapi` binary. The frontend, the CLI and the Discord bot generate clients from it.
 
 **A doc comment on a handler is its OpenAPI description.** Editing a comment changes the contract file, and `tests/contract.rs` will fail until it is regenerated:
 
 ```
-cargo run --bin tessera-openapi
+cargo run --bin okran-openapi
 cargo insta accept
 ```
 

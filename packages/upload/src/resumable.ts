@@ -1,4 +1,4 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 
 import { accepted, apiError, request, send } from "./context";
 import type { Context, ErrorBody } from "./context";

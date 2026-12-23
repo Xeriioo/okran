@@ -1,20 +1,18 @@
-import { IconGauge, IconLanguage, IconLogin } from "@tabler/icons-react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useSession, useLogout } from "@tessera/auth/hooks";
-import { canAccessAdmin } from "@tessera/auth/permissions";
-import { AnimatedThemeToggler } from "@tessera/ui/components/animated-theme-toggler";
+import { useSession, useLogout } from "@okran/auth/hooks";
+import { canAccessAdmin } from "@okran/auth/permissions";
+import { AnimatedThemeToggler } from "@okran/ui/components/animated-theme-toggler";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
-} from "@tessera/ui/components/avatar";
-import { buttonVariants } from "@tessera/ui/components/button";
+} from "@okran/ui/components/avatar";
+import { buttonVariants } from "@okran/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@tessera/ui/components/dropdown-menu";
+} from "@okran/ui/components/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -22,8 +20,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/select";
+import { cn } from "@okran/ui/lib/utils";
+import { IconGauge, IconLanguage, IconLogin } from "@tabler/icons-react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { InstallAppButton } from "@/components/install-app-button";

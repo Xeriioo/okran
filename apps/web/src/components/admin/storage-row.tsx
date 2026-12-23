@@ -1,6 +1,6 @@
+import { formatBytes, formatNumber } from "@okran/ui/lib/format";
+import { cn } from "@okran/ui/lib/utils";
 import { IconCloud, IconDatabase, IconServer2 } from "@tabler/icons-react";
-import { formatBytes, formatNumber } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { IconTile } from "@/components/admin/icon-tile";

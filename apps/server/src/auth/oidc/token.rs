@@ -176,25 +176,25 @@ mod tests {
     /// halves were joined raw, which is why the spec encodes them.
     #[test]
     fn the_basic_header_encodes_both_halves() {
-        let header = basic("tessera", "se:cr et");
+        let header = basic("okran", "se:cr et");
 
         let encoded = header.strip_prefix("Basic ").expect("the prefix");
         let decoded = BASE64.decode(encoded).expect("base64");
         assert_eq!(
             String::from_utf8(decoded).expect("utf-8"),
-            "tessera:se%3Acr+et"
+            "okran:se%3Acr+et"
         );
     }
 
     #[test]
     fn an_ordinary_secret_survives_the_round_trip() {
-        let header = basic("tessera", "plain-secret");
+        let header = basic("okran", "plain-secret");
 
         let encoded = header.strip_prefix("Basic ").expect("the prefix");
         let decoded = BASE64.decode(encoded).expect("base64");
         assert_eq!(
             String::from_utf8(decoded).expect("utf-8"),
-            "tessera:plain-secret"
+            "okran:plain-secret"
         );
     }
 

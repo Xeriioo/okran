@@ -334,7 +334,7 @@ pub async fn list(
     current: CurrentUser,
 ) -> Result<Json<SettingsResponse>> {
     require_admin_feature(&state)?;
-    admitted(&current, tessera_core::Permission::SettingsRead)?;
+    admitted(&current, okran_core::Permission::SettingsRead)?;
 
     let stored = state.settings.all().await?;
     Ok(Json(describe(&stored)))
@@ -419,7 +419,7 @@ pub async fn preview(
     require_admin_feature(&state)?;
     // The write permission, not the read one. This reports what a change would
     // cost, useful only to a caller who could make it.
-    admitted(&current, tessera_core::Permission::SettingsWrite)?;
+    admitted(&current, okran_core::Permission::SettingsWrite)?;
 
     let (_, config) = resolve(&state, &body.changes).await?;
     Ok(Json(PreviewResponse {
@@ -501,7 +501,7 @@ pub async fn probe_oidc_discovery(
     // The write permission, as for `preview`: this is only useful to someone
     // who could make the change. It also stops anyone else using this to make
     // the server fetch arbitrary URLs.
-    admitted(&current, tessera_core::Permission::SettingsWrite)?;
+    admitted(&current, okran_core::Permission::SettingsWrite)?;
 
     let issuer = issuer_of(&body.url);
     if issuer.is_empty() {
@@ -586,7 +586,7 @@ pub async fn update(
     ApiJson(body): ApiJson<UpdateSettingsRequest>,
 ) -> Result<Json<SettingsResponse>> {
     require_admin_feature(&state)?;
-    admitted(&current, tessera_core::Permission::SettingsWrite)?;
+    admitted(&current, okran_core::Permission::SettingsWrite)?;
 
     let (_candidate, config) = resolve(&state, &body.changes).await?;
 

@@ -1,5 +1,5 @@
+import type { FileEntry } from "@okran/upload";
 import { useQueryClient } from "@tanstack/react-query";
-import type { FileEntry } from "@tessera/upload";
 import { useEffect, useRef, useState } from "react";
 
 import { useCapabilities } from "@/hooks/use-capabilities";

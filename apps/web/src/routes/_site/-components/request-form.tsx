@@ -1,13 +1,13 @@
-import { Input } from "@tessera/ui/components/input";
-import { Label } from "@tessera/ui/components/label";
+import { Input } from "@okran/ui/components/input";
+import { Label } from "@okran/ui/components/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
-import { formatBytes } from "@tessera/ui/lib/format";
+} from "@okran/ui/components/select";
+import { formatBytes } from "@okran/ui/lib/format";
 
 import { PanelButton } from "@/components/panel-button";
 import { useCapabilities } from "@/hooks/use-capabilities";

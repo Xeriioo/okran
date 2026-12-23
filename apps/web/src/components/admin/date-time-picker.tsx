@@ -1,13 +1,13 @@
-import { IconCalendar } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { Calendar } from "@tessera/ui/components/calendar";
-import { Input } from "@tessera/ui/components/input";
+import { Button } from "@okran/ui/components/button";
+import { Calendar } from "@okran/ui/components/calendar";
+import { Input } from "@okran/ui/components/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@tessera/ui/components/popover";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/popover";
+import { cn } from "@okran/ui/lib/utils";
+import { IconCalendar } from "@tabler/icons-react";
 
 import { CHIP } from "@/components/admin/controls";
 import { getLocale } from "@/lib/locale";

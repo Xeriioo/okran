@@ -14,8 +14,8 @@
 //! says, and `mail.invitations` to switch it off.
 
 use axum::{Json, extract::State, http::StatusCode};
+use okran_core::{EmailAddress, Permission};
 use serde::{Deserialize, Serialize};
-use tessera_core::{EmailAddress, Permission};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 

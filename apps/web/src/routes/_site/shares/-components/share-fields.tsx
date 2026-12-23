@@ -1,5 +1,5 @@
-import type { components } from "@tessera/api/schema";
-import { cn } from "@tessera/ui/lib/utils";
+import type { components } from "@okran/api/schema";
+import { cn } from "@okran/ui/lib/utils";
 import { LockKeyhole, ShieldAlert, ShieldEllipsis } from "lucide-react";
 
 import { isExpired } from "@/lib/expiry-label";

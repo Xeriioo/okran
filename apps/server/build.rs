@@ -23,14 +23,14 @@ const PLACEHOLDER: &str = r#"<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>tessera</title>
+<title>okran</title>
 <style>
   body { font: 16px/1.6 system-ui, sans-serif; margin: 4rem auto; max-width: 40rem; padding: 0 1rem; }
   code { background: #eee; padding: .15em .4em; border-radius: .25em; }
 </style>
 </head>
 <body>
-<h1>tessera</h1>
+<h1>okran</h1>
 <p>The API is running, but no frontend bundle was embedded in this binary.</p>
 <p>Build the SPA and recompile:</p>
 <pre><code>pnpm --filter web build
@@ -44,13 +44,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
     println!("cargo::rerun-if-changed=build.rs");
 
-    mirror(
-        &manifest_dir,
-        "web",
-        "TESSERA_WEB_DIST",
-        "dist",
-        PLACEHOLDER,
-    )?;
+    mirror(&manifest_dir, "web", "OKRAN_WEB_DIST", "dist", PLACEHOLDER)?;
 
     emit_build_revision(manifest_dir.as_path());
 
@@ -87,25 +81,25 @@ fn mirror(
     Ok(())
 }
 
-/// Records which commit produced this binary, as `TESSERA_BUILD_REV`.
+/// Records which commit produced this binary, as `OKRAN_BUILD_REV`.
 ///
 /// A version number alone cannot identify a build between releases, exactly
 /// when bug reports arrive. Resolution order:
 ///
-/// 1. `TESSERA_BUILD_REV` from the environment, how a container build with no `.git` gets a real
+/// 1. `OKRAN_BUILD_REV` from the environment, how a container build with no `.git` gets a real
 ///    answer.
 /// 2. `git describe`, for an ordinary checkout.
 /// 3. `unknown`, so a source tarball still builds.
 fn emit_build_revision(manifest_dir: &Path) {
-    println!("cargo::rerun-if-env-changed=TESSERA_BUILD_REV");
+    println!("cargo::rerun-if-env-changed=OKRAN_BUILD_REV");
 
-    let revision = env::var("TESSERA_BUILD_REV")
+    let revision = env::var("OKRAN_BUILD_REV")
         .ok()
         .filter(|value| !value.trim().is_empty())
         .or_else(|| git_revision(manifest_dir))
         .unwrap_or_else(|| "unknown".to_owned());
 
-    println!("cargo::rustc-env=TESSERA_BUILD_REV={revision}");
+    println!("cargo::rustc-env=OKRAN_BUILD_REV={revision}");
 }
 
 fn git_revision(manifest_dir: &Path) -> Option<String> {

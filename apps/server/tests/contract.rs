@@ -19,7 +19,7 @@ fn openapi_document_matches_its_snapshot() {
     // `openapi_json()`, not `openapi()`. The repaired document is the one
     // that ships, and a snapshot of anything else would pass while the artefact
     // changed underneath it.
-    let document = tessera_server::api::openapi_json();
+    let document = okran_server::api::openapi_json();
     // The release version is not part of the contract; every release would
     // otherwise rewrite the snapshot.
     insta::assert_json_snapshot!("openapi", document, { ".info.version" => "[version]" });
@@ -30,30 +30,30 @@ fn committed_openapi_json_is_up_to_date() {
     let path = committed_contract_path();
     let committed = std::fs::read_to_string(&path).unwrap_or_else(|error| {
         panic!(
-            "could not read {}: {error}\nregenerate it with `cargo run --bin tessera-openapi`",
+            "could not read {}: {error}\nregenerate it with `cargo run --bin okran-openapi`",
             path.display()
         )
     });
 
-    // Exactly what `tessera-openapi` writes, so that "up to date" means the file
+    // Exactly what `okran-openapi` writes, so that "up to date" means the file
     // and the binary agree instead of merely resembling each other.
     let generated = format!(
         "{}\n",
-        serde_json::to_string_pretty(&tessera_server::api::openapi_json())
+        serde_json::to_string_pretty(&okran_server::api::openapi_json())
             .expect("serialise the contract")
     );
 
     assert_eq!(
         committed.replace("\r\n", "\n"),
         generated,
-        "{} is stale — regenerate it with `cargo run --bin tessera-openapi`",
+        "{} is stale — regenerate it with `cargo run --bin okran-openapi`",
         path.display()
     );
 }
 
 #[test]
 fn health_is_described_with_both_outcomes() {
-    let document = tessera_server::api::openapi();
+    let document = okran_server::api::openapi();
     let health = document
         .paths
         .paths

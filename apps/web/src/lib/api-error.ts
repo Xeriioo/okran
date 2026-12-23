@@ -1,6 +1,6 @@
-import type { components } from "@tessera/api/schema";
-import { MalformedImageError } from "@tessera/metadata";
-import { formatBytes } from "@tessera/ui/lib/format";
+import type { components } from "@okran/api/schema";
+import { MalformedImageError } from "@okran/metadata";
+import { formatBytes } from "@okran/ui/lib/format";
 
 import type { BulkDeleteResult } from "@/lib/bulk-delete";
 import * as m from "@/paraglide/messages";

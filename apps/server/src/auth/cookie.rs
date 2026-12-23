@@ -7,7 +7,8 @@ use time::Duration;
 
 use crate::auth::secret::Secret;
 
-/// Name of the session cookie.
+/// Name of the session cookie, from when this project was called Tessera.
+/// Renaming it would sign everybody out, for a name nobody reads.
 ///
 /// The `__Host-` prefix is **not** used. Browsers only honour it on HTTPS, and
 /// refusing to set a cookie at all on a plain-HTTP LAN deployment

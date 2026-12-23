@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { components } from "@okran/api/schema";
+import { FieldGroup } from "@okran/ui/components/field";
 import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
-import type { components } from "@tessera/api/schema";
-import { FieldGroup } from "@tessera/ui/components/field";
 import { Controller, useWatch } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -259,7 +259,7 @@ function MailSettingsFields({
                 fieldState={fieldState}
                 id="mail-from"
                 label={m.settings_mail_form_from_label()}
-                placeholder="tessera@example.com"
+                placeholder="okran@example.com"
               />
             )}
           />
@@ -274,7 +274,7 @@ function MailSettingsFields({
                 fieldState={fieldState}
                 id="mail-public-url"
                 label={m.settings_mail_form_public_url_label()}
-                placeholder="https://tessera.example.com"
+                placeholder="https://okran.example.com"
               />
             )}
           />

@@ -403,7 +403,7 @@ pub struct View {
 /// # Why the source is worked out by comparison
 ///
 /// figment can name the provider that supplied a key, but only as a display
-/// string ("`TESSERA_` environment variable(s)"), and matching on that would
+/// string ("`OKRAN_` environment variable(s)"), and matching on that would
 /// tie this to how a dependency phrases itself. Building the stack one layer at
 /// a time and seeing where the answer changes needs no such agreement.
 ///
@@ -487,7 +487,7 @@ mod describe_tests {
     #[test]
     fn each_layer_is_named_correctly() {
         figment::Jail::expect_with(|jail| {
-            jail.set_env("TESSERA_SHARE__TICKET_TTL_HOURS", "9");
+            jail.set_env("OKRAN_SHARE__TICKET_TTL_HOURS", "9");
 
             let mut stored = BTreeMap::new();
             stored.insert("share.max_text_bytes".to_owned(), 4096.into());
@@ -531,7 +531,7 @@ mod describe_tests {
     #[test]
     fn the_fallback_is_what_clearing_would_leave() {
         figment::Jail::expect_with(|jail| {
-            jail.set_env("TESSERA_SHARE__TICKET_TTL_HOURS", "9");
+            jail.set_env("OKRAN_SHARE__TICKET_TTL_HOURS", "9");
 
             let mut stored = BTreeMap::new();
             stored.insert("share.ticket_ttl_hours".to_owned(), 30.into());
@@ -564,7 +564,7 @@ mod describe_tests {
     #[test]
     fn a_sealed_fallback_is_a_boolean_too() {
         figment::Jail::expect_with(|jail| {
-            jail.set_env("TESSERA_MAIL__PASSWORD", "from-the-environment");
+            jail.set_env("OKRAN_MAIL__PASSWORD", "from-the-environment");
 
             let described = describe(&BTreeMap::new());
             let view = described
@@ -614,8 +614,8 @@ mod secrecy_tests {
     fn the_value_of_a_secret_is_withheld() {
         figment::Jail::expect_with(|jail| {
             jail.set_env(
-                "TESSERA_DATABASE__URL",
-                "postgres://tessera:hunter2@localhost/tessera",
+                "OKRAN_DATABASE__URL",
+                "postgres://okran:hunter2@localhost/okran",
             );
 
             let described = describe(&BTreeMap::new());

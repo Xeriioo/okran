@@ -1,4 +1,4 @@
-@import "@tessera/ui/globals.css";
+@import "@okran/ui/globals.css";
 
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
 

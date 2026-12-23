@@ -1,12 +1,12 @@
-import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
+import type { components } from "@okran/api/schema";
+import { Button } from "@okran/ui/components/button";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -14,7 +14,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
 import { useState } from "react";
 import type * as React from "react";
 
@@ -31,7 +31,7 @@ type ErrorBody = components["schemas"]["ErrorBody"];
 /**
  * The server only removes a backend that holds no files, answering
  * `409 backend_in_use` otherwise, so removal can never make content unreadable. Nor
- * does it delete anything in the bucket or folder: only Tessera's record of it goes.
+ * does it delete anything in the bucket or folder: only Okran's record of it goes.
  * The description states both.
  *
  * Removal also asks for the owner's password, or an authenticator code when two-step

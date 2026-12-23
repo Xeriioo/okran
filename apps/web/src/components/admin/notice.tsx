@@ -1,5 +1,5 @@
+import { cn } from "@okran/ui/lib/utils";
 import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 import type { ReactNode } from "react";
 
 export type NoticeTone = "info" | "warning" | "danger";

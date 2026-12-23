@@ -1,6 +1,4 @@
-import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
-import { useBlocker } from "@tanstack/react-router";
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -8,8 +6,10 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/responsive-dialog";
+import { cn } from "@okran/ui/lib/utils";
+import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
+import { useBlocker } from "@tanstack/react-router";
 
 import { ACTION, CHIP } from "@/components/admin/controls";
 import { LoadError } from "@/components/admin/list-state";

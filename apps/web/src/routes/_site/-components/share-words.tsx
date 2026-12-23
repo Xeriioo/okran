@@ -1,5 +1,5 @@
-import { toast } from "@tessera/ui/components/toast";
-import { cn } from "@tessera/ui/lib/utils";
+import { toast } from "@okran/ui/components/toast";
+import { cn } from "@okran/ui/lib/utils";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { apiErrorMessage } from "@/lib/api-error";

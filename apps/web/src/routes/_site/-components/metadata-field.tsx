@@ -1,5 +1,5 @@
-import { Label } from "@tessera/ui/components/label";
-import { Switch } from "@tessera/ui/components/switch";
+import { Label } from "@okran/ui/components/label";
+import { Switch } from "@okran/ui/components/switch";
 
 import * as m from "@/paraglide/messages";
 

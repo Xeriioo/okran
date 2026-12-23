@@ -68,7 +68,7 @@ describe("appearanceSettingsSchema", () => {
 });
 
 describe("siteSettingsSchema", () => {
-  const valid = { description: "", language: "en", title: "Tessera" };
+  const valid = { description: "", language: "en", title: "Okran" };
 
   it.each([
     [{}, []],

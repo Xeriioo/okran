@@ -20,9 +20,9 @@ use common::{
     session_cookie,
     sharing::{JPEG, answer, ask, call, deposit, refused, register, text},
 };
+use okran_server::{config::MailTls, mail::remind_ending};
 use sea_orm::ConnectionTrait as _;
 use serde_json::{Value, json};
-use tessera_server::{config::MailTls, mail::remind_ending};
 use time::OffsetDateTime;
 
 async fn mailing() -> (TestApp, Relay) {
@@ -32,8 +32,8 @@ async fn mailing() -> (TestApp, Relay) {
         "127.0.0.1".clone_into(&mut config.mail.host);
         config.mail.port = port;
         config.mail.tls = MailTls::None;
-        "tessera@example.com".clone_into(&mut config.mail.from);
-        "https://tessera.example.com".clone_into(&mut config.mail.public_url);
+        "okran@example.com".clone_into(&mut config.mail.from);
+        "https://okran.example.com".clone_into(&mut config.mail.public_url);
     })
     .await;
     (app, relay)

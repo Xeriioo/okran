@@ -1,8 +1,8 @@
 //! What this instance can actually do.
 
 use axum::{Json, extract::State};
+use okran_core::{Appearance, Permission};
 use serde::{Deserialize, Serialize};
-use tessera_core::{Appearance, Permission};
 use utoipa::ToSchema;
 
 use crate::{
@@ -192,7 +192,7 @@ pub struct Capabilities {
 
     /// The look a visitor gets before choosing one: `mode`, `theme` and
     /// `accent`, named as in `GET /me/preferences`, always all three. For a
-    /// client that draws its own screen, such as `tess ui`, to match the site.
+    /// client that draws its own screen, such as `okran ui`, to match the site.
     #[schema(value_type = Object, example = json!({"mode": "system", "theme": "default", "accent": "orange"}))]
     pub appearance: Appearance,
 

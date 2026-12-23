@@ -40,7 +40,7 @@ const BARS = [
 ] as const;
 
 /**
- * An `<audio>` with controls drawn for Tessera, sharing the video player's
+ * An `<audio>` with controls drawn for Okran, sharing the video player's
  * parts (timeline, speed menu, keyboard shortcuts) but laid out as a card in
  * the page's own colours: there is no picture to draw them over.
  *

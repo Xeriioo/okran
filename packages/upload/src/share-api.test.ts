@@ -9,7 +9,7 @@ import {
 
 import { createUploader } from "./index";
 
-const { updateShare } = createUploader({ baseUrl: "http://tessera.test" });
+const { updateShare } = createUploader({ baseUrl: "http://okran.test" });
 
 /**
  * `PATCH /shares/{code}` tells "field not mentioned" from "explicitly null":
@@ -47,7 +47,7 @@ describe("updateShare", () => {
     await updateShare("abc", { maxUses: 1 });
     const { body, method, url } = lastRequest();
     expect(method).toBe("PATCH");
-    expect(url).toBe("http://tessera.test/api/v1/shares/abc");
+    expect(url).toBe("http://okran.test/api/v1/shares/abc");
     expect(body).toEqual({ max_uses: 1 });
   });
 

@@ -15,7 +15,7 @@
 //! after a day, when the owner has long started relying on what they received.
 
 use axum::http::HeaderMap;
-use tessera_core::{Permission, RetrievalCode};
+use okran_core::{Permission, RetrievalCode};
 use time::{Duration, OffsetDateTime};
 
 use crate::{

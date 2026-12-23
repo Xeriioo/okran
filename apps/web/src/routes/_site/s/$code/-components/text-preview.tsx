@@ -1,18 +1,18 @@
+import { Button } from "@okran/ui/components/button";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@okran/ui/components/tabs";
+import { Toggle } from "@okran/ui/components/toggle";
+import { cn } from "@okran/ui/lib/utils";
 import {
   IconLink,
   IconTextWrap,
   IconCheck,
   IconCopy,
 } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@tessera/ui/components/tabs";
-import { Toggle } from "@tessera/ui/components/toggle";
-import { cn } from "@tessera/ui/lib/utils";
 import { Suspense, lazy, useState } from "react";
 
 import { CodeView, linesOf } from "@/components/code-view/code-view";

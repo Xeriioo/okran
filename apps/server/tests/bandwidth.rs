@@ -18,7 +18,7 @@ use common::{Auth, TestApp, expect_status};
 const BYTES: usize = 32 * 1024;
 const RATE: u64 = 16 * 1024;
 
-async fn speed_test_with(set: impl FnOnce(&mut tessera_server::config::Config)) -> TestApp {
+async fn speed_test_with(set: impl FnOnce(&mut okran_server::config::Config)) -> TestApp {
     TestApp::with_config(move |config| {
         config.speed.enabled = true;
         config.speed.anonymous = true;

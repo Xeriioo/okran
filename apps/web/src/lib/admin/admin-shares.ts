@@ -1,5 +1,5 @@
-import type { components } from "@tessera/api/schema";
-import { formatBytes } from "@tessera/ui/lib/format";
+import type { components } from "@okran/api/schema";
+import { formatBytes } from "@okran/ui/lib/format";
 
 import { isDeletedUsername } from "@/lib/admin/accounts";
 import * as m from "@/paraglide/messages";

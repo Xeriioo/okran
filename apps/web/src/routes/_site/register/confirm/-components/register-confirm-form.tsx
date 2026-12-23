@@ -1,7 +1,7 @@
+import type { components } from "@okran/api/schema";
+import { useConfirmRegistration } from "@okran/auth/hooks";
 import { IconMail, IconUnlink } from "@tabler/icons-react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { components } from "@tessera/api/schema";
-import { useConfirmRegistration } from "@tessera/auth/hooks";
 import { useEffect, useMemo, useRef } from "react";
 
 import { AuthCard } from "@/components/auth-card";

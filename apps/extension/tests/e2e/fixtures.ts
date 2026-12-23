@@ -117,10 +117,10 @@ export const test = base.extend<{
             };
             const [tab] = await chrome.tabs.query({ url });
             // Exposed by the `--mode e2e` build only; see entrypoints/background.ts.
-            const { tesseraMenuClick } = globalThis as unknown as {
-              tesseraMenuClick: (info: unknown, tab: unknown) => Promise<void>;
+            const { okranMenuClick } = globalThis as unknown as {
+              okranMenuClick: (info: unknown, tab: unknown) => Promise<void>;
             };
-            await tesseraMenuClick({ frameId: 0, ...info }, tab);
+            await okranMenuClick({ frameId: 0, ...info }, tab);
           },
           { click, url: page.url() }
         );

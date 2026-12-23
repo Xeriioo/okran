@@ -1,4 +1,4 @@
-/* @ts-self-types="./tessera_crypto.d.ts" */
+/* @ts-self-types="./okran_crypto.d.ts" */
 
 /**
  * Opens the chunks of one object, in any order. See [`crate::Opener`].
@@ -580,7 +580,7 @@ function __wbg_get_imports() {
     };
     return {
         __proto__: null,
-        "./tessera_crypto_bg.js": import0,
+        "./okran_crypto_bg.js": import0,
     };
 }
 
@@ -796,7 +796,7 @@ async function __wbg_init_once(module_or_path) {
     }
 
     if (module_or_path === undefined) {
-        module_or_path = new URL('tessera_crypto_bg.wasm', import.meta.url);
+        module_or_path = new URL('okran_crypto_bg.wasm', import.meta.url);
     }
     const imports = __wbg_get_imports();
 

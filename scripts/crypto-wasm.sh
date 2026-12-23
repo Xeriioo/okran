@@ -14,13 +14,13 @@
 # the real one is mapped back to the virtual one.
 #
 # Needs the `wasm32-unknown-unknown` target and `wasm-bindgen` at the exact
-# version `crates/tessera-crypto/Cargo.toml` pins.
+# version `crates/okran-crypto/Cargo.toml` pins.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 
-pinned=$(sed -n 's/^wasm-bindgen = { version = "=\([0-9.]*\)".*/\1/p' crates/tessera-crypto/Cargo.toml)
+pinned=$(sed -n 's/^wasm-bindgen = { version = "=\([0-9.]*\)".*/\1/p' crates/okran-crypto/Cargo.toml)
 installed=$(wasm-bindgen --version | awk '{print $2}')
 if [ "$pinned" != "$installed" ]; then
   echo "wasm-bindgen $installed is installed; the crate pins $pinned" >&2
@@ -31,16 +31,16 @@ fi
 sysroot=$(rustc --print sysroot)
 commit=$(rustc -vV | sed -n 's/^commit-hash: //p')
 
-RUSTFLAGS="--remap-path-prefix=$root=/tessera \
+RUSTFLAGS="--remap-path-prefix=$root=/okran \
 --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo \
 --remap-path-prefix=$sysroot/lib/rustlib/src/rust=/rustc/$commit" \
-  cargo rustc --locked -p tessera-crypto --lib --crate-type cdylib --features wasm \
+  cargo rustc --locked -p okran-crypto --lib --crate-type cdylib --features wasm \
   --target wasm32-unknown-unknown --profile wasm
 
-RUSTFLAGS="--remap-path-prefix=$root=/tessera \
+RUSTFLAGS="--remap-path-prefix=$root=/okran \
 --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo \
 --remap-path-prefix=$sysroot/lib/rustlib/src/rust=/rustc/$commit" \
-  cargo rustc --locked -p tessera-metadata --lib --crate-type cdylib --features wasm \
+  cargo rustc --locked -p okran-metadata --lib --crate-type cdylib --features wasm \
   --target wasm32-unknown-unknown --profile wasm
 
 # CI builds into a shared directory outside the checkout, not `target/`.
@@ -49,8 +49,8 @@ RUSTFLAGS="--remap-path-prefix=$root=/tessera \
 # itself was built: the release binary CI installs adds its commit, one built
 # with `cargo install` does not, and the output differed by exactly that.
 wasm-bindgen --target web --remove-producers-section \
-  --out-dir packages/crypto/src/wasm --out-name tessera_crypto \
-  "${CARGO_TARGET_DIR:-$root/target}/wasm32-unknown-unknown/wasm/tessera_crypto.wasm"
+  --out-dir packages/crypto/src/wasm --out-name okran_crypto \
+  "${CARGO_TARGET_DIR:-$root/target}/wasm32-unknown-unknown/wasm/okran_crypto.wasm"
 wasm-bindgen --target web --remove-producers-section \
-  --out-dir packages/metadata/src/wasm --out-name tessera_metadata \
-  "${CARGO_TARGET_DIR:-$root/target}/wasm32-unknown-unknown/wasm/tessera_metadata.wasm"
+  --out-dir packages/metadata/src/wasm --out-name okran_metadata \
+  "${CARGO_TARGET_DIR:-$root/target}/wasm32-unknown-unknown/wasm/okran_metadata.wasm"

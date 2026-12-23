@@ -12,15 +12,15 @@
 //! variable is missing reports "passed" and teaches you to trust coverage that
 //! never ran.
 //!
-//! The target comes from `TESSERA_TEST_DATABASE_URL`, so the same suite runs
+//! The target comes from `OKRAN_TEST_DATABASE_URL`, so the same suite runs
 //! against every backend instead of being copied per dialect:
 //!
 //! ```text
-//! docker run -d --name tessera-pg -p 5432:5432 \
-//!   -e POSTGRES_USER=tessera -e POSTGRES_PASSWORD=tessera \
-//!   -e POSTGRES_DB=tessera_test postgres:19-alpine
+//! docker run -d --name okran-pg -p 5432:5432 \
+//!   -e POSTGRES_USER=okran -e POSTGRES_PASSWORD=okran \
+//!   -e POSTGRES_DB=okran_test postgres:19-alpine
 //!
-//! TESSERA_TEST_DATABASE_URL=postgres://tessera:tessera@localhost:5432/tessera_test \
+//! OKRAN_TEST_DATABASE_URL=postgres://okran:okran@localhost:5432/okran_test \
 //!   cargo nextest run --run-ignored all -E 'binary(backends)'
 //! ```
 #![cfg(any(feature = "postgres", feature = "mysql"))]
@@ -36,21 +36,21 @@ use common::{
     TestApp, account_lifecycle, body_json, expect_status, passkey_lifecycle,
     share_repository_round_trip, share_retrieval_lifecycle, sharing, two_step_lifecycle,
 };
-use sea_orm::{ConnectionTrait as _, Statement};
-use tessera_server::{
+use okran_server::{
     auth::oidc::flow::Purpose,
     config::DatabaseConfig,
     db::{self, Backend, repository::oidc::Flow},
     state::ServiceStatus,
 };
+use sea_orm::{ConnectionTrait as _, Statement};
 use time::OffsetDateTime;
 
 /// Overridable so the suite can point at an existing instance instead of the
 /// throwaway container the docs describe.
-const DEFAULT_URL: &str = "postgres://tessera:tessera@localhost:5432/tessera_test";
+const DEFAULT_URL: &str = "postgres://okran:okran@localhost:5432/okran_test";
 
 fn database_url() -> String {
-    std::env::var("TESSERA_TEST_DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.to_owned())
+    std::env::var("OKRAN_TEST_DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.to_owned())
 }
 
 fn database_config() -> DatabaseConfig {
@@ -63,7 +63,7 @@ fn database_config() -> DatabaseConfig {
 /// Backend the configured URL points at. Asserting on this, not hard-coding
 /// Postgres is what lets one suite cover every dialect.
 fn expected_backend() -> Backend {
-    Backend::from_url(&database_url()).expect("TESSERA_TEST_DATABASE_URL must name a known backend")
+    Backend::from_url(&database_url()).expect("OKRAN_TEST_DATABASE_URL must name a known backend")
 }
 
 #[tokio::test]
@@ -128,7 +128,7 @@ async fn health_reports_this_backend() {
 
     assert_eq!(body["status"], "ready");
     assert_eq!(body["database"], expected_backend().as_str());
-    assert_eq!(body["version"], tessera_server::VERSION);
+    assert_eq!(body["version"], okran_server::VERSION);
 }
 
 /// The reason this suite exists at all, applied to the tables that carry data.
@@ -208,8 +208,8 @@ async fn requests_aliases_and_thumbnails_hold() {
 #[tokio::test]
 #[ignore = "needs a live database; see the module docs"]
 async fn quotas_round_trip() {
-    use tessera_core::PermissionSet;
-    use tessera_server::db::repository::role::{RoleFields, RoleRepository};
+    use okran_core::PermissionSet;
+    use okran_server::db::repository::role::{RoleFields, RoleRepository};
 
     let app = TestApp::with_database(&database_url(), ServiceStatus::Ready).await;
     let now = OffsetDateTime::now_utc();
@@ -303,8 +303,8 @@ async fn quotas_round_trip() {
 #[tokio::test]
 #[ignore = "needs a live database; see the module docs"]
 async fn the_scoped_totals_run_on_this_dialect() {
-    use tessera_core::PermissionSet;
-    use tessera_server::db::repository::{
+    use okran_core::PermissionSet;
+    use okran_server::db::repository::{
         quota::Scope,
         role::{RoleFields, RoleRepository},
     };
@@ -483,10 +483,10 @@ async fn a_full_rollback_runs_on_this_dialect() {
 #[tokio::test]
 #[ignore = "needs a live database; see the module docs"]
 async fn preferences_round_trip_on_this_dialect() {
-    use tessera_core::{
+    use okran_core::{
         Accent, AccountState, Appearance, EmailAddress, Mode, Theme, UserId, Username,
     };
-    use tessera_server::db::repository::user::User;
+    use okran_server::db::repository::user::User;
 
     let app = TestApp::with_database(&database_url(), ServiceStatus::Ready).await;
     let now = OffsetDateTime::now_utc();

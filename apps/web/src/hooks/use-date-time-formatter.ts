@@ -1,4 +1,4 @@
-import { createDateTimeFormatter } from "@tessera/ui/lib/format";
+import { createDateTimeFormatter } from "@okran/ui/lib/format";
 
 import { getLocale } from "@/lib/locale";
 import { useAppearanceStore } from "@/stores/appearance";

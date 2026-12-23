@@ -1,8 +1,8 @@
 "use client";
 
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
-import { Button } from "@tessera/ui/components/button";
-import { cn } from "@tessera/ui/lib/utils";
+import { Button } from "@okran/ui/components/button";
+import { cn } from "@okran/ui/lib/utils";
 import * as React from "react";
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {

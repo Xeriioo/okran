@@ -1,3 +1,5 @@
+import { sessionQueryOptions } from "@okran/auth/hooks";
+import { Loader } from "@okran/ui/components/loader";
 import {
   MutationCache,
   QueryCache,
@@ -5,8 +7,6 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { sessionQueryOptions } from "@tessera/auth/hooks";
-import { Loader } from "@tessera/ui/components/loader";
 import ReactDOM from "react-dom/client";
 
 import { apiErrorCode } from "@/lib/api-error";

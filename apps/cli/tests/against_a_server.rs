@@ -12,8 +12,7 @@
 
 use std::{net::SocketAddr, path::Path, sync::Arc};
 
-use tempfile::TempDir;
-use tessera_cli::{
+use okran_cli::{
     Error,
     client::{Changes, Client},
     expiry::Expiry,
@@ -21,7 +20,7 @@ use tessera_cli::{
     send::{self, Content, Options, Recipient, Sent},
     shares,
 };
-use tessera_server::{
+use okran_server::{
     api,
     config::{Config, DatabaseConfig},
     db,
@@ -30,6 +29,7 @@ use tessera_server::{
     state::{AppState, ServiceStatus, Storage},
     storage::{self, Pool},
 };
+use tempfile::TempDir;
 use url::Url;
 
 /// A server on a port, and its data directory: the key, and `blobs` where its
@@ -53,8 +53,7 @@ async fn server() -> Server {
 
     let database = db::connect(&config.database).await.expect("database");
     db::migrate(&database).await.expect("migrations");
-    let assets =
-        tessera_server::assets::Source::resolve(&config.server.assets_dir).expect("assets");
+    let assets = okran_server::assets::Source::resolve(&config.server.assets_dir).expect("assets");
     // The way the server starts: a key in the data directory, and the first
     // backend written into the empty table.
     let sealer = Sealer::for_config(&config).expect("a usable key");
@@ -142,7 +141,7 @@ fn address(sent: &Sent) -> &str {
     sent.link.as_deref().expect("a link to hand out")
 }
 
-/// An account on `server`, signed in the way `tess login --password` does.
+/// An account on `server`, signed in the way `okran login --password` does.
 async fn alice(server: &Server) -> Client {
     let registered = reqwest::Client::new()
         .post(server.url.join("/api/v1/auth/register").expect("a url"))
@@ -183,7 +182,7 @@ async fn fetch(
     link: &str,
     password: Option<&str>,
     output: &Path,
-) -> tessera_cli::Result<get::Fetched> {
+) -> okran_cli::Result<get::Fetched> {
     let target = link::parse(link, None)?;
     let client = Client::new(target.server.clone(), None)?;
     get::get(

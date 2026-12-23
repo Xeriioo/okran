@@ -1,7 +1,7 @@
 import {
   languageFromClassName,
   normalizeLanguage,
-} from "@tessera/upload/languages";
+} from "@okran/upload/languages";
 
 /**
  * JSON that VS Code and its forks (Cursor, Windsurf, VSCodium, github.dev and

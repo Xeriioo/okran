@@ -1,9 +1,9 @@
+import { Button } from "@okran/ui/components/button";
+import { ScrollArea } from "@okran/ui/components/scroll-area";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { cn } from "@okran/ui/lib/utils";
 import { IconArrowUp } from "@tabler/icons-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Button } from "@tessera/ui/components/button";
-import { ScrollArea } from "@tessera/ui/components/scroll-area";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { cn } from "@tessera/ui/lib/utils";
 import { useEffect, useRef } from "react";
 
 import { CHIP } from "@/components/admin/controls";

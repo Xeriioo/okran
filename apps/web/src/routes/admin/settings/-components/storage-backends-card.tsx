@@ -1,3 +1,15 @@
+import type { components } from "@okran/api/schema";
+import { useSession } from "@okran/auth/hooks";
+import { Button } from "@okran/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@okran/ui/components/dropdown-menu";
+import { formatNumber } from "@okran/ui/lib/format";
+import { cn } from "@okran/ui/lib/utils";
 import {
   IconDotsVertical,
   IconPencil,
@@ -5,18 +17,6 @@ import {
   IconStar,
   IconTrash,
 } from "@tabler/icons-react";
-import type { components } from "@tessera/api/schema";
-import { useSession } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@tessera/ui/components/dropdown-menu";
-import { formatNumber } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
 import { CHIP, ROW_BUTTON } from "@/components/admin/controls";

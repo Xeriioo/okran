@@ -6,7 +6,7 @@ Code: `storage/mod.rs`, `storage/placement.rs`, `storage/first_write.rs`, `db/re
 
 ## What a backend is here
 
-Every backend is a row in the `storage_backends` table, with its URL and options sealed. There is no other kind. Rows are added, changed and removed at runtime through `/api/v1/admin/storage/backends` or `tessera-server backends`, and the pool is rebuilt on the spot.
+Every backend is a row in the `storage_backends` table, with its URL and options sealed. There is no other kind. Rows are added, changed and removed at runtime through `/api/v1/admin/storage/backends` or `okran-server backends`, and the pool is rebuilt on the spot.
 
 A fresh instance has no rows, so start-up writes one (`storage::seed`): `default`, a local directory at `blobs` under `server.data_dir`, marked as where new uploads go. Only into an empty table, so an operator who replaced it with a bucket does not get it back on the next start. Nothing about it is special after that; it can be repointed, retired or removed like any other.
 

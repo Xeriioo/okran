@@ -55,5 +55,5 @@ body:
     id: logs
     attributes:
       label: Server log
-      description: The lines around the failure, from `docker compose logs tessera` or `journalctl -u tessera`. If the error message showed a request ID, include it and the log lines that carry it. Remove anything private first.
+      description: The lines around the failure, from `docker compose logs okran` or `journalctl -u okran`. If the error message showed a request ID, include it and the log lines that carry it. Remove anything private first.
       render: text

@@ -1,5 +1,5 @@
 [package]
-name = "tessera-crypto"
+name = "okran-crypto"
 description = "The end-to-end encryption format, shared by the browser and the command line"
 # Not the product version. The browser bundle in packages/crypto/src/wasm is a
 # committed build, and the crate version reaches its symbol hashes: following

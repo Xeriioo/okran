@@ -1,6 +1,6 @@
-import { Button } from "@tessera/ui/components/button";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { cn } from "@tessera/ui/lib/utils";
+import { Button } from "@okran/ui/components/button";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { cn } from "@okran/ui/lib/utils";
 import { Maximize2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 

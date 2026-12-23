@@ -1,11 +1,11 @@
-import { IconChevronDown } from "@tabler/icons-react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@tessera/ui/components/collapsible";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { toast } from "@tessera/ui/components/toast";
+} from "@okran/ui/components/collapsible";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { toast } from "@okran/ui/components/toast";
+import { IconChevronDown } from "@tabler/icons-react";
 
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import type { Session } from "@/hooks/use-sessions";

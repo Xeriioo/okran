@@ -1,5 +1,5 @@
-import { useTheme } from "@tessera/ui/components/theme-provider";
-import { cn } from "@tessera/ui/lib/utils";
+import { useTheme } from "@okran/ui/components/theme-provider";
+import { cn } from "@okran/ui/lib/utils";
 import { vscodeDark, vscodeLight } from "@uiw/codemirror-theme-vscode";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import type {

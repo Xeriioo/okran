@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.29
 #
 # Build context is the repository root, because the Rust workspace lives there:
-#   docker build -f apps/server/Dockerfile -t tessera-server .
+#   docker build -f apps/server/Dockerfile -t okran-server .
 #
 # The result is a statically linked musl binary on a distroless base — no libc,
 # no shell, no package manager. That is the "single binary" promise made concrete:
@@ -104,21 +104,21 @@ COPY Cargo.toml Cargo.lock ./
 # Every workspace member needs its manifest here, the ones the server does not
 # depend on included: `members` is a glob, and a member missing from it is a
 # lock file that no longer matches, which `--locked` refuses.
-COPY crates/tessera-core/Cargo.toml crates/tessera-core/
+COPY crates/okran-core/Cargo.toml crates/okran-core/
 #
 # The command line and the development fakes are among them. Their stubs stay
 # for the rest of the stage, since the workspace cannot load without the files
 # its manifest names, and only the server is built, so none of their
 # dependencies are compiled here.
-COPY crates/tessera-crypto/Cargo.toml crates/tessera-crypto/
-COPY crates/tessera-metadata/Cargo.toml crates/tessera-metadata/
+COPY crates/okran-crypto/Cargo.toml crates/okran-crypto/
+COPY crates/okran-metadata/Cargo.toml crates/okran-metadata/
 COPY apps/cli/Cargo.toml apps/cli/
 COPY apps/dev/Cargo.toml apps/dev/
 COPY apps/server/Cargo.toml apps/server/
-RUN mkdir -p crates/tessera-core/src crates/tessera-crypto/src crates/tessera-metadata/src apps/cli/src apps/dev/src apps/server/src/bin apps/server/benches \
-  && echo '//! stub' > crates/tessera-core/src/lib.rs \
-  && echo '//! stub' > crates/tessera-crypto/src/lib.rs \
-  && echo '//! stub' > crates/tessera-metadata/src/lib.rs \
+RUN mkdir -p crates/okran-core/src crates/okran-crypto/src crates/okran-metadata/src apps/cli/src apps/dev/src apps/server/src/bin apps/server/benches \
+  && echo '//! stub' > crates/okran-core/src/lib.rs \
+  && echo '//! stub' > crates/okran-crypto/src/lib.rs \
+  && echo '//! stub' > crates/okran-metadata/src/lib.rs \
   && echo '//! stub' > apps/cli/src/lib.rs \
   && printf '//! stub\nfn main() {}\n' > apps/cli/src/main.rs \
   && printf '//! stub\nfn main() {}\n' > apps/dev/src/main.rs \
@@ -127,8 +127,8 @@ RUN mkdir -p crates/tessera-core/src crates/tessera-crypto/src crates/tessera-me
   && printf '//! stub\nfn main() {}\n' > apps/server/src/bin/openapi.rs \
   && printf '//! stub\nfn main() {}\n' > apps/server/benches/api.rs \
   && printf '//! stub\nfn main() {}\n' > apps/server/build.rs \
-  && cargo build --profile server --locked -p tessera-server --bins \
-  && rm -rf crates/tessera-core/src crates/tessera-crypto/src crates/tessera-metadata/src apps/server/src apps/server/build.rs
+  && cargo build --profile server --locked -p okran-server --bins \
+  && rm -rf crates/okran-core/src crates/okran-crypto/src crates/okran-metadata/src apps/server/src apps/server/build.rs
 
 # Real sources. `apps/web` is copied for its `index.html`, which build.rs reads;
 # the bundle itself arrives from the stage above rather than from the context,
@@ -140,9 +140,9 @@ COPY --from=web /build/apps/web/dist apps/web/dist
 
 # `.git` is excluded from the build context, so build.rs cannot resolve the
 # commit on its own. Pass it in to keep `/health` honest:
-#   docker build --build-arg TESSERA_BUILD_REV=$(git describe --always --dirty) ...
-ARG TESSERA_BUILD_REV
-ENV TESSERA_BUILD_REV=${TESSERA_BUILD_REV}
+#   docker build --build-arg OKRAN_BUILD_REV=$(git describe --always --dirty) ...
+ARG OKRAN_BUILD_REV
+ENV OKRAN_BUILD_REV=${OKRAN_BUILD_REV}
 
 # Cargo decides freshness from mtimes, and `COPY` preserves the context's mtimes
 # — which can be older than the stub build above, leaving cargo convinced the
@@ -168,10 +168,10 @@ ENV TESSERA_BUILD_REV=${TESSERA_BUILD_REV}
 # `-C lto=thin`, which is quicker and makes a slightly different binary; an
 # image meant to be run leaves it empty.
 ARG FINAL_RUSTC_ARGS=""
-RUN rm -rf "target/server/build/tessera-"* \
-  "target/$CARGO_BUILD_TARGET/server/build/tessera-"* \
-  && cargo rustc --profile server --locked -p tessera-server --bin tessera-server -- ${FINAL_RUSTC_ARGS} \
-  && cp "target/$CARGO_BUILD_TARGET/server/tessera-server" /tessera-server
+RUN rm -rf "target/server/build/okran-"* \
+  "target/$CARGO_BUILD_TARGET/server/build/okran-"* \
+  && cargo rustc --profile server --locked -p okran-server --bin okran-server -- ${FINAL_RUSTC_ARGS} \
+  && cp "target/$CARGO_BUILD_TARGET/server/okran-server" /okran-server
 
 # ---------------------------------------------------------------------------
 # Stage 3 — runtime
@@ -180,12 +180,16 @@ RUN rm -rf "target/server/build/tessera-"* \
 # ~2 MB and ships no shell, so a compromised process has nothing to exec.
 FROM gcr.io/distroless/static-debian13:nonroot
 
-COPY --from=builder /tessera-server /usr/local/bin/tessera-server
+COPY --from=builder /okran-server /usr/local/bin/okran-server
 
 # `nonroot` is uid/gid 65532; /data must be a volume or bind mount it can write.
 USER nonroot:nonroot
 WORKDIR /data
 
+# Under the project's former prefix on purpose. `OKRAN_` wins over `TESSERA_`,
+# so these stay defaults for both: spelled `OKRAN_DATABASE__URL`, this line would
+# override the `TESSERA_DATABASE__URL` of an older deployment, which would then
+# start on an empty database.
 ENV TESSERA_SERVER__HOST=0.0.0.0 \
   TESSERA_SERVER__PORT=12923 \
   TESSERA_DATABASE__URL=sqlite:///data/tessera.db \
@@ -198,6 +202,6 @@ VOLUME ["/data"]
 
 # There is no shell and no curl in the image, so the binary probes itself.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD ["/usr/local/bin/tessera-server", "--health-check"]
+  CMD ["/usr/local/bin/okran-server", "--health-check"]
 
-ENTRYPOINT ["/usr/local/bin/tessera-server"]
+ENTRYPOINT ["/usr/local/bin/okran-server"]

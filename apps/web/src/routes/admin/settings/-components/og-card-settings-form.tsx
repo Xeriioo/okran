@@ -1,14 +1,14 @@
 import { html } from "@codemirror/lang-html";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
+import type { components } from "@okran/api/schema";
+import { Button } from "@okran/ui/components/button";
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/field";
+import { cn } from "@okran/ui/lib/utils";
 import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useRef } from "react";

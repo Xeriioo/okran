@@ -28,23 +28,23 @@
 //! # names. See `a_file_is_read_from_the_bucket_it_names`. Garage's CLI is in
 //! # the image, so this needs no S3 client:
 //! #
-//! #   docker exec garage /garage bucket create tessera-cold
+//! #   docker exec garage /garage bucket create okran-cold
 //! #   docker exec garage /garage bucket allow --read --write --owner \
-//! #     tessera-cold --key tesseratest
+//! #     okran-cold --key okrantest
 //!
 //! docker run -d --name garage -p 3900:3900 \
 //!   -v /tmp/garage.toml:/etc/garage.toml:ro \
 //!   -e GARAGE_RPC_SECRET=$(openssl rand -hex 32) \
-//!   -e GARAGE_DEFAULT_ACCESS_KEY=tesseratest \
-//!   -e GARAGE_DEFAULT_SECRET_KEY=tesseratestsecret \
-//!   -e GARAGE_DEFAULT_BUCKET=tessera \
+//!   -e GARAGE_DEFAULT_ACCESS_KEY=okrantest \
+//!   -e GARAGE_DEFAULT_SECRET_KEY=okrantestsecret \
+//!   -e GARAGE_DEFAULT_BUCKET=okran \
 //!   dxflrs/garage:v2.6.0 /garage server --single-node --default-bucket
 //!
-//! AWS_ACCESS_KEY_ID=tesseratest AWS_SECRET_ACCESS_KEY=tesseratestsecret \
+//! AWS_ACCESS_KEY_ID=okrantest AWS_SECRET_ACCESS_KEY=okrantestsecret \
 //! AWS_REGION=garage AWS_ENDPOINT=http://127.0.0.1:3900 \
 //! AWS_ALLOW_HTTP=true AWS_VIRTUAL_HOSTED_STYLE_REQUEST=false \
-//! TESSERA_TEST_STORAGE_URL=s3://tessera \
-//! TESSERA_TEST_STORAGE_URL_SECOND=s3://tessera-cold \
+//! OKRAN_TEST_STORAGE_URL=s3://okran \
+//! OKRAN_TEST_STORAGE_URL_SECOND=s3://okran-cold \
 //!   cargo nextest run --run-ignored all -E 'binary(object_store)'
 //! ```
 //!
@@ -65,8 +65,8 @@
 //! AZURE_STORAGE_ACCOUNT_KEY=Eby8vdM0...soGMGw== \
 //! AZURE_STORAGE_ENDPOINT=http://127.0.0.1:31000/devstoreaccount1 \
 //! AZURE_ALLOW_HTTP=true \
-//! TESSERA_TEST_STORAGE_URL=azure://tessera \
-//! TESSERA_TEST_STORAGE_URL_SECOND=azure://tessera-cold \
+//! OKRAN_TEST_STORAGE_URL=azure://okran \
+//! OKRAN_TEST_STORAGE_URL_SECOND=azure://okran-cold \
 //!   cargo nextest run --run-ignored all -E 'binary(object_store)'
 //! ```
 //!
@@ -103,12 +103,12 @@
 //! ```text
 //! docker run -d --name webdav -p 38080:8080 \
 //!   rclone/rclone:1.76.1 serve webdav /data --addr :8080
-//! curl -X MKCOL http://127.0.0.1:38080/tessera
-//! curl -X MKCOL http://127.0.0.1:38080/tessera-cold
+//! curl -X MKCOL http://127.0.0.1:38080/okran
+//! curl -X MKCOL http://127.0.0.1:38080/okran-cold
 //!
-//! TESSERA_TEST_STORAGE_URL=http://127.0.0.1:38080/tessera \
-//! TESSERA_TEST_STORAGE_URL_SECOND=http://127.0.0.1:38080/tessera-cold \
-//! TESSERA_TEST_STORAGE_OPTIONS=allow_http=true \
+//! OKRAN_TEST_STORAGE_URL=http://127.0.0.1:38080/okran \
+//! OKRAN_TEST_STORAGE_URL_SECOND=http://127.0.0.1:38080/okran-cold \
+//! OKRAN_TEST_STORAGE_OPTIONS=allow_http=true \
 //!   cargo nextest run --run-ignored all -E 'binary(object_store)'
 //! ```
 //!
@@ -204,10 +204,10 @@ use object_store::ObjectStoreExt as _;
 
 /// Overridable so the suite can point at an existing bucket instead of the
 /// throwaway container the docs describe.
-const DEFAULT_URL: &str = "s3://tessera";
+const DEFAULT_URL: &str = "s3://okran";
 
 fn storage_url() -> String {
-    std::env::var("TESSERA_TEST_STORAGE_URL").unwrap_or_else(|_| DEFAULT_URL.to_owned())
+    std::env::var("OKRAN_TEST_STORAGE_URL").unwrap_or_else(|_| DEFAULT_URL.to_owned())
 }
 
 /// Options for the store under test, as `key=value` pairs separated by commas.
@@ -218,7 +218,7 @@ fn storage_url() -> String {
 /// a WebDAV backend is configurable through the config file and the admin API
 /// and nowhere else, and this is how the suite reaches the same place.
 fn storage_options() -> std::collections::BTreeMap<String, String> {
-    let Ok(raw) = std::env::var("TESSERA_TEST_STORAGE_OPTIONS") else {
+    let Ok(raw) = std::env::var("OKRAN_TEST_STORAGE_OPTIONS") else {
         return std::collections::BTreeMap::new();
     };
     raw.split(',')
@@ -226,7 +226,7 @@ fn storage_options() -> std::collections::BTreeMap<String, String> {
         .map(|pair| {
             let (key, value) = pair
                 .split_once('=')
-                .expect("TESSERA_TEST_STORAGE_OPTIONS wants key=value pairs");
+                .expect("OKRAN_TEST_STORAGE_OPTIONS wants key=value pairs");
             (key.to_owned(), value.to_owned())
         })
         .collect()
@@ -347,7 +347,7 @@ async fn deleting_a_share_removes_its_object() {
     let share = app
         .state
         .shares
-        .find_by_code(&tessera_core::RetrievalCode::parse(&code).expect("a code"))
+        .find_by_code(&okran_core::RetrievalCode::parse(&code).expect("a code"))
         .await
         .expect("query")
         .expect("the share");
@@ -403,7 +403,7 @@ async fn deleting_a_share_removes_its_object() {
 /// is what the reader actually opens. Against one bucket the wrong answer and
 /// the right answer look identical.
 fn second_url() -> Option<String> {
-    std::env::var("TESSERA_TEST_STORAGE_URL_SECOND").ok()
+    std::env::var("OKRAN_TEST_STORAGE_URL_SECOND").ok()
 }
 
 /// The name a file records decides which bucket its bytes come from.
@@ -416,7 +416,7 @@ fn second_url() -> Option<String> {
 #[ignore = "needs a live object store; see the module docs"]
 async fn a_file_is_read_from_the_bucket_it_names() {
     let Some(second) = second_url() else {
-        panic!("TESSERA_TEST_STORAGE_URL_SECOND is not set; see the module docs");
+        panic!("OKRAN_TEST_STORAGE_URL_SECOND is not set; see the module docs");
     };
 
     let app = app().await;
@@ -430,20 +430,20 @@ async fn a_file_is_read_from_the_bucket_it_names() {
     // The name every file in this test recorded, pointed at the *other*
     // bucket. Nothing was copied there, so the bytes cannot be found unless the
     // reader is ignoring the name.
-    let elsewhere = tessera_server::storage::build(&tessera_server::storage::Target {
+    let elsewhere = okran_server::storage::build(&okran_server::storage::Target {
         url: second,
         // The same options as the first, for the same reason: a store that
         // cannot be opened would fail this test's assertion by accident.
         options: storage_options(),
     })
     .expect("open the second bucket");
-    app.state.replace_backends(tessera_server::storage::Pool {
-        open: tessera_server::storage::Backends::from([(
-            tessera_server::storage::DEFAULT_BACKEND.to_owned(),
-            tessera_server::storage::Stores::plain(elsewhere),
+    app.state.replace_backends(okran_server::storage::Pool {
+        open: okran_server::storage::Backends::from([(
+            okran_server::storage::DEFAULT_BACKEND.to_owned(),
+            okran_server::storage::Stores::plain(elsewhere),
         )]),
         configured: app.state.backends.load().configured.clone(),
-        health: tessera_server::storage::health::Health::default(),
+        health: okran_server::storage::health::Health::default(),
     });
 
     assert_ne!(

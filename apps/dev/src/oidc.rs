@@ -1,7 +1,7 @@
 //! A fake `OpenID Connect` provider.
 //!
 //! The discovery document, a sign-in page, and a token endpoint that returns
-//! an ID token for whoever was typed in. The token is unsigned: Tessera takes
+//! an ID token for whoever was typed in. The token is unsigned: Okran takes
 //! it from the token endpoint over a connection it opened, which is what makes
 //! it trustworthy, and never checks the signature.
 
@@ -191,7 +191,7 @@ fn unix_now() -> i64 {
         .map_or(0, |since| i64::try_from(since.as_secs()).unwrap_or(0))
 }
 
-/// Enough percent-encoding for a state value, which Tessera makes URL-safe
+/// Enough percent-encoding for a state value, which Okran makes URL-safe
 /// already; this only guards against one that is not.
 fn encode(value: &str) -> String {
     value

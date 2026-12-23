@@ -9,7 +9,7 @@ import { precompress, preloadTextFont } from "./vite-plugins";
 
 // Which backend the dev server proxies the API to. Defaults to `pnpm server:dev` on :12923.
 // Set this to point e2e at a fresh throwaway backend without stopping the one you are using.
-const apiOrigin = process.env.TESSERA_API_ORIGIN ?? "http://localhost:12923";
+const apiOrigin = process.env.OKRAN_API_ORIGIN ?? "http://localhost:12923";
 
 // Shared with vitest.config.ts, which compiles the same messages for unit tests.
 export const paraglideOptions = {

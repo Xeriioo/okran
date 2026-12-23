@@ -1,4 +1,4 @@
-import { Field, FieldContent, FieldLabel } from "@tessera/ui/components/field";
+import { Field, FieldContent, FieldLabel } from "@okran/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -6,7 +6,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
 
 import { InterfaceThemeField } from "@/components/interface-theme-field";
 import { LOCALE_LABELS, getLocale, setLocale } from "@/lib/locale";

@@ -1,4 +1,4 @@
-import { languageFromClassName } from "@tessera/upload/languages";
+import { languageFromClassName } from "@okran/upload/languages";
 import Markdown from "react-markdown";
 import type { Components, ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";

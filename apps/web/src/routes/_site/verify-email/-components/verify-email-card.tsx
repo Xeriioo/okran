@@ -1,8 +1,8 @@
+import type { components } from "@okran/api/schema";
+import { useSession } from "@okran/auth/hooks";
 import { IconCheck, IconMail, IconUnlink } from "@tabler/icons-react";
 import type { Icon } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import type { components } from "@tessera/api/schema";
-import { useSession } from "@tessera/auth/hooks";
 import { useEffect, useRef } from "react";
 
 import { AuthCard } from "@/components/auth-card";

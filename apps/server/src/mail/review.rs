@@ -1,6 +1,6 @@
 //! Telling an account what people said about one of its shares.
 
-use tessera_core::ShareId;
+use okran_core::ShareId;
 use time::OffsetDateTime;
 
 use super::{Letter, Remarked, Writer, deposit::NoticeError};

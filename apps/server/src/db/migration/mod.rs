@@ -240,8 +240,8 @@ fn statements(sql: &str) -> impl Iterator<Item = String> {
 
 #[cfg(test)]
 mod tests {
+    use okran_core::Permission;
     use rstest::rstest;
-    use tessera_core::Permission;
 
     use super::*;
 

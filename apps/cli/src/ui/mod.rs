@@ -1,4 +1,4 @@
-//! `tess` on its own: the same sending and fetching, in a full-screen view for
+//! `okran` on its own: the same sending and fetching, in a full-screen view for
 //! finding files without typing their paths.
 //!
 //! Everything runs on the task that reads the keys: the view draws, then

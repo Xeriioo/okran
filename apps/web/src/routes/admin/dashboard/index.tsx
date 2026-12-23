@@ -1,6 +1,6 @@
+import { useSession } from "@okran/auth/hooks";
+import { cn } from "@okran/ui/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
-import { useSession } from "@tessera/auth/hooks";
-import { cn } from "@tessera/ui/lib/utils";
 
 import { hasPermission, PERMISSIONS } from "@/lib/admin/permissions";
 import { requirePermission } from "@/lib/admin/route-guard";

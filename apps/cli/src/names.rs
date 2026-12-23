@@ -7,8 +7,8 @@
 use std::path::{Component, Path, PathBuf};
 
 use base64ct::{Base64UrlUnpadded, Encoding as _};
+use okran_crypto::ShareKey;
 use serde::{Deserialize, Serialize};
-use tessera_crypto::ShareKey;
 
 use crate::{Error, Result};
 
@@ -42,7 +42,7 @@ pub struct SealedDetails {
 pub fn seal<T: Serialize>(key: &ShareKey, value: &T) -> Result<String> {
     let json = serde_json::to_vec(value)
         .map_err(|error| Error::Protocol(format!("could not describe the file: {error}")))?;
-    Ok(Base64UrlUnpadded::encode_string(&tessera_crypto::seal(
+    Ok(Base64UrlUnpadded::encode_string(&okran_crypto::seal(
         key,
         random()?,
         &json,
@@ -57,7 +57,7 @@ pub fn seal<T: Serialize>(key: &ShareKey, value: &T) -> Result<String> {
 pub fn open<T: for<'de> Deserialize<'de>>(key: &ShareKey, sealed: &str) -> Result<T> {
     let bytes = Base64UrlUnpadded::decode_vec(sealed)
         .map_err(|_| Error::Protocol("a sealed description is not base64".to_owned()))?;
-    let json = tessera_crypto::open(key, &bytes)?;
+    let json = okran_crypto::open(key, &bytes)?;
     serde_json::from_slice(&json)
         .map_err(|error| Error::Protocol(format!("a sealed description is not ours: {error}")))
 }

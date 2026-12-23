@@ -18,9 +18,9 @@ use common::{
         thumbnails_held, upload,
     },
 };
+use okran_core::ShareId;
+use okran_server::db::repository::share::Share;
 use serde_json::{Value, json};
-use tessera_core::ShareId;
-use tessera_server::db::repository::share::Share;
 use time::OffsetDateTime;
 
 /// The most one thumbnail may be.
@@ -120,7 +120,7 @@ async fn the_sweep_takes_the_thumbnails_of_what_ended() {
     )
     .await;
 
-    tessera_server::maintenance::sweep_once(&app.state, much_later()).await;
+    okran_server::maintenance::sweep_once(&app.state, much_later()).await;
     assert_eq!(thumbnails_held(&app, text(&once, "id")).await, 0, "used up");
     assert_eq!(thumbnails_held(&app, text(&theirs, "id")).await, 0, "left");
     assert_eq!(
@@ -338,7 +338,7 @@ async fn a_thumbnail_is_held_back_with_its_file() {
     let uri = format!("/s/{}/preview?file=0", text(&share, "code"));
     expect_status(app.get(&uri).await, StatusCode::OK).await;
 
-    let mut config = tessera_server::Config::clone(&app.state.config());
+    let mut config = okran_server::Config::clone(&app.state.config());
     config.share.blocked_extensions = vec!["jpg".to_owned()];
     app.state.replace_config(std::sync::Arc::new(config));
     refused(

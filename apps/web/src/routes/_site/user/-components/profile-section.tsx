@@ -1,17 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconDeviceFloppy, IconX } from "@tabler/icons-react";
-import type { components } from "@tessera/api/schema";
-import { useSession } from "@tessera/auth/hooks";
-import { Avatar, AvatarFallback } from "@tessera/ui/components/avatar";
-import { Button } from "@tessera/ui/components/button";
+import type { components } from "@okran/api/schema";
+import { useSession } from "@okran/auth/hooks";
+import { Avatar, AvatarFallback } from "@okran/ui/components/avatar";
+import { Button } from "@okran/ui/components/button";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
-import { toast } from "@tessera/ui/components/toast";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
+import { toast } from "@okran/ui/components/toast";
+import { IconDeviceFloppy, IconX } from "@tabler/icons-react";
 import { useMemo } from "react";
 import type * as React from "react";
 import { useForm } from "react-hook-form";

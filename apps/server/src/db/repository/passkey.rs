@@ -1,10 +1,10 @@
 //! Passkeys and their challenges, as rows.
 
+use okran_core::UserId;
 use sea_orm::{
     ActiveModelTrait as _, ColumnTrait as _, DatabaseConnection, EntityTrait as _,
     PaginatorTrait as _, QueryFilter as _, QueryOrder as _, Set, sea_query::Expr,
 };
-use tessera_core::UserId;
 use time::OffsetDateTime;
 
 use crate::{

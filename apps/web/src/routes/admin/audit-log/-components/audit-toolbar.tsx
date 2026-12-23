@@ -1,5 +1,4 @@
-import { IconDownload, IconX } from "@tabler/icons-react";
-import { Button, buttonVariants } from "@tessera/ui/components/button";
+import { Button, buttonVariants } from "@okran/ui/components/button";
 import {
   Select,
   SelectContent,
@@ -7,8 +6,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/select";
+import { cn } from "@okran/ui/lib/utils";
+import { IconDownload, IconX } from "@tabler/icons-react";
 
 import { CHIP, FIELDS, ROW_BUTTON } from "@/components/admin/controls";
 import { DateTimePicker } from "@/components/admin/date-time-picker";

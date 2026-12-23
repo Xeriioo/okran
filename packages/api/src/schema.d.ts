@@ -3420,7 +3420,7 @@ export interface components {
              *
              *     For S3, GCS and Azure the credentials go in `options`: `object_store`
              *     takes only the bucket from an `s3://` URL and ignores a `key:secret@`.
-             * @example s3://my-bucket/tessera
+             * @example s3://my-bucket/okran
              */
             url: string;
         };
@@ -3499,7 +3499,7 @@ export interface components {
             /**
              * @description Where it is, without credentials: no user, password, query or
              *     fragment. A local directory is its path.
-             * @example s3://my-bucket/tessera
+             * @example s3://my-bucket/okran
              */
             url: string;
             /**
@@ -3614,7 +3614,7 @@ export interface components {
             /**
              * @description The look a visitor gets before choosing one: `mode`, `theme` and
              *     `accent`, named as in `GET /me/preferences`, always all three. For a
-             *     client that draws its own screen, such as `tess ui`, to match the site.
+             *     client that draws its own screen, such as `okran ui`, to match the site.
              */
             appearance: Record<string, never>;
             /**
@@ -4050,7 +4050,7 @@ export interface components {
             /**
              * @description Where to send events. `http` or `https`; an account's must be a public
              *     address.
-             * @example https://example.com/hooks/tessera
+             * @example https://example.com/hooks/okran
              */
             url: string;
         };
@@ -4246,9 +4246,9 @@ export interface components {
         /** @description Body of `POST /auth/device`. */
         DeviceAuthorizationRequest: {
             /**
-             * @description What the program calls itself, such as `tessera CLI on laptop`. Shown on
+             * @description What the program calls itself, such as `okran CLI on laptop`. Shown on
              *     the approval page and used as the token's name.
-             * @example tessera CLI on laptop
+             * @example okran CLI on laptop
              */
             client_name: string;
         };
@@ -4330,7 +4330,7 @@ export interface components {
             message: string;
             /**
              * @description The module that logged it.
-             * @example tessera_server::scan
+             * @example okran_server::scan
              */
             target: string;
             /**
@@ -4799,7 +4799,7 @@ export interface components {
         PendingDeviceResponse: {
             /**
              * @description What the program says it is. Its own claim, not checked.
-             * @example tessera CLI on laptop
+             * @example okran CLI on laptop
              */
             client_name: string;
             /** @description When it was started, RFC 3339. */
@@ -5177,7 +5177,7 @@ export interface components {
              *     as long as the backend stays on the same store: same scheme, same
              *     server, same options. Moving to another bucket keeps them; moving to
              *     another endpoint is refused until credentials are sent.
-             * @example s3://my-bucket/tessera
+             * @example s3://my-bucket/okran
              */
             url: string;
         };
@@ -6021,7 +6021,7 @@ export interface components {
             secret: string;
             /**
              * @description The `otpauth://` link, for a client to draw as a QR code.
-             * @example otpauth://totp/Tessera:alice?secret=JBSWY3DPEHPK3PXP&issuer=Tessera
+             * @example otpauth://totp/Okran:alice?secret=JBSWY3DPEHPK3PXP&issuer=Okran
              */
             uri: string;
         };
@@ -6257,7 +6257,7 @@ export interface components {
             id: string;
             /**
              * @description Where events are sent.
-             * @example https://example.com/hooks/tessera
+             * @example https://example.com/hooks/okran
              */
             url: string;
         };

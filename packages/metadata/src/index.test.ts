@@ -27,7 +27,7 @@ function pngWithText() {
 describe("stripMetadata", () => {
   beforeAll(() => {
     readySync(
-      readFileSync(new URL("wasm/tessera_metadata_bg.wasm", import.meta.url))
+      readFileSync(new URL("wasm/okran_metadata_bg.wasm", import.meta.url))
     );
   });
 

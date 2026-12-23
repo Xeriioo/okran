@@ -12,7 +12,7 @@ pub struct Model {
     /// Which role.
     #[sea_orm(primary_key, auto_increment = false)]
     pub role_id: String,
-    /// A `tessera_core::Permission`, as its `resource:verb` spelling.
+    /// An `okran_core::Permission`, as its `resource:verb` spelling.
     #[sea_orm(primary_key, auto_increment = false)]
     pub permission: String,
 }

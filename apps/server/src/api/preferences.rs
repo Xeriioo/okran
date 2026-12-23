@@ -18,11 +18,11 @@
 //! Replacing is not filling in, though. An absent field means "no opinion", so
 //! a user who sets only an accent keeps following the instance default for the
 //! other two, including after the operator changes it. See
-//! [`tessera_core::Appearance`].
+//! [`okran_core::Appearance`].
 
 use axum::{Json, extract::State};
+use okran_core::Appearance;
 use serde::{Deserialize, Serialize};
-use tessera_core::Appearance;
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 

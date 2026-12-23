@@ -255,7 +255,7 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^21.3.0
         version: 21.3.0
-      '@tessera/config':
+      '@okran/config':
         specifier: workspace:*
         version: link:packages/config
       '@types/node':
@@ -297,16 +297,16 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
-      '@tessera/api':
+      '@okran/api':
         specifier: workspace:*
         version: link:../../packages/api
-      '@tessera/auth':
+      '@okran/auth':
         specifier: workspace:*
         version: link:../../packages/auth
-      '@tessera/ui':
+      '@okran/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@tessera/upload':
+      '@okran/upload':
         specifier: workspace:*
         version: link:../../packages/upload
       lucide-react:
@@ -328,7 +328,7 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))
-      '@tessera/config':
+      '@okran/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/react':
@@ -447,22 +447,22 @@ importers:
       '@tanstack/react-virtual':
         specifier: 3.15.4
         version: 3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@tessera/api':
+      '@okran/api':
         specifier: workspace:*
         version: link:../../packages/api
-      '@tessera/auth':
+      '@okran/auth':
         specifier: workspace:*
         version: link:../../packages/auth
-      '@tessera/crypto':
+      '@okran/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto
-      '@tessera/metadata':
+      '@okran/metadata':
         specifier: workspace:*
         version: link:../../packages/metadata
-      '@tessera/ui':
+      '@okran/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@tessera/upload':
+      '@okran/upload':
         specifier: workspace:*
         version: link:../../packages/upload
       '@uiw/codemirror-theme-vscode':
@@ -532,7 +532,7 @@ importers:
       '@tanstack/router-plugin':
         specifier: ^1.170.1
         version: 1.170.1(@tanstack/react-router@1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(supports-color@10.2.2)
-      '@tessera/config':
+      '@okran/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/node':
@@ -581,7 +581,7 @@ importers:
         specifier: ^0.17.0
         version: 0.17.0
     devDependencies:
-      '@tessera/config':
+      '@okran/config':
         specifier: workspace:*
         version: link:../config
       openapi-typescript:
@@ -596,14 +596,14 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
-      '@tessera/api':
+      '@okran/api':
         specifier: workspace:*
         version: link:../api
       react:
         specifier: 'catalog:'
         version: 19.3.1
     devDependencies:
-      '@tessera/config':
+      '@okran/config':
         specifier: workspace:*
         version: link:../config
       '@types/react':
@@ -620,7 +620,7 @@ importers:
 
   packages/crypto:
     devDependencies:
-      '@tessera/config':
+      '@okran/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -635,7 +635,7 @@ importers:
 
   packages/metadata:
     devDependencies:
-      '@tessera/config':
+      '@okran/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -702,7 +702,7 @@ importers:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
-      '@tessera/config':
+      '@okran/config':
         specifier: workspace:*
         version: link:../config
       '@types/react':
@@ -723,17 +723,17 @@ importers:
 
   packages/upload:
     dependencies:
-      '@tessera/api':
+      '@okran/api':
         specifier: workspace:*
         version: link:../api
-      '@tessera/crypto':
+      '@okran/crypto':
         specifier: workspace:*
         version: link:../crypto
-      '@tessera/metadata':
+      '@okran/metadata':
         specifier: workspace:*
         version: link:../metadata
     devDependencies:
-      '@tessera/config':
+      '@okran/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':

@@ -1,4 +1,4 @@
-import { useSession } from "@tessera/auth/hooks";
+import { useSession } from "@okran/auth/hooks";
 
 import { rememberName } from "@/routes/_site/-components/sender-name";
 import { useSenderNameStore } from "@/stores/sender-name";

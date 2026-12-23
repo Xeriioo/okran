@@ -1,6 +1,6 @@
-import { Button } from "@tessera/ui/components/button";
-import { toast } from "@tessera/ui/components/toast";
-import { cn } from "@tessera/ui/lib/utils";
+import { Button } from "@okran/ui/components/button";
+import { toast } from "@okran/ui/components/toast";
+import { cn } from "@okran/ui/lib/utils";
 import {
   Check,
   CircleAlert,

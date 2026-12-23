@@ -1,11 +1,11 @@
+import { Badge } from "@okran/ui/components/badge";
+import { Button } from "@okran/ui/components/button";
+import { toast } from "@okran/ui/components/toast";
 import {
   IconAlertCircle,
   IconCircleCheck,
   IconMail,
 } from "@tabler/icons-react";
-import { Badge } from "@tessera/ui/components/badge";
-import { Button } from "@tessera/ui/components/button";
-import { toast } from "@tessera/ui/components/toast";
 
 import type { VerificationRequestError } from "@/hooks/use-account";
 import { useRequestEmailVerification } from "@/hooks/use-account";

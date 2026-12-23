@@ -1,5 +1,5 @@
+import { cn } from "@okran/ui/lib/utils";
 import { IconMinus } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 import { OTPInput, OTPInputContext } from "input-otp";
 import * as React from "react";
 

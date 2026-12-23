@@ -6,13 +6,13 @@
   "changelog": [
     "@changesets/changelog-github",
     {
-      "repo": "Xeriioo/tessera"
+      "repo": "Xeriioo/okran"
     }
   ],
   "commit": false,
   "privatePackages": { "version": true, "tag": false },
   "ignore": [],
-  "fixed": [["tessera-server", "web", "extension"]],
+  "fixed": [["okran-server", "web", "extension"]],
   "linked": [],
   "updateInternalDependencies": "patch",
   "snapshot": {

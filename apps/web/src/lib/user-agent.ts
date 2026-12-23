@@ -25,7 +25,7 @@ const BROWSERS: [name: string, pattern: RegExp][] = [
   ["Chrome", /\bChrome\/|\bCriOS\//u],
   ["Safari", /\bVersion\/[\d.]+ (?:Mobile\/\S+ )?Safari\//u],
   ["curl", /^curl\//u],
-  ["Tessera CLI", /^tessera\//iu],
+  ["Okran CLI", /^(?:okran|tessera)(?:-cli)?\//iu],
 ];
 
 /**

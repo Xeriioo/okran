@@ -1,6 +1,6 @@
+import { Button } from "@okran/ui/components/button";
+import { cn } from "@okran/ui/lib/utils";
 import { IconRefresh } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { cn } from "@tessera/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { CHIP } from "@/components/admin/controls";

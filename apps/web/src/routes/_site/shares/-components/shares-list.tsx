@@ -1,5 +1,5 @@
-import { Checkbox } from "@tessera/ui/components/checkbox";
-import { cn } from "@tessera/ui/lib/utils";
+import { Checkbox } from "@okran/ui/components/checkbox";
+import { cn } from "@okran/ui/lib/utils";
 
 import type { RowSelection } from "@/hooks/use-row-selection";
 import { expiryLabel } from "@/lib/expiry-label";

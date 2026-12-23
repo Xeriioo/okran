@@ -6,7 +6,7 @@ use std::{
 };
 
 use futures_util::StreamExt as _;
-use tessera_crypto::{HEADER_LEN, Opener, Salt, ShareKey};
+use okran_crypto::{HEADER_LEN, Opener, Salt, ShareKey};
 use tokio::io::AsyncWriteExt as _;
 use url::Url;
 
@@ -160,7 +160,7 @@ pub async fn get(
         url.query_pairs_mut().append_pair("t", &ticket);
         let bytes = client.download(url, 0).await?.bytes().await?;
         fetched.note = Some(match &key {
-            Some(key) => tessera_crypto::open(key, &bytes)?,
+            Some(key) => okran_crypto::open(key, &bytes)?,
             None => bytes.to_vec(),
         });
         return Ok(fetched);

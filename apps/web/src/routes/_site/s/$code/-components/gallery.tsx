@@ -1,6 +1,6 @@
+import { useIsMobile } from "@okran/ui/hooks/use-mobile";
+import { cn } from "@okran/ui/lib/utils";
 import { IconPlayerPlayFilled } from "@tabler/icons-react";
-import { useIsMobile } from "@tessera/ui/hooks/use-mobile";
-import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
 import * as m from "@/paraglide/messages";

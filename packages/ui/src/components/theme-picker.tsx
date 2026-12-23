@@ -1,10 +1,10 @@
+import { cn } from "@okran/ui/lib/utils";
 import { IconCheck } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 
 /**
  * Appearance pickers: theme cards and accent swatches.
  *
- * In @tessera/ui instead of copied per app, because a user's preference and the
+ * In @okran/ui instead of copied per app, because a user's preference and the
  * site default in the admin panel choose from the same values; looking
  * different would suggest they are different things.
  *

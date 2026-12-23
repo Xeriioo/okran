@@ -1,4 +1,4 @@
-# tessera-server
+# okran-server
 
 The Rust backend. All business logic lives here; `apps/web` is a pure SPA whose
 build output is compiled into this binary.
@@ -9,12 +9,12 @@ process, with no nginx and no Node runtime in front of it.
 ## Quick start
 
 ```bash
-cargo run --bin tessera-server     # http://127.0.0.1:12923
+cargo run --bin okran-server     # http://127.0.0.1:12923
 curl localhost:12923/health
 ```
 
 The browsable API docs at `/docs` are off by default; see
-`TESSERA_FEATURES__DOCS` below.
+`OKRAN_FEATURES__DOCS` below.
 
 From the repository root the same things are available as `pnpm server:dev`,
 `server:test`, `server:lint`, `server:doc`, `server:audit`, `server:openapi`, and
@@ -28,13 +28,13 @@ JavaScript libraries and `crates/*` holds Rust ones.
 
 ```
 Cargo.toml              workspace root: members, shared deps, lint policy
-crates/tessera-core/    domain rules — pure, no IO, no framework
+crates/okran-core/    domain rules — pure, no IO, no framework
 apps/server/            this crate: HTTP, database, storage, embedded SPA
 ```
 
 Two crates, not four. The split exists for one reason: it is the only way in Rust
 to make "business logic does not belong in a handler" a **compile error** rather
-than a review comment. `tessera-core` does not depend on `axum`, `sea-orm`,
+than a review comment. `okran-core` does not depend on `axum`, `sea-orm`,
 `object_store` or `tokio`, so code that reaches for them does not build — and CI
 walks the resolved tree to catch one arriving transitively.
 
@@ -43,7 +43,7 @@ Inside `apps/server`, modules are organised by capability rather than by layer:
 ```
 src/
 ├── main.rs        start-up, shutdown, and the --health-check self-probe
-├── lib.rs         module tree; re-exports tessera-core as `domain`
+├── lib.rs         module tree; re-exports okran-core as `domain`
 ├── config.rs      figment loading + fail-fast validation
 ├── error.rs       the crate error type and its single IntoResponse
 ├── telemetry.rs   tracing subscriber (pretty | json)
@@ -65,21 +65,21 @@ running process cannot pick up: the listening address (the socket is bound), the
 database (the pool is built, and reading the settings table needs it), the log
 format (the subscriber is installed first), the middleware layers baked into the
 router at build time, and the values that hold a credential. Everything else is
-in the panel, or in `tessera-server settings set`.
+in the panel, or in `okran-server settings set`.
 
-Environment variables are prefixed `TESSERA_`, with `__` separating nesting
+Environment variables are prefixed `OKRAN_`, with `__` separating nesting
 levels:
 
 ```bash
-TESSERA_SERVER__PORT=9000
-TESSERA_SERVER__HOST=0.0.0.0
-TESSERA_DATABASE__URL=sqlite://data/tessera.db     # or postgres:// / mysql://
-TESSERA_SERVER__DATA_DIR=data                      # the key file, and the first backend
-TESSERA_TELEMETRY__FORMAT=json                     # pretty | json
-TESSERA_TELEMETRY__FILTER=info,tessera_server=debug
+OKRAN_SERVER__PORT=9000
+OKRAN_SERVER__HOST=0.0.0.0
+OKRAN_DATABASE__URL=sqlite://data/tessera.db     # or postgres:// / mysql://
+OKRAN_SERVER__DATA_DIR=data                      # the key file, and the first backend
+OKRAN_TELEMETRY__FORMAT=json                     # pretty | json
+OKRAN_TELEMETRY__FILTER=info,okran_server=debug
 ```
 
-`tessera-server settings list` prints every setting, its value, and which layer
+`okran-server settings list` prints every setting, its value, and which layer
 supplied it. The ones the panel cannot change are marked read-only with the
 reason.
 
@@ -91,7 +91,7 @@ set the boot-fixed ones, which the panel refuses by design:
 
 ```bash
 # .dev/local.env
-TESSERA_FEATURES__DOCS=true     # mounts the browsable API docs at /docs
+OKRAN_FEATURES__DOCS=true     # mounts the browsable API docs at /docs
 ```
 
 Everything is validated during start-up: a bad port, an unusable log filter, or
@@ -100,7 +100,7 @@ an unknown key all fail the process before it opens a socket.
 ### Storage
 
 Every backend is a row in `storage_backends`, added from the panel or with
-`tessera-server backends add <name> <url>`, and live on the next request. A
+`okran-server backends add <name> <url>`, and live on the next request. A
 fresh instance writes the first one itself: `default`, the directory `blobs`
 under `server.data_dir`. It is an ordinary row, to be replaced or removed once
 a bucket has taken over. A backend that will not open is logged and left out,
@@ -123,8 +123,8 @@ handed to `object_store`:
 | `https://host/dav`         | WebDAV / HTTP       |
 |  `memory:///`              | in-process (tests)  |
 
-A URL may carry a path prefix — `s3://bucket/tessera` keeps objects under
-`tessera/` rather than at the bucket root, so a shared bucket stays tidy.
+A URL may carry a path prefix — `s3://bucket/okran` keeps objects under
+`okran/` rather than at the bucket root, so a shared bucket stays tidy.
 
 A backend's options are passed through verbatim, so any option the backend
 understands is reachable without waiting for a release. The standard `AWS_*`,
@@ -137,11 +137,11 @@ wins over the environment.
 
 ### Reserved environment variables
 
-`TESSERA_BUILD_REV` is exported into every `cargo run` by the build script, and
-`TESSERA_CONFIG_FILE` is what an instance from before the panel still has set —
+`OKRAN_BUILD_REV` is exported into every `cargo run` by the build script, and
+`OKRAN_CONFIG_FILE` is what an instance from before the panel still has set —
 it no longer does anything, and start-up says so. `Config` is
 `deny_unknown_fields`, so both are ignored explicitly (see
-`NON_CONFIG_ENV_KEYS`); anything else prefixed `TESSERA_` that is not a real key
+`NON_CONFIG_ENV_KEYS`); anything else prefixed `OKRAN_` that is not a real key
 still stops the process, which is how a typo gets caught.
 
 ### Cargo features
@@ -215,7 +215,7 @@ binary with 5.2 MB RSS. Three SQL dialects and four object stores cost ~6.5 MB a
 `openapi.json` at the repository root is **generated, never hand-edited**:
 
 ```bash
-pnpm server:openapi        # cargo run --bin tessera-openapi
+pnpm server:openapi        # cargo run --bin okran-openapi
 ```
 
 The frontend's client types (`packages/api`) are generated from that file. CI
@@ -291,11 +291,11 @@ returns early when an environment variable is missing reports "passed" and
 teaches you to trust coverage that never ran.
 
 ```bash
-docker run -d --name tessera-pg -p 5432:5432 \
-  -e POSTGRES_USER=tessera -e POSTGRES_PASSWORD=tessera \
-  -e POSTGRES_DB=tessera_test postgres:19-alpine
+docker run -d --name okran-pg -p 5432:5432 \
+  -e POSTGRES_USER=okran -e POSTGRES_PASSWORD=okran \
+  -e POSTGRES_DB=okran_test postgres:19-alpine
 
-TESSERA_TEST_DATABASE_URL=postgres://tessera:tessera@localhost:5432/tessera_test \
+OKRAN_TEST_DATABASE_URL=postgres://okran:okran@localhost:5432/okran_test \
   pnpm server:test:backends
 ```
 
@@ -311,8 +311,8 @@ actionable. It comes from `git describe` at compile time; the Docker build has n
 
 ```bash
 docker build -f apps/server/Dockerfile \
-  --build-arg TESSERA_BUILD_REV=$(git describe --always --dirty --abbrev=12) \
-  -t tessera-server .
+  --build-arg OKRAN_BUILD_REV=$(git describe --always --dirty --abbrev=12) \
+  -t okran-server .
 ```
 
 ## Docker
@@ -322,7 +322,7 @@ Built from the repository root, because the cargo workspace lives there:
 ```bash
 pnpm --filter web build     # optional; without it a placeholder page is embedded
 pnpm server:docker
-docker run -p 12923:12923 -v tessera:/data tessera-server
+docker run -p 12923:12923 -v okran:/data okran-server
 ```
 
 The image is a statically linked musl binary on `distroless/static` — no shell,

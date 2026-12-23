@@ -1,16 +1,15 @@
-import { IconCheck, IconCopy } from "@tabler/icons-react";
-import type { components } from "@tessera/api/schema";
-import { useSession } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
-import { Checkbox } from "@tessera/ui/components/checkbox";
-import { Field, FieldError, FieldLabel } from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+import type { components } from "@okran/api/schema";
+import { useSession } from "@okran/auth/hooks";
+import { Button } from "@okran/ui/components/button";
+import { Checkbox } from "@okran/ui/components/checkbox";
+import { Field, FieldError, FieldLabel } from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -18,7 +17,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
+import { IconCheck, IconCopy } from "@tabler/icons-react";
 import { useState } from "react";
 
 import { useCreateToken } from "@/hooks/use-tokens";

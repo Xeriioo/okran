@@ -1,13 +1,13 @@
 [package]
-name = "tessera-cli"
-description = "Send and fetch Tessera shares from a terminal, end-to-end encrypted when asked"
+name = "okran-cli"
+description = "Send and fetch Okran shares from a terminal, end-to-end encrypted when asked"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "tess"
+name = "okran"
 path = "src/main.rs"
 
 # A client, so the opposite trade-off from the server: the server counts every
@@ -20,7 +20,7 @@ anstyle = "1.0"
 base64ct = { version = "1.8", features = ["alloc"] }
 clap = { version = "4.6", features = ["derive", "env"] }
 clap_complete = "4.6"
-# `tess ui`. `event-stream` so keys and the network wait in one `select!`.
+# `okran ui`. `event-stream` so keys and the network wait in one `select!`.
 crossterm = { version = "0.29", features = ["event-stream"] }
 # Where the config file goes: `~/.config` on Linux and macOS alike.
 etcetera = "0.11"
@@ -29,7 +29,7 @@ getrandom = "0.4"
 # A QR code as a picture, for terminals that draw them, and the small pictures
 # a share shows of its photos. Only the formats the web page makes those of.
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
-# The walk behind `tess ui`'s search, skipping what `.gitignore` skips.
+# The walk behind `okran ui`'s search, skipping what `.gitignore` skips.
 ignore = "0.4.33"
 # Fuzzy matching for that search, as fzf and Helix do it.
 nucleo-matcher = "0.3.1"
@@ -45,11 +45,11 @@ regex = "1.13"
 rpassword = "7.5"
 serde = { workspace = true }
 serde_json = { workspace = true }
-# `tess get` in colours, with the syntaxes the server draws its cards with.
+# `okran get` in colours, with the syntaxes the server draws its cards with.
 # Only the parser: the colours are the terminal's own.
 syntect = { version = "5", default-features = false, features = ["parsing", "regex-fancy"] }
-tessera-crypto = { workspace = true }
-tessera-metadata = { workspace = true }
+okran-crypto = { workspace = true }
+okran-metadata = { workspace = true }
 thiserror = { workspace = true }
 # `local-offset` for showing an expiry as this machine's clock reads it.
 time = { workspace = true, features = ["local-offset"] }
@@ -66,7 +66,7 @@ rqrr = "0.11"
 axum = "0.8.9"
 tempfile = "3"
 # The CLI fixture uses SQLite in memory and a temporary directory.
-tessera-server = { path = "../server", default-features = false, features = ["sqlite", "storage-fs"] }
+okran-server = { path = "../server", default-features = false, features = ["sqlite", "storage-fs"] }
 
 [lints]
 workspace = true

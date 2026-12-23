@@ -9,8 +9,8 @@ use axum::{
 use common::{Auth, TestApp, body_json, body_string, expect_status, share_repository_round_trip};
 use futures_util::TryStreamExt as _;
 use object_store::{ObjectStore as _, ObjectStoreExt as _};
+use okran_server::db::repository::share::{Content, StorageLocation};
 use sea_orm::ConnectionTrait as _;
-use tessera_server::db::repository::share::{Content, StorageLocation};
 use time::OffsetDateTime;
 use tower::ServiceExt as _;
 
@@ -36,7 +36,7 @@ fn first_key(content: &Content) -> Option<&str> {
 /// The columns these used to read came off `shares`. The subtype tables own
 /// them now, so a test asking "where did the bytes go" asks the same way the
 /// program does.
-async fn content_of(app: &TestApp, id: tessera_core::ShareId) -> Content {
+async fn content_of(app: &TestApp, id: okran_core::ShareId) -> Content {
     let share = app
         .state
         .shares
@@ -81,7 +81,7 @@ async fn text_is_kept_in_the_database() {
         format!("/s/{}", share["code"].as_str().expect("a code"))
     );
 
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
     let stored = content_of(&app, id).await;
     let Content::Text(text) = &stored else {
         panic!("text belongs in its own table, got {stored:?}");
@@ -117,7 +117,7 @@ async fn a_file_is_streamed_to_the_blob_store() {
     assert_eq!(share["kind"], "file");
     assert_eq!(share["size_bytes"], content.len());
 
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
     let stored = content_of(&app, id).await;
     let key = first_key(&stored)
         .unwrap_or_else(|| panic!("expected object storage, got {stored:?}"))
@@ -206,7 +206,7 @@ async fn deleting_a_share_removes_its_object_too() {
         .to_owned();
     let code = share["code"].as_str().expect("code").to_owned();
 
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("id")).expect("id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("id")).expect("id");
     let stored = content_of(&app, id).await;
     let key = first_key(&stored)
         .unwrap_or_else(|| panic!("expected object storage, got {stored:?}"))
@@ -1527,7 +1527,7 @@ async fn a_dead_share_loses_its_content_but_keeps_its_row() {
         "the content is still held before a sweep"
     );
 
-    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
+    okran_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     // The row survives, so the link still explains itself.
     let response = app.get(&format!("/api/v1/shares/{code}")).await;
@@ -1596,7 +1596,7 @@ async fn reaped_shares_free_their_quota() {
         StatusCode::OK,
     )
     .await;
-    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
+    okran_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     // The row is still there answering 410, but its 6000 bytes are not.
     upload(&app, "?filename=now-it-fits.bin", &vec![4_u8; 6000]).await;
@@ -1618,14 +1618,14 @@ async fn reaping_an_inline_share_actually_frees_the_database() {
 
     let share = upload(&app, "?max_uses=1", &vec![5_u8; 4096]).await;
     let code = share["code"].as_str().expect("a code").to_owned();
-    let id: tessera_core::ShareId = share["id"]
+    let id: okran_core::ShareId = share["id"]
         .as_str()
         .expect("an id")
         .parse()
         .expect("a share id");
 
     expect_status(app.get(&format!("/s/{code}/raw")).await, StatusCode::OK).await;
-    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
+    okran_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     // The quota already says these bytes are free…
     assert_eq!(
@@ -1666,7 +1666,7 @@ async fn a_disabled_share_keeps_its_content() {
     .await;
 
     let share = upload(&app, "?filename=paused.bin", &vec![2_u8; 4096]).await;
-    let id: tessera_core::ShareId = share["id"]
+    let id: okran_core::ShareId = share["id"]
         .as_str()
         .expect("an id")
         .parse()
@@ -1685,7 +1685,7 @@ async fn a_disabled_share_keeps_its_content() {
         .await
         .expect("could not disable the share");
 
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    okran_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
 
     assert_eq!(
         app.state
@@ -1783,7 +1783,7 @@ async fn a_share_whose_object_already_vanished_is_still_reaped() {
     .await;
 
     // The bucket was cleaned out from under us.
-    let id: tessera_core::ShareId = share["id"].as_str().expect("an id").parse().expect("an id");
+    let id: okran_core::ShareId = share["id"].as_str().expect("an id").parse().expect("an id");
     let stored = content_of(&app, id).await;
     let key = first_key(&stored).expect("an object key").to_owned();
     app.seeded_store()
@@ -1791,7 +1791,7 @@ async fn a_share_whose_object_already_vanished_is_still_reaped() {
         .await
         .expect("could not remove the object by hand");
 
-    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
+    okran_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     assert_eq!(
         app.state
@@ -1880,7 +1880,7 @@ async fn unlock(app: &TestApp, code: &str) -> String {
 /// How many retrievals a share has been charged for.
 #[expect(clippy::expect_used, reason = "test helper; see `unlock`")]
 async fn uses_spent(app: &TestApp, id: &str) -> u32 {
-    let id = tessera_core::ShareId::parse(id).expect("a share id");
+    let id = okran_core::ShareId::parse(id).expect("a share id");
     app.state
         .shares
         .find_by_id(id)
@@ -1931,7 +1931,7 @@ async fn the_sweep_waits_for_a_ticket_still_in_use() {
     let ticket = unlock(&app, &code).await;
 
     let now = OffsetDateTime::now_utc();
-    tessera_server::maintenance::sweep_once(&app.state, now).await;
+    okran_server::maintenance::sweep_once(&app.state, now).await;
     expect_status(
         app.get(&format!("/s/{code}/download?t={ticket}")).await,
         StatusCode::OK,
@@ -1939,7 +1939,7 @@ async fn the_sweep_waits_for_a_ticket_still_in_use() {
     .await;
 
     let later = now + time::Duration::hours(25);
-    tessera_server::maintenance::sweep_once(&app.state, later).await;
+    okran_server::maintenance::sweep_once(&app.state, later).await;
     assert_eq!(
         app.state
             .shares
@@ -2073,7 +2073,7 @@ async fn backdate(app: &TestApp, id: &str, column: &str, at: OffsetDateTime) {
 async fn a_file_share_records_its_file() {
     let app = TestApp::ready().await;
     let created = upload(&app, "?filename=notes.txt", b"hello there").await;
-    let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
     let files = app.state.shares.files_of(id).await.expect("query");
     assert_eq!(files.len(), 1);
@@ -2089,7 +2089,7 @@ async fn a_file_share_records_its_file() {
 async fn a_text_share_records_no_file() {
     let app = TestApp::ready().await;
     let created = upload(&app, "", b"just a note").await;
-    let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
     let files = app.state.shares.files_of(id).await.expect("query");
     assert!(files.is_empty(), "{files:?}");
@@ -2101,7 +2101,7 @@ async fn a_text_share_records_no_file() {
 async fn deleting_a_share_takes_its_files() {
     let app = TestApp::ready().await;
     let created = upload(&app, "?filename=gone.txt", b"bytes").await;
-    let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
     app.state.shares.delete(id).await.expect("delete");
     let files = app.state.shares.files_of(id).await.expect("query");
@@ -2115,7 +2115,7 @@ async fn deleting_a_share_takes_its_files() {
 async fn a_text_share_records_its_text() {
     let app = TestApp::ready().await;
     let created = upload(&app, "?language=rust", b"fn main() {}").await;
-    let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
     let text = app
         .state
@@ -2133,7 +2133,7 @@ async fn a_text_share_records_its_text() {
 async fn a_file_share_records_no_text() {
     let app = TestApp::ready().await;
     let created = upload(&app, "?filename=data.bin", b"\x00\x01\x02").await;
-    let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
     assert!(app.state.shares.text_of(id).await.expect("query").is_none());
 }
@@ -2143,7 +2143,7 @@ async fn a_file_share_records_no_text() {
 async fn deleting_a_share_takes_its_text() {
     let app = TestApp::ready().await;
     let created = upload(&app, "", b"a note").await;
-    let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
     app.state.shares.delete(id).await.expect("delete");
     assert!(app.state.shares.text_of(id).await.expect("query").is_none());
@@ -2157,7 +2157,7 @@ async fn deleting_a_share_takes_its_text() {
 async fn even_a_tiny_file_becomes_an_object() {
     let app = TestApp::ready().await;
     let share = upload(&app, "?filename=tiny.bin", b"nine byte").await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     let stored = content_of(&app, id).await;
     let key =
@@ -2181,7 +2181,7 @@ async fn text_stays_in_the_database_at_any_size() {
     // Well past the old inline threshold, which no longer decides anything.
     let content = "x".repeat(200 * 1024);
     let share = upload(&app, "", content.as_bytes()).await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     let stored = content_of(&app, id).await;
     assert!(
@@ -2252,7 +2252,7 @@ async fn the_same_bytes_as_a_file_are_accepted() {
 async fn a_reaped_share_reads_as_gone_from_the_new_table_as_well() {
     let app = TestApp::ready().await;
     let share = upload(&app, "?filename=doomed.bin", b"bytes").await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     app.state
         .shares
@@ -2310,7 +2310,7 @@ async fn a_client_may_report_a_view_but_not_a_retrieval() {
     let stored = app
         .state
         .shares
-        .find_by_code(&tessera_core::RetrievalCode::parse(&code).expect("a code"))
+        .find_by_code(&okran_core::RetrievalCode::parse(&code).expect("a code"))
         .await
         .expect("query")
         .expect("the share");
@@ -2444,7 +2444,7 @@ async fn a_completed_download_counts_what_it_sent() {
     let content = vec![7u8; 40 * 1024];
     let share = upload(&app, "?filename=big.bin", &content).await;
     let code = share["code"].as_str().expect("a code").to_owned();
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     let served = || async {
         app.state
@@ -2494,7 +2494,7 @@ async fn an_abandoned_download_counts_only_what_left() {
     let content = vec![7u8; 512 * 1024];
     let share = upload(&app, "?filename=big.bin", &content).await;
     let code = share["code"].as_str().expect("a code").to_owned();
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     let response = expect_status(
         app.empty(Method::GET, &format!("/s/{code}/download"), Auth::None)
@@ -2554,7 +2554,7 @@ async fn an_abandoned_download_counts_only_what_left() {
 async fn a_shares_details_come_from_the_table_that_owns_them() {
     let app = TestApp::ready().await;
     let share = upload(&app, "?filename=holiday.jpg", b"0123456789").await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     let content = content_of(&app, id).await;
     let file = content.single_file().expect("one file");
@@ -2814,7 +2814,7 @@ async fn nothing_is_recorded_until_the_operator_asks() {
     let app = TestApp::ready().await;
     let share = upload(&app, "", b"hello").await;
     let code = share["code"].as_str().expect("a code").to_owned();
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     expect_status(
         app.get(&format!("/s/{code}/download")).await,
@@ -2843,14 +2843,14 @@ async fn a_download_is_recorded_once_the_log_is_on() {
     .await;
     let share = upload(&app, "", b"hello").await;
     let code = share["code"].as_str().expect("a code").to_owned();
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     expect_status(
         app.send(
             Request::builder()
                 .method(Method::GET)
                 .uri(format!("/s/{code}/download"))
-                .header(header::USER_AGENT, "Tessera-Test/1.0"),
+                .header(header::USER_AGENT, "Okran-Test/1.0"),
             Body::empty(),
         )
         .await,
@@ -2860,7 +2860,7 @@ async fn a_download_is_recorded_once_the_log_is_on() {
 
     let events = app.state.events.for_share(id, 10, 0).await.expect("query");
     assert_eq!(events.len(), 1, "one download, one row");
-    assert_eq!(events[0].user_agent.as_deref(), Some("Tessera-Test/1.0"));
+    assert_eq!(events[0].user_agent.as_deref(), Some("Okran-Test/1.0"));
 }
 
 /// A `HEAD` is a link checker, a prefetch, or a chat client unfurling the URL.
@@ -2874,7 +2874,7 @@ async fn a_head_request_is_not_an_access() {
     .await;
     let share = upload(&app, "", b"hello").await;
     let code = share["code"].as_str().expect("a code").to_owned();
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     expect_status(
         app.empty(Method::HEAD, &format!("/s/{code}/download"), Auth::None)
@@ -2904,7 +2904,7 @@ async fn the_sweep_clears_old_events_even_after_the_log_is_switched_off() {
     })
     .await;
     let share = upload(&app, "", b"hello").await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     let long_ago = OffsetDateTime::now_utc() - time::Duration::days(30);
     app.state
@@ -2922,7 +2922,7 @@ async fn the_sweep_clears_old_events_even_after_the_log_is_switched_off() {
         1
     );
 
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    okran_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
 
     assert!(
         app.state
@@ -2966,7 +2966,7 @@ async fn replacing_the_configuration_reaches_the_next_request() {
     // Anonymous upload is on, so this succeeds.
     upload(&app, "", b"hello").await;
 
-    let mut next: tessera_server::config::Config = (**app.state.config()).clone();
+    let mut next: okran_server::config::Config = (**app.state.config()).clone();
     next.features.anonymous_upload = false;
     app.state.replace_config(std::sync::Arc::new(next));
 
@@ -2991,7 +2991,7 @@ async fn replacing_the_configuration_reaches_the_next_request() {
 async fn replacing_the_configuration_rebuilds_what_was_derived_from_it() {
     let app = TestApp::ready().await;
 
-    let mut next: tessera_server::config::Config = (**app.state.config()).clone();
+    let mut next: okran_server::config::Config = (**app.state.config()).clone();
     next.auth.throttle.lookup.max_attempts = 1;
     next.server.trusted_proxies = vec!["10.0.0.0/8".to_owned()];
     app.state.replace_config(std::sync::Arc::new(next));
@@ -3001,7 +3001,7 @@ async fn replacing_the_configuration_rebuilds_what_was_derived_from_it() {
     assert!(
         matches!(
             app.state.throttles.lookup.check("1.2.3.4"),
-            tessera_server::auth::throttle::Decision::Deny { .. }
+            okran_server::auth::throttle::Decision::Deny { .. }
         ),
         "the lookup throttle should be using the limit that was just set"
     );
@@ -3034,7 +3034,7 @@ async fn using_a_ticket_renews_it() {
 
     let share = upload(&app, "?max_uses=1", b"content").await;
     let code = share["code"].as_str().expect("a code").to_owned();
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     // Unlock spends the single use and hands back the ticket.
     let secret = unlock(&app, &code).await;
@@ -3096,7 +3096,7 @@ async fn renewal_stops_at_the_ceiling() {
 
     let share = upload(&app, "?max_uses=1", b"content").await;
     let code = share["code"].as_str().expect("a code").to_owned();
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     let secret = unlock(&app, &code).await;
     for _ in 0..2 {
@@ -3129,7 +3129,7 @@ async fn renewal_stops_at_the_ceiling() {
 async fn an_anonymous_upload_is_charged_to_guest() {
     let app = TestApp::ready().await;
     let share = upload(&app, "", b"nobody").await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
 
     let stored = app
         .state
@@ -3141,7 +3141,7 @@ async fn an_anonymous_upload_is_charged_to_guest() {
     assert!(stored.user_id.is_none());
     assert_eq!(
         stored.role_id.map(|role| role.to_string()),
-        Some(tessera_core::RoleId::GUEST.to_owned()),
+        Some(okran_core::RoleId::GUEST.to_owned()),
         "an anonymous upload should carry the guest role, not nothing"
     );
 }
@@ -3183,7 +3183,7 @@ async fn a_signed_in_upload_is_charged_to_their_role() {
         .await,
     )
     .await;
-    let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
     let stored = app
         .state
@@ -3195,7 +3195,7 @@ async fn a_signed_in_upload_is_charged_to_their_role() {
     // The first account on an instance owns it.
     assert_eq!(
         stored.role_id.map(|role| role.to_string()),
-        Some(tessera_core::RoleId::OWNER.to_owned())
+        Some(okran_core::RoleId::OWNER.to_owned())
     );
 }
 
@@ -3238,12 +3238,12 @@ async fn changing_someones_role_does_not_rewrite_their_old_shares() {
         .await,
     )
     .await;
-    let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("mover").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("mover").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -3251,7 +3251,7 @@ async fn changing_someones_role_does_not_rewrite_their_old_shares() {
         .roles
         .set_role_of(
             user.id,
-            Some(tessera_core::RoleId::parse(tessera_core::RoleId::MEMBER).expect("a role")),
+            Some(okran_core::RoleId::parse(okran_core::RoleId::MEMBER).expect("a role")),
             OffsetDateTime::now_utc(),
         )
         .await
@@ -3266,7 +3266,7 @@ async fn changing_someones_role_does_not_rewrite_their_old_shares() {
         .expect("the share");
     assert_eq!(
         stored.role_id.map(|role| role.to_string()),
-        Some(tessera_core::RoleId::OWNER.to_owned()),
+        Some(okran_core::RoleId::OWNER.to_owned()),
         "the share should still name the role its uploader held at the time"
     );
 }
@@ -3281,7 +3281,7 @@ async fn changing_someones_role_does_not_rewrite_their_old_shares() {
     clippy::expect_used,
     reason = "test fixture; a panic is how it reports"
 )]
-async fn member(app: &TestApp, name: &str) -> (String, tessera_core::UserId) {
+async fn member(app: &TestApp, name: &str) -> (String, okran_core::UserId) {
     let response = expect_status(
         app.json(
             Method::POST,
@@ -3301,7 +3301,7 @@ async fn member(app: &TestApp, name: &str) -> (String, tessera_core::UserId) {
     let id = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse(name).expect("a username"))
+        .find_by_username(&okran_core::Username::parse(name).expect("a username"))
         .await
         .expect("query")
         .expect("the account")
@@ -3677,7 +3677,7 @@ async fn an_object_no_row_names_is_removed() {
     put_object(&app, "shares/2026/01/orphan", b"leaked").await;
 
     // An hour on, it is past the grace period.
-    tessera_server::maintenance::reconcile_once(
+    okran_server::maintenance::reconcile_once(
         &app.state,
         OffsetDateTime::now_utc() + time::Duration::hours(2),
     )
@@ -3693,7 +3693,7 @@ async fn a_freshly_written_object_is_left_alone() {
     let app = TestApp::with_config(|config| config.storage.reconcile_grace_hours = 24).await;
     put_object(&app, "shares/2026/01/just-arrived", b"mine").await;
 
-    tessera_server::maintenance::reconcile_once(&app.state, OffsetDateTime::now_utc()).await;
+    okran_server::maintenance::reconcile_once(&app.state, OffsetDateTime::now_utc()).await;
 
     assert!(
         object_exists(&app, "shares/2026/01/just-arrived").await,
@@ -3710,12 +3710,12 @@ async fn a_live_shares_object_survives() {
     })
     .await;
     let share = upload(&app, "?filename=kept.bin", &vec![7_u8; 4096]).await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
     let key = first_key(&content_of(&app, id).await)
         .expect("an object key")
         .to_owned();
 
-    tessera_server::maintenance::reconcile_once(
+    okran_server::maintenance::reconcile_once(
         &app.state,
         OffsetDateTime::now_utc() + time::Duration::days(30),
     )
@@ -3735,7 +3735,7 @@ async fn objects_outside_our_prefix_are_never_touched() {
     put_object(&app, "somebody-elses/backup.tar", b"not ours").await;
     put_object(&app, "shares/2026/01/ours", b"ours").await;
 
-    tessera_server::maintenance::reconcile_once(
+    okran_server::maintenance::reconcile_once(
         &app.state,
         OffsetDateTime::now_utc() + time::Duration::days(1),
     )
@@ -3769,7 +3769,7 @@ async fn an_in_flight_uploads_object_survives() {
         .await,
     )
     .await;
-    let id = tessera_core::UploadId::parse(created["id"].as_str().expect("an id")).expect("parses");
+    let id = okran_core::UploadId::parse(created["id"].as_str().expect("an id")).expect("parses");
     let key = app
         .state
         .uploads
@@ -3782,7 +3782,7 @@ async fn an_in_flight_uploads_object_survives() {
     // The local sink writes beside the key while the upload is open.
     put_object(&app, &key, b"partial").await;
 
-    tessera_server::maintenance::reconcile_once(
+    okran_server::maintenance::reconcile_once(
         &app.state,
         OffsetDateTime::now_utc() + time::Duration::days(7),
     )
@@ -3977,13 +3977,13 @@ async fn capabilities_reports_the_callers_own_file_limit() {
 async fn a_file_records_which_backend_holds_it() {
     let app = TestApp::with_config(|config| config.share.inline_threshold_bytes = 8).await;
     let share = upload(&app, "?filename=kept.bin", &vec![3_u8; 4096]).await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
 
     let content = content_of(&app, id).await;
     let file = content.files().first().expect("a file");
     assert_eq!(
         file.storage.backend(),
-        Some(tessera_server::storage::DEFAULT_BACKEND),
+        Some(okran_server::storage::DEFAULT_BACKEND),
     );
 }
 
@@ -4009,7 +4009,7 @@ async fn a_download_reads_from_the_backend_the_file_named() {
     // Same name, nothing behind it.
     let empty: std::sync::Arc<dyn object_store::ObjectStore> =
         std::sync::Arc::new(object_store::memory::InMemory::new());
-    app.swap_seeded_store(tessera_server::storage::Stores::plain(empty));
+    app.swap_seeded_store(okran_server::storage::Stores::plain(empty));
 
     assert_ne!(
         app.get(&format!("/s/{code}/download")).await.status(),
@@ -4028,7 +4028,7 @@ async fn an_unconfigured_backend_is_unavailable_not_missing() {
     let code = share["code"].as_str().expect("a code").to_owned();
 
     app.state
-        .replace_backends(tessera_server::storage::Pool::default());
+        .replace_backends(okran_server::storage::Pool::default());
 
     assert_eq!(
         app.get(&format!("/s/{code}/download")).await.status(),
@@ -4045,7 +4045,7 @@ async fn a_server_error_names_its_request() {
     let share = upload(&app, "?filename=kept.bin", &vec![9_u8; 4096]).await;
     let code = share["code"].as_str().expect("a code").to_owned();
     app.state
-        .replace_backends(tessera_server::storage::Pool::default());
+        .replace_backends(okran_server::storage::Pool::default());
 
     let response = expect_status(
         app.send(
@@ -4089,7 +4089,7 @@ async fn a_refusal_does_not_name_its_request() {
 /// over the buckets is the failure an operator can do nothing about afterwards.
 #[tokio::test]
 async fn a_stored_backend_keeps_its_credentials_out_of_the_row() {
-    use tessera_server::db::repository::storage_backend::StorageBackend;
+    use okran_server::db::repository::storage_backend::StorageBackend;
 
     let app = TestApp::ready().await;
     let store = &app.state.storage_backends;
@@ -4150,7 +4150,7 @@ async fn a_stored_backend_keeps_its_credentials_out_of_the_row() {
 /// look at the rows, which are fine.
 #[tokio::test]
 async fn another_key_cannot_open_a_stored_backend() {
-    use tessera_server::{
+    use okran_server::{
         db::repository::storage_backend::{StorageBackend, StorageBackendRepository},
         security::secret::Sealer,
     };
@@ -4186,7 +4186,7 @@ async fn another_key_cannot_open_a_stored_backend() {
 /// sealing exists to prevent, and that surfaces only when the dump leaks.
 #[tokio::test]
 async fn without_a_key_a_backend_cannot_be_stored() {
-    use tessera_server::{
+    use okran_server::{
         db::repository::storage_backend::{StorageBackend, StorageBackendRepository},
         security::secret::Sealer,
     };
@@ -4218,7 +4218,7 @@ async fn without_a_key_a_backend_cannot_be_stored() {
 /// reachable by two operators pressing the same button.
 #[tokio::test]
 async fn only_one_backend_takes_new_uploads() {
-    use tessera_server::db::repository::storage_backend::StorageBackend;
+    use okran_server::db::repository::storage_backend::StorageBackend;
 
     let app = TestApp::ready().await;
     let store = &app.state.storage_backends;
@@ -4261,8 +4261,8 @@ fn pool_with_second(
     app: &TestApp,
     name: &str,
     capacity: Option<u64>,
-) -> tessera_server::storage::Pool {
-    use tessera_server::db::repository::storage_backend::StorageBackend;
+) -> okran_server::storage::Pool {
+    use okran_server::db::repository::storage_backend::StorageBackend;
 
     let second: std::sync::Arc<dyn object_store::ObjectStore> =
         std::sync::Arc::new(object_store::memory::InMemory::new());
@@ -4276,7 +4276,7 @@ fn pool_with_second(
             read_only: false,
             direct_access: false,
         },
-        tessera_server::storage::Stores::plain(second),
+        okran_server::storage::Stores::plain(second),
     )
 }
 
@@ -4297,7 +4297,7 @@ async fn a_dead_share_is_reaped_from_the_backend_holding_it() {
         .replace_backends(pool_with_second(&app, "cold", None));
 
     let share = upload(&app, "?filename=once.bin&max_uses=1", &vec![5_u8; 8192]).await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
     let stored = content_of(&app, id).await;
     assert_eq!(
         stored.files().first().expect("a file").storage.backend(),
@@ -4311,7 +4311,7 @@ async fn a_dead_share_is_reaped_from_the_backend_holding_it() {
     )
     .await;
 
-    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
+    okran_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
     assert!(
         app.state
@@ -4337,7 +4337,7 @@ async fn deleting_a_share_removes_its_bytes_from_their_backend() {
         .replace_backends(pool_with_second(&app, "cold", None));
 
     let share = upload(&app, "?filename=mine.bin", &vec![6_u8; 8192]).await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
     let key = first_key(&content_of(&app, id).await)
         .expect("an object key")
         .to_owned();
@@ -4380,7 +4380,7 @@ async fn an_orphan_on_another_backend_is_removed() {
         .await
         .expect("write the object");
 
-    tessera_server::maintenance::reconcile_once(
+    okran_server::maintenance::reconcile_once(
         &app.state,
         OffsetDateTime::now_utc() + time::Duration::hours(2),
     )
@@ -4408,7 +4408,7 @@ async fn a_full_backend_hands_the_upload_to_another() {
         .replace_backends(pool_with_second(&app, "cold", None));
 
     let share = upload(&app, "?filename=big.bin", &vec![1_u8; 8192]).await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
     let content = content_of(&app, id).await;
     assert_eq!(
         content.files().first().expect("a file").storage.backend(),
@@ -4432,7 +4432,7 @@ async fn the_default_backend_keeps_taking_uploads_while_it_fits() {
         .replace_backends(pool_with_second(&app, "cold", None));
 
     let share = upload(&app, "?filename=small.bin", &vec![1_u8; 4096]).await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("parses");
     assert_eq!(
         content_of(&app, id)
             .await
@@ -4441,7 +4441,7 @@ async fn the_default_backend_keeps_taking_uploads_while_it_fits() {
             .expect("a file")
             .storage
             .backend(),
-        Some(tessera_server::storage::DEFAULT_BACKEND),
+        Some(okran_server::storage::DEFAULT_BACKEND),
     );
 }
 
@@ -4507,7 +4507,7 @@ async fn capabilities_reports_the_largest_placeable_file_not_the_sum() {
 /// `file_segments` stores a name by design.
 #[tokio::test]
 async fn a_backend_holding_files_cannot_be_removed() {
-    use tessera_server::{
+    use okran_server::{
         db::repository::storage_backend::{StorageBackend, StorageBackendRepository},
         security::secret::Sealer,
     };
@@ -4520,7 +4520,7 @@ async fn a_backend_holding_files_cannot_be_removed() {
     store
         .put(
             &StorageBackend {
-                name: tessera_server::storage::DEFAULT_BACKEND.to_owned(),
+                name: okran_server::storage::DEFAULT_BACKEND.to_owned(),
                 url: "memory://".to_owned(),
                 options: std::collections::BTreeMap::new(),
                 is_default: false,
@@ -4538,7 +4538,7 @@ async fn a_backend_holding_files_cannot_be_removed() {
 
     assert!(
         store
-            .remove(tessera_server::storage::DEFAULT_BACKEND)
+            .remove(okran_server::storage::DEFAULT_BACKEND)
             .await
             .is_err(),
         "removed a backend that still holds somebody's files"
@@ -4561,7 +4561,7 @@ async fn a_streamed_file_is_refused_by_a_backend_that_cannot_take_one() {
     // Room to spare, and no way to use it for a file this size.
     let store: std::sync::Arc<dyn object_store::ObjectStore> =
         std::sync::Arc::new(object_store::memory::InMemory::new());
-    app.swap_seeded_store(tessera_server::storage::Stores::whole_body_only(store));
+    app.swap_seeded_store(okran_server::storage::Stores::whole_body_only(store));
 
     let refused = app
         .send(
@@ -4623,7 +4623,7 @@ async fn concurrent_uploads_go_through_the_first_write_gate() {
     assert!(
         app.state
             .first_writes
-            .knows(tessera_server::storage::DEFAULT_BACKEND, &location),
+            .knows(okran_server::storage::DEFAULT_BACKEND, &location),
         "the upload path did not write through the first-write gate"
     );
 }
@@ -4647,9 +4647,9 @@ async fn a_backend_that_fills_up_mid_upload_does_not_leave_a_share_behind() {
     // Room for a quarter of what is about to be sent.
     let brimming: std::sync::Arc<dyn object_store::ObjectStore> =
         std::sync::Arc::new(common::brimming::Brimming::with_room_for(16 * 1024));
-    app.swap_seeded_store(tessera_server::storage::Stores::plain(
-        std::sync::Arc::clone(&brimming),
-    ));
+    app.swap_seeded_store(okran_server::storage::Stores::plain(std::sync::Arc::clone(
+        &brimming,
+    )));
 
     let refused = app
         .send(
@@ -4671,7 +4671,7 @@ async fn a_backend_that_fills_up_mid_upload_does_not_leave_a_share_behind() {
     // the one whose budget the failed upload has already spent.
     let roomy: std::sync::Arc<dyn object_store::ObjectStore> =
         std::sync::Arc::new(object_store::memory::InMemory::new());
-    app.swap_seeded_store(tessera_server::storage::Stores::plain(roomy));
+    app.swap_seeded_store(okran_server::storage::Stores::plain(roomy));
 
     let created = expect_status(
         app.send(
@@ -4830,7 +4830,7 @@ async fn an_upload_in_flight_counts_against_its_backend() {
 /// sees until a download is wrong.
 #[tokio::test]
 async fn the_writer_fills_each_segment_to_the_length_the_plan_gave_it() {
-    use tessera_server::{
+    use okran_server::{
         storage::split::Segment,
         upload::segments::{Planned, Writer},
     };
@@ -4844,7 +4844,7 @@ async fn the_writer_fills_each_segment_to_the_length_the_plan_gave_it() {
     let plan = vec![
         Planned {
             segment: Segment {
-                backend: tessera_server::storage::DEFAULT_BACKEND.to_owned(),
+                backend: okran_server::storage::DEFAULT_BACKEND.to_owned(),
                 offset: 0,
                 length: part_u64,
             },
@@ -4852,7 +4852,7 @@ async fn the_writer_fills_each_segment_to_the_length_the_plan_gave_it() {
         },
         Planned {
             segment: Segment {
-                backend: tessera_server::storage::DEFAULT_BACKEND.to_owned(),
+                backend: okran_server::storage::DEFAULT_BACKEND.to_owned(),
                 offset: part_u64,
                 length: 1024,
             },
@@ -4907,7 +4907,7 @@ async fn the_writer_fills_each_segment_to_the_length_the_plan_gave_it() {
 /// segment that failed is a share that cannot be assembled.
 #[tokio::test]
 async fn a_segment_that_cannot_be_finished_is_not_reported_as_written() {
-    use tessera_server::{
+    use okran_server::{
         storage::split::Segment,
         upload::segments::{Planned, Writer},
     };
@@ -4919,12 +4919,12 @@ async fn a_segment_that_cannot_be_finished_is_not_reported_as_written() {
     // Room for the first segment and a little of the second.
     let brimming: std::sync::Arc<dyn object_store::ObjectStore> =
         std::sync::Arc::new(common::brimming::Brimming::with_room_for(part_u64 + 1024));
-    app.swap_seeded_store(tessera_server::storage::Stores::plain(brimming));
+    app.swap_seeded_store(okran_server::storage::Stores::plain(brimming));
 
     let plan = vec![
         Planned {
             segment: Segment {
-                backend: tessera_server::storage::DEFAULT_BACKEND.to_owned(),
+                backend: okran_server::storage::DEFAULT_BACKEND.to_owned(),
                 offset: 0,
                 length: part_u64,
             },
@@ -4932,7 +4932,7 @@ async fn a_segment_that_cannot_be_finished_is_not_reported_as_written() {
         },
         Planned {
             segment: Segment {
-                backend: tessera_server::storage::DEFAULT_BACKEND.to_owned(),
+                backend: okran_server::storage::DEFAULT_BACKEND.to_owned(),
                 offset: part_u64,
                 length: part_u64,
             },
@@ -4973,7 +4973,7 @@ async fn every_segment_of_a_split_file_survives_reconciliation() {
     upload(&app, "?filename=split.bin", &vec![1_u8; 4096]).await;
 
     // The one segment the upload wrote, straight from the table the sweep reads.
-    let existing = tessera_server::db::entity::file_segment::Entity::find()
+    let existing = okran_server::db::entity::file_segment::Entity::find()
         .all(&app.state.db)
         .await
         .expect("query")
@@ -4984,11 +4984,11 @@ async fn every_segment_of_a_split_file_survives_reconciliation() {
     // A second piece, as the planner would produce.
     let second = format!("{}-second", existing.object_key);
     put_object(&app, &second, b"the rest").await;
-    tessera_server::db::entity::file_segment::Entity::insert(
-        tessera_server::db::entity::file_segment::ActiveModel {
+    okran_server::db::entity::file_segment::Entity::insert(
+        okran_server::db::entity::file_segment::ActiveModel {
             file_id: Set(existing.file_id.clone()),
             seq: Set(1),
-            backend: Set(tessera_server::storage::DEFAULT_BACKEND.to_owned()),
+            backend: Set(okran_server::storage::DEFAULT_BACKEND.to_owned()),
             object_key: Set(second.clone()),
             offset_bytes: Set(4096),
             length_bytes: Set(8),
@@ -4999,7 +4999,7 @@ async fn every_segment_of_a_split_file_survives_reconciliation() {
     .await
     .expect("the second segment");
 
-    tessera_server::maintenance::reconcile_once(
+    okran_server::maintenance::reconcile_once(
         &app.state,
         OffsetDateTime::now_utc() + time::Duration::days(7),
     )
@@ -5029,7 +5029,7 @@ async fn a_file_in_two_objects_reads_back_whole() {
     let share = upload(&app, "?filename=two.bin", &content).await;
     let code = share["code"].as_str().expect("a code").to_owned();
 
-    let existing = tessera_server::db::entity::file_segment::Entity::find()
+    let existing = okran_server::db::entity::file_segment::Entity::find()
         .all(&app.state.db)
         .await
         .expect("query")
@@ -5044,7 +5044,7 @@ async fn a_file_in_two_objects_reads_back_whole() {
     put_object(&app, &first, head).await;
     put_object(&app, &second, tail).await;
 
-    tessera_server::db::entity::file_segment::Entity::delete_many()
+    okran_server::db::entity::file_segment::Entity::delete_many()
         .exec(&app.state.db)
         .await
         .expect("clear the old segment");
@@ -5057,11 +5057,11 @@ async fn a_file_in_two_objects_reads_back_whole() {
         .await
         .expect("remove the original object");
     for (seq, (key, piece)) in [(&first, head), (&second, tail)].into_iter().enumerate() {
-        tessera_server::db::entity::file_segment::Entity::insert(
-            tessera_server::db::entity::file_segment::ActiveModel {
+        okran_server::db::entity::file_segment::Entity::insert(
+            okran_server::db::entity::file_segment::ActiveModel {
                 file_id: Set(existing.file_id.clone()),
                 seq: Set(i64::try_from(seq).expect("a seq")),
-                backend: Set(tessera_server::storage::DEFAULT_BACKEND.to_owned()),
+                backend: Set(okran_server::storage::DEFAULT_BACKEND.to_owned()),
                 object_key: Set(key.clone()),
                 offset_bytes: Set(if seq == 0 { 0 } else { 1500 }),
                 length_bytes: Set(i64::try_from(piece.len()).expect("a length")),
@@ -5114,8 +5114,8 @@ fn backend_row(
     name: &str,
     capacity: u64,
     is_default: bool,
-) -> tessera_server::db::repository::storage_backend::StorageBackend {
-    tessera_server::db::repository::storage_backend::StorageBackend {
+) -> okran_server::db::repository::storage_backend::StorageBackend {
+    okran_server::db::repository::storage_backend::StorageBackend {
         name: name.to_owned(),
         url: format!("memory:///{name}"),
         options: std::collections::BTreeMap::new(),
@@ -5154,23 +5154,20 @@ async fn a_file_too_large_for_any_one_backend_is_split_and_read_back() {
 
         // Two backends, each with room for one part and no more.
         let capacity = u64::try_from(part).expect("a part size");
-        let mut open = tessera_server::storage::Backends::new();
-        for name in [tessera_server::storage::DEFAULT_BACKEND, "cold"] {
+        let mut open = okran_server::storage::Backends::new();
+        for name in [okran_server::storage::DEFAULT_BACKEND, "cold"] {
             let store: std::sync::Arc<dyn object_store::ObjectStore> =
                 std::sync::Arc::new(object_store::memory::InMemory::new());
-            open.insert(
-                name.to_owned(),
-                tessera_server::storage::Stores::plain(store),
-            );
+            open.insert(name.to_owned(), okran_server::storage::Stores::plain(store));
         }
         let configured = vec![
-            backend_row(tessera_server::storage::DEFAULT_BACKEND, capacity, true),
+            backend_row(okran_server::storage::DEFAULT_BACKEND, capacity, true),
             backend_row("cold", capacity, false),
         ];
-        app.state.replace_backends(tessera_server::storage::Pool {
+        app.state.replace_backends(okran_server::storage::Pool {
             open,
             configured,
-            health: tessera_server::storage::health::Health::default(),
+            health: okran_server::storage::health::Health::default(),
         });
 
         let response = app
@@ -5352,7 +5349,7 @@ async fn splitting_holds_at_every_awkward_size() {
 /// so it is here to pin the shape, not to prove the abort.
 #[tokio::test]
 async fn abandoning_a_writer_leaves_nothing_behind() {
-    use tessera_server::{
+    use okran_server::{
         storage::split::Segment,
         upload::segments::{Planned, Writer},
     };
@@ -5364,7 +5361,7 @@ async fn abandoning_a_writer_leaves_nothing_behind() {
     let plan = vec![
         Planned {
             segment: Segment {
-                backend: tessera_server::storage::DEFAULT_BACKEND.to_owned(),
+                backend: okran_server::storage::DEFAULT_BACKEND.to_owned(),
                 offset: 0,
                 length: part_u64,
             },
@@ -5372,7 +5369,7 @@ async fn abandoning_a_writer_leaves_nothing_behind() {
         },
         Planned {
             segment: Segment {
-                backend: tessera_server::storage::DEFAULT_BACKEND.to_owned(),
+                backend: okran_server::storage::DEFAULT_BACKEND.to_owned(),
                 offset: part_u64,
                 length: part_u64,
             },
@@ -5382,7 +5379,7 @@ async fn abandoning_a_writer_leaves_nothing_behind() {
 
     let store = app
         .state
-        .backend(tessera_server::storage::DEFAULT_BACKEND)
+        .backend(okran_server::storage::DEFAULT_BACKEND)
         .expect("the default backend");
 
     let mut writer = Writer::new(&app.state, plan, part);
@@ -5420,24 +5417,24 @@ async fn abandoning_a_writer_leaves_nothing_behind() {
 ///
 /// The first uses the seeded backend's name and is the default, so files
 /// recorded there are read from the pool, not the fixture's directory.
-fn equal_backends(count: usize, each: u64) -> tessera_server::storage::Pool {
-    let mut open = tessera_server::storage::Backends::new();
+fn equal_backends(count: usize, each: u64) -> okran_server::storage::Pool {
+    let mut open = okran_server::storage::Backends::new();
     let mut configured = Vec::new();
     for index in 0..count {
         let name = if index == 0 {
-            tessera_server::storage::DEFAULT_BACKEND.to_owned()
+            okran_server::storage::DEFAULT_BACKEND.to_owned()
         } else {
             format!("cold{index}")
         };
         let store: std::sync::Arc<dyn object_store::ObjectStore> =
             std::sync::Arc::new(object_store::memory::InMemory::new());
-        open.insert(name.clone(), tessera_server::storage::Stores::plain(store));
+        open.insert(name.clone(), okran_server::storage::Stores::plain(store));
         configured.push(backend_row(&name, each, index == 0));
     }
-    tessera_server::storage::Pool {
+    okran_server::storage::Pool {
         open,
         configured,
-        health: tessera_server::storage::health::Health::default(),
+        health: okran_server::storage::health::Health::default(),
     }
 }
 
@@ -5620,7 +5617,7 @@ async fn drawing_the_link_preview_does_not_spend_a_retrieval() {
     let stored = app
         .state
         .shares
-        .find_by_code(&tessera_core::RetrievalCode::parse(&code).expect("a code"))
+        .find_by_code(&okran_core::RetrievalCode::parse(&code).expect("a code"))
         .await
         .expect("query")
         .expect("the share");
@@ -5900,7 +5897,7 @@ async fn changing_the_layout_changes_the_tag() {
 
     let before = tag_of(&app).await;
 
-    let mut next: tessera_server::config::Config = (**app.state.config()).clone();
+    let mut next: okran_server::config::Config = (**app.state.config()).clone();
     next.og.layout = "<div style=\"display:flex\"><span>{{title}}</span></div>".to_owned();
     app.state.replace_config(std::sync::Arc::new(next));
 
@@ -6009,18 +6006,18 @@ async fn a_configured_layout_still_cannot_describe_a_locked_share() {
     // PNG would test the renderer instead.
     expect_status(app.get(&format!("/s/{code}/og.png")).await, StatusCode::OK).await;
 
-    let (share, content) = tessera_server::api::preview::lookup(&app.state, &code)
+    let (share, content) = okran_server::api::preview::lookup(&app.state, &code)
         .await
         .expect("the share");
-    let preview = tessera_server::api::preview::Preview::of(
+    let preview = okran_server::api::preview::Preview::of(
         &share,
         &content,
         OffsetDateTime::now_utc(),
-        tessera_server::config::Language::En,
+        okran_server::config::Language::En,
     );
-    let filled = tessera_server::og::layout::fill(
+    let filled = okran_server::og::layout::fill(
         greedy,
-        &tessera_server::og::placeholder_values_for_test(&preview, &code),
+        &okran_server::og::placeholder_values_for_test(&preview, &code),
     );
 
     assert!(
@@ -6055,7 +6052,7 @@ async fn a_layout_that_is_no_longer_allowed_falls_back() {
     // Set past the validator, the way a stored layout written under older rules
     // would be. `Config::validate` is what stops this arriving through the panel
     // or the file; nothing stops it having been stored before a rule existed.
-    let mut config = tessera_server::Config::clone(&app.state.config());
+    let mut config = okran_server::Config::clone(&app.state.config());
     config.og.layout = "<script>alert(1)</script>".to_owned();
     app.state.replace_config(std::sync::Arc::new(config));
 
@@ -6503,7 +6500,7 @@ async fn a_share_whose_content_was_removed_cannot_be_revived() {
             "raw"
         };
         expect_status(app.get(&format!("/s/{code}/{route}")).await, StatusCode::OK).await;
-        tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
+        okran_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
 
         let patch = async |body: &'static str| {
             app.send(

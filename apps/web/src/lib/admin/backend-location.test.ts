@@ -1,4 +1,4 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -39,7 +39,7 @@ describe("locationRequestOf", () => {
     const fields = {
       ...locationFieldsOf(null),
       accessKeyId: "AKIA",
-      bucket: "tessera",
+      bucket: "okran",
       endpoint: "http://garage:3900",
       kind: "s3" as const,
       prefix: "/uploads/",
@@ -54,20 +54,20 @@ describe("locationRequestOf", () => {
         aws_region: "us-east-1",
         aws_secret_access_key: "secret",
       },
-      url: "s3://tessera/uploads",
+      url: "s3://okran/uploads",
     });
   });
 
   it("leaves blank credentials out, so the stored ones are kept", () => {
     const fields = locationFieldsOf(
-      backend("s3://tessera", {
+      backend("s3://okran", {
         endpoint: "https://garage.example",
         region: "garage",
       })
     );
     expect(locationRequestOf(fields)).toEqual({
       options: { aws_endpoint: "https://garage.example", aws_region: "garage" },
-      url: "s3://tessera",
+      url: "s3://okran",
     });
   });
 
@@ -103,13 +103,13 @@ describe("locationFieldsOf", () => {
   it("reads an S3 bucket, prefix, endpoint and region back", () => {
     expect(
       locationFieldsOf(
-        backend("s3://tessera/a/b", {
+        backend("s3://okran/a/b", {
           endpoint: "http://garage:3900",
           region: "x",
         })
       )
     ).toMatchObject({
-      bucket: "tessera",
+      bucket: "okran",
       endpoint: "http://garage:3900",
       kind: "s3",
       prefix: "a/b",
@@ -157,7 +157,7 @@ describe("halfPairedField", () => {
 
 describe("movesLocation", () => {
   it("counts a new endpoint behind the same bucket as a move", () => {
-    const stored = backend("s3://tessera", { endpoint: "http://a:9000" });
+    const stored = backend("s3://okran", { endpoint: "http://a:9000" });
     const fields = locationFieldsOf(stored);
     expect(movesLocation(stored, fields)).toBe(false);
     expect(

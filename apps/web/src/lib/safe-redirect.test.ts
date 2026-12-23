@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { safeRedirect } from "./safe-redirect";
 
-const ORIGIN = "https://tessera.test";
+const ORIGIN = "https://okran.test";
 
 describe("safeRedirect", () => {
   it("no value means nowhere to go", () => {

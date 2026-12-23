@@ -1,5 +1,4 @@
-import { IconDeviceMobileDown, IconShare2 } from "@tabler/icons-react";
-import { Button, buttonVariants } from "@tessera/ui/components/button";
+import { Button, buttonVariants } from "@okran/ui/components/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -7,7 +6,8 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
+import { IconDeviceMobileDown, IconShare2 } from "@tabler/icons-react";
 import { useState, useSyncExternalStore } from "react";
 
 import {

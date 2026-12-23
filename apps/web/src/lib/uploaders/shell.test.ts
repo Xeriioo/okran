@@ -9,9 +9,9 @@ describe("shellScript", () => {
   });
 
   it("writes the instance and the key in as defaults", () => {
-    expect(script).toContain("TESSERA_URL:-'https://share.example.com'}");
-    expect(script).toContain("TESSERA_TOKEN:-'tsk_abc'}");
-    expect(script).not.toContain("__TESSERA_");
+    expect(script).toContain("OKRAN_URL:-'https://share.example.com'}");
+    expect(script).toContain("OKRAN_TOKEN:-'tsk_abc'}");
+    expect(script).not.toContain("__OKRAN_");
   });
 
   it("is still a POSIX sh script", () => {
@@ -24,6 +24,6 @@ describe("shellScript", () => {
 
   it("keeps a quote in a value from ending the string", () => {
     const quoted = shellScript({ origin: "https://a'b", secret: "x" });
-    expect(quoted).toContain("TESSERA_URL:-'https://a'\\''b'}");
+    expect(quoted).toContain("OKRAN_URL:-'https://a'\\''b'}");
   });
 });

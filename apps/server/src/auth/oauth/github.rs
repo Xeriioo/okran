@@ -56,7 +56,7 @@ pub fn api(base: Option<&str>) -> String {
 const NAME: &str = "github";
 
 /// GitHub requires one and answers `403` without it.
-const USER_AGENT: &str = "tessera";
+const USER_AGENT: &str = "okran";
 
 /// The fields wanted from `GET /user`.
 #[derive(Debug, Deserialize)]

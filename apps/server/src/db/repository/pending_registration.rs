@@ -1,10 +1,10 @@
 //! Registrations waiting on their address, as rows.
 
+use okran_core::{EmailAddress, InviteId, PendingRegistrationId, Username};
 use sea_orm::{
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, QueryFilter as _, Set,
     sea_query::OnConflict,
 };
-use tessera_core::{EmailAddress, InviteId, PendingRegistrationId, Username};
 use time::OffsetDateTime;
 
 use crate::{

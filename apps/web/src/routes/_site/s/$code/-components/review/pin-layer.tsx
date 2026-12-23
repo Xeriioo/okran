@@ -1,4 +1,4 @@
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 import { AnimatePresence, motion, useTransform } from "motion/react";
 import type { MotionValue } from "motion/react";
 import { useEffect, useRef } from "react";

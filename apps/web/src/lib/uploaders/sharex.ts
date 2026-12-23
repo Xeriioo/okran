@@ -39,7 +39,7 @@ export function shareXConfig({
 /** The file name ShareX is handed: its host, so two instances don't collide. */
 export function shareXFileName(origin: string): string {
   const host = new URL(origin).host.replaceAll(UNSAFE_IN_FILE_NAME, "-");
-  return `tessera-${host}.sxcu`;
+  return `okran-${host}.sxcu`;
 }
 
 /** The `.sxcu` format version these fields are written for. */

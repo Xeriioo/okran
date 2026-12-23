@@ -1,8 +1,8 @@
-//! `tess ls`, `tess edit` and `tess rm`: the signed-in account's own shares.
+//! `okran ls`, `okran edit` and `okran rm`: the signed-in account's own shares.
 
 use std::fmt::Write as _;
 
-use tessera_crypto::ShareKey;
+use okran_crypto::ShareKey;
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use unicode_width::UnicodeWidthStr;
 
@@ -99,7 +99,7 @@ pub(crate) fn name(share: &OwnShare) -> String {
     if share.kind.as_deref() == Some("link") {
         return "(link)".to_owned();
     }
-    // A folder sent whole, from the web page or `tess send <dir>`: every name
+    // A folder sent whole, from the web page or `okran send <dir>`: every name
     // starts with the folder's, and the folder is what the person sent.
     if share.files.len() > 1
         && let Some((folder, _)) = share

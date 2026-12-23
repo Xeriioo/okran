@@ -38,7 +38,7 @@ const PREFIX: usize = 5;
 /// `password_breached` when the password is in the list. Never otherwise: if
 /// the service is unreachable, answers oddly or is too slow, the password is
 /// accepted.
-pub async fn refuse_if_breached(state: &AppState, password: &tessera_core::Password) -> Result<()> {
+pub async fn refuse_if_breached(state: &AppState, password: &okran_core::Password) -> Result<()> {
     let config = state.config().auth.pwned.clone();
     if !config.enabled {
         return Ok(());
@@ -91,7 +91,7 @@ async fn lookup(base: &str, prefix: &str) -> Result<String, reqwest::Error> {
         .timeout(TIMEOUT)
         .build()?
         .get(format!("{}/range/{prefix}", base.trim_end_matches('/')))
-        .header("user-agent", concat!("tessera/", env!("CARGO_PKG_VERSION")))
+        .header("user-agent", concat!("okran/", env!("CARGO_PKG_VERSION")))
         // Responses are padded with never-breached hashes, so the response size
         // reveals nothing about how many real matches it holds.
         .header("add-padding", "true")

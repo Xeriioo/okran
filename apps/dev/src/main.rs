@@ -1,4 +1,4 @@
-//! `tessera-dev`: stand-ins for the outside services Tessera talks to.
+//! `okran-dev`: stand-ins for the outside services Okran talks to.
 //!
 //! Signing in with an identity provider, with GitHub, and scanning uploads all
 //! need a real service and a real secret to try out. This starts local fakes
@@ -29,8 +29,8 @@ const GITHUB_PORT: u16 = 9102;
 const SCANNER_PORT: u16 = 9103;
 
 /// What every fake accepts as a client, and what the server is told to send.
-const CLIENT_ID: &str = "tessera-dev";
-const CLIENT_SECRET: &str = "tessera-dev-secret";
+const CLIENT_ID: &str = "okran-dev";
+const CLIENT_SECRET: &str = "okran-dev-secret";
 
 /// Where the settings go, relative to where the command is run.
 const ENV_FILE: &str = ".dev/fakes.env";
@@ -47,19 +47,18 @@ async fn main() -> std::io::Result<()> {
     let scanner = format!("http://127.0.0.1:{SCANNER_PORT}/scan");
 
     let settings = [
-        ("TESSERA_SERVER__PUBLIC_URL", public_url.as_str()),
-        ("TESSERA_AUTH__OIDC__ISSUER", oidc.as_str()),
-        ("TESSERA_AUTH__OIDC__CLIENT_ID", CLIENT_ID),
-        ("TESSERA_AUTH__OIDC__CLIENT_SECRET", CLIENT_SECRET),
-        ("TESSERA_AUTH__GITHUB__CLIENT_ID", CLIENT_ID),
-        ("TESSERA_AUTH__GITHUB__CLIENT_SECRET", CLIENT_SECRET),
-        ("TESSERA_AUTH__GITHUB__BASE_URL", github.as_str()),
-        ("TESSERA_SCAN__URL", scanner.as_str()),
-        ("TESSERA_SCAN__AUTHORIZATION", "Bearer tessera-dev"),
+        ("OKRAN_SERVER__PUBLIC_URL", public_url.as_str()),
+        ("OKRAN_AUTH__OIDC__ISSUER", oidc.as_str()),
+        ("OKRAN_AUTH__OIDC__CLIENT_ID", CLIENT_ID),
+        ("OKRAN_AUTH__OIDC__CLIENT_SECRET", CLIENT_SECRET),
+        ("OKRAN_AUTH__GITHUB__CLIENT_ID", CLIENT_ID),
+        ("OKRAN_AUTH__GITHUB__CLIENT_SECRET", CLIENT_SECRET),
+        ("OKRAN_AUTH__GITHUB__BASE_URL", github.as_str()),
+        ("OKRAN_SCAN__URL", scanner.as_str()),
+        ("OKRAN_SCAN__AUTHORIZATION", "Bearer okran-dev"),
     ];
-    let mut file = String::from(
-        "# Written by tessera-dev. Points a server at the local fakes; see apps/dev.\n",
-    );
+    let mut file =
+        String::from("# Written by okran-dev. Points a server at the local fakes; see apps/dev.\n");
     // Quoted, because one value has a space in it and the file is read with
     // the shell's `.`. None of them has a quote of its own.
     for (name, value) in settings {

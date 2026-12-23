@@ -6,7 +6,7 @@
 
 set -euo pipefail
 
-STATE_DIR=${STATE_DIR:-/tmp/tessera-bundle-size}
+STATE_DIR=${STATE_DIR:-/tmp/okran-bundle-size}
 REPORT=${REPORT:-$STATE_DIR/report.md}
 REV=${GITHUB_SHA:-unknown}
 
@@ -28,7 +28,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
 fi
 
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
-  delim="TESSERA_REPORT_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  delim="OKRAN_REPORT_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
   {
     echo "report<<$delim"
     cat "$REPORT"

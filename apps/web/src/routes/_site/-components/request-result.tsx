@@ -1,5 +1,5 @@
+import { Button, buttonVariants } from "@okran/ui/components/button";
 import { Link } from "@tanstack/react-router";
-import { Button, buttonVariants } from "@tessera/ui/components/button";
 import { RotateCcw } from "lucide-react";
 
 import { AnimatedQRCode } from "@/components/animated-qr-code";

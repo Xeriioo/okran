@@ -1,5 +1,5 @@
 ---
-name: Tessera
+name: Okran
 description: Anonymous file courier with fast, frictionless ephemeral sharing
 colors:
   primary: "hsl(var(--primary))"
@@ -83,13 +83,13 @@ components:
     padding: "6px 8px"
 ---
 
-# Design System: Tessera
+# Design System: Okran
 
 ## Overview
 
 **Creative North Star: "Fast & Frictionless"**
 
-Tessera's interface prioritizes speed and ease above all else. Every interaction removes friction: uploads take seconds, no account required, sharing is instant. The visual system reflects this velocity—clean, minimal, and purposeful. Motion and selective color accents create moments of delight without cluttering the core flow. Typography and spacing follow a tight rhythm that guides the eye without decoration. The overall aesthetic is modern and minimal, with professional polish and careful attention to responsive behavior across all devices.
+Okran's interface prioritizes speed and ease above all else. Every interaction removes friction: uploads take seconds, no account required, sharing is instant. The visual system reflects this velocity—clean, minimal, and purposeful. Motion and selective color accents create moments of delight without cluttering the core flow. Typography and spacing follow a tight rhythm that guides the eye without decoration. The overall aesthetic is modern and minimal, with professional polish and careful attention to responsive behavior across all devices.
 
 **Key Characteristics:**
 
@@ -136,7 +136,7 @@ A neutral-forward palette with a single primary accent and supporting semantic c
 
 **Display Font:** Inter Variable (with Inter fallback) **Scale Ratio:** Consistent sizing across display, heading, title, body, and label roles
 
-**Character:** Modern, clean, and utilitarian. Inter's neutral personality suits Tessera's focus on content over decoration. The typeface supports accessibility through clear letterforms and excellent readability at all sizes.
+**Character:** Modern, clean, and utilitarian. Inter's neutral personality suits Okran's focus on content over decoration. The typeface supports accessibility through clear letterforms and excellent readability at all sizes.
 
 ### Hierarchy
 
@@ -152,7 +152,7 @@ A neutral-forward palette with a single primary accent and supporting semantic c
 
 ## Layout
 
-Tessera uses a flexible, responsive grid system built on Tailwind's spacing scale. Spacing follows a consistent rhythm: 4px (xs), 8px (sm), 16px (md), 24px (lg), 32px (xl). Cards and containers use a CSS custom property `--card-spacing` (default 16px, reduced to 12px on small variants) to unify internal padding.
+Okran uses a flexible, responsive grid system built on Tailwind's spacing scale. Spacing follows a consistent rhythm: 4px (xs), 8px (sm), 16px (md), 24px (lg), 32px (xl). Cards and containers use a CSS custom property `--card-spacing` (default 16px, reduced to 12px on small variants) to unify internal padding.
 
 **Responsive Behavior:** The interface is mobile-first and works equally well on all screen sizes. Button sizes, typography scale via clamp(), and spacing adjust naturally without media-query breakpoints where possible. Touch targets are always ≥ 24px (except icons at 20px minimum).
 
@@ -160,7 +160,7 @@ Tessera uses a flexible, responsive grid system built on Tailwind's spacing scal
 
 ## Elevation & Depth
 
-Tessera uses minimal shadows and prefers tonal layering. Depth is conveyed primarily through:
+Okran uses minimal shadows and prefers tonal layering. Depth is conveyed primarily through:
 
 - **Tonal differentiation**: Card backgrounds are distinct from page background via the `card` color token.
 - **Borders**: Subtle borders (border-foreground/10 opacity) separate surfaces without visual noise.
@@ -169,7 +169,7 @@ Tessera uses minimal shadows and prefers tonal layering. Depth is conveyed prima
 ### Shadow Vocabulary
 
 - **No default shadows.** The interface is flat by default, relying on color and borders for depth. Hover states may use subtle color shifts (opacity changes via color-mix or hover:bg-opacity) rather than shadows.
-- **No gradients or glows.** Public pages sit on one flat `muted/50` surface; the ticket shape carries the identity.
+- **No gradients or glows.** Public pages sit on one flat `muted/50` surface; the dots carry the identity, and the logo is a sun over them.
 
 ## Shapes
 

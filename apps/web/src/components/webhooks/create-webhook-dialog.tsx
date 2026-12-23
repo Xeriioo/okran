@@ -1,13 +1,12 @@
-import { IconCheck, IconCopy } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { Checkbox } from "@tessera/ui/components/checkbox";
+import { Button } from "@okran/ui/components/button";
+import { Checkbox } from "@okran/ui/components/checkbox";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -15,7 +14,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -23,7 +22,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
+import { IconCheck, IconCopy } from "@tabler/icons-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
@@ -136,7 +136,7 @@ function CreateForm({
             inputMode="url"
             maxLength={MAX_URL_LENGTH}
             onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://example.com/hooks/tessera"
+            placeholder="https://example.com/hooks/okran"
             type="url"
             value={url}
           />

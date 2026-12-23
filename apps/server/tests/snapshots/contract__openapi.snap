@@ -652,7 +652,7 @@ expression: document
           },
           "url": {
             "description": "Where it is. Sealed before it is stored.\n\nFor S3, GCS and Azure the credentials go in `options`: `object_store`\ntakes only the bucket from an `s3://` URL and ignores a `key:secret@`.",
-            "example": "s3://my-bucket/tessera",
+            "example": "s3://my-bucket/okran",
             "type": "string"
           }
         },
@@ -727,7 +727,7 @@ expression: document
           },
           "url": {
             "description": "Where it is, without credentials: no user, password, query or\nfragment. A local directory is its path.",
-            "example": "s3://my-bucket/tessera",
+            "example": "s3://my-bucket/okran",
             "type": "string"
           },
           "used_bytes": {
@@ -843,7 +843,7 @@ expression: document
             "type": "boolean"
           },
           "appearance": {
-            "description": "The look a visitor gets before choosing one: `mode`, `theme` and\n`accent`, named as in `GET /me/preferences`, always all three. For a\nclient that draws its own screen, such as `tess ui`, to match the site.",
+            "description": "The look a visitor gets before choosing one: `mode`, `theme` and\n`accent`, named as in `GET /me/preferences`, always all three. For a\nclient that draws its own screen, such as `okran ui`, to match the site.",
             "type": "object"
           },
           "code_length": {
@@ -1427,7 +1427,7 @@ expression: document
           },
           "url": {
             "description": "Where to send events. `http` or `https`; an account's must be a public\naddress.",
-            "example": "https://example.com/hooks/tessera",
+            "example": "https://example.com/hooks/okran",
             "type": "string"
           }
         },
@@ -1813,8 +1813,8 @@ expression: document
         "description": "Body of `POST /auth/device`.",
         "properties": {
           "client_name": {
-            "description": "What the program calls itself, such as `tessera CLI on laptop`. Shown on\nthe approval page and used as the token's name.",
-            "example": "tessera CLI on laptop",
+            "description": "What the program calls itself, such as `okran CLI on laptop`. Shown on\nthe approval page and used as the token's name.",
+            "example": "okran CLI on laptop",
             "type": "string"
           }
         },
@@ -1944,7 +1944,7 @@ expression: document
           },
           "target": {
             "description": "The module that logged it.",
-            "example": "tessera_server::scan",
+            "example": "okran_server::scan",
             "type": "string"
           },
           "time": {
@@ -2741,7 +2741,7 @@ expression: document
         "properties": {
           "client_name": {
             "description": "What the program says it is. Its own claim, not checked.",
-            "example": "tessera CLI on laptop",
+            "example": "okran CLI on laptop",
             "type": "string"
           },
           "created_at": {
@@ -3366,7 +3366,7 @@ expression: document
           },
           "url": {
             "description": "Where it is. Sealed before it is stored.\n\nWithout credentials, here or in `options`, the stored ones are kept,\nas long as the backend stays on the same store: same scheme, same\nserver, same options. Moving to another bucket keeps them; moving to\nanother endpoint is refused until credentials are sent.",
-            "example": "s3://my-bucket/tessera",
+            "example": "s3://my-bucket/okran",
             "type": "string"
           }
         },
@@ -4634,7 +4634,7 @@ expression: document
           },
           "uri": {
             "description": "The `otpauth://` link, for a client to draw as a QR code.",
-            "example": "otpauth://totp/Tessera:alice?secret=JBSWY3DPEHPK3PXP&issuer=Tessera",
+            "example": "otpauth://totp/Okran:alice?secret=JBSWY3DPEHPK3PXP&issuer=Okran",
             "type": "string"
           }
         },
@@ -4942,7 +4942,7 @@ expression: document
           },
           "url": {
             "description": "Where events are sent.",
-            "example": "https://example.com/hooks/tessera",
+            "example": "https://example.com/hooks/okran",
             "type": "string"
           }
         },
@@ -4973,7 +4973,7 @@ expression: document
   },
   "info": {
     "description": "Anonymous file courier. Upload a file or a note, hand out a retrieval code, and the payload destroys itself once it expires or runs out of retrievals.",
-    "title": "Tessera API",
+    "title": "Okran API",
     "version": "[version]"
   },
   "openapi": "3.1.0",

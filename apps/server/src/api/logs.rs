@@ -21,8 +21,8 @@ use axum::{
     http::{HeaderValue, header},
     response::{IntoResponse as _, Response, sse::Event},
 };
+use okran_core::Permission;
 use serde::{Deserialize, Serialize};
-use tessera_core::Permission;
 use time::{Date, OffsetDateTime, format_description::well_known::Rfc3339};
 use utoipa::{IntoParams, ToSchema};
 
@@ -295,7 +295,7 @@ pub async fn download(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Err(Error::NotFound),
         Err(error) => return Err(error.into()),
     };
-    let disposition = format!("attachment; filename=\"tessera-{}.jsonl\"", day_name(date));
+    let disposition = format!("attachment; filename=\"okran-{}.jsonl\"", day_name(date));
     let mut response = Body::from_stream(tokio_util::io::ReaderStream::new(file)).into_response();
     let headers = response.headers_mut();
     headers.insert(

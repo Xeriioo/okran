@@ -1,10 +1,10 @@
+import { toast } from "@okran/ui/components/toast";
 import {
   skipToken,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { toast } from "@tessera/ui/components/toast";
 import { useEffect } from "react";
 
 import { apiErrorMessage } from "@/lib/api-error";

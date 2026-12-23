@@ -1,0 +1,44 @@
+# systemd unit for an okran server that is not in a container.
+#
+# Install:
+#   install -m 0755 okran-server /usr/local/bin/
+#   install -d -o okran -g okran /var/lib/okran
+#   install -m 0600 okran.env /etc/okran/okran.env
+#   systemctl enable --now okran
+#
+# Everything this file does not set lives in the admin panel, or in
+# `okran-server settings set` when there is no panel.
+
+[Unit]
+Description=okran — a self-hosted file courier
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=okran
+Group=okran
+
+# The settings a running server cannot pick up. See okran.personal.env.example
+# or okran.public.env.example for what belongs in here and what does not.
+#
+# `-` so the unit still starts when the file is absent: an instance configured
+# entirely from the panel needs nothing here beyond the database URL, and a
+# missing file should say "nothing came from it" rather than refusing to boot.
+EnvironmentFile=-/etc/okran/okran.env
+
+WorkingDirectory=/var/lib/okran
+ExecStart=/usr/local/bin/okran-server
+
+Restart=on-failure
+RestartSec=5s
+
+# It writes to its data directory and nowhere else.
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/okran
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

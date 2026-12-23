@@ -1,5 +1,5 @@
-extName: Tessera
-extDescription: どのページでも右クリックで、画像・リンク・選択したテキストを Tessera にアップロードできます。
+extName: Okran
+extDescription: どのページでも右クリックで、画像・リンク・選択したテキストを Okran にアップロードできます。
 
 common:
   copied: リンクをコピーしました
@@ -8,7 +8,7 @@ common:
   loading: 読み込み中…
 
 menu:
-  root: Tessera にアップロード
+  root: Okran にアップロード
   uploadImage: この画像をアップロード
   uploadVideo: この動画をアップロード
   uploadAudio: この音声をアップロード
@@ -48,7 +48,7 @@ signOut:
 
 errors:
   noServerTitle: サーバーが未設定です
-  noServer: 先に拡張機能の設定で Tessera の URL を入力してください。
+  noServer: 先に拡張機能の設定で Okran の URL を入力してください。
   signInRequired: このサーバーは匿名アップロードを受け付けていません。先にログインしてください。
   network: サーバーに接続できません。URL とネットワーク接続を確認してください。
   mediaBlocked: このサイトからファイルを取得できませんでした。拡張機能の設定で「任意のサイトからメディアを取得」を有効にしてから再試行してください。
@@ -72,7 +72,7 @@ expiry:
 
 popup:
   noServer: サーバーが未設定です
-  noServerHint: Tessera の URL を入力すると、右クリックメニューからアップロードできます。
+  noServerHint: Okran の URL を入力すると、右クリックメニューからアップロードできます。
   openSettings: 設定を開く
   openSite: サイトを開く
   openAdmin: 管理画面を開く
@@ -102,17 +102,17 @@ shares:
   deleteFailed: 共有を削除できませんでした
 
 options:
-  title: Tessera 拡張機能の設定
+  title: Okran 拡張機能の設定
   subtitle: アップロード先のサーバーと、右クリックでアップロードするときの既定の動作を設定します。
   serverTitle: サーバー
-  serverDescription: Tessera の URL です。保存時に、拡張機能がこの URL に接続することを許可するかブラウザが確認します。
+  serverDescription: Okran の URL です。保存時に、拡張機能がこの URL に接続することを許可するかブラウザが確認します。
   serverSave: 保存して接続
   serverConnectedTo: "$1 に接続済み"
   serverConnecting: "$1 に接続中…"
   serverConnectingButton: 接続中…
   serverFailedAt: "$1 に接続できません:$2"
-  serverNotTessera: この URL は Tessera として応答しません。サーバーのトップページの URL か確認してください。
-  serverDetails: Tessera $1 · $2 · $3
+  serverNotOkran: この URL は Okran として応答しません。サーバーのトップページの URL か確認してください。
+  serverDetails: Okran $1 · $2 · $3
   serverInvalid: 有効な URL ではありません
   serverPermissionDenied: この URL に接続する権限が許可されませんでした。
   serverNoPermission: 拡張機能にこのサーバーへ接続する権限がありません。

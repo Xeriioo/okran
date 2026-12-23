@@ -1,8 +1,8 @@
-import { MIN_PASSWORD_LENGTH } from "@tessera/crypto";
-import { Input } from "@tessera/ui/components/input";
-import { Label } from "@tessera/ui/components/label";
-import { Switch } from "@tessera/ui/components/switch";
-import type { EncryptionChoice } from "@tessera/upload";
+import { MIN_PASSWORD_LENGTH } from "@okran/crypto";
+import { Input } from "@okran/ui/components/input";
+import { Label } from "@okran/ui/components/label";
+import { Switch } from "@okran/ui/components/switch";
+import type { EncryptionChoice } from "@okran/upload";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 

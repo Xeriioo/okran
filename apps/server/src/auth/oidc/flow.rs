@@ -210,7 +210,7 @@ mod tests {
         Leaving {
             provider: "oidc",
             authorize,
-            client_id: "tessera",
+            client_id: "okran",
             scopes,
             config,
             wants_nonce: true,
@@ -223,9 +223,9 @@ mod tests {
 
     fn config() -> Config {
         let mut config = Config::default();
-        config.server.public_url = "https://tessera.example/".to_owned();
+        config.server.public_url = "https://okran.example/".to_owned();
         config.auth.oidc.issuer = "https://id.example".to_owned();
-        config.auth.oidc.client_id = "tessera".to_owned();
+        config.auth.oidc.client_id = "okran".to_owned();
         config
     }
 
@@ -271,9 +271,9 @@ mod tests {
 
         for pair in [
             "response_type=code",
-            "client_id=tessera",
+            "client_id=okran",
             "code_challenge_method=S256",
-            "redirect_uri=https%3A%2F%2Ftessera.example%2Fapi%2Fv1%2Fauth%2Foidc%2Fcallback",
+            "redirect_uri=https%3A%2F%2Fokran.example%2Fapi%2Fv1%2Fauth%2Foidc%2Fcallback",
         ] {
             assert!(
                 start.url.contains(pair),
@@ -318,11 +318,11 @@ mod tests {
     #[test]
     fn a_trailing_slash_does_not_double_up() {
         let mut config = config();
-        config.server.public_url = "https://tessera.example/".to_owned();
+        config.server.public_url = "https://okran.example/".to_owned();
 
         assert_eq!(
             redirect_uri(&config, "oidc").expect("a redirect uri"),
-            "https://tessera.example/api/v1/auth/oidc/callback"
+            "https://okran.example/api/v1/auth/oidc/callback"
         );
     }
 
@@ -345,7 +345,7 @@ mod tests {
         assert!(start.url.contains(&format!("state={}", start.state)));
         assert!(start.url.contains("code_challenge_method=S256"));
         assert!(start.url.contains(
-            "redirect_uri=https%3A%2F%2Ftessera.example%2Fapi%2Fv1%2Fauth%2Fgithub%2Fcallback"
+            "redirect_uri=https%3A%2F%2Fokran.example%2Fapi%2Fv1%2Fauth%2Fgithub%2Fcallback"
         ));
     }
 

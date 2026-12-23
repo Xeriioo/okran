@@ -1,5 +1,5 @@
+import { Button } from "@okran/ui/components/button";
 import { IconCheck, IconCopy } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
 import { useEffect, useRef, useState } from "react";
 
 import { copyText } from "@/lib/copy-text";

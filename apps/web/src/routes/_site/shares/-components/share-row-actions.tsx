@@ -1,9 +1,9 @@
+import { Button } from "@okran/ui/components/button";
 import {
   IconAdjustmentsHorizontal,
   IconExternalLink,
   IconTrash,
 } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
 
 import * as m from "@/paraglide/messages";
 

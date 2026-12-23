@@ -1,7 +1,7 @@
 import "@/assets/main.css";
+import { ThemeProvider } from "@okran/ui/components/theme-provider";
+import { Toaster } from "@okran/ui/components/toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider } from "@tessera/ui/components/theme-provider";
-import { Toaster } from "@tessera/ui/components/toast";
 import { StrictMode } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { createRoot } from "react-dom/client";

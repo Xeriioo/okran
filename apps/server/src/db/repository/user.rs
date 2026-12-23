@@ -2,7 +2,7 @@
 //!
 //! # Where the boundary is paid for
 //!
-//! The workspace keeps domain types in `tessera-core` and storage types here,
+//! The workspace keeps domain types in `okran-core` and storage types here,
 //! so something has to translate. That is [`User::from_model`], and it is
 //! fallible by design.
 //!
@@ -15,11 +15,11 @@
 //! That is what the two-crate split costs: roughly forty mechanical lines per
 //! table.
 
+use okran_core::{AccountState, DomainError, EmailAddress, RoleId, UserId, Username};
 use sea_orm::{
     ActiveValue::Set, ColumnTrait as _, ConnectionTrait, DatabaseConnection, EntityTrait as _,
     PaginatorTrait as _, QueryFilter as _, QueryOrder as _, QuerySelect as _, sea_query,
 };
-use tessera_core::{AccountState, DomainError, EmailAddress, RoleId, UserId, Username};
 use time::OffsetDateTime;
 
 use crate::db::{
@@ -558,7 +558,7 @@ impl UserRepository {
         by: UserId,
         now: OffsetDateTime,
     ) -> Result<bool, UserRepositoryError> {
-        let (name, email) = tessera_core::tombstone(id);
+        let (name, email) = okran_core::tombstone(id);
         let transaction = crate::db::begin_write(&self.connection).await?;
         let result = UserEntity::update_many()
             .col_expr(user::Column::State, AccountState::Deleted.as_str().into())
@@ -843,7 +843,7 @@ mod tests {
         RoleId::parse(RoleId::MEMBER).expect("the seeded id is valid")
     }
 
-    use tessera_core::{DomainError, Password, PasswordPolicy};
+    use okran_core::{DomainError, Password, PasswordPolicy};
 
     use super::*;
     use crate::config::DatabaseConfig;

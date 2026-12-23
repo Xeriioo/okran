@@ -1,19 +1,19 @@
 [package]
-name = "tessera-server"
-description = "Tessera — anonymous file courier backend (single-binary Rust monolith)"
+name = "okran-server"
+description = "Okran — anonymous file courier backend (single-binary Rust monolith)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "tessera-server"
+name = "okran-server"
 path = "src/main.rs"
 
 # Emits the OpenAPI contract. Kept as a separate binary so the contract can be
 # regenerated in CI without booting a database or a storage backend.
 [[bin]]
-name = "tessera-openapi"
+name = "okran-openapi"
 path = "src/bin/openapi.rs"
 
 [[bench]]
@@ -96,7 +96,7 @@ email = [
 ]
 
 [dependencies]
-tessera-core = { workspace = true }
+okran-core = { workspace = true }
 
 # Optional; see the `email` feature for why it is not on by default.
 lettre = { version = "0.11", default-features = false, optional = true }

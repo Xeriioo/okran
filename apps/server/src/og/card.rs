@@ -234,15 +234,11 @@ fn tile(shapes: &str, size: u32) -> String {
     )
 }
 
-/// The ticket from the web app's `logo.tsx`, in one colour.
-///
-/// The slashes and the perforation are holes in the page's logo and painted in the ground's colour
-/// here, which on a flat ground is the same thing.
+/// The sun over the sea of dots, from the web app's `logo.tsx`, with the third row it has room for.
 fn logo() -> String {
     format!(
-        r#"<svg width="60" height="60" viewBox="40 40 432 432"><g transform="rotate(-12 256 256)"><path fill="{text}" d="M92 160 H420 A28 28 0 0 1 448 188 V222 A34 34 0 0 0 448 290 V324 A28 28 0 0 1 420 352 H92 A28 28 0 0 1 64 324 V290 A34 34 0 0 0 64 222 V188 A28 28 0 0 1 92 160 Z"/><g fill="{ground}"><rect height="22" rx="8" width="16" x="332" y="175"/><rect height="22" rx="8" width="16" x="332" y="214"/><rect height="22" rx="8" width="16" x="332" y="253"/><rect height="22" rx="8" width="16" x="332" y="292"/><rect height="22" rx="8" width="16" x="332" y="331"/><path d="M118 304 L156 208 H186 L148 304 Z"/><path d="M170 304 L208 208 H238 L200 304 Z"/><path d="M222 304 L260 208 H290 L252 304 Z"/></g></g></svg>"#,
+        r#"<svg width="60" height="60" viewBox="40 40 432 432"><g fill="{text}"><path d="M48 256a208 208 0 0 1 416 0Z"/><circle cx="88" cy="312" r="31"/><circle cx="172" cy="312" r="31"/><circle cx="256" cy="312" r="31"/><circle cx="340" cy="312" r="31"/><circle cx="424" cy="312" r="31"/><circle cx="130" cy="378" r="23"/><circle cx="214" cy="378" r="23"/><circle cx="298" cy="378" r="23"/><circle cx="382" cy="378" r="23"/><circle cx="172" cy="434" r="15"/><circle cx="256" cy="434" r="15"/><circle cx="340" cy="434" r="15"/></g></svg>"#,
         text = ink::TEXT,
-        ground = ink::PANEL,
     )
 }
 

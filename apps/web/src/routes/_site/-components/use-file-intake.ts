@@ -1,4 +1,4 @@
-import type { FileEntry } from "@tessera/upload";
+import type { FileEntry } from "@okran/upload";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { entriesFromDataTransfer } from "./file-picker";

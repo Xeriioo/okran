@@ -1,6 +1,6 @@
-import { api } from "@tessera/api";
-import type { components } from "@tessera/api/schema";
-import { passwordHeader } from "@tessera/upload";
+import { api } from "@okran/api";
+import type { components } from "@okran/api/schema";
+import { passwordHeader } from "@okran/upload";
 
 export type Review = components["schemas"]["ReviewResponse"];
 export type Comment = components["schemas"]["CommentResponse"];

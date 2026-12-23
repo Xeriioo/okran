@@ -1,3 +1,7 @@
+import type { components } from "@okran/api/schema";
+import { useSession } from "@okran/auth/hooks";
+import { Button } from "@okran/ui/components/button";
+import { cn } from "@okran/ui/lib/utils";
 import {
   IconPencil,
   IconPlus,
@@ -5,10 +9,6 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import { createFileRoute } from "@tanstack/react-router";
-import type { components } from "@tessera/api/schema";
-import { useSession } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
-import { cn } from "@tessera/ui/lib/utils";
 import { Fragment, useState } from "react";
 
 import { ACTION, ROW_BUTTON } from "@/components/admin/controls";

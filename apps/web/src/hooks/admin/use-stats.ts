@@ -1,9 +1,9 @@
+import { api } from "@okran/api";
 import {
   keepPreviousData,
   queryOptions,
   useQuery,
 } from "@tanstack/react-query";
-import { api } from "@tessera/api";
 
 import { adminKeys } from "./keys";
 

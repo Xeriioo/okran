@@ -255,7 +255,7 @@ fn discord_body(message: &Message<'_>) -> Value {
         }
     }
     json!({
-        "username": "Tessera",
+        "username": "Okran",
         "embeds": [{
             "title": title,
             "description": format!("{}\n`{}`", name(share, content), share.code.as_str()),

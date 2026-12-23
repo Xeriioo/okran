@@ -1,4 +1,4 @@
-import { InputOTPGroup, InputOTPSlot } from "@tessera/ui/components/input-otp";
+import { InputOTPGroup, InputOTPSlot } from "@okran/ui/components/input-otp";
 
 /** Codes are read off another screen, so they are split in groups of four, as a phone number is. */
 const GROUP = 4;

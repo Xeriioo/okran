@@ -1,4 +1,4 @@
-import { toast } from "@tessera/ui/components/toast";
+import { toast } from "@okran/ui/components/toast";
 
 /** A failure as a toast: what was being tried, and what the error said. */
 export function toastError(title: string, error: unknown): void {

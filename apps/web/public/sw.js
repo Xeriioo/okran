@@ -28,7 +28,7 @@ const SHARE_STORE = "payloads";
 /** A share nobody picked up (the tab was closed first) is dropped after this. */
 const SHARE_TTL_MS = 24 * 60 * 60 * 1000;
 
-const CACHE = "tessera-v1";
+const CACHE = "okran-v1";
 const SHELL = "/";
 /** Old hashed chunks pile up across deployments; past this, the oldest go. */
 const MAX_CACHED_ASSETS = 300;
@@ -54,7 +54,7 @@ self.addEventListener("activate", (event) => {
       const names = await caches.keys();
       await Promise.all(
         names
-          .filter((name) => name.startsWith("tessera-") && name !== CACHE)
+          .filter((name) => /^(?:okran|tessera)-/u.test(name) && name !== CACHE)
           .map((name) => caches.delete(name))
       );
       await self.clients.claim();

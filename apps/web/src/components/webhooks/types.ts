@@ -1,4 +1,4 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 
 export type Webhook = components["schemas"]["WebhookResponse"];
 export type CreatedWebhook = components["schemas"]["CreatedWebhookResponse"];

@@ -1,11 +1,11 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
+import { cn } from "@okran/ui/lib/utils";
 import {
   IconSelector,
   IconCheck,
   IconChevronUp,
   IconChevronDown,
 } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 import * as React from "react";
 
 const Select = SelectPrimitive.Root;

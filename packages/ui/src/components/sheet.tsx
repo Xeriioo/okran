@@ -1,9 +1,9 @@
 "use client";
 
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
+import { Button } from "@okran/ui/components/button";
+import { cn } from "@okran/ui/lib/utils";
 import { IconX } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { cn } from "@tessera/ui/lib/utils";
 import * as React from "react";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {

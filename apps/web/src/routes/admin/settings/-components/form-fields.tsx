@@ -4,8 +4,8 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   Select,
   SelectContent,
@@ -13,10 +13,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
-import { Switch } from "@tessera/ui/components/switch";
-import { Textarea } from "@tessera/ui/components/textarea";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/select";
+import { Switch } from "@okran/ui/components/switch";
+import { Textarea } from "@okran/ui/components/textarea";
+import { cn } from "@okran/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { ControllerRenderProps, FieldValues, Path } from "react-hook-form";
 

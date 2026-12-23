@@ -1,6 +1,6 @@
+import { sessionQueryOptions } from "@okran/auth/hooks";
 import type { QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
-import { sessionQueryOptions } from "@tessera/auth/hooks";
 
 import { capabilitiesQueryOptions } from "@/hooks/use-capabilities";
 

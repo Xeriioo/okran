@@ -41,7 +41,7 @@ async fn start(app: &TestApp) -> (String, String) {
                 Method::POST,
                 "/api/v1/auth/device",
                 Auth::None,
-                &serde_json::json!({ "client_name": "tessera CLI on laptop" }),
+                &serde_json::json!({ "client_name": "okran CLI on laptop" }),
             )
             .await,
             StatusCode::CREATED,
@@ -104,7 +104,7 @@ async fn an_approved_program_gets_a_token_once() {
         .await,
     )
     .await;
-    assert_eq!(pending["client_name"], "tessera CLI on laptop");
+    assert_eq!(pending["client_name"], "okran CLI on laptop");
     assert_eq!(pending["user_code"], user_code.as_str());
 
     expect_status(
@@ -120,7 +120,7 @@ async fn an_approved_program_gets_a_token_once() {
 
     let issued =
         body_json(expect_status(poll(&app, &device_code).await, StatusCode::OK).await).await;
-    assert_eq!(issued["name"], "tessera CLI on laptop");
+    assert_eq!(issued["name"], "okran CLI on laptop");
     let mut permissions = issued["permissions"]
         .as_array()
         .expect("permissions")

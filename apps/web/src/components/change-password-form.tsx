@@ -1,11 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useChangePassword } from "@okran/auth/hooks";
+import { Button } from "@okran/ui/components/button";
+import { Field, FieldError, FieldLabel } from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
+import { toast } from "@okran/ui/components/toast";
+import { cn } from "@okran/ui/lib/utils";
 import { IconDeviceFloppy } from "@tabler/icons-react";
-import { useChangePassword } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
-import { Field, FieldError, FieldLabel } from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
-import { toast } from "@tessera/ui/components/toast";
-import { cn } from "@tessera/ui/lib/utils";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";

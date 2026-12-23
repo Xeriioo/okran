@@ -1,11 +1,11 @@
+import { ThemeProvider } from "@okran/ui/components/theme-provider";
+import { Toaster } from "@okran/ui/components/toast";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   HeadContent,
   Outlet,
   createRootRouteWithContext,
 } from "@tanstack/react-router";
-import { ThemeProvider } from "@tessera/ui/components/theme-provider";
-import { Toaster } from "@tessera/ui/components/toast";
 import { lazy, Suspense, useEffect, useSyncExternalStore } from "react";
 
 import { AppearanceSync } from "@/components/appearance-sync";
@@ -33,7 +33,7 @@ const TanStackRouterDevtools = import.meta.env.PROD
 
 /**
  * Carries the QueryClient so route `beforeLoad`/`loader` hooks can read or
- * prefetch query state (e.g. the session query from `@tessera/auth/hooks`), to
+ * prefetch query state (e.g. the session query from `@okran/auth/hooks`), to
  * gate a route on `isAuthenticated` without a separate auth store.
  */
 export interface RouterAppContext {

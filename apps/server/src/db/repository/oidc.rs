@@ -3,10 +3,10 @@
 //! Both tables exist because a provider's answer arrives as a request we did
 //! not make, and both tie that request back to one we did.
 
+use okran_core::UserId;
 use sea_orm::{
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, QueryFilter as _, QueryOrder as _, Set,
 };
-use tessera_core::UserId;
 use time::OffsetDateTime;
 
 use crate::{
@@ -268,7 +268,7 @@ impl OidcRepository {
 
 #[cfg(test)]
 mod tests {
-    use tessera_core::{AccountState, EmailAddress, RoleId, Username};
+    use okran_core::{AccountState, EmailAddress, RoleId, Username};
     use time::Duration;
 
     use super::*;

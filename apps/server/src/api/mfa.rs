@@ -20,8 +20,8 @@ use axum::{
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };
+use okran_core::UserId;
 use serde::{Deserialize, Serialize};
-use tessera_core::UserId;
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 
@@ -87,7 +87,7 @@ pub struct TotpSetupResponse {
     #[schema(example = "JBSWY3DPEHPK3PXP")]
     pub secret: String,
     /// The `otpauth://` link, for a client to draw as a QR code.
-    #[schema(example = "otpauth://totp/Tessera:alice?secret=JBSWY3DPEHPK3PXP&issuer=Tessera")]
+    #[schema(example = "otpauth://totp/Okran:alice?secret=JBSWY3DPEHPK3PXP&issuer=Okran")]
     pub uri: String,
 }
 
@@ -383,7 +383,7 @@ pub async fn begin_totp(
         let config = state.config();
         let title = config.site.title.trim();
         if title.is_empty() {
-            "Tessera".to_owned()
+            "Okran".to_owned()
         } else {
             title.to_owned()
         }

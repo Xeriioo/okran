@@ -1,4 +1,4 @@
-//! Tessera domain rules.
+//! Okran domain rules.
 //!
 //! # What this crate is for
 //!
@@ -29,7 +29,7 @@
 //!   parameter instead of reading it, so expiry behaviour is tested by passing a timestamp rather
 //!   than by sleeping.
 //!
-//! Persistence traits live in `tessera-server`, not here. A
+//! Persistence traits live in `okran-server`, not here. A
 //! repository is inherently `async`, and importing `async` into this crate to
 //! declare one would cost the guarantee above while buying little: the
 //! swappability such a port usually provides is already supplied by SeaORM.

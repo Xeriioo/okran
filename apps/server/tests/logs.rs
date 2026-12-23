@@ -15,7 +15,7 @@ use axum::{
 };
 use common::{Auth, TestApp, body_json, body_string, expect_status};
 use http_body_util::BodyExt as _;
-use tessera_server::log_files::FileLayer;
+use okran_server::log_files::FileLayer;
 use tracing_subscriber::layer::SubscriberExt as _;
 
 const PASSWORD: &str = "a perfectly adequate passphrase";
@@ -71,7 +71,7 @@ fn write_days(app: &TestApp) {
                 "id": format!("{day}:{}", contents.len()),
                 "time": time,
                 "level": level,
-                "target": "tessera_server",
+                "target": "okran_server",
                 "message": message,
                 "fields": { "backend": "clamd" },
             });
@@ -124,7 +124,7 @@ async fn only_an_account_holding_logs_read_may_read_the_log() {
     let member_id = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("second").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("second").expect("a name"))
         .await
         .expect("query")
         .expect("the account")
@@ -134,7 +134,7 @@ async fn only_an_account_holding_logs_read_may_read_the_log() {
             Method::PUT,
             &format!("/api/v1/admin/users/{member_id}/roles"),
             Auth::Cookie(&owner),
-            &serde_json::json!({ "role": tessera_core::RoleId::ADMIN }),
+            &serde_json::json!({ "role": okran_core::RoleId::ADMIN }),
         )
         .await,
         StatusCode::OK,
@@ -242,7 +242,7 @@ async fn a_day_is_downloaded_by_its_date_and_nothing_else() {
     );
     assert_eq!(
         response.headers()[header::CONTENT_DISPOSITION],
-        "attachment; filename=\"tessera-2026-10-18.jsonl\""
+        "attachment; filename=\"okran-2026-10-18.jsonl\""
     );
     let expected =
         std::fs::read_to_string(app.state.logs.dir().join("2026-10-18.jsonl")).expect("the file");
@@ -347,7 +347,7 @@ async fn the_sweep_keeps_only_the_days_asked_for() {
     }
     std::fs::write(dir.join("notes.txt"), "kept").expect("write stray");
 
-    tessera_server::maintenance::sweep_once(
+    okran_server::maintenance::sweep_once(
         &app.state,
         time::macros::datetime!(2026-10-19 12:00 UTC),
     )

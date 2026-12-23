@@ -1,5 +1,5 @@
-import type { Account } from "@tessera/auth/permissions";
-import { hasPermission, PERMISSIONS } from "@tessera/auth/permissions";
+import type { Account } from "@okran/auth/permissions";
+import { hasPermission, PERMISSIONS } from "@okran/auth/permissions";
 
 import * as m from "@/paraglide/messages";
 
@@ -10,8 +10,8 @@ export {
   hasPermission,
   isUnassigned,
   PERMISSIONS,
-} from "@tessera/auth/permissions";
-export type { Account, Permission } from "@tessera/auth/permissions";
+} from "@okran/auth/permissions";
+export type { Account, Permission } from "@okran/auth/permissions";
 
 /**
  * Display names of the built-in roles, translated. Custom roles have no
@@ -58,7 +58,7 @@ export function accountRoleLabel(account: Account | null | undefined): string {
 /**
  * After sign-in, the first page the user can open. A user with few permissions
  * would see a blank dashboard, so each screen has an order as well as a
- * required permission. This is the admin route table. `@tessera/auth` has a
+ * required permission. This is the admin route table. `@okran/auth` has a
  * separate list of which permissions count as admin entry
  * (`ADMIN_ENTRY_PERMISSIONS`), used by the site Header to decide whether to
  * show the admin link. Change both together: a permission missing here gets

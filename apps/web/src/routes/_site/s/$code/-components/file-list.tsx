@@ -1,6 +1,6 @@
-import { Button } from "@tessera/ui/components/button";
-import { formatBytes } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
+import { Button } from "@okran/ui/components/button";
+import { formatBytes } from "@okran/ui/lib/format";
+import { cn } from "@okran/ui/lib/utils";
 import { Download } from "lucide-react";
 
 import { reportMailedLink } from "@/lib/mailed-link";

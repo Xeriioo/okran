@@ -1,4 +1,4 @@
-import type { FileEntry } from "@tessera/upload";
+import type { FileEntry } from "@okran/upload";
 import { useRef } from "react";
 
 /** Opens the browser's file or folder picker. Render `input` once, anywhere. */

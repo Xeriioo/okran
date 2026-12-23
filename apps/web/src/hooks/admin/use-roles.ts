@@ -1,12 +1,12 @@
+import { api } from "@okran/api";
+import type { components } from "@okran/api/schema";
+import { sessionQueryOptions } from "@okran/auth/hooks";
 import {
   queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "@tessera/api";
-import type { components } from "@tessera/api/schema";
-import { sessionQueryOptions } from "@tessera/auth/hooks";
 
 import { adminKeys } from "./keys";
 

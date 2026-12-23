@@ -6,7 +6,7 @@ use argon2::{
     Algorithm, Argon2, Params, Version,
     password_hash::{PasswordHasher as _, PasswordVerifier as _},
 };
-use tessera_core::Password;
+use okran_core::Password;
 
 use crate::config::HashingConfig;
 
@@ -124,7 +124,7 @@ pub async fn verify(password: Password, stored: String) -> Result<bool, Password
 
 #[cfg(test)]
 mod tests {
-    use tessera_core::PasswordPolicy;
+    use okran_core::PasswordPolicy;
 
     use super::*;
 

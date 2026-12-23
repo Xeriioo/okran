@@ -443,7 +443,7 @@ pub(crate) enum Modal {
     /// The `[ui]` table, changed in place and saved as it changes; the row
     /// the keys are on.
     Settings(usize),
-    /// No instance yet: what tessera is, and how to sign in.
+    /// No instance yet: what okran is, and how to sign in.
     Welcome,
     /// One of the account's shares, in full.
     Share {
@@ -1421,12 +1421,12 @@ impl App {
         };
         if form.encrypt
             && !form.password.text().is_empty()
-            && form.password.text().chars().count() < tessera_crypto::MIN_PASSWORD_CHARS
+            && form.password.text().chars().count() < okran_crypto::MIN_PASSWORD_CHARS
         {
             let mut form = form;
             form.error = Some(format!(
                 "A password the key comes from needs {} characters at least",
-                tessera_crypto::MIN_PASSWORD_CHARS
+                okran_crypto::MIN_PASSWORD_CHARS
             ));
             form.focus = Field::Password;
             self.modal = Some(Modal::Send(form));
@@ -2081,7 +2081,7 @@ impl App {
         }
     }
 
-    /// Keeps the token as `tess login` does, and goes on as the account.
+    /// Keeps the token as `okran login` does, and goes on as the account.
     fn signed_in(&mut self, server: url::Url, token: String, username: &str) {
         let host = server.host_str().unwrap_or("the instance").to_owned();
         if let Err(error) = save_sign_in(&server, &token) {
@@ -2751,7 +2751,7 @@ impl Setting {
 /// Rows in the settings.
 pub(crate) const SETTINGS: usize = Setting::ALL.len();
 
-/// Saves `server` and its token as the defaults, as `tess login` does.
+/// Saves `server` and its token as the defaults, as `okran login` does.
 fn save_sign_in(server: &url::Url, token: &str) -> Result<()> {
     let path = crate::config::default_path()?;
     let mut config = crate::config::load(&path)?;

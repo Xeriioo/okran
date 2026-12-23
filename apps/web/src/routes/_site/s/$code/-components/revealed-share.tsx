@@ -1,6 +1,6 @@
-import type { components } from "@tessera/api/schema";
-import { formatBytes } from "@tessera/ui/lib/format";
-import { languageFromPath, languageLabel } from "@tessera/upload/languages";
+import type { components } from "@okran/api/schema";
+import { formatBytes } from "@okran/ui/lib/format";
+import { languageFromPath, languageLabel } from "@okran/upload/languages";
 import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 

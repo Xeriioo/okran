@@ -36,7 +36,7 @@ export function precompress(): Plugin {
     configResolved: (config) => {
       outDir = path.resolve(config.root, config.build.outDir);
     },
-    name: "tessera:precompress",
+    name: "okran:precompress",
   };
 }
 
@@ -63,7 +63,7 @@ const TEXT_FONT = /geist-latin-wght-normal-[^/]*\.woff2$/u;
 export function preloadTextFont(): Plugin {
   return {
     apply: "build",
-    name: "tessera:preload-text-font",
+    name: "okran:preload-text-font",
     transformIndexHtml: {
       handler: (_html, { bundle }) => {
         const font = Object.keys(bundle ?? {}).find((name) =>

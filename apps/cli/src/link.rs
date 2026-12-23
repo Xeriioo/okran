@@ -1,6 +1,6 @@
 //! Reading what a person pastes: a whole link, or a bare code.
 
-use tessera_crypto::ShareKey;
+use okran_crypto::ShareKey;
 use url::Url;
 
 use crate::{Error, Result};
@@ -111,7 +111,7 @@ pub fn parse(input: &str, server: Option<&Url>) -> Result<Target> {
         Place::Share(target) => Ok(target),
         Place::Request(_) => Err(Error::Usage(format!(
             "`{input}` asks for files and has none to fetch; send to it with \
-             `tess send --to {input} FILE...`"
+             `okran send --to {input} FILE...`"
         ))),
     }
 }

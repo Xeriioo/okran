@@ -1,4 +1,4 @@
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 
 /**
  * The console's in-page controls, in the shape of the site's panels: the corners of a

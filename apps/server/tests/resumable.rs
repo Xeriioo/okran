@@ -532,7 +532,7 @@ async fn an_anonymous_session_does_not_spend_a_members_quota() {
 /// empty.
 #[tokio::test]
 async fn a_resumable_upload_is_placed_like_any_other() {
-    use tessera_server::db::repository::storage_backend::StorageBackend;
+    use okran_server::db::repository::storage_backend::StorageBackend;
 
     let app = TestApp::with_backend(|backend| backend.capacity_bytes = Some(1024)).await;
     // A multipart view too, the way a real S3-shaped backend has one. Without
@@ -542,7 +542,7 @@ async fn a_resumable_upload_is_placed_like_any_other() {
     let memory = std::sync::Arc::new(object_store::memory::InMemory::new());
     let second: std::sync::Arc<dyn object_store::ObjectStore> =
         std::sync::Arc::<object_store::memory::InMemory>::clone(&memory);
-    let second_multipart = tessera_server::storage::Multipart(memory);
+    let second_multipart = okran_server::storage::Multipart(memory);
     app.state.replace_backends(app.pool_with(
         StorageBackend {
             name: "cold".to_owned(),
@@ -553,7 +553,7 @@ async fn a_resumable_upload_is_placed_like_any_other() {
             read_only: false,
             direct_access: false,
         },
-        tessera_server::storage::Stores {
+        okran_server::storage::Stores {
             store: second,
             multipart: Some(second_multipart),
             put_multipart: true,
@@ -579,7 +579,7 @@ async fn a_resumable_upload_is_placed_like_any_other() {
     )
     .await;
 
-    let id = tessera_core::UploadId::parse(created["id"].as_str().expect("an id")).expect("parses");
+    let id = okran_core::UploadId::parse(created["id"].as_str().expect("an id")).expect("parses");
     let session = app
         .state
         .uploads
@@ -602,7 +602,7 @@ async fn a_resumable_upload_is_placed_like_any_other() {
 /// backend is a remote one, so the two answers differ.
 #[tokio::test]
 async fn a_resumed_session_keeps_writing_where_it_started() {
-    use tessera_server::db::repository::storage_backend::StorageBackend;
+    use okran_server::db::repository::storage_backend::StorageBackend;
 
     // The default has room for nothing, so the session is placed on `cold`.
     let app = TestApp::with_backend(|backend| backend.capacity_bytes = Some(1)).await;
@@ -610,7 +610,7 @@ async fn a_resumed_session_keeps_writing_where_it_started() {
     let memory = std::sync::Arc::new(object_store::memory::InMemory::new());
     let cold: std::sync::Arc<dyn object_store::ObjectStore> =
         std::sync::Arc::<object_store::memory::InMemory>::clone(&memory);
-    let cold_multipart = tessera_server::storage::Multipart(memory);
+    let cold_multipart = okran_server::storage::Multipart(memory);
     let seeded = app.state.backends.load_full();
     app.state.replace_backends(app.pool_with(
         StorageBackend {
@@ -622,7 +622,7 @@ async fn a_resumed_session_keeps_writing_where_it_started() {
             read_only: false,
             direct_access: false,
         },
-        tessera_server::storage::Stores {
+        okran_server::storage::Stores {
             store: cold,
             multipart: Some(cold_multipart),
             put_multipart: true,
@@ -635,7 +635,7 @@ async fn a_resumed_session_keeps_writing_where_it_started() {
     let session = app
         .state
         .uploads
-        .find(tessera_core::UploadId::parse(&id).expect("parses"))
+        .find(okran_core::UploadId::parse(&id).expect("parses"))
         .await
         .expect("query")
         .expect("the session");
@@ -686,7 +686,7 @@ async fn every_segment_of_an_abandoned_upload_is_cleaned_up() {
         .state
         .backends
         .load()
-        .local_root(tessera_server::storage::DEFAULT_BACKEND)
+        .local_root(okran_server::storage::DEFAULT_BACKEND)
         .expect("the seeded backend is a directory");
     let first = app
         .state
@@ -697,11 +697,11 @@ async fn every_segment_of_an_abandoned_upload_is_cleaned_up() {
         .expect("it exists");
     let second_key = format!("{}-second", first.object_key);
 
-    tessera_server::db::entity::upload_segment::Entity::insert(
-        tessera_server::db::entity::upload_segment::ActiveModel {
+    okran_server::db::entity::upload_segment::Entity::insert(
+        okran_server::db::entity::upload_segment::ActiveModel {
             upload_id: Set(id.clone()),
             seq: Set(1),
-            backend: Set(tessera_server::storage::DEFAULT_BACKEND.to_owned()),
+            backend: Set(okran_server::storage::DEFAULT_BACKEND.to_owned()),
             object_key: Set(second_key.clone()),
             offset_bytes: Set(32),
             length_bytes: Set(32),
@@ -725,7 +725,7 @@ async fn every_segment_of_an_abandoned_upload_is_cleaned_up() {
     }
 
     // Long past its expiry, so the sweep takes it.
-    tessera_server::maintenance::sweep_once(
+    okran_server::maintenance::sweep_once(
         &app.state,
         time::OffsetDateTime::now_utc() + time::Duration::days(365),
     )

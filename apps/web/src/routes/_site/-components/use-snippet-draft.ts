@@ -1,4 +1,4 @@
-import { detectLanguage, languageFromPath } from "@tessera/upload/languages";
+import { detectLanguage, languageFromPath } from "@okran/upload/languages";
 import { useRef, useState } from "react";
 
 import { pastedLanguage } from "@/lib/paste-source";

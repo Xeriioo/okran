@@ -1,5 +1,5 @@
-import { useSession } from "@tessera/auth/hooks";
-import type { FileEntry } from "@tessera/upload";
+import { useSession } from "@okran/auth/hooks";
+import type { FileEntry } from "@okran/upload";
 import { useState } from "react";
 
 import { useCapabilities } from "@/hooks/use-capabilities";

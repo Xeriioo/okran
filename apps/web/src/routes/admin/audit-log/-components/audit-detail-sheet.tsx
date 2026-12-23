@@ -4,16 +4,16 @@ import {
   DrawerDescription,
   DrawerHeader,
   DrawerTitle,
-} from "@tessera/ui/components/drawer";
-import { ScrollArea } from "@tessera/ui/components/scroll-area";
+} from "@okran/ui/components/drawer";
+import { ScrollArea } from "@okran/ui/components/scroll-area";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@tessera/ui/components/sheet";
-import { useIsMobile } from "@tessera/ui/hooks/use-mobile";
+} from "@okran/ui/components/sheet";
+import { useIsMobile } from "@okran/ui/hooks/use-mobile";
 
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import { actionLabel, actorLabel, targetLabel } from "@/lib/admin/audit-events";

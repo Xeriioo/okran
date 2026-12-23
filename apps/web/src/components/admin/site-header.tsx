@@ -1,6 +1,4 @@
-import { IconChevronLeft, IconSearch } from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
-import { AnimatedThemeToggler } from "@tessera/ui/components/animated-theme-toggler";
+import { AnimatedThemeToggler } from "@okran/ui/components/animated-theme-toggler";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -8,10 +6,12 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@tessera/ui/components/breadcrumb";
-import { Button, buttonVariants } from "@tessera/ui/components/button";
-import { SidebarTrigger } from "@tessera/ui/components/sidebar";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/breadcrumb";
+import { Button, buttonVariants } from "@okran/ui/components/button";
+import { SidebarTrigger } from "@okran/ui/components/sidebar";
+import { cn } from "@okran/ui/lib/utils";
+import { IconChevronLeft, IconSearch } from "@tabler/icons-react";
+import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 
 import { CommandMenu } from "@/components/admin/command-menu";

@@ -1,4 +1,4 @@
-import { toast } from "@tessera/ui/components/toast";
+import { toast } from "@okran/ui/components/toast";
 
 import { usePreferences, useUpdatePreferences } from "@/hooks/use-preferences";
 import type { Appearance } from "@/lib/appearance";

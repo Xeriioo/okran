@@ -9,7 +9,7 @@ import {
   openText,
   sealedSize,
   ShareKey,
-} from "@tessera/crypto";
+} from "@okran/crypto";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {

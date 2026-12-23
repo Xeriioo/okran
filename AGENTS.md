@@ -1,4 +1,4 @@
-# Working on Tessera
+# Working on Okran
 
 Self-hosted file sharing: one Rust server with the web app embedded in it, and clients of the same API.
 
@@ -6,7 +6,7 @@ Self-hosted file sharing: one Rust server with the web app embedded in it, and c
 
 - `apps/server`: the server. Every business rule lives here.
 - `apps/web`: the React app, with the admin panel under `/admin`. Its standards are in [apps/web/.claude/CLAUDE.md](apps/web/.claude/CLAUDE.md), its look in [apps/web/DESIGN.md](apps/web/DESIGN.md).
-- `apps/cli`: `tess`, the command line and full-screen client.
+- `apps/cli`: `okran`, the command line and full-screen client.
 - `apps/extension`: the browser extension.
 - `apps/dev`: fake sign-in providers and scanner for local work.
 - `crates/`, `packages/`: code shared between them.

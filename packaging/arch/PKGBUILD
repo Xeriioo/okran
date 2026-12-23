@@ -1,23 +1,26 @@
-# The `tess` command, from the archive the release already built and tested.
-# `release.yml` runs this with PKGVER set and tess-linux-<arch>.tar.gz
+# The `okran` command, from the archive the release already built and tested.
+# `release.yml` runs this with PKGVER set and okran-linux-<arch>.tar.gz
 # beside it, so nothing is downloaded or compiled here.
-pkgname=tessera-cli
+pkgname=okran-cli
 pkgver="${PKGVER:?set PKGVER to the release version}"
 pkgrel=1
-pkgdesc="Tessera file sharing client and terminal interface (tess)"
+pkgdesc="Okran file sharing client and terminal interface (okran)"
 arch=(x86_64)
-url="https://github.com/Xeriioo/tessera"
+url="https://github.com/Xeriioo/okran"
 license=(AGPL-3.0-only)
+# What this package was called while the project was named Tessera
+replaces=(tessera-cli)
+conflicts=(tessera-cli)
 # A static binary, already stripped by the release profile
 options=(!strip !debug)
-source=("tess-linux-x86_64.tar.gz")
+source=("okran-linux-x86_64.tar.gz")
 # Built a step earlier in the same run; the release's SHA256SUMS covers the package
 sha256sums=(SKIP)
 
 package() {
-  install -Dm755 tess "$pkgdir/usr/bin/tess"
+  install -Dm755 okran "$pkgdir/usr/bin/okran"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  ./tess completions bash | install -Dm644 /dev/stdin "$pkgdir/usr/share/bash-completion/completions/tess"
-  ./tess completions zsh | install -Dm644 /dev/stdin "$pkgdir/usr/share/zsh/site-functions/_tess"
-  ./tess completions fish | install -Dm644 /dev/stdin "$pkgdir/usr/share/fish/vendor_completions.d/tess.fish"
+  ./okran completions bash | install -Dm644 /dev/stdin "$pkgdir/usr/share/bash-completion/completions/okran"
+  ./okran completions zsh | install -Dm644 /dev/stdin "$pkgdir/usr/share/zsh/site-functions/_okran"
+  ./okran completions fish | install -Dm644 /dev/stdin "$pkgdir/usr/share/fish/vendor_completions.d/okran.fish"
 }

@@ -14,7 +14,7 @@ use std::{
 };
 
 use anyhow::{Context as _, bail};
-use tessera_server::{
+use okran_server::{
     api, auth, cli,
     config::Config,
     db,
@@ -91,13 +91,13 @@ async fn main() -> anyhow::Result<()> {
     telemetry::init(&config.telemetry).context("could not install the tracing subscriber")?;
 
     tracing::info!(
-        version = tessera_server::VERSION,
-        build_rev = tessera_server::BUILD_REV,
+        version = okran_server::VERSION,
+        build_rev = okran_server::BUILD_REV,
         docs = config.features.docs,
         // The largest reservation this process makes, and the figure an
         // operator sizing a container needs.
         hasher_peak_mib = auth::password::peak_memory_bytes(config.auth.hashing) / (1024 * 1024),
-        "starting tessera"
+        "starting okran"
     );
 
     warn_about_settings_that_bite(&config);
@@ -286,12 +286,12 @@ fn announce_docs(config: &Config, local_addr: SocketAddr) {
 /// the next start picks it up. Nor are webhooks: an event cut off is still
 /// due, and goes out again.
 fn start_background(state: &AppState, shutdown: &CancellationToken) -> tokio::task::JoinHandle<()> {
-    tokio::spawn(tessera_server::scan::worker::run(
+    tokio::spawn(okran_server::scan::worker::run(
         state.clone(),
         shutdown.clone(),
     ));
     tokio::spawn(storage::health::watch(state.clone(), shutdown.clone()));
-    tokio::spawn(tessera_server::webhook::worker::run(
+    tokio::spawn(okran_server::webhook::worker::run(
         state.clone(),
         shutdown.clone(),
     ));
@@ -370,7 +370,7 @@ fn warn_about_settings_that_bite(config: &Config) {
     // The combination that turns an instance into free storage for anyone who
     // can reach it. Neither half is wrong alone, since anonymous upload is the
     // point of the product and no quota is right when the operator is the only
-    // user, so this warns instead of refusing. `tessera.public.env.example`
+    // user, so this warns instead of refusing. `okran.public.env.example`
     // says to set both.
     if config.features.anonymous_upload && config.storage.max_total_bytes == 0 {
         tracing::warn!(
@@ -389,7 +389,7 @@ fn warn_about_settings_that_bite(config: &Config) {
 /// service starts, the logs fill with plausible addresses, and every throttle in
 /// it counts against something the caller chose. Two hundred sign-in attempts,
 /// none refused, against an instance that blocks the eleventh.
-fn warn_about_proxy_trust(server: &tessera_server::config::ServerConfig) {
+fn warn_about_proxy_trust(server: &okran_server::config::ServerConfig) {
     if server.trusted_proxies.is_empty() && server.trusted_proxy {
         tracing::warn!(
             "`server.trusted_proxy` is deprecated and believes whatever connects to this \
@@ -419,10 +419,10 @@ fn warn_about_proxy_trust(server: &tessera_server::config::ServerConfig) {
 ///
 /// Fatal when it cannot be. A mistyped `assets_dir` should be answered while
 /// the terminal is still open, not by a blank page later.
-fn resolve_assets(configured: &str) -> anyhow::Result<tessera_server::assets::Source> {
-    let assets = tessera_server::assets::Source::resolve(configured)
+fn resolve_assets(configured: &str) -> anyhow::Result<okran_server::assets::Source> {
+    let assets = okran_server::assets::Source::resolve(configured)
         .map_err(|reason| anyhow::anyhow!("server.assets_dir — {reason}"))?;
-    if let tessera_server::assets::Source::Directory(root) = &assets {
+    if let okran_server::assets::Source::Directory(root) = &assets {
         tracing::info!(directory = %root.display(), "serving the frontend from disk");
     }
     Ok(assets)

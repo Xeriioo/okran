@@ -1,5 +1,5 @@
+import { cn } from "@okran/ui/lib/utils";
 import { IconMoon, IconSun } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 

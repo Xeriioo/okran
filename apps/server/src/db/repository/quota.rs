@@ -13,8 +13,8 @@
 //! `None` and `Some(0)` are different answers, so neither table stores a plain
 //! number.
 
+use okran_core::{RoleId, UserId};
 use sea_orm::sea_query::{Expr, SimpleExpr};
-use tessera_core::{RoleId, UserId};
 
 /// Whose storage a figure is about.
 ///

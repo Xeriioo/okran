@@ -1,15 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconMail, IconUserOff, IconUserPlus } from "@tabler/icons-react";
-import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useRegister } from "@tessera/auth/hooks";
+import { useRegister } from "@okran/auth/hooks";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
+import { IconMail, IconUserOff, IconUserPlus } from "@tabler/icons-react";
+import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 

@@ -1,11 +1,11 @@
 //! Invite codes, as rows.
 
+use okran_core::InviteId;
 use sea_orm::{
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, PaginatorTrait as _, QueryFilter as _,
     QueryOrder as _, Set,
     sea_query::{Expr, ExprTrait as _},
 };
-use tessera_core::InviteId;
 use time::OffsetDateTime;
 
 use crate::{

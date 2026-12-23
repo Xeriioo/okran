@@ -273,11 +273,11 @@ mod tests {
     #[rstest]
     #[case("sqlite://data/tessera.db", Some(Backend::Sqlite))]
     #[case("sqlite::memory:", Some(Backend::Sqlite))]
-    #[case("postgres://user:pw@localhost/tessera", Some(Backend::Postgres))]
-    #[case("postgresql://localhost/tessera", Some(Backend::Postgres))]
-    #[case("mysql://localhost/tessera", Some(Backend::MySql))]
-    #[case("mariadb://localhost/tessera", Some(Backend::MySql))]
-    #[case("mongodb://localhost/tessera", None)]
+    #[case("postgres://user:pw@localhost/okran", Some(Backend::Postgres))]
+    #[case("postgresql://localhost/okran", Some(Backend::Postgres))]
+    #[case("mysql://localhost/okran", Some(Backend::MySql))]
+    #[case("mariadb://localhost/okran", Some(Backend::MySql))]
+    #[case("mongodb://localhost/okran", None)]
     #[case("data/tessera.db", None)]
     #[case("", None)]
     fn classifies_urls(#[case] url: &str, #[case] expected: Option<Backend>) {
@@ -346,7 +346,7 @@ mod tests {
     #[tokio::test]
     async fn an_unsupported_scheme_is_reported_not_panicked() {
         let config = DatabaseConfig {
-            url: "mongodb://localhost/tessera".to_owned(),
+            url: "mongodb://localhost/okran".to_owned(),
             ..Default::default()
         };
         let err = connect(&config).await.unwrap_err();

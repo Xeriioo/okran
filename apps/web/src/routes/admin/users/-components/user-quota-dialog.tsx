@@ -1,5 +1,5 @@
-import { Button } from "@tessera/ui/components/button";
-import { FieldGroup } from "@tessera/ui/components/field";
+import { Button } from "@okran/ui/components/button";
+import { FieldGroup } from "@okran/ui/components/field";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -7,7 +7,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
 import { useState } from "react";
 
 import {

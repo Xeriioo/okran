@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
-<title id="title">Tessera system architecture</title><desc id="desc">Web, terminal, and browser extension clients connect to the Rust server, which serves the embedded React app and accesses SQL databases and configurable blob storage.</desc>
+<title id="title">Okran system architecture</title><desc id="desc">Web, terminal, and browser extension clients connect to the Rust server, which serves the embedded React app and accesses SQL databases and configurable blob storage.</desc>
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17100e"/><stop offset="1" stop-color="#0a0605"/></linearGradient>
   <linearGradient id="server" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d94f2b"/><stop offset="1" stop-color="#9e2f19"/></linearGradient>
@@ -9,7 +9,7 @@
 </defs>
 <rect width="1200" height="620" rx="24" fill="url(#bg)"/>
 <circle cx="1090" cy="70" r="130" fill="#d94f2b" opacity=".06"/><circle cx="80" cy="560" r="170" fill="#f5efe9" opacity=".025"/>
-<text x="54" y="54" class="eyebrow">TESSERA / SYSTEM MAP</text><text x="54" y="91" class="heading" font-size="28">One core. Multiple ways to share.</text>
+<text x="54" y="54" class="eyebrow">OKRAN / SYSTEM MAP</text><text x="54" y="91" class="heading" font-size="28">One core. Multiple ways to share.</text>
 <text x="54" y="130" class="tag">01 — CLIENTS</text>
 <g filter="url(#shadow)">
   <rect x="54" y="151" width="330" height="94" rx="15" class="node"/><rect x="70" y="168" width="38" height="38" rx="10" fill="#d94f2b"/><text x="89" y="193" text-anchor="middle" font-size="21" fill="#fff">↗</text><text x="124" y="184" class="heading" font-size="18">Web app</text><text x="124" y="208" class="sub">React · TanStack Router</text>
@@ -21,7 +21,7 @@
 <g filter="url(#shadow)">
   <rect x="54" y="326" width="1092" height="132" rx="18" fill="url(#server)"/>
   <text x="82" y="363" font-family="ui-monospace,monospace" font-size="12" font-weight="700" letter-spacing="2" fill="#ffe1d7">RUST SERVER</text>
-  <text x="82" y="397" font-family="ui-sans-serif,system-ui,sans-serif" font-size="26" font-weight="800" fill="#fff8f3">Tessera API</text>
+  <text x="82" y="397" font-family="ui-sans-serif,system-ui,sans-serif" font-size="26" font-weight="800" fill="#fff8f3">Okran API</text>
   <text x="82" y="427" font-family="ui-sans-serif,system-ui,sans-serif" font-size="14" fill="#ffe1d7">Auth · Retrieval codes · Expiry rules · Admin</text>
   <path d="M650 348 V436" stroke="#f5efe9" stroke-opacity=".35" stroke-width="1.5"/>
   <text x="687" y="373" font-family="ui-monospace,monospace" font-size="12" font-weight="700" letter-spacing="1.5" fill="#ffe1d7">EMBEDDED FRONTEND</text>

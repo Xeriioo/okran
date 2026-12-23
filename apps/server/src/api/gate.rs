@@ -52,8 +52,8 @@ use axum::{
     extract::{FromRequestParts, Query},
     http::{HeaderMap, request::Parts},
 };
+use okran_core::{Password, PasswordPolicy, Permission, RetrievalCode};
 use serde::Deserialize;
-use tessera_core::{Password, PasswordPolicy, Permission, RetrievalCode};
 use time::OffsetDateTime;
 
 use crate::{

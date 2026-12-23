@@ -1,12 +1,12 @@
-import { canAccessAdmin } from "@tessera/auth/permissions";
-import { Button } from "@tessera/ui/components/button";
+import { canAccessAdmin } from "@okran/auth/permissions";
+import { Button } from "@okran/ui/components/button";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@tessera/ui/components/tabs";
-import { Textarea } from "@tessera/ui/components/textarea";
+} from "@okran/ui/components/tabs";
+import { Textarea } from "@okran/ui/components/textarea";
 import {
   CircleAlert,
   FileText,

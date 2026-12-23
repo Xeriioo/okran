@@ -1,9 +1,9 @@
 //! Password reset links, as rows.
 
+use okran_core::{PasswordResetTokenId, UserId};
 use sea_orm::{
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, QueryFilter as _, Set, sea_query::Expr,
 };
-use tessera_core::{PasswordResetTokenId, UserId};
 use time::OffsetDateTime;
 
 use crate::{

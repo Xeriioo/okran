@@ -1,5 +1,5 @@
+import { Tabs, TabsList, TabsTrigger } from "@okran/ui/components/tabs";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Tabs, TabsList, TabsTrigger } from "@tessera/ui/components/tabs";
 import * as z from "zod/mini";
 
 import { PageHeader, PageShell } from "@/components/page-header";

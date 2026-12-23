@@ -1,6 +1,6 @@
 # End-to-end encryption
 
-A share can be sealed before it leaves the uploader's machine, so the server stores and hands out bytes it holds no key for. The format lives in `crates/tessera-crypto`, and the browser and the command line run that same crate: natively in one, compiled to WebAssembly in the other.
+A share can be sealed before it leaves the uploader's machine, so the server stores and hands out bytes it holds no key for. The format lives in `crates/okran-crypto`, and the browser and the command line run that same crate: natively in one, compiled to WebAssembly in the other.
 
 ## Who it protects against
 

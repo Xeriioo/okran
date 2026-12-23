@@ -1,6 +1,6 @@
+import type { ShareKey } from "@okran/crypto";
+import { keyFromPassword, ready } from "@okran/crypto";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ShareKey } from "@tessera/crypto";
-import { keyFromPassword, ready } from "@tessera/crypto";
 import { useState } from "react";
 
 import { shareQueryOptions } from "@/hooks/use-share";

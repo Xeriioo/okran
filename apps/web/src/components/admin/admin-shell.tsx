@@ -1,5 +1,5 @@
+import { SidebarInset, SidebarProvider } from "@okran/ui/components/sidebar";
 import { useRouterState } from "@tanstack/react-router";
-import { SidebarInset, SidebarProvider } from "@tessera/ui/components/sidebar";
 import type * as React from "react";
 
 import { AppSidebar } from "@/components/admin/app-sidebar";

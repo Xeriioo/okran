@@ -7,9 +7,9 @@
 //! Usage:
 //!
 //! ```text
-//! cargo run --bin tessera-openapi              # writes ../../openapi.json
-//! cargo run --bin tessera-openapi -- path.json # writes path.json
-//! cargo run --bin tessera-openapi -- -         # writes stdout
+//! cargo run --bin okran-openapi              # writes ../../openapi.json
+//! cargo run --bin okran-openapi -- path.json # writes path.json
+//! cargo run --bin okran-openapi -- -         # writes stdout
 //! ```
 //!
 //! The crate denies `print_stdout` / `print_stderr` so that the server logs
@@ -30,7 +30,7 @@ const DEFAULT_OUTPUT: &str = "../../openapi.json";
 fn main() -> anyhow::Result<()> {
     let target = std::env::args().nth(1);
 
-    let document = serde_json::to_string_pretty(&tessera_server::api::openapi_json())
+    let document = serde_json::to_string_pretty(&okran_server::api::openapi_json())
         .context("could not serialise the OpenAPI document")?;
     // A trailing newline keeps the file POSIX-clean and stops editors and
     // formatters from producing a one-byte diff.

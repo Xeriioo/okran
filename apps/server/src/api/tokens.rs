@@ -7,8 +7,8 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use okran_core::{ApiTokenId, Permission, PermissionSet};
 use serde::{Deserialize, Serialize};
-use tessera_core::{ApiTokenId, Permission, PermissionSet};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 

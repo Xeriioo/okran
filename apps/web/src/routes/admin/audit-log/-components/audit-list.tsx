@@ -1,3 +1,12 @@
+import { Button } from "@okran/ui/components/button";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@okran/ui/components/table";
+import { cn } from "@okran/ui/lib/utils";
 import {
   IconFile,
   IconHistory,
@@ -8,15 +17,6 @@ import {
   IconTicket,
   IconUser,
 } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@tessera/ui/components/table";
-import { cn } from "@tessera/ui/lib/utils";
 import { createElement } from "react";
 
 import { AdminTable } from "@/components/admin/admin-table";

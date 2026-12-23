@@ -25,7 +25,7 @@ pub struct Entry {
     /// How severe it is.
     pub level: LogLevel,
     /// The module that logged it.
-    #[schema(example = "tessera_server::scan")]
+    #[schema(example = "okran_server::scan")]
     pub target: String,
     /// What happened.
     pub message: String,
@@ -115,7 +115,7 @@ mod tests {
             id: "2026-10-19:0".to_owned(),
             time: "2026-10-19T00:00:00Z".to_owned(),
             level,
-            target: "tessera_server".to_owned(),
+            target: "okran_server".to_owned(),
             message: message.to_owned(),
             fields: fields.as_object().cloned().unwrap_or_default(),
         }

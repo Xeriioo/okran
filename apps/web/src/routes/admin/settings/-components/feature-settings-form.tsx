@@ -1,9 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link } from "@tanstack/react-router";
-import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
-import { Field, FieldGroup, FieldLabel } from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+import type { components } from "@okran/api/schema";
+import { Button } from "@okran/ui/components/button";
+import { Field, FieldGroup, FieldLabel } from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -11,7 +10,8 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
@@ -287,7 +287,7 @@ function AdminLockoutWarning() {
       <p>
         {m.settings_feature_form_admin_lockout_description()}{" "}
         <code className="break-all">
-          tessera-server settings reset features.admin
+          okran-server settings reset features.admin
         </code>
       </p>
       <p className="mt-1">{m.settings_feature_form_lockout_docker_hint()}</p>
@@ -332,7 +332,7 @@ function LockoutConfirmDialog({
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <pre className="overflow-x-auto rounded-[0.8125rem] bg-tile px-3 py-2.5 font-mono text-xs">
-          {keys.map((key) => `tessera-server settings reset ${key}`).join("\n")}
+          {keys.map((key) => `okran-server settings reset ${key}`).join("\n")}
         </pre>
         <p className="text-muted-foreground text-xs">
           {m.settings_feature_form_lockout_docker_hint()}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { linesIn, parseLineFragment, withLines } from "./line-link";
 
-const SHARE = "https://tessera.test/s/ABC";
+const SHARE = "https://okran.test/s/ABC";
 /** What a link-keyed share's fragment looks like. */
 const KEY = "q1Zr0m8Yw3TfXb7LkP5dVnC2hJ9sGa4eRuKiOx6WyLE";
 

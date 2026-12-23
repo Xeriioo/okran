@@ -276,7 +276,7 @@ pub(crate) async fn finds_nothing(app: &TestApp, code: &str, who: &str, headers:
     app.state
         .throttles
         .lookup
-        .reset(tessera_server::auth::proxy::UNPLACEABLE);
+        .reset(okran_server::auth::proxy::UNPLACEABLE);
     for ((method, uri), (_, nowhere)) in public_routes(code).into_iter().zip(public_routes(NOBODYS))
     {
         let response = call(app, method.clone(), &uri, headers, Body::empty()).await;
@@ -551,7 +551,7 @@ pub(crate) async fn thumbnails_leave_with_the_content(app: &TestApp) {
 
         if removed_by_the_sweep {
             // What the sweep does to a share that ended, whose row stays.
-            let id = tessera_core::ShareId::parse(&id).expect("an id");
+            let id = okran_core::ShareId::parse(&id).expect("an id");
             app.state
                 .shares
                 .mark_content_removed(id)

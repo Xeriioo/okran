@@ -1,7 +1,7 @@
 //! The sign-in page both fake providers show.
 //!
 //! Where a real provider asks for a password, this asks who to be. Submitting
-//! it sends the browser back to Tessera with a code, the way a real one does.
+//! it sends the browser back to Okran with a code, the way a real one does.
 
 use std::fmt::Write as _;
 
@@ -61,7 +61,7 @@ pub(crate) fn sign_in(
   button {{ font: inherit; font-weight: 600; padding: .55rem; border: 0; border-radius: 6px; background: #1f883d; color: #fff; cursor: pointer; }}
 </style>
 <h1>{provider} (fake)</h1>
-<p>A stand-in from <code>tessera-dev</code>. Sign in as anybody.</p>
+<p>A stand-in from <code>okran-dev</code>. Sign in as anybody.</p>
 <form method="post" action="{action}">{hidden}{inputs}<button>Sign in</button></form>
 "#,
         provider = escape(provider),

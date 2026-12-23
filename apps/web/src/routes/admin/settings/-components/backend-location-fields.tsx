@@ -1,19 +1,19 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
-import { Textarea } from "@tessera/ui/components/textarea";
+} from "@okran/ui/components/select";
+import { Textarea } from "@okran/ui/components/textarea";
 
 import type {
   LocationFields,
@@ -87,7 +87,7 @@ export function BackendLocationFields({
           field="path"
           form={form}
           label={m.settings_storage_backends_path_label()}
-          placeholder="/var/lib/tessera/blobs"
+          placeholder="/var/lib/okran/blobs"
         />
       )}
 
@@ -175,7 +175,7 @@ export function BackendLocationFields({
             field="url"
             form={form}
             label={m.settings_storage_backends_editor_url_label()}
-            placeholder="https://dav.example.com/tessera"
+            placeholder="https://dav.example.com/okran"
           />
           <LocationInput
             description={keepDescription(keep, backend?.access_key)}
@@ -241,7 +241,7 @@ function BucketFields({
             ? m.settings_storage_backends_container_label()
             : m.settings_storage_backends_bucket_label()
         }
-        placeholder="tessera"
+        placeholder="okran"
       />
       <LocationInput
         field="prefix"

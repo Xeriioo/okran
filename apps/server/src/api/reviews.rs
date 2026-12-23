@@ -23,8 +23,8 @@ use axum::{
     extract::State,
     http::{HeaderMap, StatusCode},
 };
+use okran_core::Permission;
 use serde::{Deserialize, Serialize};
-use tessera_core::Permission;
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 

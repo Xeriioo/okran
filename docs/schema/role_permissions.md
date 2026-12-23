@@ -10,7 +10,7 @@ Which permissions a role holds. The permissions themselves are defined in code r
 ```sql
 CREATE TABLE role_permissions (
     role_id    TEXT NOT NULL REFERENCES roles (id) ON DELETE CASCADE,
-    -- A `tessera_core::Permission`, stored as its `resource:verb` spelling.
+    -- An `okran_core::Permission`, stored as its `resource:verb` spelling.
     permission TEXT NOT NULL,
     PRIMARY KEY (role_id, permission)
 )

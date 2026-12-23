@@ -4,11 +4,11 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from "@tessera/ui/components/chart";
-import type { ChartConfig } from "@tessera/ui/components/chart";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@tessera/ui/components/tabs";
-import { formatBytes, formatNumber, splitBytes } from "@tessera/ui/lib/format";
+} from "@okran/ui/components/chart";
+import type { ChartConfig } from "@okran/ui/components/chart";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@okran/ui/components/tabs";
+import { formatBytes, formatNumber, splitBytes } from "@okran/ui/lib/format";
 import { useId, useState } from "react";
 import {
   Area,

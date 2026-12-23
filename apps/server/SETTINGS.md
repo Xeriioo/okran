@@ -1,6 +1,6 @@
 # Settings the API can change
 
-Sources: [config.rs](src/config.rs), [settings.rs](src/settings.rs), [api/settings.rs](src/api/settings.rs), [crates/tessera-core](../../crates/tessera-core/src/)
+Sources: [config.rs](src/config.rs), [settings.rs](src/settings.rs), [api/settings.rs](src/api/settings.rs), [crates/okran-core](../../crates/okran-core/src/)
 
 > The authority for this list is what `settings::keys()` returns (the keys come from walking a serialised `Config::default()`).
 > Update this file when you add a config field.
@@ -138,7 +138,7 @@ Nine counters protect different things. Each is `{max_attempts, window_secs}`.
 
 An empty `issuer` turns the whole feature off: no routes mounted, nothing advertised.
 
-The provider decides **who can sign in**; Tessera decides **what they can do** (a new account gets `auth.default_role`, and an administrator adjusts it afterwards, as for an account that signed up with a password). The group claim is used only for `required_group` and is **never mapped to a role**.
+The provider decides **who can sign in**; Okran decides **what they can do** (a new account gets `auth.default_role`, and an administrator adjusts it afterwards, as for an account that signed up with a password). The group claim is used only for `required_group` and is **never mapped to a role**.
 
 - `issuer: string`: the provider's issuer URL; everything else comes from its discovery document. Must be https, and must equal the `iss` claim exactly as a string (the spec requires it)
 - `client_id: string`
@@ -200,7 +200,7 @@ Off by default on purpose. `view_count` is a number and says nothing about where
 
 ## `site.*`
 
-- `title: string`: the tab title, and the site name in link previews. Default `Tessera`. Not blank, at most 100 characters
+- `title: string`: the tab title, and the site name in link previews. Default `Okran`. Not blank, at most 100 characters
 - `description: string`: the text a preview shows for a link to the site itself. Default empty (empty = the meta tag is left out). At most 300 characters
 - `language: "en" | "fr"`: the instance's default language. Default `en`. The removed `zh-TW`, `zh-CN` and `ja` are still read, as `en`
   - Share link previews (meta tags and the `og.png` card) are written in it. The site's language rather than the request's, because crawlers such as Discord's send no language preference
@@ -281,7 +281,7 @@ A share cannot be downloaded until it has been scanned (`423` with `Retry-After`
 
 ## `storage.*`
 
-Where files are stored is not a setting. Each backend is a row in the `storage_backends` table, managed from `/admin/storage/backends` in the panel or with `tessera-server backends`. A brand-new instance writes a `default` row on start (a local directory, `server.data_dir/blobs`, taking new uploads), which can then be changed, retired or removed like any other.
+Where files are stored is not a setting. Each backend is a row in the `storage_backends` table, managed from `/admin/storage/backends` in the panel or with `okran-server backends`. A brand-new instance writes a `default` row on start (a local directory, `server.data_dir/blobs`, taking new uploads), which can then be changed, retired or removed like any other.
 
 - `max_total_bytes: u64`: the most content the whole instance holds. `0` = no limit. Default `0`
 - `split_across_backends: bool`: whether one file can be spread over several backends. Default `false`
@@ -343,7 +343,7 @@ Run-time switches. **A feature that is off has no routes mounted at all**, so ca
 
 An empty `host` = completely off, which is the default and the common case. On a single-user instance, `reset-password` run on the machine gets you back into a forgotten account.
 
-Tessera does not act as a mail server because home connections cannot deliver mail: most ISPs block port 25, and receivers reject residential addresses whatever their SPF and DKIM say. A relay is expected (Resend, Brevo, SES, Fastmail or your company's own).
+Okran does not act as a mail server because home connections cannot deliver mail: most ISPs block port 25, and receivers reject residential addresses whatever their SPF and DKIM say. A relay is expected (Resend, Brevo, SES, Fastmail or your company's own).
 
 - `host: string`: the SMTP host. An empty string turns off everything that sends mail
 - `port: u16`: default `587` (submission + STARTTLS); `465`, implicit TLS, is common too

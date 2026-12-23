@@ -34,7 +34,7 @@ Reasoning that does not fit next to the code. Module docs carry the _why_ for a 
 
 |  |  |
 | --- | --- |
-| [`privacy.md`](privacy.md) | What a server and `tess` handle, and who is responsible for it |
+| [`privacy.md`](privacy.md) | What a server and `okran` handle, and who is responsible for it |
 | [`content-policy.md`](content-policy.md) | What may be shared, and where to report a share |
 
 ## Conventions

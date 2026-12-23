@@ -1,4 +1,4 @@
-import { recognizeLanguage } from "@tessera/upload/languages";
+import { recognizeLanguage } from "@okran/upload/languages";
 import { useEffect, useState } from "react";
 
 import { decodeText } from "@/lib/decode-text";

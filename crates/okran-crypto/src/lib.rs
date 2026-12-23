@@ -97,6 +97,8 @@ pub const MIN_PASSWORD_CHARS: usize = 12;
 
 const KEY_LEN: usize = 32;
 const SEALED_CHUNK_LEN: usize = CHUNK_LEN + TAG_LEN;
+// Part of the format: these keep the name the project had when it was fixed,
+// since any other value derives other keys and no existing share would open.
 const PAYLOAD_INFO: &[u8] = b"tessera v1 payload";
 const ACCESS_INFO: &[u8] = b"tessera v1 access";
 

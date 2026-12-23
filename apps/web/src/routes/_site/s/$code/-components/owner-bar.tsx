@@ -1,7 +1,7 @@
+import { Button } from "@okran/ui/components/button";
 import { IconCheck, IconPencil, IconSettings } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@tessera/ui/components/button";
 import { useState } from "react";
 
 import { useManagedShare } from "@/hooks/use-managed-share";

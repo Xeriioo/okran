@@ -1,15 +1,15 @@
-import { IconTrash } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { Checkbox } from "@tessera/ui/components/checkbox";
+import { Button } from "@okran/ui/components/button";
+import { Checkbox } from "@okran/ui/components/checkbox";
 import {
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@tessera/ui/components/table";
-import { formatBytes } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/table";
+import { formatBytes } from "@okran/ui/lib/format";
+import { cn } from "@okran/ui/lib/utils";
+import { IconTrash } from "@tabler/icons-react";
 
 import {
   AdminTable,

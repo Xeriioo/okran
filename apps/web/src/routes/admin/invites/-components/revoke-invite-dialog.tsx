@@ -1,5 +1,5 @@
-import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
+import type { components } from "@okran/api/schema";
+import { Button } from "@okran/ui/components/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -7,7 +7,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
 
 import { useRevokeInvite } from "@/hooks/admin/use-invites";
 import { apiErrorMessage } from "@/lib/api-error";

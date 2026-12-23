@@ -28,7 +28,7 @@ async fn an_app_with_an_account() -> TestApp {
     reason = "test helper; a fixture that cannot build has nothing to report but a failure"
 )]
 async fn a_session(app: &TestApp) -> String {
-    tessera_server::auth::bootstrap::ensure_admin(
+    okran_server::auth::bootstrap::ensure_admin(
         &app.state.users,
         &app.state.roles,
         &app.state.config().auth,
@@ -209,9 +209,9 @@ async fn anonymous_callers_are_refused() {
 #[tokio::test]
 async fn the_page_carries_the_instances_appearance() {
     let app = TestApp::with_config(|config| {
-        config.appearance.mode = tessera_core::Mode::Dark;
-        config.appearance.theme = tessera_core::Theme::Graphite;
-        config.appearance.accent = tessera_core::Accent::Amber;
+        config.appearance.mode = okran_core::Mode::Dark;
+        config.appearance.theme = okran_core::Theme::Graphite;
+        config.appearance.accent = okran_core::Accent::Amber;
     })
     .await;
 
@@ -256,7 +256,7 @@ async fn the_page_carries_the_instances_appearance() {
 #[tokio::test]
 async fn a_client_side_route_carries_them_too() {
     let app = TestApp::with_config(|config| {
-        config.appearance.accent = tessera_core::Accent::Green;
+        config.appearance.accent = okran_core::Accent::Green;
     })
     .await;
 

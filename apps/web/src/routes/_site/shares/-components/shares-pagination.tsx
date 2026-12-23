@@ -1,7 +1,7 @@
+import { buttonVariants } from "@okran/ui/components/button";
+import { cn } from "@okran/ui/lib/utils";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { buttonVariants } from "@tessera/ui/components/button";
-import { cn } from "@tessera/ui/lib/utils";
 
 import { SHARES_PAGE_SIZE } from "@/hooks/use-shares";
 import * as m from "@/paraglide/messages";

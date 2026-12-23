@@ -3,7 +3,7 @@
 //! Everything here is a pure function of the claims and the configuration. The
 //! parts that need the database, and their order, are in `api/oidc.rs`.
 
-use tessera_core::Username;
+use okran_core::Username;
 
 use super::claims::{self, Claims};
 use crate::config::OidcConfig;
@@ -120,7 +120,7 @@ mod tests {
         let mut base = serde_json::json!({
             "iss": "https://id.example",
             "sub": "sub-1",
-            "aud": "tessera",
+            "aud": "okran",
             "exp": 1_785_000_300_i64,
         });
         for (key, value) in fields.as_object().expect("an object") {
@@ -161,11 +161,11 @@ mod tests {
     #[test]
     fn the_required_group_has_to_be_in_the_configured_claim() {
         let mut config = config();
-        config.required_group = "tessera-users".to_owned();
+        config.required_group = "okran-users".to_owned();
         config.group_claim = "groups".to_owned();
 
         assert!(is_in_required_group(
-            &claims(&serde_json::json!({"groups": ["staff", "tessera-users"]})),
+            &claims(&serde_json::json!({"groups": ["staff", "okran-users"]})),
             &config
         ));
         assert!(!is_in_required_group(
@@ -179,7 +179,7 @@ mod tests {
     #[test]
     fn a_missing_claim_admits_nobody() {
         let mut config = config();
-        config.required_group = "tessera-users".to_owned();
+        config.required_group = "okran-users".to_owned();
         config.group_claim = "groups".to_owned();
 
         assert!(!is_in_required_group(

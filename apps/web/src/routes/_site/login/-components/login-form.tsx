@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconShieldLock, IconTicket } from "@tabler/icons-react";
+import { useLogin } from "@okran/auth/hooks";
+import { IconShieldLock, IconSunset2 } from "@tabler/icons-react";
 import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useLogin } from "@tessera/auth/hooks";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -134,7 +134,7 @@ export function LoginForm() {
           </>
         )
       }
-      icon={IconTicket}
+      icon={IconSunset2}
       title={m.auth_welcome_back()}
     >
       {providersLead ? (

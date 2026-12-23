@@ -1,5 +1,5 @@
+import { Tabs, TabsList, TabsTrigger } from "@okran/ui/components/tabs";
 import { useNavigate } from "@tanstack/react-router";
-import { Tabs, TabsList, TabsTrigger } from "@tessera/ui/components/tabs";
 
 import { useMyShares } from "@/hooks/use-shares";
 import * as m from "@/paraglide/messages";

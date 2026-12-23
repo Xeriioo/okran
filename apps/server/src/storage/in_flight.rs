@@ -21,7 +21,7 @@
 //!
 //! # Why a counter in the process
 //!
-//! The same reasoning as `first_write`: tessera is one process, and a number
+//! The same reasoning as `first_write`: okran is one process, and a number
 //! held in it is exact for every upload that process is serving. A second
 //! instance sharing a bucket would not see these bytes. That is the honest
 //! limit of this and why the database figures remain the base. This is added to

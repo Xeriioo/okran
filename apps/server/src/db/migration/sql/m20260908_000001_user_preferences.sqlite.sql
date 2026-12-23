@@ -15,7 +15,7 @@
 -- the same and need a migration for a fourth choice.
 --
 -- The names are validated before they arrive, against the lists in
--- `tessera_core::appearance`. Nothing else may be stored, because these end up
+-- `okran_core::appearance`. Nothing else may be stored, because these end up
 -- as attributes on the `<html>` element.
 --
 -- `TEXT` instead of a JSON type, by design: `settings.value` is `TEXT` for the

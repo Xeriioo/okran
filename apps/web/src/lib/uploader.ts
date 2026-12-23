@@ -1,4 +1,4 @@
-import { createUploader } from "@tessera/upload";
+import { createUploader } from "@okran/upload";
 
 /**
  * Shares on the instance this page was served from, as the signed-in session

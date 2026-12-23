@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-08-14T00:00:00Z",
-  "title": "Design System: Tessera",
+  "title": "Design System: Okran",
   "extensions": {
     "colorMeta": {
       "primary": {
@@ -135,7 +135,7 @@
   ],
   "narrative": {
     "northStar": "Fast & Frictionless",
-    "overview": "Tessera's interface prioritizes speed and ease above all else. Every interaction removes friction: uploads take seconds, no account required, sharing is instant. The visual system reflects this velocity—clean, minimal, and purposeful. Motion and selective color accents create moments of delight without cluttering the core flow. Typography and spacing follow a tight rhythm that guides the eye without decoration. The overall aesthetic is modern and minimal, with professional polish and careful attention to responsive behavior across all devices.",
+    "overview": "Okran's interface prioritizes speed and ease above all else. Every interaction removes friction: uploads take seconds, no account required, sharing is instant. The visual system reflects this velocity—clean, minimal, and purposeful. Motion and selective color accents create moments of delight without cluttering the core flow. Typography and spacing follow a tight rhythm that guides the eye without decoration. The overall aesthetic is modern and minimal, with professional polish and careful attention to responsive behavior across all devices.",
     "keyCharacteristics": [
       "Minimal baseline with selective delight in key moments (animations, color accents)",
       "Fast-loading, responsive-first design",

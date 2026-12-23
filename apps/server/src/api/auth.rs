@@ -7,11 +7,11 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use axum_extra::extract::cookie::Cookie;
-use serde::{Deserialize, Serialize};
-use tessera_core::{
+use okran_core::{
     AccountState, EmailAddress, Password, PasswordPolicy, Permission, PermissionSet, RoleId,
     UserId, Username,
 };
+use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 

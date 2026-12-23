@@ -1,5 +1,5 @@
-import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
+import type { components } from "@okran/api/schema";
+import { Button } from "@okran/ui/components/button";
 import {
   Field,
   FieldContent,
@@ -7,8 +7,8 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -16,9 +16,9 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
-import { Switch } from "@tessera/ui/components/switch";
-import { formatBytes } from "@tessera/ui/lib/format";
+} from "@okran/ui/components/responsive-dialog";
+import { Switch } from "@okran/ui/components/switch";
+import { formatBytes } from "@okran/ui/lib/format";
 
 import { ByteLimitField } from "@/components/admin/byte-limit-field";
 import { apiErrorMessage } from "@/lib/api-error";

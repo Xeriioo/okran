@@ -1,6 +1,6 @@
 # Malware scanning
 
-Off until an operator points `scan.url` at a scanner. Tessera does not contain one: ClamAV's signatures alone are hundreds of megabytes and change daily, so built in they would be most of the image and always out of date. An operator who wants scanning runs a scanner and says where it is.
+Off until an operator points `scan.url` at a scanner. Okran does not contain one: ClamAV's signatures alone are hundreds of megabytes and change daily, so built in they would be most of the image and always out of date. An operator who wants scanning runs a scanner and says where it is.
 
 ## Two kinds of scanner
 
@@ -48,4 +48,4 @@ So with both switched on, encryption is a way around scanning. That is left to t
 
 ## Tested
 
-`tests/scanning.rs`, against a clamd and an HTTP scanner that listen on real sockets. `a_real_clamd_agrees` runs the same checks against a real ClamAV (`TESSERA_TEST_CLAMD=clamd://127.0.0.1:3310`); it passed against ClamAV 1.5.4, including the EICAR test file and a file past the size limit.
+`tests/scanning.rs`, against a clamd and an HTTP scanner that listen on real sockets. `a_real_clamd_agrees` runs the same checks against a real ClamAV (`OKRAN_TEST_CLAMD=clamd://127.0.0.1:3310`); it passed against ClamAV 1.5.4, including the EICAR test file and a file past the size limit.

@@ -1,11 +1,11 @@
+import { Button } from "@okran/ui/components/button";
+import { formatBytes } from "@okran/ui/lib/format";
+import { cn } from "@okran/ui/lib/utils";
 import {
   IconAdjustmentsHorizontal,
   IconDownload,
   IconTrash,
 } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { formatBytes } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";

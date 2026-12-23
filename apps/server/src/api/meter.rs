@@ -38,7 +38,7 @@ use std::{
 use axum::{body::Body, extract::Request, response::Response};
 use bytes::Buf as _;
 use http_body::{Body as HttpBody, Frame};
-use tessera_core::ShareId;
+use okran_core::ShareId;
 
 use crate::state::AppState;
 

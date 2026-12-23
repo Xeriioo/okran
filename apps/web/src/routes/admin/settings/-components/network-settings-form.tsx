@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { components } from "@okran/api/schema";
+import { FieldGroup } from "@okran/ui/components/field";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import type { components } from "@tessera/api/schema";
-import { FieldGroup } from "@tessera/ui/components/field";
 import { Controller, useWatch } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -122,7 +122,7 @@ function NetworkSettingsFields({
                 fieldState={fieldState}
                 id="network-public-url"
                 label={m.settings_network_form_public_url_label()}
-                placeholder="https://tessera.example.com"
+                placeholder="https://okran.example.com"
               />
             )}
           />

@@ -24,7 +24,7 @@
 use std::io::IsTerminal as _;
 
 use anyhow::{Context as _, bail};
-use tessera_core::{Password, PasswordPolicy, Username};
+use okran_core::{Password, PasswordPolicy, Username};
 use time::OffsetDateTime;
 
 use crate::{
@@ -258,7 +258,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Command, String>
         "quota" => parse_quota(args),
         "backends" => parse_backends(args),
         other => Err(format!(
-            "unknown argument `{other}`\n\nRun `tessera-server --help` to see what this accepts."
+            "unknown argument `{other}`\n\nRun `okran-server --help` to see what this accepts."
         )),
     }
 }
@@ -502,17 +502,17 @@ fn parse_backends<I: Iterator<Item = String>>(mut args: I) -> Result<Command, St
 
 /// What `--help` prints.
 pub const USAGE: &str = "\
-tessera-server — a self-hosted file courier
+okran-server — a self-hosted file courier
 
 USAGE:
-    tessera-server                       Run the server (the usual case)
-    tessera-server --health-check        Probe the configured listener, exit 0 if healthy
-    tessera-server reset-password ...    Set an account's password
-    tessera-server reset-mfa ...         Turn off an account's two-step sign-in
-    tessera-server invite ...            Mint an invite code
-    tessera-server settings ...          Read or change settings without the panel
-    tessera-server quota ...             Read or change per-role and per-account quotas
-    tessera-server backends ...          Add or remove storage backends
+    okran-server                       Run the server (the usual case)
+    okran-server --health-check        Probe the configured listener, exit 0 if healthy
+    okran-server reset-password ...    Set an account's password
+    okran-server reset-mfa ...         Turn off an account's two-step sign-in
+    okran-server invite ...            Mint an invite code
+    okran-server settings ...          Read or change settings without the panel
+    okran-server quota ...             Read or change per-role and per-account quotas
+    okran-server backends ...          Add or remove storage backends
 
 SETTINGS:
     settings list            Every setting, its value, and where that value
@@ -572,10 +572,10 @@ BACKENDS:
                              removing one.
 
     A fresh instance starts with one, `default`: the directory `blobs` under
-    TESSERA_SERVER__DATA_DIR. It is a row like the others; replace or remove it
+    OKRAN_SERVER__DATA_DIR. It is a row like the others; replace or remove it
     once a bucket has taken its place.
 
-    ⚠ Backends are sealed with TESSERA_SECURITY__SECRET_KEY, or, when that is
+    ⚠ Backends are sealed with OKRAN_SECURITY__SECRET_KEY, or, when that is
       not set, with the key the first start wrote to `secret.key` in the data
       directory. Losing it means every backend has to be entered again.
 
@@ -620,7 +620,7 @@ INVITE:
     and only its digest is stored, so there is no way to read it back.
 
 The settings a running server cannot pick up — the listening address, the
-database, the log format — come from TESSERA_-prefixed environment variables,
+database, the log format — come from OKRAN_-prefixed environment variables,
 with __ separating nesting levels. Everything else lives in the admin panel, or
 in `settings set` above when there is no panel.
 ";
@@ -751,7 +751,7 @@ fn choose_password(source: PasswordSource, config: &Config) -> anyhow::Result<(P
         // The test is on *stdin*, while the prompt below reads the terminal
         // device directly. Not the same question, and the stricter one is
         // deliberate: asking whether a terminal exists would make `echo secret
-        // | tessera-server reset-password -u admin` stop at a prompt, and a
+        // | okran-server reset-password -u admin` stop at a prompt, and a
         // script run from a terminal would hang unattended. A password printed
         // to a log is a visible mistake; a hung job is not.
         //

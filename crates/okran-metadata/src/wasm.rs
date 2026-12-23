@@ -1,6 +1,6 @@
 //! [`strip`](crate::strip), as the browser calls it.
 //!
-//! A thin layer, like the one in `tessera-crypto`: the rules live in the crate
+//! A thin layer, like the one in `okran-crypto`: the rules live in the crate
 //! root and are tested there. This only converts types. The JavaScript that
 //! decides which files to hand it lives in `packages/metadata`.
 

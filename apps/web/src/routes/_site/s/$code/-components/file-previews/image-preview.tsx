@@ -1,4 +1,4 @@
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 import { useState } from "react";
 
 import { FileHero } from "@/routes/_site/-components/file-tile";

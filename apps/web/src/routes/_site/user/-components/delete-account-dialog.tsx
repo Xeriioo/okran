@@ -1,18 +1,16 @@
-import { IconTrash } from "@tabler/icons-react";
-import { useNavigate } from "@tanstack/react-router";
-import type { components } from "@tessera/api/schema";
-import { useSession } from "@tessera/auth/hooks";
-import { hasPermission, PERMISSIONS } from "@tessera/auth/permissions";
-import { Button } from "@tessera/ui/components/button";
-import { Checkbox } from "@tessera/ui/components/checkbox";
+import type { components } from "@okran/api/schema";
+import { useSession } from "@okran/auth/hooks";
+import { hasPermission, PERMISSIONS } from "@okran/auth/permissions";
+import { Button } from "@okran/ui/components/button";
+import { Checkbox } from "@okran/ui/components/checkbox";
 import {
   Field,
   FieldContent,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -20,8 +18,10 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
-import { toast } from "@tessera/ui/components/toast";
+} from "@okran/ui/components/responsive-dialog";
+import { toast } from "@okran/ui/components/toast";
+import { IconTrash } from "@tabler/icons-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { SignInAgain } from "@/components/sign-in-again";

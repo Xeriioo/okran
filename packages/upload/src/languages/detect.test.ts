@@ -6,7 +6,7 @@ import rules from "./rules.json";
 import { LANGUAGES } from "./table";
 
 /**
- * `examples.json` is also what `tess` is tested against, which keeps the two
+ * `examples.json` is also what `okran` is tested against, which keeps the two
  * readings of `rules.json` from drifting. The point is not to cover every
  * language but to catch a new rule breaking an existing one: add a case with
  * each new language, above all for one that is easily stolen (mermaid's

@@ -36,7 +36,7 @@ pub const API_TOKEN_PREFIX: &str = "tsk_";
 /// A freshly minted secret, in the clear.
 ///
 /// Exists only between generation and the response that carries it. Like
-/// [`Password`](tessera_core::Password) it cannot be printed or serialised by
+/// [`Password`](okran_core::Password) it cannot be printed or serialised by
 /// accident: its `Debug` shows nothing.
 #[derive(Clone)]
 pub struct Secret(String);

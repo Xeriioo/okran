@@ -1,4 +1,4 @@
-import type { FileEntry } from "@tessera/upload";
+import type { FileEntry } from "@okran/upload";
 import { describe, expect, it } from "vite-plus/test";
 
 import { assignItems } from "./expected-items";

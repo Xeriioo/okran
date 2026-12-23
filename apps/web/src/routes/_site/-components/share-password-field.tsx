@@ -1,12 +1,12 @@
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@tessera/ui/components/collapsible";
-import { Input } from "@tessera/ui/components/input";
-import { toast } from "@tessera/ui/components/toast";
-import type { ShareSettings } from "@tessera/upload";
+} from "@okran/ui/components/collapsible";
+import { Input } from "@okran/ui/components/input";
+import { toast } from "@okran/ui/components/toast";
+import type { ShareSettings } from "@okran/upload";
 import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { useRef, useState } from "react";
 

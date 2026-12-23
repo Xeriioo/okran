@@ -1,11 +1,11 @@
+import { api } from "@okran/api";
+import type { components } from "@okran/api/schema";
 import {
   queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "@tessera/api";
-import type { components } from "@tessera/api/schema";
 
 export type Recipient = components["schemas"]["RecipientResponse"];
 

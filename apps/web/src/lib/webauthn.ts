@@ -1,3 +1,5 @@
+import { api } from "@okran/api";
+import type { components } from "@okran/api/schema";
 import {
   startAuthentication,
   startRegistration,
@@ -6,8 +8,6 @@ import type {
   PublicKeyCredentialCreationOptionsJSON,
   PublicKeyCredentialRequestOptionsJSON,
 } from "@simplewebauthn/browser";
-import { api } from "@tessera/api";
-import type { components } from "@tessera/api/schema";
 
 type RegistrationCredential = components["schemas"]["RegistrationCredential"];
 type AuthenticationCredential =

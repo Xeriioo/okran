@@ -1,14 +1,14 @@
-import type { components } from "@tessera/api/schema";
-import { useLoginWithCode } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
+import type { components } from "@okran/api/schema";
+import { useLoginWithCode } from "@okran/auth/hooks";
+import { Button } from "@okran/ui/components/button";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import { useState } from "react";
 
 import { PanelButton } from "@/components/panel-button";

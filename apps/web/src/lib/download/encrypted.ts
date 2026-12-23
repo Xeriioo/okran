@@ -1,6 +1,6 @@
-import type { components } from "@tessera/api/schema";
-import type { ShareKey } from "@tessera/crypto";
-import { openDetails, openName, openStream, plainSize } from "@tessera/crypto";
+import type { components } from "@okran/api/schema";
+import type { ShareKey } from "@okran/crypto";
+import { openDetails, openName, openStream, plainSize } from "@okran/crypto";
 
 import { buildTransferUrl } from "@/lib/api/share";
 

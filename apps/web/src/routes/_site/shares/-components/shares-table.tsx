@@ -1,4 +1,4 @@
-import { Checkbox } from "@tessera/ui/components/checkbox";
+import { Checkbox } from "@okran/ui/components/checkbox";
 import {
   Table,
   TableBody,
@@ -6,8 +6,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@tessera/ui/components/table";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/table";
+import { cn } from "@okran/ui/lib/utils";
 
 import { SelectAllCheckbox } from "@/components/selection-bar";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";

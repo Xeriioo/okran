@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { components } from "@tessera/api/schema";
-import { FieldGroup } from "@tessera/ui/components/field";
+import type { components } from "@okran/api/schema";
+import { FieldGroup } from "@okran/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -8,7 +8,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
 import { Controller, useWatch } from "react-hook-form";
 
 import { useRoles } from "@/hooks/admin/use-roles";

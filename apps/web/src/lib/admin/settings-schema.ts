@@ -2,7 +2,7 @@ import {
   APPEARANCE_ACCENTS,
   APPEARANCE_MODES,
   APPEARANCE_THEMES,
-} from "@tessera/ui/lib/appearance";
+} from "@okran/ui/lib/appearance";
 import { z } from "zod";
 
 import {
@@ -35,13 +35,13 @@ import * as m from "@/paraglide/messages";
  */
 
 // Appearance: appearance.*
-// The three enums live in `@tessera/ui/lib/appearance` and must match
+// The three enums live in `@okran/ui/lib/appearance` and must match
 // `appearance.rs`; this only re-exports them.
 export {
   APPEARANCE_ACCENTS,
   APPEARANCE_MODES,
   APPEARANCE_THEMES,
-} from "@tessera/ui/lib/appearance";
+} from "@okran/ui/lib/appearance";
 
 export const appearanceSettingsSchema = z.object({
   // appearance.accent

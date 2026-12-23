@@ -71,7 +71,7 @@ pub async fn status(
     current: CurrentUser,
 ) -> Result<Json<ScannerResponse>> {
     require_admin_feature(&state)?;
-    admitted(&current, tessera_core::Permission::SettingsRead)?;
+    admitted(&current, okran_core::Permission::SettingsRead)?;
 
     let config = state.config();
     let seen = state.scanner_health.get(&config.scan.url);

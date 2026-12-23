@@ -123,7 +123,7 @@ async fn an_encrypted_file_share_keeps_only_what_was_sealed() {
     let stored = app
         .state
         .shares
-        .files_of(tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("id"))
+        .files_of(okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("id"))
         .await
         .expect("query");
     assert_eq!(
@@ -487,7 +487,7 @@ async fn switching_it_off_leaves_existing_encrypted_shares_retrievable() {
     .await;
     let code = code_of(&share);
 
-    let mut config = tessera_server::Config::clone(&app.state.config());
+    let mut config = okran_server::Config::clone(&app.state.config());
     config.features.encryption = false;
     app.state.replace_config(std::sync::Arc::new(config));
 

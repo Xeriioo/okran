@@ -1,6 +1,6 @@
+import type { components } from "@okran/api/schema";
+import { toast } from "@okran/ui/components/toast";
 import { useQuery } from "@tanstack/react-query";
-import type { components } from "@tessera/api/schema";
-import { toast } from "@tessera/ui/components/toast";
 import { useState } from "react";
 
 import { canSaveStreams, openSaveTarget } from "@/lib/download/save-stream";

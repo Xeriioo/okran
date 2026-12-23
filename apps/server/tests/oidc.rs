@@ -29,11 +29,11 @@ use common::{
     provider::{FakeProvider, Script},
     session_cookie,
 };
-use tessera_server::config::{Config, LinkByEmail};
+use okran_server::config::{Config, LinkByEmail};
 use time::OffsetDateTime;
 
-const CLIENT_ID: &str = "tessera";
-const PUBLIC_URL: &str = "https://tessera.example";
+const CLIENT_ID: &str = "okran";
+const PUBLIC_URL: &str = "https://okran.example";
 
 /// An instance pointed at a provider that is actually running.
 async fn instance(provider: &FakeProvider) -> TestApp {
@@ -634,7 +634,7 @@ async fn somebody_outside_the_required_group_is_refused() {
         config.auth.oidc.issuer = issuer;
         CLIENT_ID.clone_into(&mut config.auth.oidc.client_id);
         "a-secret".clone_into(&mut config.auth.oidc.client_secret);
-        "tessera-users".clone_into(&mut config.auth.oidc.required_group);
+        "okran-users".clone_into(&mut config.auth.oidc.required_group);
     })
     .await;
 
@@ -655,7 +655,7 @@ async fn somebody_outside_the_required_group_is_refused() {
     with_claim(
         &mut inside,
         "groups",
-        serde_json::json!(["staff", "tessera-users"]),
+        serde_json::json!(["staff", "okran-users"]),
     );
     provider.will_say(Script {
         claims: inside,
@@ -676,7 +676,7 @@ async fn a_closed_instance_does_not_register_from_the_provider() {
         config.auth.oidc.issuer = issuer;
         CLIENT_ID.clone_into(&mut config.auth.oidc.client_id);
         "a-secret".clone_into(&mut config.auth.oidc.client_secret);
-        config.auth.registration = tessera_server::config::RegistrationPolicy::Closed;
+        config.auth.registration = okran_server::config::RegistrationPolicy::Closed;
     })
     .await;
     provider.will_say(Script {
@@ -698,7 +698,7 @@ async fn a_closed_instance_does_not_register_from_the_provider() {
 /// can, in both directions.
 #[tokio::test]
 async fn a_provider_can_make_accounts_whatever_registration_says() {
-    use tessera_server::config::{ProviderRegistration, RegistrationPolicy};
+    use okran_server::config::{ProviderRegistration, RegistrationPolicy};
 
     for (registration, provider_says, makes_one) in [
         (
@@ -765,7 +765,7 @@ async fn a_provider_can_make_accounts_whatever_registration_says() {
 /// doing so.
 #[tokio::test]
 async fn never_still_lets_an_existing_identity_in() {
-    use tessera_server::config::ProviderRegistration;
+    use okran_server::config::ProviderRegistration;
 
     let provider = FakeProvider::start(CLIENT_ID).await;
     let issuer = provider.issuer.clone();

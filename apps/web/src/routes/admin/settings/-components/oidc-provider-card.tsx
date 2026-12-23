@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { components } from "@okran/api/schema";
+import { FieldGroup, FieldSeparator } from "@okran/ui/components/field";
 import { IconAlertOctagon, IconAlertTriangle } from "@tabler/icons-react";
-import type { components } from "@tessera/api/schema";
-import { FieldGroup, FieldSeparator } from "@tessera/ui/components/field";
 import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
@@ -225,7 +225,7 @@ function OidcProviderFields({
               fieldState={fieldState}
               id="oidc-issuer"
               label={m.settings_oidc_card_issuer_label()}
-              placeholder="https://auth.example.com/application/o/tessera/"
+              placeholder="https://auth.example.com/application/o/okran/"
             />
           )}
         />

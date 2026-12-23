@@ -152,7 +152,7 @@ async fn a_rule_added_later_stops_what_was_shared_before_it() {
     )
     .await;
 
-    let mut config = tessera_server::Config::clone(&app.state.config());
+    let mut config = okran_server::Config::clone(&app.state.config());
     config.share.blocked_extensions = vec!["exe".to_owned()];
     app.state.replace_config(std::sync::Arc::new(config));
 

@@ -4,7 +4,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@tessera/ui/components/table";
+} from "@okran/ui/components/table";
 
 import {
   AdminTable,

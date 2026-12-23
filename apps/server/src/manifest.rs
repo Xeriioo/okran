@@ -4,7 +4,7 @@
 //!
 //! An installed app takes its name from the manifest, and a self-hosted
 //! instance is called whatever its operator set in `site.title`. A file in the
-//! bundle would install every instance as "Tessera". So it is assembled per
+//! bundle would install every instance as "Okran". So it is assembled per
 //! request from the live config, like the title spliced into `index.html`
 //! (see [`crate::assets`]).
 //!
@@ -23,8 +23,8 @@ use axum::{
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
+use okran_core::{Mode, Theme};
 use serde_json::json;
-use tessera_core::{Mode, Theme};
 
 /// Where the system share sheet posts. Must match `apps/web/public/sw.js`.
 pub const SHARE_TARGET_PATH: &str = "/share-target";

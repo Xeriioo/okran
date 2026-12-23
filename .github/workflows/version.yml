@@ -92,7 +92,7 @@ jobs:
             const fs = require('node:fs');
             const file = process.env.RUNNER_TEMP + '/status.json';
             const status = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { releases: [] };
-            status.releases.find((r) => r.name === 'tessera-server')?.newVersion ?? ''
+            status.releases.find((r) => r.name === 'okran-server')?.newVersion ?? ''
           ")
           echo "title=chore: release${version:+ v$version}" >> "$GITHUB_OUTPUT"
           echo "next version: ${version:-none}"

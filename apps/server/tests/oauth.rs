@@ -24,10 +24,10 @@ use axum::{
     response::Response,
 };
 use common::{Auth, TestApp, expect_status, provider::FakeOauth, session_cookie};
-use tessera_server::config::Config;
+use okran_server::config::Config;
 
-const CLIENT_ID: &str = "tessera";
-const PUBLIC_URL: &str = "https://tessera.example";
+const CLIENT_ID: &str = "okran";
+const PUBLIC_URL: &str = "https://okran.example";
 
 /// An instance whose GitHub is the one this test runs.
 async fn instance(github: &FakeOauth) -> TestApp {
@@ -91,7 +91,7 @@ async fn come_back(app: &TestApp, state: &str) -> Response<Body> {
 /// work exactly as written and no wider.
 #[tokio::test]
 async fn github_makes_accounts_only_as_its_own_setting_says() {
-    use tessera_server::config::{ProviderRegistration, RegistrationPolicy};
+    use okran_server::config::{ProviderRegistration, RegistrationPolicy};
 
     for (registration, github_says, makes_one) in [
         (
@@ -350,7 +350,7 @@ async fn a_closed_instance_does_not_register_from_github() {
         CLIENT_ID.clone_into(&mut config.auth.github.client_id);
         "a-secret".clone_into(&mut config.auth.github.client_secret);
         config.auth.github.base_url = base;
-        config.auth.registration = tessera_server::config::RegistrationPolicy::Closed;
+        config.auth.registration = okran_server::config::RegistrationPolicy::Closed;
     })
     .await;
     github.is(serde_json::json!({ "id": 7, "login": "alice" }));
@@ -618,7 +618,7 @@ async fn id_of(app: &TestApp, cookie: &str) -> serde_json::Value {
 /// to point at one, which is why this is tested here instead of through the
 /// endpoint like GitHub. Everything Discord-specific is in these responses.
 mod discord {
-    use tessera_server::auth::oauth::discord;
+    use okran_server::auth::oauth::discord;
 
     use super::FakeOauth;
 

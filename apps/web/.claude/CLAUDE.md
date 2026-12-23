@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**@apps/web** is the React frontend for Tessera, an anonymous file courier service. The app supports three distinct flows:
+**@apps/web** is the React frontend for Okran, an anonymous file courier service. The app supports three distinct flows:
 
 1. **Anonymous Mode** (home page `/`) — Users can upload files, code snippets, or links without authentication. They receive a retrieval code, and the payload self-destructs after expiration or reaching the retrieval limit. This is the primary use case.
 
@@ -19,17 +19,17 @@ The app is embedded in the Rust backend binary and served from it — there is n
 - **React 19+** with TanStack Router v1
 - **Vite** for bundling and dev server (port 3001)
 - **TypeScript** for type safety
-- **Tailwind CSS** + **shadcn/ui** (via @tessera/ui) for styling
+- **Tailwind CSS** + **shadcn/ui** (via @okran/ui) for styling
 - **Paraglide** for i18n (no route-prefixed locales; English and French, chosen by cookie or the instance default)
 - **CodeMirror** with multi-language support for syntax highlighting
 - **Zustand** for state management
 - **React Hook Form** + **Zod** for form validation
 - **QRCode** for share link generation
-- **Recharts** (via `@tessera/ui/components/chart`) — admin panel only; route-level code splitting keeps it out of the site's bundle
+- **Recharts** (via `@okran/ui/components/chart`) — admin panel only; route-level code splitting keeps it out of the site's bundle
 
 ### Related Packages
 
-- `@tessera/ui` — shared shadcn/ui component library
+- `@okran/ui` — shared shadcn/ui component library
 
 ## Project Structure
 
@@ -114,8 +114,8 @@ pnpm check-types          # Type check + build (catches routing issues)
 
 **Styling**
 
-- Tailwind CSS via Vite plugin + shadcn/ui from `@tessera/ui`
-- Use `@tessera/ui/components/*` for buttons, forms, dialogs, toasts, etc.
+- Tailwind CSS via Vite plugin + shadcn/ui from `@okran/ui`
+- Use `@okran/ui/components/*` for buttons, forms, dialogs, toasts, etc.
 - Theme provider wraps the app; toggle with next-themes
 - Both light and dark modes are built in
 
@@ -123,13 +123,13 @@ pnpm check-types          # Type check + build (catches routing issues)
 
 ### Upload Flow
 
-The upload code lives in `packages/upload` (`@tessera/upload`), shared with `apps/extension`. It is framework-free: every operation returns a `Promise`, bound to one instance by `createUploader({ baseUrl, credentials, headers })`. This app's instance is `uploader` in `src/lib/uploader.ts` (its own origin, `credentials: "include"`); call `uploader.upload(...)`, `uploader.updateShare(...)`, `uploader.deleteShare(...)`, `uploader.toResult(...)`, and import types and `minutesUntil` from `@tessera/upload`.
+The upload code lives in `packages/upload` (`@okran/upload`), shared with `apps/extension`. It is framework-free: every operation returns a `Promise`, bound to one instance by `createUploader({ baseUrl, credentials, headers })`. This app's instance is `uploader` in `src/lib/uploader.ts` (its own origin, `credentials: "include"`); call `uploader.upload(...)`, `uploader.updateShare(...)`, `uploader.deleteShare(...)`, `uploader.toResult(...)`, and import types and `minutesUntil` from `@okran/upload`.
 
 - `upload.ts` — `upload(payload, { onProgress, signal, encryption })`, dispatching file / paste / link. A multi-file upload creates the share with the first file and attaches the rest one by one (in order, so progress is real); if any later file fails, the half-built share is deleted. A file larger than `max_upload_bytes` from `/capabilities` goes resumable instead of one `POST`.
 - `resumable.ts` — `POST /uploads` sessions: parts go straight to the store when the session says `direct`, and fall back to `PATCH` for the rest of the upload the first time a direct `PUT` fails (a bucket without CORS looks exactly like that). `runResumableUpload` takes its I/O injected so `resumable.test.ts` can drive that fallback.
 - `share-api.ts` — `createShare`, `updateShare`, `deleteShare`, `toResult`. Anonymous uploads authorize later changes with the `management_token` from the create response.
 - `context.ts` — base URL, credentials, headers, and `send`: XHR where it exists (for upload progress), `fetch` in a service worker, which has no XHR.
-- `languages/` (imported as `@tessera/upload/languages`) — `languages.json` (names, extensions, file names, `#!` programs), `rules.json` (what the content looks like) and `examples.json` (what both test suites must agree on). `tess` embeds the same files, so a pattern has to work in JavaScript and in Rust's `regex`: no lookaround, no backreference. `recognizeLanguage` answers from the file name, then `#!`, then the content. `languages/index.ts` lists every place a new language has to be added.
+- `languages/` (imported as `@okran/upload/languages`) — `languages.json` (names, extensions, file names, `#!` programs), `rules.json` (what the content looks like) and `examples.json` (what both test suites must agree on). `okran` embeds the same files, so a pattern has to work in JavaScript and in Rust's `regex`: no lookaround, no backreference. `recognizeLanguage` answers from the file name, then `#!`, then the content. `languages/index.ts` lists every place a new language has to be added.
 
 Code is shown by `components/code-view/`, for a snippet and for a source file alike. `lib/highlight-worker.ts` runs shiki in a worker and colours are drawn only near the viewport, which is what keeps a megabyte fluid: do not highlight on the main thread or render every line at once. `lib/line-link.ts` owns the links to lines; when the fragment holds a key they go in `?lines=`, never in the fragment.
 
@@ -217,7 +217,7 @@ A list row is a tile, a name, one quiet line under it, then what is worth compar
 
 In-page buttons take `ACTION` (the one main action), `CHIP` (every other) or `ROW_BUTTON` (icon in a row), and a container of inputs and menus takes `FIELDS`, all from `components/admin/controls.ts`. Dialogs keep the plain sizes. Messages use `Notice` (no box).
 
-**Lists and dialogs on phones.** Invites, roles and recent shares are one `RowList` at every width; `ItemRow` moves its `trailing` part under the name on a phone. Users, All shares and the audit log have columns to compare, so they render a `RowList` under `md` (All shares: under `xl`) and an `AdminTable` above it (both in the DOM, switched with `md:hidden` / `hidden md:block`, so the first paint is right). `RowActions` shows a row's buttons on hover, on keyboard focus, and always on touch screens. Loading, failed and empty states use `ListSkeleton` / `ListError` (with retry) / `ListEmpty` from `components/admin/list-state.tsx`. Dialogs use `ResponsiveDialog*` from `@tessera/ui/components/responsive-dialog` — a Dialog (or AlertDialog with `alert`) from `md` up, a bottom Drawer below — never `Dialog`/`AlertDialog` directly; its `className` sizes the desktop popup only.
+**Lists and dialogs on phones.** Invites, roles and recent shares are one `RowList` at every width; `ItemRow` moves its `trailing` part under the name on a phone. Users, All shares and the audit log have columns to compare, so they render a `RowList` under `md` (All shares: under `xl`) and an `AdminTable` above it (both in the DOM, switched with `md:hidden` / `hidden md:block`, so the first paint is right). `RowActions` shows a row's buttons on hover, on keyboard focus, and always on touch screens. Loading, failed and empty states use `ListSkeleton` / `ListError` (with retry) / `ListEmpty` from `components/admin/list-state.tsx`. Dialogs use `ResponsiveDialog*` from `@okran/ui/components/responsive-dialog` — a Dialog (or AlertDialog with `alert`) from `md` up, a bottom Drawer below — never `Dialog`/`AlertDialog` directly; its `className` sizes the desktop popup only.
 
 **Auth and permissions**
 
@@ -225,7 +225,7 @@ The panel has no login page of its own — it is the same SPA, so `requireAuth` 
 
 **Motion.** `routes/admin/route.tsx` wraps the panel in `MotionConfig reducedMotion="user"`; `AdminShell` plays `PageTransition` (enter-only fade, no translate — transforms add scrollable overflow and flash a scrollbar; keyed by the first path segment after `/admin`) on the content area, and `settings/route.tsx` keys its own by full pathname so switching settings tabs only replays the right-hand side. Variants and the easing curve live in `lib/motion.ts`. Data that merely loads does not animate: charts and stat numbers appear at their final value. Enter-only on purpose — exit animations would hold the new page back, and TanStack's `Outlet` can't be frozen cheaply for `AnimatePresence`.
 
-Authorization reads `permissions` off `/auth/session`. **Never branch on `is_admin`** — the field still exists for older clients but only reports "holds the admin or owner role", not what the account may actually do. `src/lib/admin/permissions.ts` holds the permission strings (mirroring `crates/tessera-core/src/permission.rs`, which is a fixed enum, not a table). `ADMIN_ENTRY_PERMISSIONS` in `@tessera/auth/permissions` decides whether the site Header shows the admin link at all; `LANDING_ORDER` must stay a subset of it.
+Authorization reads `permissions` off `/auth/session`. **Never branch on `is_admin`** — the field still exists for older clients but only reports "holds the admin or owner role", not what the account may actually do. `src/lib/admin/permissions.ts` holds the permission strings (mirroring `crates/okran-core/src/permission.rs`, which is a fixed enum, not a table). `ADMIN_ENTRY_PERMISSIONS` in `@okran/auth/permissions` decides whether the site Header shows the admin link at all; `LANDING_ORDER` must stay a subset of it.
 
 `routes/admin/route.tsx` requires sign-in for the whole subtree (`requireAuth`, `src/lib/route-guard.ts`); each page then gates its own permission in `beforeLoad` via `requirePermission` (`src/lib/admin/route-guard.ts`), except the settings pages, which share one check in `settings/route.tsx`. Lacking a permission redirects to the first page that account _can_ open rather than showing a 403 — the order lives in `LANDING_ORDER`. An account that can open none is sent back to `/`. The sidebar filters itself by the same permissions, but that is cosmetic: the route guard and the server are what actually enforce anything.
 
@@ -261,7 +261,7 @@ Initial values are read once at mount, via `SettingsLoader`, so a background ref
 
 The sign-in providers page is a list of three rows (`ProviderList`); each opens its own form in a side panel and sends its own request — batching them would let a bad OIDC issuer reject an unrelated GitHub change. Two constraints are mirrored client-side so a batch is not rejected server-side: `mail.host`/`mail.from`/`mail.public_url` must be all-set or all-empty, and `share.access_log.retention_days` must be at least 1 while the log is on.
 
-Several of these keys break an instance quietly rather than loudly, so the forms carry the consequence in the UI, not just the field name. The ones that matter: `auth.cookie_secure: always` on anything less than full HTTPS makes login fail **silently** (the browser drops the cookie; no error anywhere); `server.trusted_proxies` set too broadly lets callers pick their own source address, which is what every throttle counts on; a zeroed `auth.throttle.*` pair locks out everyone (`source`) or silently disables the limit; `auth.throttle.lookup` is the only thing making short retrieval codes safe; and **`features.admin` off removes this panel's own API** — a stored setting beats the environment, so only `tessera-server settings reset features.admin` on the server plus a restart brings it back. Turning it (or `features.accounts`) off asks for a typed confirmation that shows that command.
+Several of these keys break an instance quietly rather than loudly, so the forms carry the consequence in the UI, not just the field name. The ones that matter: `auth.cookie_secure: always` on anything less than full HTTPS makes login fail **silently** (the browser drops the cookie; no error anywhere); `server.trusted_proxies` set too broadly lets callers pick their own source address, which is what every throttle counts on; a zeroed `auth.throttle.*` pair locks out everyone (`source`) or silently disables the limit; `auth.throttle.lookup` is the only thing making short retrieval codes safe; and **`features.admin` off removes this panel's own API** — a stored setting beats the environment, so only `okran-server settings reset features.admin` on the server plus a restart brings it back. Turning it (or `features.accounts`) off asks for a typed confirmation that shows that command.
 
 `GuestAnonymousWarning` reads live server values rather than form state on purpose: it describes what this instance is actually configured to do, so it stays true regardless of which forms are wired. The page that owns `auth.default_role` passes its unsaved value in to preview the warning before saving.
 

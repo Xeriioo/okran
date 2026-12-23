@@ -7,8 +7,8 @@
 //! [`crate::webhook`].
 
 use axum::{Json, extract::State, http::StatusCode, response::IntoResponse as _};
+use okran_core::{Permission, UserId, WebhookId};
 use serde::{Deserialize, Serialize};
-use tessera_core::{Permission, UserId, WebhookId};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 
@@ -42,7 +42,7 @@ pub struct WebhookResponse {
     #[schema(example = "01K1ZQK9V8QF5S3T4M2N6P7R8S")]
     pub id: String,
     /// Where events are sent.
-    #[schema(example = "https://example.com/hooks/tessera")]
+    #[schema(example = "https://example.com/hooks/okran")]
     pub url: String,
     /// What it is sent: `share.created`, `share.downloaded`, `share.expired`,
     /// `share.commented`, `share.reviewed`.
@@ -93,7 +93,7 @@ pub struct CreatedWebhookResponse {
 pub struct CreateWebhookRequest {
     /// Where to send events. `http` or `https`; an account's must be a public
     /// address.
-    #[schema(example = "https://example.com/hooks/tessera")]
+    #[schema(example = "https://example.com/hooks/okran")]
     pub url: String,
     /// What to send: any of `share.created`, `share.downloaded`,
     /// `share.expired`, `share.commented`, `share.reviewed`.

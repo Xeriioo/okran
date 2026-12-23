@@ -94,7 +94,7 @@ jobs:
           # Written by main's `:main` build in rust.yml.
           cache-from: type=gha,scope=publish
           build-args: |
-            TESSERA_BUILD_REV=${{ steps.source.outputs.rev }}
+            OKRAN_BUILD_REV=${{ steps.source.outputs.rev }}
 
   binaries:
     name: binaries
@@ -123,9 +123,9 @@ jobs:
             useradd -m builder
             chown -R builder /pkg
             cd /pkg
-            su builder -c "PKGVER=$PKGVER PACKAGER=Xeriioo/tessera makepkg"
+            su builder -c "PKGVER=$PKGVER PACKAGER=Xeriioo/okran makepkg"
             pacman -U --noconfirm ./*.pkg.tar.zst
-            tess --version | grep -F "$PKGVER"
+            okran --version | grep -F "$PKGVER"
           '
         env:
           VERSION: ${{ inputs.version }}
@@ -184,11 +184,11 @@ jobs:
             echo "curl -fsSL https://github.com/$REPO/releases/download/v$VERSION/install.sh | sh -s -- --version $VERSION"
             echo '```'
             echo
-            echo "On Arch Linux, download \`tessera-cli-$VERSION-1-x86_64.pkg.tar.zst\` below and install it with \`pacman -U\`. For Windows, take \`tess-windows-x86_64.zip\`. The server is also attached, for running without Docker."
+            echo "On Arch Linux, download \`okran-cli-$VERSION-1-x86_64.pkg.tar.zst\` below and install it with \`pacman -U\`. For Windows, take \`okran-windows-x86_64.zip\`. The server is also attached, for running without Docker."
             echo
             echo "## Browser extension"
             echo
-            echo "Download \`tessera-extension-chrome.zip\` (Chrome, Edge, Brave) or \`tessera-extension-firefox.zip\` below, unzip it, and load it as an unpacked extension."
+            echo "Download \`okran-extension-chrome.zip\` (Chrome, Edge, Brave) or \`okran-extension-firefox.zip\` below, unzip it, and load it as an unpacked extension."
             echo
             echo "## What's changed"
             echo "$section"

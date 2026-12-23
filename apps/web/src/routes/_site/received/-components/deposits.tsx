@@ -1,6 +1,6 @@
+import { Skeleton } from "@okran/ui/components/skeleton";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
-import { Skeleton } from "@tessera/ui/components/skeleton";
 import { useState } from "react";
 
 import type { FileRequest } from "@/hooks/use-requests";

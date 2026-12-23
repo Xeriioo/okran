@@ -1,11 +1,11 @@
-import { Link } from "@tanstack/react-router";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
+import { Link } from "@tanstack/react-router";
 import { Controller } from "react-hook-form";
 import type { Control } from "react-hook-form";
 

@@ -1,6 +1,6 @@
+import { buttonVariants } from "@okran/ui/components/button";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { buttonVariants } from "@tessera/ui/components/button";
 import type * as React from "react";
 
 import * as m from "@/paraglide/messages";

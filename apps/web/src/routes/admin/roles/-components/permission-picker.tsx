@@ -1,5 +1,5 @@
-import type { components } from "@tessera/api/schema";
-import { Checkbox } from "@tessera/ui/components/checkbox";
+import type { components } from "@okran/api/schema";
+import { Checkbox } from "@okran/ui/components/checkbox";
 
 import {
   HIGH_RISK_PERMISSIONS,
