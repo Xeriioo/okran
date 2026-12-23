@@ -906,7 +906,7 @@ pub(crate) async fn terms(state: &AppState, request: Option<RequestId>) -> Resul
         return Ok(Terms::default());
     };
     let request = state.requests.find_by_id(request).await?;
-    Ok(request.as_ref().map(Terms::of).unwrap_or_default())
+    Ok(request.as_ref().map_or_default(Terms::of))
 }
 
 /// Refuses everything a deposit cannot be, before anything arrives.
