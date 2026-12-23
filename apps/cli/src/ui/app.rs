@@ -2113,7 +2113,7 @@ impl App {
         action: Option<Action>,
     ) {
         match event.code {
-            KeyCode::Esc | KeyCode::Backspace => return,
+            KeyCode::Esc => return,
             KeyCode::Tab => {
                 compose.focus = match compose.focus {
                     ComposeField::Title => ComposeField::Language,
@@ -2863,6 +2863,34 @@ mod tests {
         compose.picked = 1;
         compose.pick(KeyCode::Left);
         assert_eq!(label(&compose), Some("Markdown"));
+    }
+
+    #[test]
+    fn backspace_in_a_note_takes_one_character_and_keeps_the_note() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let ui = crate::config::Ui::default();
+        let keys = Keymap::new(ui.keys, &ui.bindings).expect("default keys");
+        let browser = Browser::new(dir.path().to_owned(), false, ui.sort);
+        let mut app = App::new(keys, false, browser, None);
+        app.run(Command::WriteText);
+        for code in [
+            KeyCode::Char('a'),
+            KeyCode::Char('b'),
+            KeyCode::Backspace,
+            KeyCode::Tab,
+            KeyCode::Char('t'),
+            KeyCode::Backspace,
+        ] {
+            app.handle(Event::Key(code.into()));
+        }
+        let Some(Modal::Compose(compose)) = &app.modal else {
+            panic!("the note should still be open");
+        };
+        assert_eq!(compose.body, "a");
+        assert_eq!(compose.title.text(), "");
+
+        app.handle(Event::Key(KeyCode::Esc.into()));
+        assert!(app.modal.is_none());
     }
 
     #[test]
