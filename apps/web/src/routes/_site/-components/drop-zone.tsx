@@ -1,10 +1,10 @@
+import { DotGlyph } from "@okran/ui/components/dots/dot-glyph";
+import { DotSurface } from "@okran/ui/components/dots/dot-surface";
 import { formatBytes } from "@okran/ui/lib/format";
 import { IconCheck, IconCloudUpload } from "@tabler/icons-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 
-import { DotGlyph } from "@/components/dots/dot-glyph";
-import { DotSurface } from "@/components/dots/dot-surface";
 import { EASE_OUT } from "@/lib/motion";
 import * as m from "@/paraglide/messages";
 

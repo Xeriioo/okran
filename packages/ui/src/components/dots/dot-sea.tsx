@@ -1,10 +1,9 @@
+import { clamp, createLoop, fitCanvas, mix } from "@okran/ui/lib/dots/canvas";
+import type { Size } from "@okran/ui/lib/dots/canvas";
+import type { Point } from "@okran/ui/lib/dots/surface";
+import { onSea } from "@okran/ui/lib/dots/swell";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
-
-import { clamp, createLoop, fitCanvas, mix } from "./canvas";
-import type { Size } from "./canvas";
-import type { Point } from "./surface";
-import { onSea } from "./swell";
 
 const ROWS = 34;
 const SPLASH_SECONDS = 4;

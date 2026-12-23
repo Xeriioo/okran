@@ -1,3 +1,5 @@
+import { DotGlyph } from "@okran/ui/components/dots/dot-glyph";
+import { DotSurface } from "@okran/ui/components/dots/dot-surface";
 import { cn } from "@okran/ui/lib/utils";
 import {
   IconAlignLeft,
@@ -21,9 +23,6 @@ import {
 } from "@tabler/icons-react";
 import type { Icon } from "@tabler/icons-react";
 import { useState } from "react";
-
-import { DotGlyph } from "@/components/dots/dot-glyph";
-import { DotSurface } from "@/components/dots/dot-surface";
 
 import { extensionOf, fileKindOf } from "./file-kind";
 import type { FileKind } from "./file-kind";

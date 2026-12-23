@@ -78,3 +78,6 @@ graphify-out/
 .claude/skills/
 .claude/launch.json
 skills-lock.json
+
+# Astro
+.astro/

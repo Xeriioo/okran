@@ -1,11 +1,14 @@
+import { createLoop, fitCanvas, mix } from "@okran/ui/lib/dots/canvas";
+import {
+  RIPPLE_SECONDS,
+  WAKE_SECONDS,
+  drawSurface,
+} from "@okran/ui/lib/dots/surface";
+import type { Point } from "@okran/ui/lib/dots/surface";
+import { disturbSea } from "@okran/ui/lib/dots/swell";
 import { cn } from "@okran/ui/lib/utils";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
-
-import { createLoop, fitCanvas, mix } from "./canvas";
-import { RIPPLE_SECONDS, WAKE_SECONDS, drawSurface } from "./surface";
-import type { Point } from "./surface";
-import { disturbSea } from "./swell";
 
 /** The swell is slow enough that half the frames are plenty. */
 const IDLE_FRAME_MS = 1000 / 30;

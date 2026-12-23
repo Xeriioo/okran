@@ -1,11 +1,11 @@
 import type { components } from "@okran/api/schema";
+import { DotReveal } from "@okran/ui/components/dots/dot-reveal";
 import { formatBytes } from "@okran/ui/lib/format";
 import { languageFromPath, languageLabel } from "@okran/upload/languages";
 import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useLineLink } from "@/components/code-view/use-line-link";
-import { DotReveal } from "@/components/dots/dot-reveal";
 import { Panel, PanelTop, PanelHeading, PanelBase } from "@/components/panel";
 import type { PanelWidth } from "@/components/panel";
 import { PanelButton } from "@/components/panel-button";
