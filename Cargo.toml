@@ -137,8 +137,8 @@ try_err = "warn"
 
 # Test builds still optimise the few crates the tests spend their time in.
 # nextest runs every test in its own process, and each server test builds the
-# app afresh, which decompresses the link-preview fonts (`wuff`,
-# `brotli-decompressor`): 0.6 s a test unoptimised. Signing in and sealing are
+# app afresh, which decompresses the link-preview fonts
+# (`brotli-decompressor`): 0.6 s a test unoptimised. Signing in and sealing are
 # the rest: one Argon2 hash at the default cost takes a third of a second, and
 # sealing runs at 4 MB/s.
 #
@@ -155,8 +155,6 @@ opt-level = 3
 [profile.test.package.sha2]
 opt-level = 3
 [profile.test.package.tessera-crypto]
-opt-level = 3
-[profile.test.package.wuff]
 opt-level = 3
 [profile.test.package.brotli-decompressor]
 opt-level = 3

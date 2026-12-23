@@ -64,7 +64,7 @@ storage-http = ["object_store/http"]       # WebDAV and plain HTTP stores
 # as TrueType.
 #
 # Version pinned exactly, not caret: takumi went from 2.7.1 to 2.12.0 in
-# thirteen days, and `takumi-html` is still 0.x.
+# thirteen days, and `takumi-core` under it is still 0.x.
 og-images = ["dep:takumi", "dep:syntect", "dep:two-face", "dep:html5ever", "dep:markup5ever_rcdom"]
 
 # --- email ---
@@ -331,7 +331,7 @@ two-face = { version = "0.5", default-features = false, features = [
 # what is used. `svg-source` is not used either, but `raster-backend` alone has
 # not compiled since 0.4.13: `node_paint.rs` calls a `draw_image` that only
 # another feature defines. Upstream bug, still present in 0.4.21.
-takumi = { version = "=2.14.0", default-features = false, features = [
+takumi = { version = "=2.23.2", default-features = false, features = [
   "raster-backend",
   "from-html",
   "woff2",

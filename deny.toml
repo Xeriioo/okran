@@ -75,7 +75,7 @@ allow = [
   # Apache-2.0.
   "BSL-1.0",
   # cssparser, cssparser-macros, selectors and dtoa-short: Servo's CSS engine,
-  # reached through takumi-html, which turns a `style` attribute on a card
+  # reached through takumi-core, which turns a `style` attribute on a card
   # layout into layout.
   #
   # This is a real, intentional exception to the rule above. MPL-2.0 is
@@ -85,6 +85,12 @@ allow = [
   # satisfies it. The contamination the rule guards against, where the licence
   # reaches our own source, does not happen with MPL.
   "MPL-2.0",
+]
+exceptions = [
+  # takumi-raster depends on this JPEG encoder unconditionally. IJG is
+  # permissive; it asks that the documentation of a shipped binary credit the
+  # Independent JPEG Group, which README.md does.
+  { crate = "jpeg-encoder", allow = ["IJG"] },
 ]
 confidence-threshold = 0.9
 # The allow-list is a policy, not an inventory. Entries no current dependency
