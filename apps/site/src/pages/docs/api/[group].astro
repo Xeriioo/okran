@@ -25,53 +25,58 @@ const headings = operations.map(({ id, title: text }) => ({
   hosted
   source="openapi.json"
   title={title}
+  wide
 >
   {operations.map((call) => (
     <section class="call">
-      <h2 id={call.id}>
-        {call.title}
-        <a
-          aria-label="Link to this section"
-          class="anchor"
-          href={`#${call.id}`}
-        ></a>
-      </h2>
-      <p class="address">
-        <span data-method={call.method}>{call.method}</span>
-        <code>
-          {call.path
-            .split(/(\{\w+\})/u)
-            .map((part) => (part.startsWith("{") ? <var>{part}</var> : part))}
-        </code>
-        <span class="access">{call.access}</span>
-      </p>
-      <p set:html={call.about} />
-      <Fragment set:html={call.description} />
-      <Fields
-        fields={call.parameters.filter(({ place }) => place === "path")}
-        title="In the path"
-      />
-      <Fields
-        fields={call.parameters.filter(({ place }) => place !== "path")}
-        title="Parameters"
-      />
-      <Fields fields={call.body} title="Body" />
-      <Fragment set:html={call.example} />
-      <details class="answers">
-        <summary>
-          Responses
-          <span>{call.responses.map(({ status }) => status).join(" ")}</span>
-        </summary>
-        <dl>
-          {call.responses.map(({ description: about, status }) => (
-            <div>
-              <dt>{`${status} `}</dt>
-              <dd set:html={about} />
-            </div>
-          ))}
-        </dl>
+      <div class="call-text">
+        <h2 id={call.id}>
+          {call.title}
+          <a
+            aria-label="Link to this section"
+            class="anchor"
+            href={`#${call.id}`}
+          ></a>
+        </h2>
+        <p class="address">
+          <span data-method={call.method}>{call.method}</span>
+          <code>
+            {call.path
+              .split(/(\{\w+\})/u)
+              .map((part) => (part.startsWith("{") ? <var>{part}</var> : part))}
+          </code>
+          <span class="access">{call.access}</span>
+        </p>
+        <p set:html={call.about} />
+        <Fragment set:html={call.description} />
+        <Fields
+          fields={call.parameters.filter(({ place }) => place === "path")}
+          title="In the path"
+        />
+        <Fields
+          fields={call.parameters.filter(({ place }) => place !== "path")}
+          title="Parameters"
+        />
+        <Fields fields={call.body} title="Body" />
+        <details class="answers" open>
+          <summary>
+            Responses
+            <span>{call.responses.map(({ status }) => status).join(" ")}</span>
+          </summary>
+          <dl>
+            {call.responses.map(({ description: about, status }) => (
+              <div>
+                <dt>{`${status} `}</dt>
+                <dd set:html={about} />
+              </div>
+            ))}
+          </dl>
+        </details>
+      </div>
+      <div class="call-code" data-pagefind-ignore>
+        <Fragment set:html={call.example} />
         {call.answer && <Fragment set:html={call.answer} />}
-      </details>
+      </div>
     </section>
   ))}
 </Docs>

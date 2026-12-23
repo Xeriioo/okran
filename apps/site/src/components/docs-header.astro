@@ -1,0 +1,33 @@
+---
+import Search from "@/components/search.astro";
+import ThemeButton from "@/components/theme-button.astro";
+import { getTabs, tabOf } from "@/lib/docs";
+import { DEMO, REPOSITORY } from "@/lib/site";
+
+import Logo from "./logo.astro";
+
+const tabs = await getTabs();
+const current = tabOf(Astro.url.pathname);
+---
+
+<header class="docs-header">
+  <div class="docs-header-row">
+    <a class="docs-brand" href="/">
+      <Logo class="size-6" />
+      Okran
+    </a>
+    <Search />
+    <div class="docs-links">
+      <a href={DEMO}>Demo</a>
+      <a href={REPOSITORY}>GitHub</a>
+      <ThemeButton />
+    </div>
+  </div>
+  <nav aria-label="Parts of the documentation" class="docs-tabs">
+    {tabs.map(({ href, name }) => (
+      <a aria-current={name === current ? "true" : undefined} href={href}>
+        {name}
+      </a>
+    ))}
+  </nav>
+</header>

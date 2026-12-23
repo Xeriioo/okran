@@ -1,0 +1,100 @@
+---
+/** A display of dots, like a departure board. Lit ones make up the words. */
+const GLYPHS: Record<string, string> = {
+  " ": "... ... ... ... ...",
+  "/": "..# ..# .#. #.. #..",
+  "0": "### #.# #.# #.# ###",
+  "1": ".#. ##. .#. .#. ###",
+  "2": "### ..# ### #.. ###",
+  "7": "### ..# .#. .#. .#.",
+  "8": "### #.# ### #.# ###",
+  ">": "#.. .#. ..# .#. #..",
+  A: ".#. #.# ### #.# #.#",
+  C: "### #.. #.. #.. ###",
+  D: "##. #.# #.# #.# ##.",
+  E: "### #.. ##. #.. ###",
+  F: "### #.. ##. #.. #..",
+  H: "#.# #.# ### #.# #.#",
+  K: "#.# #.# ##. #.# #.#",
+  N: "##. #.# #.# #.# #.#",
+  O: "### #.# #.# #.# ###",
+  P: "### #.# ### #.. #..",
+  R: "##. #.# ##. #.# #.#",
+  S: "### #.. ### ..# ###",
+  T: "### .#. .#. .#. .#.",
+  U: "#.# #.# #.# #.# ###",
+  _: "... ... ... ... ###",
+};
+
+interface Props {
+  class?: string;
+  /** Under the words, a row that empties when the pointer comes near. */
+  fuse?: boolean;
+  id: string;
+  lines: string[];
+}
+const { class: className, fuse = false, id, lines } = Astro.props;
+const COLUMNS = 57;
+const ROWS = 30;
+
+const height = lines.length * 5 + (lines.length - 1) * 3 + (fuse ? 4 : 0);
+const top = Math.floor((ROWS - height) / 2);
+const dots = lines.flatMap((line, row) => {
+  const left = Math.floor((COLUMNS - (line.length * 4 - 1)) / 2);
+  return [...line].flatMap((letter, place) => {
+    const glyph = GLYPHS[letter];
+    if (!glyph) {
+      throw new Error(`The dot panel has no glyph for "${letter}"`);
+    }
+    return glyph
+      .split(" ")
+      .flatMap((marks, y) =>
+        [...marks].flatMap((mark, x) =>
+          mark === "#"
+            ? [{ dim: row > 0, x: left + place * 4 + x, y: top + row * 8 + y }]
+            : []
+        )
+      );
+  });
+});
+const first = lines[0] ?? "";
+const width = first.length * 4 - 1;
+const start = Math.floor((COLUMNS - width) / 2);
+---
+
+<svg
+  aria-hidden="true"
+  class:list={["dot-panel", className]}
+  fill="currentColor"
+  preserveAspectRatio="xMidYMid slice"
+  viewBox={`0 0 ${COLUMNS} ${ROWS}`}
+>
+  <pattern height="1" id={id} patternUnits="userSpaceOnUse" width="1">
+    <circle cx="0.5" cy="0.5" r="0.17"></circle>
+  </pattern>
+  <rect
+    fill={`url(#${id})`}
+    height={ROWS}
+    opacity="0.28"
+    width={COLUMNS}
+  ></rect>
+  {dots.map(({ dim, x, y }) => (
+    <circle
+      cx={x + 0.5}
+      cy={y + 0.5}
+      opacity={dim ? 0.45 : undefined}
+      r="0.38"
+      style={`--at:${x - start}`}
+    ></circle>
+  ))}
+  {fuse &&
+    Array.from({ length: width }, (_, x) => (
+      <circle
+        class="fuse"
+        cx={start + x + 0.5}
+        cy={top + height - 0.5}
+        r="0.38"
+        style={`--at:${width - x}`}
+      ></circle>
+    ))}
+</svg>

@@ -20,12 +20,24 @@ const usual = [
 
 <button
   aria-keyshortcuts="Control+K Meta+K"
-  class="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg border bg-panel px-3 text-muted-foreground text-sm transition-colors hover:text-foreground"
+  class="flex h-9 cursor-pointer items-center gap-2.5 rounded-lg lg:w-full border bg-panel px-3 text-muted-foreground text-sm transition-colors hover:text-foreground"
   id="open-search"
   type="button"
 >
+  <svg
+    aria-hidden="true"
+    class="size-4"
+    fill="none"
+    stroke="currentColor"
+    stroke-linecap="round"
+    stroke-width="1.8"
+    viewBox="0 0 24 24"
+  >
+    <circle cx="10.5" cy="10.5" r="6.5"></circle>
+    <path d="m15.5 15.5 5 5"></path>
+  </svg>
   Search
-  <kbd class="font-sans text-xs max-lg:hidden">Ctrl K</kbd>
+  <kbd class="ml-auto font-sans text-xs max-lg:hidden">Ctrl K</kbd>
 </button>
 
 <dialog

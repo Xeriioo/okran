@@ -1,60 +1,174 @@
 /* The documentation: its frame, and what Markdown is given there */
 
-.docs-grid {
-  display: grid;
+html:has(.docs-frame) {
+  --docs-top: 6.5rem;
+
+  scroll-padding-top: calc(var(--docs-top) + 1.5rem);
+}
+
+/* The bar at the top: name, search, links, then the parts */
+.docs-header {
+  background: color-mix(in oklab, var(--background) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  view-transition-name: site-header;
+  z-index: 40;
+}
+
+.docs-header-row,
+.docs-tabs,
+.docs-frame {
   margin-inline: auto;
-  max-width: 80rem;
-  padding-inline: 1.25rem;
+  max-width: 96rem;
+}
 
-  @media (width >= 40rem) {
-    padding-inline: 2rem;
-  }
+.docs-header-row {
+  align-items: center;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr minmax(0, 28rem) 1fr;
+  height: 3.5rem;
+  padding-inline: 1.5rem;
 
-  @media (width >= 64rem) {
-    column-gap: 3.5rem;
-    grid-template-columns: 14.5rem minmax(0, 1fr);
-    padding-top: 4rem;
-  }
-
-  @media (width >= 80rem) {
-    grid-template-columns: 14.5rem minmax(0, 1fr) 12.5rem;
+  @media (width < 64rem) {
+    display: flex;
+    padding-inline: 1.25rem;
   }
 }
 
-.docs-grid .menu {
-  view-transition-name: docs-menu;
+.docs-brand {
+  align-items: center;
+  display: flex;
+  font-weight: 500;
+  gap: 0.625rem;
+  justify-self: start;
+  letter-spacing: -0.02em;
 
-  @media (width >= 64rem) {
-    height: calc(100svh - 4rem);
-    margin-inline: -0.75rem;
-    mask-image: linear-gradient(
-      transparent,
-      #000 2.25rem,
-      #000 calc(100% - 3rem),
-      transparent
-    );
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-block: 2.5rem 3rem;
-    padding-inline: 0.75rem;
-    position: sticky;
-    scrollbar-width: none;
-    top: 4rem;
+  @media (width < 64rem) {
+    margin-right: auto;
+  }
+}
+
+.docs-links {
+  align-items: center;
+  color: var(--muted-foreground);
+  display: flex;
+  font-size: 0.875rem;
+  gap: 1.25rem;
+  justify-self: end;
+
+  a {
+    transition: color 0.15s;
+  }
+
+  a:hover {
+    color: var(--foreground);
   }
 
   @media (width < 64rem) {
-    background: var(--background);
-    display: none;
-    inset: 7rem 0 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 1.25rem;
-    position: fixed;
-    z-index: 30;
+    a {
+      display: none;
+    }
+  }
+}
 
-    &[data-open] {
-      animation: menu-in 0.18s cubic-bezier(0.2, 0, 0, 1);
-      display: block;
+.docs-tabs {
+  display: flex;
+  font-size: 0.875rem;
+  gap: 1.75rem;
+  height: calc(3rem - 1px);
+  padding-inline: 1.5rem;
+
+  a {
+    align-items: center;
+    box-shadow: 0 1px transparent;
+    color: var(--muted-foreground);
+    display: flex;
+    transition:
+      box-shadow 0.15s,
+      color 0.15s;
+  }
+
+  a:is(:hover, [aria-current]) {
+    color: var(--foreground);
+  }
+
+  a[aria-current] {
+    box-shadow: 0 1px var(--foreground);
+  }
+
+  @media (width < 64rem) {
+    display: none;
+  }
+}
+
+.docs-bar {
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  height: 3rem;
+  position: sticky;
+  top: 3.5rem;
+  z-index: 31;
+
+  button {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    font-size: 0.875rem;
+    gap: 0.625rem;
+    height: 100%;
+    padding-inline: 1.25rem;
+    width: 100%;
+  }
+
+  @media (width >= 64rem) {
+    display: none;
+  }
+}
+
+@media (width < 64rem) {
+  .docs-header {
+    border-bottom-color: transparent;
+  }
+}
+
+/* The menu on the left, the page beside it */
+.docs-frame {
+  @media (width >= 64rem) {
+    display: grid;
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+
+  .menu {
+    view-transition-name: docs-menu;
+
+    @media (width >= 64rem) {
+      border-right: 1px solid var(--border);
+      height: calc(100svh - var(--docs-top));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 1.75rem 0.75rem 3rem;
+      position: sticky;
+      scrollbar-width: none;
+      top: var(--docs-top);
+    }
+
+    @media (width < 64rem) {
+      background: var(--background);
+      display: none;
+      inset: var(--docs-top) 0 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 1.25rem 0.5rem 3rem;
+      position: fixed;
+      z-index: 30;
+
+      &[data-open] {
+        animation: menu-in 0.18s cubic-bezier(0.2, 0, 0, 1);
+        display: block;
+      }
     }
   }
 }
@@ -66,147 +180,367 @@
   }
 }
 
-.docs-bar {
-  background: var(--background);
+.menu-tabs {
   border-bottom: 1px solid var(--border);
   display: flex;
-  height: 3rem;
-  margin-top: 4rem;
-  padding-inline: 1.25rem;
-  position: sticky;
-  top: 4rem;
-  z-index: 31;
+  font-size: 0.875rem;
+  gap: 1.25rem;
+  margin: 0 0.75rem 1.25rem;
+
+  @media (width >= 64rem) {
+    display: none;
+  }
+
+  a {
+    box-shadow: 0 1px transparent;
+    color: var(--muted-foreground);
+    padding-block: 0.5rem 0.75rem;
+  }
+
+  a[aria-current] {
+    box-shadow: 0 1px var(--foreground);
+    color: var(--foreground);
+  }
+}
+
+.docs-menu {
+  font-size: 0.875rem;
+
+  section + section {
+    margin-top: 1.75rem;
+  }
+
+  h2 {
+    font-weight: 500;
+    padding: 0 0.75rem 0.5rem;
+  }
+
+  a {
+    align-items: center;
+    border-radius: 0.625rem;
+    color: var(--muted-foreground);
+    display: flex;
+    gap: 0.625rem;
+    line-height: 1.35;
+    padding: 0.4375rem 0.75rem;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+
+  svg {
+    flex: none;
+    opacity: 0.8;
+  }
+
+  a:hover {
+    color: var(--foreground);
+  }
+
+  a[aria-current="page"] {
+    background: var(--tile);
+    color: var(--foreground);
+  }
+}
+
+.menu-calls {
+  border-left: 1px solid var(--border);
+  font-size: 0.8125rem;
+  margin: 0.375rem 0 0.75rem 1.25rem;
+  padding-left: 0.375rem;
+
+  a {
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.3125rem 0.625rem;
+  }
+
+  a[aria-current] {
+    color: var(--foreground);
+  }
+
+  [data-method] {
+    flex: none;
+    font-size: 0.6875rem;
+    width: 2.5rem;
+  }
+}
+
+/* What a call does to the server, told by its colour */
+[data-method] {
+  --method: var(--code-name);
+
+  color: var(--method);
+  font-family: var(--font-mono);
+  font-weight: 550;
+}
+
+:is([data-method="POST"], [data-method="PUT"]) {
+  --method: var(--success);
+}
+
+[data-method="PATCH"] {
+  --method: var(--code-value);
+}
+
+[data-method="DELETE"] {
+  --method: var(--destructive);
+}
+
+/* The page */
+.docs-body {
+  min-width: 0;
+}
+
+.docs-page {
+  padding: 2.5rem 1.25rem 0;
 
   @media (width >= 40rem) {
     padding-inline: 2rem;
   }
 
   @media (width >= 64rem) {
+    padding: 3rem 3.5rem 0;
+  }
+
+  &:not([data-wide]) {
+    @media (width >= 80rem) {
+      column-gap: 4rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 13.5rem;
+    }
+  }
+}
+
+.page-head {
+  align-items: start;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 2.5rem;
+  justify-content: space-between;
+  margin-bottom: 2.5rem;
+  padding-bottom: 2rem;
+}
+
+.crumbs {
+  color: var(--muted-foreground);
+  display: flex;
+  font-size: 0.875rem;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+
+.page-title {
+  @apply display text-4xl sm:text-5xl;
+}
+
+:is(.page-head, .home-hero) .lead {
+  color: var(--muted-foreground);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  margin-top: 1rem;
+  max-width: 38rem;
+  text-wrap: pretty;
+}
+
+.page-art {
+  flex: none;
+  margin-top: 0.25rem;
+  opacity: 0.9;
+  width: 8.5rem;
+
+  @media (width < 48rem) {
     display: none;
   }
 }
 
-.docs-menu {
-  font-size: 0.875rem;
-  interpolate-size: allow-keywords;
-  margin-inline: -0.75rem;
-  padding-top: 1.25rem;
+.page-tools {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
 
-  details {
-    margin-bottom: 0.75rem;
+.page-actions,
+.host-field {
+  background: var(--panel);
+  border: 1px solid var(--raised-border);
+  border-radius: 0.625rem;
+  display: flex;
+  height: 2.25rem;
+}
+
+.page-actions {
+  position: relative;
+
+  > button,
+  summary {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    height: 100%;
+    list-style: none;
+    padding-inline: 0.875rem;
+    transition: background-color 0.15s;
   }
 
-  details::details-content {
-    height: 0;
-    overflow: clip;
-    transition:
-      content-visibility 0.2s allow-discrete,
-      height 0.2s cubic-bezier(0.2, 0, 0, 1);
-  }
-
-  details[open]::details-content {
-    height: auto;
+  > button {
+    border-radius: 0.5625rem 0 0 0.5625rem;
   }
 
   summary {
-    align-items: center;
-    border-radius: 0.5rem;
-    cursor: pointer;
-    display: flex;
-    font-weight: 500;
-    justify-content: space-between;
-    list-style: none;
-    padding: 0.4rem 0.75rem;
+    border-left: 1px solid var(--raised-border);
+    border-radius: 0 0.5625rem 0.5625rem 0;
+    padding-inline: 0.5rem;
   }
 
   summary::-webkit-details-marker {
     display: none;
   }
 
-  summary svg {
-    color: var(--muted-foreground);
-    opacity: 0;
-    transition:
-      opacity 0.15s,
-      rotate 0.2s cubic-bezier(0.2, 0, 0, 1);
-    width: 0.875rem;
-  }
-
-  details:not([open]) summary svg,
-  summary:is(:hover, :focus-visible) svg {
-    opacity: 1;
-  }
-
-  details[open] summary svg {
-    rotate: 90deg;
-  }
-
-  a {
-    border-radius: 0.5rem;
-    color: var(--muted-foreground);
-    display: block;
-    line-height: 1.35;
-    padding: 0.4rem 0.75rem;
-    transition: color 0.15s;
-  }
-
-  a:hover {
-    color: var(--foreground);
-  }
-
-  a[aria-current] {
+  :is(button, summary):hover {
     background: var(--tile);
-    color: var(--foreground);
+  }
+
+  svg {
+    width: 1rem;
+  }
+
+  ul {
+    background: var(--raised);
+    border: 1px solid var(--raised-border);
+    border-radius: 0.875rem;
+    box-shadow: 0 1rem 2.5rem -1rem rgb(0 0 0 / 35%);
+    left: 0;
+    min-width: 13rem;
+    padding: 0.375rem;
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    z-index: 20;
+  }
+
+  li a {
+    border-radius: 0.5rem;
+    display: block;
+    padding: 0.5rem 0.75rem;
+  }
+
+  li a:hover {
+    background: var(--tile);
   }
 }
 
-/* The page */
-.page-actions {
-  color: var(--muted-foreground);
-  display: flex;
+/* The reader's address */
+.host-field {
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 0.875rem;
 
-  > * {
-    border-radius: 0.5rem;
-    cursor: pointer;
-    padding: 0.35rem 0.625rem;
-    transition: color 0.15s;
+  span {
+    color: var(--muted-foreground);
+    flex: none;
   }
 
-  > :hover {
-    color: var(--foreground);
+  input {
+    background: none;
+    field-sizing: content;
+    font-family: var(--font-mono);
+    height: 100%;
+    max-width: 16rem;
+    min-width: 10rem;
+    outline: none;
+  }
+
+  input::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  &:focus-within {
+    border-color: var(--ring);
   }
 }
 
 .next-pages {
-  border-top: 1px solid var(--border);
-  display: flex;
-  gap: 1rem;
+  display: grid;
+  gap: 0.75rem;
   margin-top: 4rem;
-  padding-top: 1.5rem;
+
+  @media (width >= 40rem) {
+    grid-template-columns: 1fr 1fr;
+  }
 
   a {
-    transition: opacity 0.15s;
+    align-items: center;
+    border: 1px solid var(--raised-border);
+    border-radius: 0.875rem;
+    display: flex;
+    gap: 0.875rem;
+    padding: 0.875rem 1.125rem;
+    transition: background-color 0.15s;
   }
 
   a:hover {
-    opacity: 0.7;
+    background: var(--panel);
   }
 
-  span {
+  a[data-rel="next"] {
+    flex-direction: row-reverse;
+    grid-column: -2 / -1;
+    text-align: right;
+  }
+
+  a[data-rel="next"] span {
+    margin-left: auto;
+  }
+
+  svg {
+    color: var(--muted-foreground);
+    flex: none;
+  }
+
+  small {
     color: var(--muted-foreground);
     display: block;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+  }
+}
+
+.docs-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  gap: 0.5rem 1.5rem;
+  margin: 4rem 1.25rem 0;
+  padding-block: 1.75rem 2.5rem;
+
+  p {
+    margin-right: auto;
+  }
+
+  a:hover {
+    color: var(--foreground);
+  }
+
+  @media (width >= 40rem) {
+    margin-inline: 2rem;
+  }
+
+  @media (width >= 64rem) {
+    margin-inline: 3.5rem;
   }
 }
 
 /* What is on this page */
 .rail {
-  height: calc(100svh - 4rem);
+  height: calc(100svh - var(--docs-top) - 3rem);
   overflow-y: auto;
-  padding-block: 2.75rem 3.5rem;
+  padding-bottom: 2rem;
   position: sticky;
   scrollbar-width: none;
-  top: 4rem;
+  top: calc(var(--docs-top) + 3rem);
 
   @media (width < 80rem) {
     display: none;
@@ -252,6 +586,91 @@
   a:hover,
   a[aria-current] {
     color: var(--foreground);
+  }
+}
+
+/* The page already leaves room for the bar */
+article.prose :is(h2, h3, h4) {
+  scroll-margin-top: 0;
+}
+
+/* A remark: what it is about is told by its drawing and its edge */
+.prose .callout {
+  --mark: var(--muted-foreground);
+
+  padding-left: 3.25rem;
+  position: relative;
+
+  &::before {
+    background: var(--mark);
+    content: "";
+    height: 1.25rem;
+    left: 1.125rem;
+    mask: var(--drawing) center / contain no-repeat;
+    position: absolute;
+    top: 1.1875rem;
+    width: 1.25rem;
+  }
+
+  &[data-kind="note"] {
+    --drawing: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11.5V16M12 8v.01"/></svg>');
+  }
+
+  &[data-kind="tip"] {
+    --drawing: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 16a5.5 5.5 0 1 1 6 0c-.7.6-1 1.2-1 2v1h-4v-1c0-.8-.3-1.4-1-2ZM10 22h4"/></svg>');
+    --mark: var(--success);
+  }
+
+  &[data-kind="warning"] {
+    --drawing: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 16.5v.01M10.3 4 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0Z"/></svg>');
+    --mark: var(--code-value);
+
+    background: color-mix(in oklab, var(--code-value) 7%, var(--background));
+    border-color: color-mix(in oklab, var(--code-value) 28%, transparent);
+  }
+}
+
+/* A numbered list is a way through: its steps hang on one line */
+article.prose > ol {
+  counter-reset: step;
+  list-style: none;
+  margin-block: 1.75rem;
+  padding: 0;
+
+  > li {
+    counter-increment: step;
+    margin: 0;
+    padding: 0.125rem 0 1.5rem 3rem;
+    position: relative;
+  }
+
+  > li::before {
+    background: var(--tile);
+    border-radius: 50%;
+    content: counter(step);
+    display: grid;
+    font-size: 0.8125rem;
+    font-weight: 550;
+    height: 1.875rem;
+    left: 0;
+    place-items: center;
+    position: absolute;
+    top: 0;
+    width: 1.875rem;
+  }
+
+  > li:not(:last-child)::after {
+    background: var(--border);
+    bottom: 0.375rem;
+    content: "";
+    left: 0.9375rem;
+    position: absolute;
+    top: 2.25rem;
+    width: 1px;
+  }
+
+  > li:last-child {
+    padding-bottom: 0;
   }
 }
 
@@ -308,6 +727,16 @@
     font-size: 0.75rem;
     padding: 0.625rem 1.25rem;
   }
+}
+
+/* Drawn inside, as the frame around it cuts what goes past its edge */
+.prose .code pre:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The shell calls every argument a string: only names and values stand out */
+.prose pre[data-language="sh"] {
+  --astro-code-token-string: var(--foreground);
 }
 
 .prose .copy {
@@ -418,40 +847,6 @@ input[type="search"]::-webkit-search-cancel-button {
   width: 0.75rem;
 }
 
-/* The reader's address */
-.prose .host-field {
-  align-items: baseline;
-  border-bottom: 1px solid var(--border);
-  border-top: 1px solid var(--border);
-  display: flex;
-  font-size: 0.9375rem;
-  gap: 1.25rem;
-  margin-bottom: 2.5rem;
-
-  span {
-    color: var(--muted-foreground);
-    flex: none;
-  }
-
-  input {
-    background: none;
-    flex: 1;
-    font-family: var(--font-mono);
-    font-size: 0.875rem;
-    min-width: 0;
-    outline: none;
-    padding-block: 0.75rem;
-  }
-
-  input::placeholder {
-    color: var(--muted-foreground);
-  }
-
-  &:focus-within {
-    border-color: var(--ring);
-  }
-}
-
 /* Settings */
 .settings-filter {
   background: var(--background);
@@ -460,12 +855,8 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 1rem;
   margin-bottom: 2.5rem;
   position: sticky;
-  top: 4rem;
+  top: var(--docs-top);
   z-index: 10;
-
-  @media (width < 64rem) {
-    top: 7rem;
-  }
 
   input[type="search"] {
     background: none;
@@ -513,7 +904,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 .prose .setting {
-  scroll-margin-top: 8.5rem;
+  scroll-margin-top: calc(var(--docs-top) + 4.5rem);
 
   a {
     text-decoration: none;
@@ -574,57 +965,6 @@ input[type="search"]::-webkit-search-cancel-button {
     .setting[hidden] {
       display: none;
     }
-  }
-}
-
-/* The API */
-.prose .call {
-  & + & {
-    border-top: 1px solid var(--border);
-    margin-top: 3.5rem;
-  }
-
-  h2 {
-    font-size: 1.375rem;
-  }
-
-  .address {
-    align-items: baseline;
-    display: flex;
-    flex-wrap: wrap;
-    font-size: 0.875rem;
-    gap: 0.25rem 0.75rem;
-  }
-
-  .address code {
-    background: none;
-    font-size: inherit;
-    overflow-wrap: anywhere;
-    padding: 0;
-  }
-
-  [data-method] {
-    font-family: var(--font-mono);
-    font-weight: 600;
-  }
-
-  [data-method="DELETE"] {
-    color: var(--destructive);
-  }
-
-  [data-method="GET"],
-  [data-method="HEAD"] {
-    color: var(--muted-foreground);
-  }
-
-  var {
-    color: var(--muted-foreground);
-    font-style: normal;
-  }
-
-  .access {
-    color: var(--muted-foreground);
-    margin-left: auto;
   }
 }
 
@@ -706,85 +1046,292 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/* The first page, laid out like the contents of a book */
-.docs-index {
-  section {
-    border-top: 1px solid var(--border);
-    display: grid;
-    gap: 1.5rem 3rem;
-    padding-block: 2.25rem 2.5rem;
+/* The API: words on the left, code that stays beside them on the right */
+.prose .call {
+  scroll-margin-top: calc(var(--docs-top) + 1rem);
 
-    @media (width >= 64rem) {
-      grid-template-columns: 17rem minmax(0, 1fr);
+  & + & {
+    border-top: 1px solid var(--border);
+    margin-top: 4rem;
+    padding-top: 4rem;
+  }
+
+  @media (width >= 80rem) {
+    display: grid;
+    gap: 3.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 29rem);
+  }
+
+  .call-text {
+    min-width: 0;
+  }
+
+  .call-code {
+    align-self: start;
+    min-width: 0;
+
+    @media (width >= 80rem) {
+      position: sticky;
+      top: calc(var(--docs-top) + 1.5rem);
+    }
+  }
+
+  .call-code > :first-child {
+    margin-top: 0;
+  }
+
+  .call-code pre {
+    font-size: 0.7813rem;
+    max-height: calc((100svh - var(--docs-top) - 11rem) / 2);
+    overflow-y: auto;
+
+    @media (width < 80rem) {
+      max-height: 24rem;
     }
   }
 
   h2 {
-    align-items: center;
-    align-self: start;
-    display: flex;
-    font-size: 1.25rem;
-    font-weight: 550;
-    gap: 1.25rem;
-    letter-spacing: -0.02em;
+    font-size: 1.625rem;
+    margin-top: 0;
+  }
 
-    @media (width >= 64rem) {
-      position: sticky;
-      top: 6rem;
+  .address {
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--raised-border);
+    border-radius: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.8125rem;
+    gap: 0.25rem 0.75rem;
+    padding: 0.625rem 1rem;
+  }
+
+  .address code {
+    background: none;
+    font-size: inherit;
+    overflow-wrap: anywhere;
+    padding: 0;
+  }
+
+  var {
+    color: var(--code-value);
+    font-style: normal;
+  }
+
+  .access {
+    color: var(--muted-foreground);
+    margin-left: auto;
+  }
+}
+
+/* A picture opens at its full size */
+.prose .zoom {
+  cursor: zoom-in;
+  display: block;
+  margin-block: 1.75rem;
+  width: 100%;
+
+  img {
+    margin: 0;
+  }
+}
+
+.viewer {
+  background: none;
+  cursor: zoom-out;
+  inset: 0;
+  margin: auto;
+  max-height: none;
+  max-width: none;
+  opacity: 0;
+  outline: none;
+  scale: 0.97;
+  transition:
+    display 0.2s allow-discrete,
+    opacity 0.2s,
+    overlay 0.2s allow-discrete,
+    scale 0.2s cubic-bezier(0.2, 0, 0, 1);
+
+  &[open] {
+    opacity: 1;
+    scale: 1;
+  }
+
+  @starting-style {
+    &[open] {
+      opacity: 0;
+      scale: 0.97;
     }
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 75%);
+  }
+
+  img {
+    border-radius: 0.875rem;
+    height: auto;
+    max-height: 92svh;
+    max-width: 94vw;
+    width: auto;
+  }
+}
+
+/* The first page */
+.docs-home {
+  padding: 2.5rem 1.25rem 0;
+
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+
+  @media (width >= 64rem) {
+    padding: 4rem 3.5rem 0;
+  }
+}
+
+.home-hero {
+  align-items: center;
+  display: grid;
+  gap: 2.5rem 3.5rem;
+
+  @media (width >= 80rem) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 29rem);
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 4.5vw, 3.75rem);
+  }
+
+  .tabs {
+    margin: 0;
+  }
+
+  .code pre {
+    min-height: 9.25rem;
+  }
+}
+
+.home-features {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 3.5rem;
+
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  a {
+    display: block;
+  }
+
+  strong {
+    display: block;
+    font-weight: 550;
+    margin-top: 1rem;
+  }
+
+  span {
+    color: var(--muted-foreground);
+    display: block;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    margin-top: 0.25rem;
+    text-wrap: pretty;
+  }
+}
+
+.dot-panel {
+  aspect-ratio: 57 / 30;
+  background: var(--raised);
+  border: 1px solid var(--raised-border);
+  border-radius: 1rem;
+  transition: border-color 0.2s;
+  width: 100%;
+
+  a:hover > & {
+    border-color: var(--ring);
+  }
+}
+
+.home-group {
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 1.25rem 2rem;
+  margin-top: 3.5rem;
+  padding-top: 2rem;
+
+  @media (width >= 80rem) {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+
+  h2 {
+    font-weight: 550;
   }
 
   ul {
     display: grid;
-    gap: 0.25rem 2rem;
-    margin: -0.25rem -0.75rem 0;
+    gap: 0.75rem;
 
     @media (width >= 40rem) {
       grid-template-columns: 1fr 1fr;
     }
   }
 
-  ul[data-brief] {
-    @media (width >= 64rem) {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-
   a {
-    border-radius: 0.75rem;
+    background: var(--panel);
+    border: 1px solid var(--raised-border);
+    border-radius: 0.875rem;
     display: block;
     height: 100%;
-    padding: 0.625rem 0.75rem;
-    transition: background-color 0.15s;
+    padding: 1.125rem 1.25rem 1.25rem;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
   }
 
   a:hover {
-    background: var(--tile);
+    background: var(--raised);
+    border-color: var(--ring);
   }
 
-  a span {
-    display: block;
-  }
-
-  a span + span {
+  svg {
     color: var(--muted-foreground);
-    font-size: 0.875rem;
-    line-height: 1.45;
-    margin-top: 0.2rem;
-    text-wrap: pretty;
+    margin-bottom: 0.875rem;
   }
 
-  ul[data-brief] a {
-    padding-block: 0.4rem;
+  strong {
+    display: block;
+    font-weight: 550;
+  }
+
+  span {
+    color: var(--muted-foreground);
+    display: block;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    margin-top: 0.25rem;
+    text-wrap: pretty;
   }
 }
 
-/* A wave through the dots when the group is under the pointer */
+/* A wave through the dots under the pointer, and the fuse burns down */
 @media (prefers-reduced-motion: no-preference) {
-  .docs-index section:hover .dot-icon circle {
-    animation: dot-wave 0.5s calc(var(--at) * 22ms) cubic-bezier(0.3, 0, 0.2, 1);
+  a:hover .dot-panel circle[style]:not(.fuse),
+  .page-art circle {
+    animation: dot-wave 0.5s calc(var(--at) * 14ms) cubic-bezier(0.3, 0, 0.2, 1);
     transform-box: fill-box;
     transform-origin: center;
+  }
+
+  .fuse {
+    transition: opacity 0.12s;
+  }
+
+  a:hover .fuse {
+    opacity: 0.12;
+    transition-delay: calc(var(--at) * 45ms);
   }
 }
 
@@ -795,13 +1342,12 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .docs-menu details::details-content,
-  .docs-menu summary svg,
-  .contents .mark {
+  .contents .mark,
+  .viewer {
     transition: none;
   }
 
-  .docs-grid .menu[data-open] {
+  .docs-frame .menu[data-open] {
     animation: none;
   }
 }

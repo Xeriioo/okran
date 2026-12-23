@@ -60,7 +60,9 @@ const address = new URL(
     >
       Skip to content
     </a>
-    <Header />
+    <slot name="header">
+      <Header />
+    </slot>
     <main id="main">
       <slot />
     </main>

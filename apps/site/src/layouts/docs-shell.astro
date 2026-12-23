@@ -1,0 +1,82 @@
+---
+import DocsHeader from "@/components/docs-header.astro";
+import DocsMenu from "@/components/docs-menu.astro";
+import Base from "@/layouts/base.astro";
+import { REPOSITORY, version } from "@/lib/site";
+
+interface Props {
+  /** Named beside the menu button on a phone. */
+  crumb?: string;
+  description: string;
+  title: string;
+}
+const { crumb, description, title } = Astro.props;
+---
+
+<Base bare description={description} title={`${title} · Okran`}>
+  <DocsHeader slot="header" />
+  <div class="docs-bar">
+    <button
+      aria-controls="menu"
+      aria-expanded="false"
+      id="open-menu"
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="size-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-width="1.8"
+        viewBox="0 0 24 24"
+      >
+        <path d="M4 8h16M4 16h10"></path>
+      </svg>
+      {crumb && <span class="text-muted-foreground">{crumb}</span>}
+      <span class="truncate">{title}</span>
+    </button>
+  </div>
+
+  <div class="docs-frame">
+    <div class="menu" id="menu">
+      <DocsMenu />
+    </div>
+    <script is:inline>
+      {
+        // Before the first paint, so the menu is where the last page left it
+        const menu = document.querySelector("#menu");
+        const tab = menu.querySelector("#pages").getAttribute("aria-label");
+        const kept = JSON.parse(sessionStorage.getItem("docs-menu") ?? "null");
+        if (kept?.tab === tab) {
+          menu.scrollTop = kept.top;
+        }
+        const seen = menu
+          .querySelector("[aria-current=page]")
+          ?.getBoundingClientRect();
+        if (seen && (seen.top < 130 || seen.bottom > innerHeight - 40)) {
+          menu.scrollTop += seen.top - innerHeight / 3;
+        }
+        addEventListener("pagehide", () => {
+          sessionStorage.setItem(
+            "docs-menu",
+            JSON.stringify({ tab, top: menu.scrollTop })
+          );
+        });
+      }
+    </script>
+    <div class="docs-body">
+      <slot />
+      <footer class="docs-footer">
+        <p>Okran {version}</p>
+        <a href={`${REPOSITORY}/discussions`}>Ask a question</a>
+        <a href={`${REPOSITORY}/issues`}>Report a problem</a>
+        <a href="/llms.txt">llms.txt</a>
+      </footer>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import "@/lib/docs-page";
+</script>
