@@ -745,7 +745,8 @@ jobs:
           file: apps/server/Dockerfile
           tags: okran-server:ci
           load: true
-          cache-from: type=gha,scope=image-amd64
+          # Main's, which anybody can read.
+          cache-from: type=registry,ref=ghcr.io/xeriioo/okran:buildcache-amd64
           build-args: |
             OKRAN_BUILD_REV=${{ github.sha }}
             FINAL_RUSTC_ARGS=-C lto=thin
@@ -790,18 +791,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # The compiled dependencies are the part worth keeping. Saving the final
-      # stage too would upload a few hundred MB that no later commit can use.
-      - name: Build the dependencies
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: apps/server/Dockerfile
-          target: dependencies
-          outputs: type=cacheonly
-          cache-from: type=gha,scope=image-${{ matrix.arch }}
-          cache-to: type=gha,scope=image-${{ matrix.arch }},mode=max
-
       - name: Describe the image
         id: meta
         run: |
@@ -810,6 +799,21 @@ jobs:
           echo "version=$(node -p "require('./apps/server/package.json').version")" >> "$GITHUB_OUTPUT"
         env:
           REPO: ${{ github.repository }}
+
+      # The compiled dependencies are the part worth keeping. Saving the final
+      # stage too would upload a few hundred MB that no later commit can use.
+      # They go next to the image, not in the Actions cache: its 10 GB are for the
+      # whole repository, and these layers pushed the other jobs' caches out.
+      - name: Build the dependencies
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          target: dependencies
+          outputs: type=cacheonly
+          cache-from: type=registry,ref=${{ steps.meta.outputs.name }}:buildcache-${{ matrix.arch }}
+          cache-to: type=registry,ref=${{ steps.meta.outputs.name }}:buildcache-${{ matrix.arch }},mode=max,compression=zstd
+
       - name: Build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -817,7 +821,7 @@ jobs:
           file: apps/server/Dockerfile
           tags: okran-server:ci
           load: true
-          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          cache-from: type=registry,ref=${{ steps.meta.outputs.name }}:buildcache-${{ matrix.arch }}
           build-args: OKRAN_BUILD_REV=${{ github.sha }}
           labels: &labels |
             org.opencontainers.image.title=Okran
@@ -860,7 +864,7 @@ jobs:
           context: .
           file: apps/server/Dockerfile
           outputs: type=image,name=${{ steps.meta.outputs.name }},push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          cache-from: type=registry,ref=${{ steps.meta.outputs.name }}:buildcache-${{ matrix.arch }}
           build-args: OKRAN_BUILD_REV=${{ github.sha }}
           labels: *labels
       - name: Hand over the digest
