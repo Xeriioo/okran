@@ -38,24 +38,9 @@ export default defineConfig(({ command }) => ({
     // about 117 kB gzipped. Raising the limit keeps the check meaningful: a large
     // dependency pulled into the main bundle by mistake still trips it.
     chunkSizeWarningLimit: 800,
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            {
-              // What several pages share, in a few files instead of one per
-              // module: more than half were under a kilobyte, and a page asked
-              // for sixty. Each file still holds what the same pages need, and
-              // those below the threshold join their closest match.
-              entriesAware: true,
-              entriesAwareMergeThreshold: Number(process.env.THRESH ?? 30_000),
-              minShareCount: 2,
-              name: "shared",
-            },
-          ],
-        },
-      },
-    },
+    // The many small shared chunks are left as they are. Grouping them was
+    // measured four ways over HTTP/2: fewer requests, but every page loaded 45 %
+    // more code or worse, and showed up 0.2 to 0.4 s later.
   },
   test: {
     // Vitest v4 compatibility: preserve mock call history.
