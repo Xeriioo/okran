@@ -38,8 +38,7 @@
     "docker:logs": "docker compose logs -f",
     "check": "vp check",
     "fix": "vp check --fix",
-    "prepare": "husky",
-    "docs:update": "git submodule update --remote apps/docs"
+    "prepare": "husky"
   },
   "dependencies": {
     "@tessera/env": "workspace:*"

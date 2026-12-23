@@ -42,4 +42,4 @@ To request access to or deletion of account information, contact the operator of
 
 ## Contact
 
-For a privacy question about a specific server or a request concerning data stored there, contact that server's operator using the contact method they publish. For a question about this policy or the Tessera software, use the [Tessera project issue tracker](https://github.com/Limatura/tessera/issues).
+For a privacy question about a specific server or a request concerning data stored there, contact that server's operator using the contact method they publish. For a question about this policy or the Tessera software, use the [Tessera project issue tracker](https://github.com/Xeriioo/tessera/issues).

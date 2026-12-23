@@ -29,7 +29,9 @@ On first start the server creates an administrator and prints its password in th
 - `crates/`, `packages/`: code shared between them.
 - `docs/`: how the server behaves and why. Read the page for the area you are changing.
 
-User documentation lives in its own repository, [tessera-docs](https://github.com/Limatura/tessera-docs).
+## Releases
+
+A change people will notice comes with a changeset (`pnpm changeset`), saying in plain words what is different and whether it is a patch, minor or major change. On `main`, CI gathers the pending ones in a "chore: release" pull request with the next version and the changelog. Merging it tags the version and publishes everything under that one number: the image, `tess`, the server, the Arch package, the browser extension and the notes.
 
 ## Checks
 

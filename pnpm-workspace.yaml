@@ -1,8 +1,5 @@
 packages:
   - apps/*
-  # A submodule with its own lockfile (Limatura/tessera-docs). Without this, an
-  # install in a checkout that has it rewrites this repo's lockfile to add it.
-  - "!apps/docs"
   - packages/*
 allowBuilds:
   esbuild: true

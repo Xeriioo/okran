@@ -9,7 +9,7 @@ name: tessera
 # host first. Set TESSERA_VERSION to pin a release, e.g. `0.1.0`.
 services:
   tessera:
-    image: ghcr.io/limatura/tessera:${TESSERA_VERSION:-latest}
+    image: ghcr.io/xeriioo/tessera:${TESSERA_VERSION:-latest}
     build:
       context: .
       dockerfile: apps/server/Dockerfile
