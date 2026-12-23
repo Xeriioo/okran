@@ -185,6 +185,9 @@ jobs:
             packages+=(-p tessera-server --bin tess --bin tessera-server)
           fi
           cargo build --release --locked --target "$TARGET" "${packages[@]}"
+        env:
+          # What `tess --version` says, since the sources only know upstream's.
+          TESSERA_RELEASE: ${{ inputs.version }}
 
       - name: Package
         run: |
