@@ -1,0 +1,23 @@
+# The `tess` command, from the archive the release already built and tested.
+# `fork-image.yml` runs this with PKGVER set and tess-linux-<arch>.tar.gz
+# beside it, so nothing is downloaded or compiled here.
+pkgname=tessera-cli
+pkgver="${PKGVER:?set PKGVER to the release version}"
+pkgrel=1
+pkgdesc="Tessera file sharing client and terminal interface (tess)"
+arch=(x86_64)
+url="https://github.com/Xeriioo/tessera"
+license=(AGPL-3.0-only)
+# A static binary, already stripped by the release profile
+options=(!strip !debug)
+source=("tess-linux-x86_64.tar.gz")
+# Built a step earlier in the same run; the release's SHA256SUMS covers the package
+sha256sums=(SKIP)
+
+package() {
+  install -Dm755 tess "$pkgdir/usr/bin/tess"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  ./tess completions bash | install -Dm644 /dev/stdin "$pkgdir/usr/share/bash-completion/completions/tess"
+  ./tess completions zsh | install -Dm644 /dev/stdin "$pkgdir/usr/share/zsh/site-functions/_tess"
+  ./tess completions fish | install -Dm644 /dev/stdin "$pkgdir/usr/share/fish/vendor_completions.d/tess.fish"
+}

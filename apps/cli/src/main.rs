@@ -20,11 +20,18 @@ use tessera_cli::{
 };
 use url::Url;
 
+/// The release this was built for, or the crate's version in a build of one's
+/// own. A release may carry a number of its own on top of the crate's.
+const VERSION: &str = match option_env!("TESSERA_RELEASE") {
+    Some(release) if !release.is_empty() => release,
+    _ => env!("CARGO_PKG_VERSION"),
+};
+
 /// Send and fetch Tessera shares.
 #[derive(Debug, Parser)]
 #[command(
     name = "tess",
-    version,
+    version = VERSION,
     about,
     after_help = "Run tess on its own, on a terminal, to pick files in a full-screen view."
 )]
