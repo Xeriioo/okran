@@ -9,7 +9,7 @@ Reasoning that does not fit next to the code. Module docs carry the _why_ for a 
 |  |  |
 | --- | --- |
 | [`retrieval.md`](retrieval.md) | How a share is handed out, and how retrievals are counted. Start here; it is the smallest complete path through the system |
-| [`uploading.md`](uploading.md) | The write path: quotas, backend choice, inline versus object store |
+| [`uploading.md`](uploading.md) | The write path: quotas, backend choice, what is held in memory first |
 | [`storage.md`](storage.md) | What a backend is, what they cannot all do, what CI proves |
 | [`configuration.md`](configuration.md) | Where settings come from, and why some cannot be changed at runtime |
 | [`auth.md`](auth.md) | Sessions, tokens, permissions, throttling |
@@ -26,7 +26,7 @@ Reasoning that does not fit next to the code. Module docs carry the _why_ for a 
 | [`scanning.md`](scanning.md) | Handing uploads to a malware scanner, and what happens when it is down. Off by default |
 | [`encryption.md`](encryption.md) | End-to-end encrypted shares: what they hide, the format, and why ChaCha20 |
 | [`webhooks.md`](webhooks.md) | Telling a URL when a share is created, downloaded or expires, and how a receiver checks it |
-| [`appearance.md`](appearance.md) | Colours, corners and the logo of an instance |
+| [`appearance.md`](appearance.md) | The colours of an instance, and each person's own |
 | [`maintenance.md`](maintenance.md) | Sweeps, orphan reconciliation |
 | [`migrations.md`](migrations.md) | Hand-written per-dialect SQL, and the traps in each dialect |
 

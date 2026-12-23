@@ -1,10 +1,10 @@
+import { DotSea } from "@okran/ui/components/dots/dot-sea";
 import {
   Outlet,
   createFileRoute,
   useRouterState,
 } from "@tanstack/react-router";
 
-import { DotSea } from "@/components/dots/dot-sea";
 import { Header } from "@/components/header";
 import { PageTransition } from "@/components/page-transition";
 

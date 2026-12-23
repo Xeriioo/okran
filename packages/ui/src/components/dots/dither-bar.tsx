@@ -1,8 +1,7 @@
+import { DOT, clamp, createLoop, mix } from "@okran/ui/lib/dots/canvas";
 import { cn } from "@okran/ui/lib/utils";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useEffectEvent, useRef } from "react";
-
-import { DOT, clamp, createLoop, mix } from "./dots/canvas";
 
 /** Rows of dots in a bar that is filling. */
 const ROWS = 3;

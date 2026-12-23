@@ -1,0 +1,32 @@
+{
+  "name": "site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 3003",
+    "build": "astro build && pagefind --site dist",
+    "check-types": "astro check",
+    "preview": "astro preview --port 3003"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.11",
+    "@astrojs/sitemap": "^3.7.8",
+    "@okran/ui": "workspace:*",
+    "@tabler/icons-react": "catalog:",
+    "motion": "^15.0.3",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@okran/config": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "astro": "^7.5.3",
+    "pagefind": "^1.6.0",
+    "tailwindcss": "catalog:",
+    "typescript": "^6.0.3"
+  }
+}

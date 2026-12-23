@@ -1,11 +1,11 @@
 import { Button } from "@okran/ui/components/button";
+import { DitherBar } from "@okran/ui/components/dots/dither-bar";
 import { formatBytes } from "@okran/ui/lib/format";
 import { cn } from "@okran/ui/lib/utils";
 import type { FileEntry } from "@okran/upload";
 import { IconCheck, IconReload, IconX } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "motion/react";
 
-import { DitherBar } from "@/components/dither-bar";
 import { EASE_OUT } from "@/lib/motion";
 import * as m from "@/paraglide/messages";
 

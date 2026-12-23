@@ -9,7 +9,7 @@ Three names decide how the site looks: a mode, a neutral theme and an accent.
 | | Values |
 | --- | --- |
 | `mode` | `light`, `dark`, `system` |
-| `theme` | `default`, `graphite`, `sepia` |
+| `theme` | `default`, `graphite`, `sepia`, `matsu`, `cosmic`, `slate`, `vintage` |
 | `accent` | `ink`, `violet`, `rose`, `orange`, `amber`, `green`, `teal`, `blue` |
 
 Code: `okran_core::appearance` (the lists), `api/preferences.rs` (one person's), `settings.rs` (the instance's), `assets.rs` (getting them onto the page).

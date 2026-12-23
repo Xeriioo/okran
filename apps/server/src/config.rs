@@ -1928,6 +1928,8 @@ impl ThrottleConfig {
         self.registration.validate("auth.throttle.registration")?;
         self.verification.validate("auth.throttle.verification")?;
         self.share.validate("auth.throttle.share")?;
+        self.speed.validate("auth.throttle.speed")?;
+        self.pwned.validate("auth.throttle.pwned")?;
         Ok(())
     }
 }
@@ -2976,6 +2978,12 @@ mod tests {
     #[case::no_iterations("auth.hashing", |c: &mut Config| c.auth.hashing.iterations = 0)]
     #[case::no_throttle_window("auth.throttle.login", |c: &mut Config| {
         c.auth.throttle.login.window_secs = 0;
+    })]
+    #[case::no_speed_attempts("auth.throttle.speed", |c: &mut Config| {
+        c.auth.throttle.speed.max_attempts = 0;
+    })]
+    #[case::no_pwned_window("auth.throttle.pwned", |c: &mut Config| {
+        c.auth.throttle.pwned.window_secs = 0;
     })]
     #[case::no_throttle_attempts("auth.throttle.source", |c: &mut Config| {
         c.auth.throttle.source.max_attempts = 0;

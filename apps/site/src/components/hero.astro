@@ -1,0 +1,70 @@
+---
+import { DEMO } from "@/lib/site";
+---
+
+<section class="relative h-[190svh]" id="hero">
+  <div class="sticky top-0 h-svh overflow-hidden">
+    <canvas
+      aria-hidden="true"
+      class="absolute inset-0 size-full text-foreground [mask-image:linear-gradient(black_80%,transparent)]"
+      id="field"
+    ></canvas>
+    <div class="relative mx-auto flex h-full max-w-7xl flex-col px-5 pt-[15svh] sm:px-8 lg:pt-[21svh]">
+      <h1 class="display text-[clamp(3.25rem,9vw,8rem)]">
+        <span class="hero-send block">Send it.</span>
+        <span class="hero-gone block">Then it’s gone.</span>
+      </h1>
+      <p class="mt-6 max-w-md text-pretty text-muted-foreground sm:text-lg">
+        Okran is file sharing that runs on your own server. Drop a file, get a
+        short code and a link, and the share deletes itself.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="button-main" href="/docs/install">
+          Install
+        </a>
+        <a class="button-quiet" href={DEMO}>
+          Try the demo
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-send {
+    opacity: calc(1 - var(--set, 0) * 0.78);
+  }
+  .hero-gone {
+    opacity: calc(0.22 + var(--set, 0) * 0.78);
+  }
+</style>
+
+<script>
+  import { startField } from "@/lib/field";
+
+  const hero = document.querySelector<HTMLElement>("#hero");
+  const canvas = document.querySelector<HTMLCanvasElement>("#field");
+  if (hero && canvas) {
+    const gone = () => {
+      const room = hero.offsetHeight - innerHeight;
+      return Math.min(1, Math.max(0, scrollY / (room * 0.85)));
+    };
+    const mark = () => hero.style.setProperty("--set", gone().toFixed(3));
+    addEventListener("scroll", mark, { passive: true });
+    mark();
+    const drawn = startField(canvas, ({ height, width }) => {
+      const wide = width >= 1024;
+      return {
+        horizon: wide ? 0.74 : 0.8,
+        radius: wide
+          ? Math.min(width * 0.175, height * 0.37)
+          : Math.min(width * 0.36, height * 0.19),
+        set: gone(),
+        x: wide ? 0.78 : 0.62,
+      };
+    });
+    if (!drawn) {
+      canvas.remove();
+    }
+  }
+</script>

@@ -1,11 +1,10 @@
+import { createLoop, fitCanvas } from "@okran/ui/lib/dots/canvas";
+import { createSwarm, iconGlyph, numberGlyph } from "@okran/ui/lib/dots/glyph";
+import type { Glyph } from "@okran/ui/lib/dots/glyph";
 import { cn } from "@okran/ui/lib/utils";
 import type { Icon } from "@tabler/icons-react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
-
-import { createLoop, fitCanvas } from "./canvas";
-import { createSwarm, iconGlyph, numberGlyph } from "./glyph";
-import type { Glyph } from "./glyph";
 
 interface Shown {
   icon: Icon;

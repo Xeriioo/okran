@@ -1,0 +1,260 @@
+@import "@okran/ui/globals.css";
+
+@source "../../../../packages/ui/src/components/dots";
+
+@view-transition {
+  navigation: auto;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5.5rem;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--foreground);
+    color: var(--background);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+/* The header stays put while one page gives way to the next */
+.site-header {
+  view-transition-name: site-header;
+}
+
+/* Sections come up as they enter the screen, where the browser can do it itself */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise linear both;
+      animation-range: entry 0% entry 55%;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(3rem);
+  }
+}
+
+@utility display {
+  font-weight: 550;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+@utility button-main {
+  @apply inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 font-medium text-[0.9375rem] text-primary-foreground transition-[background-color,translate] hover:bg-primary/85 active:translate-y-px;
+}
+
+@utility button-quiet {
+  @apply inline-flex h-11 items-center gap-2 rounded-xl border bg-background/60 px-5 font-medium text-[0.9375rem] transition-[background-color,translate] hover:bg-muted active:translate-y-px;
+}
+
+/* Text written in Markdown */
+.prose {
+  line-height: 1.7;
+
+  h1 {
+    @apply display text-4xl sm:text-5xl;
+    margin-bottom: 1.25rem;
+  }
+
+  .lead {
+    color: var(--muted-foreground);
+    font-size: 1.125rem;
+    margin-bottom: 2.5rem;
+  }
+
+  h2,
+  h3,
+  h4 {
+    font-weight: 550;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    scroll-margin-top: 6rem;
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: 1.625rem;
+    margin: 3.25rem 0 1rem;
+  }
+
+  h3 {
+    font-size: 1.2rem;
+    margin: 2.25rem 0 0.75rem;
+  }
+
+  h4 {
+    margin: 1.75rem 0 0.5rem;
+  }
+
+  p,
+  ul,
+  ol,
+  table,
+  blockquote,
+  .code-frame,
+  > pre {
+    margin-block: 1.1rem;
+  }
+
+  ul {
+    list-style: disc;
+  }
+
+  ol {
+    list-style: decimal;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-block: 0.4rem;
+  }
+
+  li::marker {
+    color: var(--muted-foreground);
+  }
+
+  a {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+    text-underline-offset: 0.25em;
+  }
+
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  blockquote {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    padding: 1rem 1.25rem;
+  }
+
+  blockquote > :first-child {
+    margin-top: 0;
+  }
+
+  blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
+  :not(pre) > code {
+    background: var(--muted);
+    border-radius: 0.35rem;
+    font-size: 0.875em;
+    overflow-wrap: break-word;
+    padding: 0.15em 0.4em;
+  }
+
+  .code-frame {
+    position: relative;
+  }
+
+  pre {
+    border: 1px solid var(--raised-border);
+    border-radius: 0.875rem;
+    font-size: 0.8438rem;
+    line-height: 1.65;
+    overflow-x: auto;
+    padding: 1rem 1.25rem;
+  }
+
+  .copy {
+    background: var(--tile);
+    border-radius: 0.5rem;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    font-size: 0.75rem;
+    opacity: 0;
+    padding: 0.3rem 0.6rem;
+    position: absolute;
+    right: 0.6rem;
+    top: 0.6rem;
+    transition: opacity 0.15s;
+  }
+
+  .code-frame:hover .copy,
+  .copy:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .copy {
+      opacity: 1;
+    }
+  }
+
+  table {
+    border-collapse: collapse;
+    display: block;
+    font-size: 0.9375rem;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  th {
+    font-weight: 550;
+    text-align: left;
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid var(--border);
+    min-width: 7rem;
+    padding: 0.6rem 1.25rem 0.6rem 0;
+    vertical-align: top;
+  }
+
+  th:empty {
+    padding: 0;
+  }
+}
+
+/* Code in the page's own ink: only comments and punctuation step back */
+:root {
+  --astro-code-background: var(--raised);
+  --astro-code-foreground: var(--foreground);
+  --astro-code-token-comment: var(--muted-foreground);
+  --astro-code-token-constant: var(--foreground);
+  --astro-code-token-function: var(--foreground);
+  --astro-code-token-keyword: var(--muted-foreground);
+  --astro-code-token-link: var(--foreground);
+  --astro-code-token-parameter: var(--foreground);
+  --astro-code-token-punctuation: var(--muted-foreground);
+  --astro-code-token-string: var(--foreground);
+  --astro-code-token-string-expression: var(--foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

@@ -317,7 +317,7 @@ Reconciliation is separate from the hourly sweep because it lists the whole stor
 
 **The trap in `part_size_bytes`.** S3 refuses any part but the last that is under 5 MiB; Cloudflare R2 also requires every part to be the **same** size (so on R2 this should equal the minimum, as tusd does). Garage checks neither, so CI does not catch a mistake here.
 
-**`public_url` is only needed for link previews, and it must be absolute**: `og:image` is fetched by a crawler on another machine. When empty it is derived from each request's `Host` and forwarded scheme, which breaks in exactly the cases it is meant for: a reverse proxy that rewrites `Host`, or a container that only sees `localhost:8080`. **A blank preview card means this needs setting.** A trailing slash is removed.
+**`public_url` must be absolute.** Sign-in through a provider, passkeys and the links in webhooks are built from it, and so are link previews: `og:image` is fetched by a crawler on another machine. When empty it is derived from each request's `Host` and forwarded scheme, which breaks in exactly the cases it is meant for: a reverse proxy that rewrites `Host`, or a container that only sees `localhost:8080`. **A blank preview card means this needs setting.** A trailing slash is removed.
 
 **`trusted_proxies` trusts nothing by default.** `X-Forwarded-For` and `-Proto` are set by whoever spoke to us last, which on a direct connection is the caller. Trusting them unconditionally lets the caller choose its own source address (which every throttle here counts by) and claim HTTPS over a plain connection. For a proxy on the same machine use `["127.0.0.1", "::1"]`; for a container network, `["10.0.0.0/8"]`.
 

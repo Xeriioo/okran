@@ -1,0 +1,27 @@
+---
+import { getCollection, render } from "astro:content";
+
+import Docs from "@/layouts/docs.astro";
+import { titleOf } from "@/lib/docs";
+
+export async function getStaticPaths() {
+  const notes = await getCollection("internals", ({ id }) => id !== "readme");
+  return notes.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const title = titleOf(entry.body, entry.id);
+---
+
+<Docs
+  description={`${title}, from the notes on how Okran works inside.`}
+  heading={false}
+  headings={headings}
+  source={`docs/${entry.id}.md`}
+  title={title}
+>
+  <Content />
+</Docs>

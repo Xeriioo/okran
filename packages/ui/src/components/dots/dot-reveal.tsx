@@ -1,9 +1,15 @@
+import {
+  CELL,
+  DOT,
+  clamp,
+  createLoop,
+  fitCanvas,
+  threshold,
+} from "@okran/ui/lib/dots/canvas";
+import type { Size } from "@okran/ui/lib/dots/canvas";
+import { disturbSea } from "@okran/ui/lib/dots/swell";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
-
-import { CELL, DOT, clamp, createLoop, fitCanvas, threshold } from "./canvas";
-import type { Size } from "./canvas";
-import { disturbSea } from "./swell";
 
 const REVEAL_MS = 1100;
 const WAVE_MS = 1100;

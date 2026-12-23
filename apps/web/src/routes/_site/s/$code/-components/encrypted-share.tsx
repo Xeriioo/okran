@@ -1,5 +1,6 @@
 import type { components } from "@okran/api/schema";
 import { ShareKey, openBytes, ready } from "@okran/crypto";
+import { DotReveal } from "@okran/ui/components/dots/dot-reveal";
 import { toast } from "@okran/ui/components/toast";
 import { formatBytes } from "@okran/ui/lib/format";
 import { languageExtension, languageLabel } from "@okran/upload/languages";
@@ -8,7 +9,6 @@ import { Eye } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useLineLink } from "@/components/code-view/use-line-link";
-import { DotReveal } from "@/components/dots/dot-reveal";
 import {
   Panel,
   PanelTop,

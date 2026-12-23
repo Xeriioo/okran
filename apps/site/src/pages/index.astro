@@ -1,0 +1,256 @@
+---
+import admin from "@/assets/admin.png";
+import received from "@/assets/received.png";
+import review from "@/assets/review.png";
+import share from "@/assets/share.png";
+import Command from "@/components/command.astro";
+import Figure from "@/components/figure.astro";
+import Hero from "@/components/hero.astro";
+import Logo from "@/components/logo.astro";
+import { TryPanel } from "@/components/try-panel";
+import Base from "@/layouts/base.astro";
+import { REPOSITORY } from "@/lib/site";
+
+const docker = `docker run -d --name okran --restart unless-stopped \\
+  -p 12923:12923 -v okran-data:/data ghcr.io/xeriioo/okran:latest`;
+
+const commands = [
+  ["okran send photos/ --encrypt", "a folder, encrypted before it leaves"],
+  ["git diff | okran send -", "recognised as a diff"],
+  ["okran get P8D72PSF", "fetch a share by its code"],
+  [
+    "curl -T report.pdf https://share.example.com/",
+    "from a machine without okran",
+  ],
+];
+
+const facts = [
+  ["Runs as", "One binary with the web interface inside, or a Docker image"],
+  ["Keeps its data in", "SQLite, PostgreSQL or MySQL"],
+  [
+    "Keeps files on",
+    "Local disk, S3-compatible storage, Azure Blob, Google Cloud Storage or WebDAV",
+  ],
+  [
+    "Signs people in with",
+    "Passwords, passkeys, GitHub, Discord or any OpenID Connect provider",
+  ],
+  ["Speaks to", "Webhooks, an HTTP API, and a browser extension"],
+  ["License", "AGPL-3.0"],
+];
+---
+
+<Base
+  description="Self-hosted file sharing from the browser or the terminal. Drop a file, get a short code and a link, and the share deletes itself."
+  title="Okran, file sharing that deletes itself"
+>
+  <Hero />
+
+  <section class="mx-auto grid max-w-7xl items-center gap-12 px-5 py-28 sm:px-8 lg:grid-cols-2 lg:py-40">
+    <div class="rise">
+      <h2 class="display text-4xl sm:text-6xl">Try the panel</h2>
+      <p class="mt-5 max-w-md text-pretty text-muted-foreground sm:text-lg">
+        This is the one people see on your server. Here it only pretends: the
+        file is not read or sent, and the share lasts twelve seconds.
+      </p>
+      <p class="mt-4 max-w-md text-pretty text-muted-foreground sm:text-lg">
+        On a real instance you choose the lifetime, the number of downloads and
+        a password.
+      </p>
+    </div>
+    <div class="flex min-h-[22rem] items-start justify-center lg:justify-end">
+      <TryPanel client:visible />
+    </div>
+  </section>
+
+  <section class="border-y bg-panel">
+    <div class="mx-auto max-w-7xl px-5 py-28 sm:px-8 lg:py-36">
+      <div class="rise grid gap-6 lg:grid-cols-2 lg:items-end">
+        <h2 class="display text-4xl sm:text-6xl">
+          Without leaving the terminal
+        </h2>
+        <p class="max-w-md text-pretty text-muted-foreground sm:text-lg lg:justify-self-end">
+          Run okran alone to pick files in a full-screen view, or give it a
+          path. It runs on Linux and Windows.
+        </p>
+      </div>
+      <video
+        aria-label="Files are picked in okran, sent, and come back as a link and a QR code"
+        class="mt-12 block h-auto w-full rounded-2xl border border-raised-border"
+        data-play
+        height="862"
+        loop
+        muted
+        playsinline
+        poster="/terminal.jpg"
+        preload="none"
+        src="/terminal.mp4"
+        width="1440"
+      ></video>
+      <dl class="mt-10 grid gap-x-12 lg:grid-cols-2">
+        {commands.map(([line, what]) => (
+          <div class="min-w-0 border-t py-4">
+            <dt class="break-words font-mono text-sm">{line}</dt>
+            <dd class="mt-1 text-muted-foreground text-sm">{what}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-5 py-28 sm:px-8 lg:py-40">
+    <div class="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
+      <div class="lg:sticky lg:top-28 lg:self-start">
+        <h2 class="display text-3xl sm:text-4xl">
+          Opened, not just downloaded
+        </h2>
+        <p class="mt-4 text-pretty text-muted-foreground">
+          Photos and videos open as a gallery, PDFs page by page, and code with
+          its colours. Several files download as one archive.
+        </p>
+      </div>
+      <Figure
+        alt="Five photos shared together, shown as a gallery"
+        class="rise"
+        src={share}
+      />
+    </div>
+    <div class="mt-28 grid gap-10 lg:mt-40 lg:grid-cols-[2fr_1fr] lg:gap-16">
+      <Figure
+        alt="A picture with two numbered comments on it and the conversation beside it"
+        class="rise max-lg:order-2"
+        src={review}
+      />
+      <div class="lg:sticky lg:top-28 lg:self-start">
+        <h2 class="display text-3xl sm:text-4xl">
+          A comment lands where it belongs
+        </h2>
+        <p class="mt-4 text-pretty text-muted-foreground">
+          Ask for a review and people pin remarks to a spot on a picture or a
+          PDF page, then approve. They do not need an account.
+        </p>
+      </div>
+    </div>
+    <div class="mt-28 grid gap-10 lg:mt-40 lg:grid-cols-[1fr_2fr] lg:gap-16">
+      <div class="lg:sticky lg:top-28 lg:self-start">
+        <h2 class="display text-3xl sm:text-4xl">Ask for files</h2>
+        <p class="mt-4 text-pretty text-muted-foreground">
+          Give someone a request link and what they send is listed under it,
+          with who sent it and what you have not opened yet. Only you see it.
+        </p>
+      </div>
+      <Figure
+        alt="The received files page, with request links on the left and deliveries on the right"
+        class="rise"
+        src={received}
+      />
+    </div>
+  </section>
+
+  <section class="bg-foreground text-background">
+    <div class="mx-auto max-w-7xl px-5 py-28 sm:px-8 lg:py-40">
+      <h2 class="display rise max-w-3xl text-4xl sm:text-6xl">
+        The server never gets the key
+      </h2>
+      <p class="rise mt-6 max-w-xl text-pretty text-background/70 sm:text-lg">
+        With end-to-end encryption on, files are encrypted in the browser. The
+        key sits after the # in the link, a part browsers do not send.
+      </p>
+      <div class="mt-14 font-mono text-[clamp(0.8rem,2.3vw,2rem)] tracking-tight">
+        <div class="grid gap-8 md:flex md:gap-0">
+          <div class="md:shrink-0">
+            <p class="break-all">share.example.com/s/P8D72PSF</p>
+            <p class="mt-4 border-background/40 border-t pt-3 font-sans text-background/70 text-sm tracking-normal">
+              What the server sees
+            </p>
+          </div>
+          <div class="min-w-0 md:flex-1">
+            <p class="key truncate">#q7Vx2mLr9TzKc4WnE8aYpB1s</p>
+            <p class="mt-4 border-background border-t pt-3 font-sans text-sm tracking-normal">
+              What stays with the people who have the link
+            </p>
+          </div>
+        </div>
+      </div>
+      <a
+        class="mt-12 inline-block underline underline-offset-4"
+        href="/docs/encryption"
+      >
+        How encryption works
+      </a>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-5 py-28 sm:px-8 lg:py-40">
+    <div class="grid gap-14 lg:grid-cols-2 lg:gap-20">
+      <div class="min-w-0">
+        <h2 class="display rise text-4xl sm:text-6xl">Yours to run</h2>
+        <p class="mt-5 max-w-md text-pretty text-muted-foreground sm:text-lg">
+          One command starts it. The first start creates an administrator and
+          prints the password once in the logs.
+        </p>
+        <div class="mt-8">
+          <Command code={docker} label="Copy the install command" />
+        </div>
+        <p class="mt-5 text-muted-foreground text-sm">
+          Uploads without an account are on at first.{" "}
+          <a
+            class="text-foreground underline underline-offset-4"
+            href="/docs/install"
+          >
+            Read the install page
+          </a>{" "}
+          before you open it to the internet.
+        </p>
+      </div>
+      <dl>
+        {facts.map(([name, value]) => (
+          <div class="grid gap-1 border-t py-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
+            <dt class="text-muted-foreground">{name}</dt>
+            <dd class="text-pretty">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+    <Figure alt="The administration dashboard" class="rise mt-20" src={admin} />
+  </section>
+
+  <section class="border-t">
+    <div class="mx-auto flex max-w-7xl flex-col items-center px-5 py-32 text-center sm:px-8 lg:py-44">
+      <Logo class="size-24 sm:size-32" />
+      <h2 class="display mt-10 text-4xl sm:text-6xl">Put it on your server</h2>
+      <div class="mt-9 flex flex-wrap justify-center gap-3">
+        <a class="button-main" href="/docs/install">
+          Install
+        </a>
+        <a class="button-quiet" href={REPOSITORY}>
+          View the source
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (const video of document.querySelectorAll<HTMLVideoElement>(
+    "[data-play]"
+  )) {
+    if (still) {
+      video.controls = true;
+      continue;
+    }
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          video.play().catch(() => {
+            video.controls = true;
+          });
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.25 }
+    ).observe(video);
+  }
+</script>

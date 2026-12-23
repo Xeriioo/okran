@@ -1,0 +1,23 @@
+---
+import Base from "@/layouts/base.astro";
+---
+
+<Base
+  description="There is no page at this address."
+  title="Page not found · Okran"
+>
+  <div class="mx-auto flex min-h-[80svh] max-w-7xl flex-col justify-center px-5 pt-16 sm:px-8">
+    <h1 class="display text-[clamp(3.25rem,9vw,8rem)]">It’s gone.</h1>
+    <p class="mt-6 text-muted-foreground sm:text-lg">
+      Or it was never here. There is no page at this address.
+    </p>
+    <div class="mt-8 flex gap-3">
+      <a class="button-main" href="/">
+        Home
+      </a>
+      <a class="button-quiet" href="/docs">
+        Documentation
+      </a>
+    </div>
+  </div>
+</Base>

@@ -1,4 +1,4 @@
-import { DitherBar } from "@/components/dither-bar";
+import { DitherBar } from "@okran/ui/components/dots/dither-bar";
 
 /** Past this line it is time to plan; past the next the space is nearly gone. */
 export const WARN_PERCENT = 80;

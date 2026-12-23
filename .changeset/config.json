@@ -11,7 +11,7 @@
   ],
   "commit": false,
   "privatePackages": { "version": true, "tag": false },
-  "ignore": [],
+  "ignore": ["site"],
   "fixed": [["okran-server", "web", "extension"]],
   "linked": [],
   "updateInternalDependencies": "patch",

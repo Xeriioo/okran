@@ -1,10 +1,10 @@
 # Privacy policy
 
-Last updated: 2026-12-14
+Last updated: 2026-12-23
 
 ## Who operates Okran
 
-Okran is self-hosted software. The Okran project distributes the software but does not operate a general hosted file-sharing service. Each person or organization that runs an Okran server (the “operator”) decides who can use that server, what data it collects, where it stores data, and how long it keeps it. The operator is responsible for answering privacy requests about that instance.
+Okran is self-hosted software. The Okran project distributes the software but does not operate a general hosted file-sharing service. It runs one public demo, demo.okran.app, reached through Cloudflare, where shares are deleted within the hour. Each person or organization that runs an Okran server (the “operator”) decides who can use that server, what data it collects, where it stores data, and how long it keeps it. The operator is responsible for answering privacy requests about that instance.
 
 This policy describes data handled by the Okran command-line client and by a server running the software. An operator may have additional practices; read the privacy information provided by the particular instance you use.
 
@@ -28,7 +28,7 @@ Encryption does not hide all information. The server still handles such informat
 
 ## Storage and other configured providers
 
-The operator chooses the database and storage backends. Small content may be stored in the database; other content may be stored on the server's local filesystem or with a configured object-storage or WebDAV provider, including S3-compatible, Azure Blob or Google Cloud Storage services. Those providers receive the content and connection information required for their configured role. End-to-end encryption protects content from those providers, but does not hide the metadata described above.
+The operator chooses the database and storage backends. Notes are stored in the database; files are stored on the server's local filesystem or with a configured object-storage or WebDAV provider, including S3-compatible, Azure Blob or Google Cloud Storage services. Those providers receive the content and connection information required for their configured role. End-to-end encryption protects content from those providers, but does not hide the metadata described above.
 
 If an operator enables direct browser access to a supported storage provider, the browser may upload to or download from that provider directly. In that case the provider receives the browser's network address. An operator may also configure other services, such as an email relay, identity provider, webhook destination or malware scanner; information sent to those services depends on the feature and the operator's configuration.
 
@@ -42,4 +42,4 @@ To request access to or deletion of account information, contact the operator of
 
 ## Contact
 
-For a privacy question about a specific server or a request concerning data stored there, contact that server's operator using the contact method they publish. For a question about this policy or the Okran software, use the [Okran project issue tracker](https://github.com/Xeriioo/okran/issues).
+For a privacy question about a specific server or a request concerning data stored there, contact that server's operator using the contact method they publish. For the demo, write to contact@okran.app. For a question about this policy or the Okran software, use the [Okran project issue tracker](https://github.com/Xeriioo/okran/issues).

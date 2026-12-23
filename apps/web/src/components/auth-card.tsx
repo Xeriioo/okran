@@ -1,8 +1,8 @@
+import { DotGlyph } from "@okran/ui/components/dots/dot-glyph";
+import { DotSurface } from "@okran/ui/components/dots/dot-surface";
 import { cn } from "@okran/ui/lib/utils";
 import type { Icon } from "@tabler/icons-react";
 
-import { DotGlyph } from "./dots/dot-glyph";
-import { DotSurface } from "./dots/dot-surface";
 import { Panel, PanelBase, PanelHeading, PanelTop } from "./panel";
 
 /**
