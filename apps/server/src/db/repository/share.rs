@@ -1878,7 +1878,7 @@ impl ShareRepository {
         // The three ways `Share::availability_at` calls a share finished. A
         // removed one is among them: only the content of the first two is ever
         // removed while the row stays.
-        let dead = sea_orm::Condition::any()
+        let dead = Condition::any()
             .add(share::Column::DisabledAt.is_not_null())
             .add(share::Column::ExpiresAt.lte(now))
             .add(Expr::col(share::Column::UseCount).gte(Expr::col(share::Column::UseLimit)));
@@ -2383,8 +2383,7 @@ impl ShareRepository {
     /// touched since. Defined once so the sweep and the count that warns about
     /// it cannot disagree. [`Share::died_at`] gives the same answer for one
     /// share, for a screen that wants the date.
-    fn dead_before(cutoff: OffsetDateTime) -> sea_orm::Condition {
-        use sea_orm::Condition;
+    fn dead_before(cutoff: OffsetDateTime) -> Condition {
         let expired = share::Column::ExpiresAt
             .is_not_null()
             .and(share::Column::ExpiresAt.lt(cutoff));
