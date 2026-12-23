@@ -139,7 +139,7 @@ Start from the [personal](okran.personal.env.example) or the [public](okran.publ
 
 ## Upgrading from Tessera
 
-Okran was called Tessera until version 3. Change the image to `ghcr.io/xeriioo/okran` and keep your volume and your settings: names starting with `TESSERA_` are still read. The database, links, encrypted shares and sessions stay as they are. The command `tess` is now `okran`, and finds the sign-in that `tess` saved.
+Okran was called Tessera up to Tessera 2.1.0, and its numbering started again at 1.0.0. Change the image to `ghcr.io/xeriioo/okran` and keep your volume and your settings: names starting with `TESSERA_` are still read. The database, links, encrypted shares and sessions stay as they are. The command `tess` is now `okran`, and finds the sign-in that `tess` saved.
 
 ## Development
 
@@ -157,4 +157,4 @@ The [documentation](docs/README.md) explains how the parts work, and [openapi.js
 
 [AGPL-3.0](LICENSE). If you run a modified Okran for other people, you must offer them its source. See also the [privacy policy](docs/privacy.md) and the [content guidelines](docs/content-policy.md).
 
-Okran started as a fork of [Limatura/tessera](https://github.com/Limatura/tessera) and has been developed on its own since version 2. The server's JPEG encoder is based in part on the work of the Independent JPEG Group.
+Okran started as a fork of [Limatura/tessera](https://github.com/Limatura/tessera) and is now developed on its own. The server's JPEG encoder is based in part on the work of the Independent JPEG Group.

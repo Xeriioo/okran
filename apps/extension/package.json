@@ -1,6 +1,6 @@
 {
   "name": "extension",
-  "version": "2.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Upload to Okran from any page: right-click an image, a link or a selection.",
   "type": "module",
