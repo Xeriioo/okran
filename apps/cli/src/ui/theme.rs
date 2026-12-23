@@ -141,7 +141,11 @@ pub(crate) fn page() -> Color {
 
 /// The lower layer of a panel, where its settings and buttons are.
 pub(crate) fn base() -> Color {
-    paint(grey(either(0.045, 0.07)))
+    paint(base_rgb())
+}
+
+pub(crate) fn base_rgb() -> Rgb {
+    grey(either(0.045, 0.07))
 }
 
 /// The upper layer, where what matters is.
@@ -167,20 +171,25 @@ pub(crate) fn accent() -> Color {
     if is_dark() || brightness(colour) < 0.4 {
         paint(colour)
     } else {
-        readable(colour)
+        paint(readable(colour))
     }
+}
+
+/// The accent as printed on paper, on a QR code: plain ink is black there.
+pub(crate) fn print() -> Color {
+    paint(theme().accent.unwrap_or(PAGE))
 }
 
 const DONE: Rgb = (0x5f, 0xd3, 0x9a);
 const WRONG: Rgb = (0xff, 0x7b, 0x86);
 
 /// A colour meant for a dark page, darkened until it reads on a light one.
-fn readable(colour: Rgb) -> Color {
-    paint(if is_dark() {
+fn readable(colour: Rgb) -> Rgb {
+    if is_dark() {
         colour
     } else {
         mix(colour, (0, 0, 0), 0.4)
-    })
+    }
 }
 
 /// Plain text.
@@ -205,12 +214,16 @@ pub(crate) fn faint() -> Style {
 
 /// Something that worked.
 pub(crate) fn done() -> Style {
-    Style::new().fg(readable(DONE))
+    Style::new().fg(paint(done_rgb()))
+}
+
+pub(crate) fn done_rgb() -> Rgb {
+    readable(DONE)
 }
 
 /// Something that did not.
 pub(crate) fn wrong() -> Style {
-    Style::new().fg(readable(WRONG))
+    Style::new().fg(paint(readable(WRONG)))
 }
 
 /// The button Enter presses.

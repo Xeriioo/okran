@@ -1,10 +1,35 @@
 //! The HTTP API, as much of it as the commands use.
 
-use reqwest::{RequestBuilder, Response, StatusCode};
+use std::sync::{
+    Arc,
+    atomic::{AtomicU64, Ordering},
+};
+
+use reqwest::{Body, RequestBuilder, Response, StatusCode};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
 use crate::{Error, Result, expiry::Expiry};
+
+/// Bytes handed to the connection at a time.
+const PIECE: usize = 64 * 1024;
+
+/// `part` as a body that adds to `passed` as the connection asks for more.
+fn counted(part: Vec<u8>, passed: Arc<AtomicU64>) -> Body {
+    Body::wrap_stream(futures_util::stream::unfold(
+        (part, 0_usize, passed),
+        |(part, at, passed)| async move {
+            let piece = part.get(at..part.len().min(at + PIECE))?.to_vec();
+            if piece.is_empty() {
+                return None;
+            }
+            // Asked for this one, it is done with those before it.
+            passed.store(u64::try_from(at).unwrap_or(u64::MAX), Ordering::Relaxed);
+            let next = at + piece.len();
+            Some((Ok::<_, std::io::Error>(piece), (part, next, passed)))
+        },
+    ))
+}
 
 /// A connection to one instance.
 #[derive(Debug, Clone)]
@@ -439,6 +464,7 @@ impl Client {
     }
 
     /// Sends one part at `offset`. `Some` share once that was the last of it.
+    /// `passed` counts its bytes as the connection takes them.
     ///
     /// # Errors
     ///
@@ -448,7 +474,9 @@ impl Client {
         upload: &Upload,
         offset: u64,
         part: Vec<u8>,
+        passed: &Arc<AtomicU64>,
     ) -> Result<Option<Share>> {
+        let length = part.len();
         let mut request = self
             .request(
                 reqwest::Method::PATCH,
@@ -456,7 +484,10 @@ impl Client {
             )
             .header("content-type", "application/offset+octet-stream")
             .header("upload-offset", offset)
-            .body(part);
+            // Known, though the body is a stream: some proxies refuse one
+            // without a length.
+            .header("content-length", length)
+            .body(counted(part, Arc::clone(passed)));
         if let Some(token) = &upload.token {
             request = request.header("x-upload-token", token);
         }

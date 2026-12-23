@@ -14,8 +14,10 @@ mod find;
 mod icons;
 mod input;
 mod keys;
+mod panel;
 mod qr;
 mod select;
+mod stage;
 mod theme;
 
 use std::{
@@ -101,14 +103,13 @@ pub async fn run(launch: Launch) -> Result<()> {
     let mut app = app::App::new(keymap, launch.settings.mouse, browser, launch.client);
     app.ui = launch.settings;
     app.apply_accent();
+    app.stage.set_moves(app.ui.motion);
     app.local_offset = launch.local_offset;
 
     let (mut terminal, _screen) = Screen::enter(app.mouse)?;
     // Asked before anything else reads the terminal's answers.
     app.picker = pictures();
     let mut events = EventStream::new();
-    let mut ticks = tokio::time::interval(Duration::from_millis(100));
-    ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
     while !app.quit {
         app.tick();
@@ -122,13 +123,19 @@ pub async fn run(launch: Launch) -> Result<()> {
                 execute!(stdout(), DisableMouseCapture)?;
             }
         }
-        let busy = app.busy();
+        let pace = app.pace();
+        let next_frame = async {
+            match pace {
+                Some(pace) => tokio::time::sleep(pace).await,
+                None => std::future::pending().await,
+            }
+        };
         let step = tokio::select! {
             event = events.next() => Step::Event(event),
             (id, done) = app::any_done(&mut app.transfers) => Step::Done(id, done),
             Some(reply) = app.requests.next(), if !app.requests.is_empty() => Step::Reply(reply),
             reply = settle(app.signing.as_mut()) => Step::Signing(reply),
-            _ = ticks.tick(), if busy => Step::Tick,
+            () = next_frame => Step::Tick,
         };
         match step {
             Step::Event(Some(event)) => app.handle(event?),

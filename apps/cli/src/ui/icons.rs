@@ -1,4 +1,4 @@
-//! File type symbols for the send form, chosen by name alone.
+//! The pictures drawn in dots: a kind of file, by its name alone, or a state.
 
 use std::path::Path;
 
@@ -7,8 +7,10 @@ use std::path::Path;
 pub(crate) enum Mark {
     Archive,
     Audio,
+    Cloud,
     Code,
     Document,
+    Download,
     Files,
     Folder,
     Image,
@@ -17,6 +19,7 @@ pub(crate) enum Mark {
     Other,
     Pdf,
     Table,
+    Tick,
     Video,
 }
 
@@ -51,8 +54,10 @@ impl Mark {
         match self {
             Self::Archive => &ARCHIVE,
             Self::Audio => &AUDIO,
+            Self::Cloud => &CLOUD,
             Self::Code => &CODE,
             Self::Document => &DOCUMENT,
+            Self::Download => &DOWNLOAD,
             Self::Files => &FILES,
             Self::Folder => &FOLDER,
             Self::Image => &IMAGE,
@@ -61,6 +66,7 @@ impl Mark {
             Self::Other => &OTHER,
             Self::Pdf => &PDF,
             Self::Table => &TABLE,
+            Self::Tick => &TICK,
             Self::Video => &VIDEO,
         }
     }
@@ -152,6 +158,25 @@ const VIDEO: Traced = [
     0x180_0c78, 0x380_0ff8, 0x380_0fdc, 0x380_0f1c, 0x380_0e1c, 0x380_0e1c, 0x380_0e1c, 0x380_0e1c,
     0x380_0f1c, 0x380_0fdc, 0x380_0ff8, 0x180_0c78, 0x1ff_fc00, 0x0ff_f800, 0x000_0000, 0x000_0000,
     0x000_0000, 0x000_0000, 0x000_0000, 0x000_0000,
+];
+
+const CLOUD: Traced = [
+    0x000_0000, 0x000_0000, 0x000_0000, 0x000_0000, 0x000_0000, 0x001_fc00, 0x003_ff00, 0x007_0780,
+    0x00c_0180, 0x01c_01c0, 0x078_00c0, 0x1f0_00c0, 0x180_00f8, 0x300_60fc, 0x300_f00e, 0x301_f806,
+    0x303_fc06, 0x307_6e06, 0x382_6406, 0x1c0_600e, 0x0f8_60fc, 0x078_60f0, 0x000_6000, 0x000_6000,
+    0x000_6000, 0x000_0000, 0x000_0000, 0x000_0000,
+];
+const TICK: Traced = [
+    0x000_0000, 0x000_0000, 0x000_0000, 0x000_0000, 0x000_0000, 0x000_0000, 0x000_0010, 0x000_0038,
+    0x000_0078, 0x000_00f0, 0x000_01e0, 0x000_03c0, 0x060_0780, 0x0f0_0f00, 0x0f8_1e00, 0x07c_3c00,
+    0x03e_7800, 0x01f_f000, 0x00f_e000, 0x007_c000, 0x003_8000, 0x001_0000, 0x000_0000, 0x000_0000,
+    0x000_0000, 0x000_0000, 0x000_0000, 0x000_0000,
+];
+const DOWNLOAD: Traced = [
+    0x000_0000, 0x000_0000, 0x000_0000, 0x000_0000, 0x000_6000, 0x000_6000, 0x000_6000, 0x000_6000,
+    0x000_6000, 0x000_6000, 0x000_6000, 0x000_6000, 0x018_6180, 0x01c_6380, 0x00e_6700, 0x007_6e00,
+    0x003_fc00, 0x001_f800, 0x000_f000, 0x0c0_6030, 0x0c0_0030, 0x0c0_0030, 0x0c0_0030, 0x0ff_fff0,
+    0x07f_ffe0, 0x03f_ffc0, 0x000_0000, 0x000_0000,
 ];
 
 #[cfg(test)]
