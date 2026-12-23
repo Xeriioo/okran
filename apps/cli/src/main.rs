@@ -782,8 +782,10 @@ fn sending_client(instance: Instance) -> Result<Client> {
                 "no instance to send to; give --server, or run `okran login` first".to_owned(),
             )
         })?;
+    // Set to nothing is how a shell or a CI job says there is none.
     let token = instance
         .token
+        .filter(|token| !token.is_empty())
         .or_else(|| saved.token_for(&server).map(str::to_owned));
     Client::new(server, token)
 }
