@@ -49,7 +49,7 @@ If you are moving from Tessera, see [Upgrading from Tessera](#upgrading-from-tes
   <img src="docs/images/screenshot-share.png" alt="Five photos shared together, shown as a gallery" width="80%" />
 </p>
 
-Photos and videos open as a gallery, PDFs page by page, and code with its syntax highlighted. A share can have a lifetime, a number of downloads, a password, a title and a message. Large uploads resume after a lost connection, and several files download as one archive.
+Photos and videos open as a gallery, PDFs page by page, and code with its syntax highlighted. A share can have a lifetime, a number of downloads, a password, a title and a message. Several files download as one archive.
 
 End-to-end encryption happens in the browser. The key is the part of the link after `#`, which the server never receives.
 
@@ -80,6 +80,8 @@ A request link lets someone send you files without an account. What arrives is l
 curl -fsSL https://github.com/Xeriioo/okran/releases/latest/download/install.sh | sh
 okran login https://share.example.com
 ```
+
+When a connection drops, running the same `okran send` again continues the upload where it stopped.
 
 On Arch Linux, install the package from the [latest release](https://github.com/Xeriioo/okran/releases/latest) with `pacman -U`. For Windows, download the zip there.
 

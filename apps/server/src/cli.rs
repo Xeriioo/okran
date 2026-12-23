@@ -521,8 +521,8 @@ SETTINGS:
                              Store one. The value is read as JSON, so 10 is a
                              number and true is a boolean; anything that is not
                              JSON is taken as a string.
-    settings reset <key>     Forget one, so it falls back to the environment,
-                             the file, or the default.
+    settings reset <key>     Forget one, so it falls back to the environment
+                             or the default.
     settings reset-all       Forget all of them. The way back from a panel that
                              has been used to make the instance unusable.
 

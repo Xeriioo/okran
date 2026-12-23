@@ -34,7 +34,7 @@ Some are, because the alternative is worse. `mail.host` is changeable and `mail.
 
 | | Never stored | Stored, encrypted |
 | --- | --- | --- |
-| Which | `auth.admin_password`, `database.url`, `security.secret_key` | `mail.username`, `mail.password`, `auth.oidc.client_secret` |
+| Which | `auth.admin_password`, `database.url`, `security.secret_key` | `mail.username`, `mail.password`, `scan.authorization` and the client secrets of `auth.oidc`, `auth.github` and `auth.discord` |
 | Why | Read once at start-up, or carries credentials inside a URL that is also a connection string | An operator has every reason to set it from the panel |
 | The panel sees | nothing | whether one is set, never the value |
 

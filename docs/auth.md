@@ -78,9 +78,9 @@ Getting this wrong in either direction is a real failure. Trusting the header al
 
 ## The first administrator
 
-Registration is open by default and the first account to register becomes the administrator. That is right for someone setting up their own instance and wrong for anything else.
+`auth::bootstrap` creates it at start-up, before the listener binds, when the instance has no accounts. It is called `admin`, has the role `owner`, and takes its password from `auth.admin_password` or gets a generated one that is logged once and has to be changed at the first sign-in.
 
-An instance with registration closed has no way to create its first account. `auth::bootstrap` handles that: credentials supplied through the environment create an administrator that exists before anyone registers.
+Nobody becomes an administrator by registering first: an instance exposed to the internet before its owner reaches the sign-in page would hand itself to a stranger.
 
 ## Passwords
 

@@ -60,12 +60,12 @@ src/
 Precedence, lowest to highest: built-in defaults → environment → the `settings`
 table the admin panel writes.
 
-Only sixteen settings can come from the environment, and they are the ones a
-running process cannot pick up: the listening address (the socket is bound), the
-database (the pool is built, and reading the settings table needs it), the log
-format (the subscriber is installed first), the middleware layers baked into the
-router at build time, and the values that hold a credential. Everything else is
-in the panel, or in `okran-server settings set`.
+Any setting can come from the environment. Some can come from nowhere else,
+because a running process cannot pick them up: the listening address (the socket
+is bound), the database (the pool is built, and reading the settings table needs
+it), the log format (the subscriber is installed first) and the middleware
+layers baked into the router at build time. The rest can also be changed in the
+panel, or with `okran-server settings set`.
 
 Environment variables are prefixed `OKRAN_`, with `__` separating nesting
 levels:
@@ -99,8 +99,9 @@ an unknown key all fail the process before it opens a socket.
 
 ### Storage
 
-Every backend is a row in `storage_backends`, added from the panel or with
-`okran-server backends add <name> <url>`, and live on the next request. A
+Every backend is a row in `storage_backends`. One added from the panel is live on
+the next request; one added with `okran-server backends add <name> <url>` is
+picked up the next time the server starts. A
 fresh instance writes the first one itself: `default`, the directory `blobs`
 under `server.data_dir`. It is an ordinary row, to be replaced or removed once
 a bucket has taken over. A backend that will not open is logged and left out,

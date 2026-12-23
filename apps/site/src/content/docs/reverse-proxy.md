@@ -59,7 +59,7 @@ The web app sends each file in one request, so the proxy has to accept a body as
 
 ## Caddy
 
-```caddyfile
+```text
 share.example.com {
 	reverse_proxy 127.0.0.1:12923
 }

@@ -40,9 +40,9 @@ flowchart TD
     M -->|no| O[write chunk]
     O --> P{more body}
     P -->|yes| K
-    P -->|no| Q{total under inline threshold}
-    Q -->|yes| R[store bytes in the row, delete the object]
-    Q -->|no| S[keep the object]
+    P -->|no| Q{still held in memory}
+    Q -->|yes| R[write it to the backend in one request]
+    Q -->|no| S[complete the multipart upload]
     R --> T[create share, 201]
     S --> T
 ```
@@ -87,13 +87,11 @@ The database figures also go stale mid-upload if another upload finishes. `re_re
 
 This is a single-process ledger. A second instance sharing a bucket does not see these bytes. That is the honest limit, and why the database figures stay the base rather than being replaced.
 
-## Inline versus object store
+## What is held in memory first
 
-Under `share.inline_threshold_bytes`, content lives in the database row. Above it, in an object store.
+A note is kept in its database row. A file goes to an object store whatever its size.
 
-The threshold exists because a small paste in an object store means a round trip to serve a few hundred bytes, and an object to clean up later.
-
-The decision is made _after_ the body is read, since a chunked upload does not know its size in advance. A small upload that went to the store is written back into the row and the object deleted.
+`share.inline_threshold_bytes` is how much of a file is buffered before the write to the store begins. A file that ends within it is written in one request; a longer one starts a multipart upload, and the rest is streamed.
 
 ## Choosing a backend
 

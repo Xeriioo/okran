@@ -6,8 +6,8 @@
 #
 # Without --version it installs the latest release that is not a pre-release.
 # The archive is checked against the release's SHA256SUMS before anything is
-# installed. Linux and macOS; on Windows, download okran-windows-x86_64.zip from
-# the release page.
+# installed. Linux only; on Windows, download okran-windows-x86_64.zip from the
+# release page.
 set -eu
 
 repo=${OKRAN_REPO:-Xeriioo/okran}
@@ -49,7 +49,6 @@ done
 
 case $(uname -s) in
 Linux) os=linux ;;
-Darwin) os=macos ;;
 *) fail "no build for $(uname -s); download okran from https://github.com/$repo/releases" ;;
 esac
 
@@ -58,12 +57,6 @@ x86_64 | amd64) arch=x86_64 ;;
 aarch64 | arm64) arch=aarch64 ;;
 *) fail "no build for $(uname -m)" ;;
 esac
-# A shell running under Rosetta reports x86_64 on an Apple Silicon Mac, where
-# the native build is the one to want.
-if [ "$os" = macos ] && [ "$arch" = x86_64 ] &&
-	[ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
-	arch=aarch64
-fi
 archive="okran-$os-$arch.tar.gz"
 
 if [ -n "${OKRAN_DOWNLOAD_BASE:-}" ]; then
