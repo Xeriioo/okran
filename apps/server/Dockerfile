@@ -23,9 +23,11 @@
 # the image is for. Without it a `--platform linux/arm64` build pulls an arm64
 # Node and tries to run it on the amd64 builder: `exec /bin/sh: exec format
 # error`, before a single line of the SPA is compiled.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS web
+FROM --platform=$BUILDPLATFORM node:26-alpine AS web
 
-RUN corepack enable
+# Node stopped shipping Corepack with 25. It is what installs the pnpm version
+# package.json names.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 WORKDIR /build
 

@@ -12,7 +12,7 @@
     "build": "turbo run build",
     "check-types": "turbo run check-types",
     "commit": "pnpm cz",
-    "cz": "cross-env NODE_OPTIONS=\"--experimental-transform-types --disable-warning=ExperimentalWarning\" czg",
+    "cz": "cross-env NODE_OPTIONS=\"--disable-warning=ExperimentalWarning\" czg",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage",
     "dev:web": "turbo run dev -F web",
@@ -61,5 +61,5 @@
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
-  "packageManager": "pnpm@12.11.2"
+  "packageManager": "pnpm@12.30.1"
 }
