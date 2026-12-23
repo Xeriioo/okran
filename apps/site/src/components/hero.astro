@@ -1,5 +1,5 @@
 ---
-import { DEMO, REPOSITORY } from "@/lib/site";
+import { DEMO } from "@/lib/site";
 ---
 
 <section class="relative h-[190svh]" id="hero">
@@ -22,15 +22,9 @@ import { DEMO, REPOSITORY } from "@/lib/site";
         <a class="button-main" href="/docs/install">
           Install
         </a>
-        {DEMO ? (
-          <a class="button-quiet" href={DEMO}>
-            Try the demo
-          </a>
-        ) : (
-          <a class="button-quiet" href={REPOSITORY}>
-            View the source
-          </a>
-        )}
+        <a class="button-quiet" href={DEMO}>
+          Try the demo
+        </a>
       </div>
     </div>
   </div>

@@ -6,7 +6,7 @@ import Logo from "./logo.astro";
 const { pathname } = Astro.url;
 const links = [
   { href: "/docs", here: pathname.startsWith("/docs"), name: "Docs" },
-  ...(DEMO ? [{ href: DEMO, here: false, name: "Demo" }] : []),
+  { href: DEMO, here: false, name: "Demo" },
   { href: `${REPOSITORY}/releases`, here: false, name: "Releases" },
   { href: REPOSITORY, here: false, name: "GitHub" },
 ];
