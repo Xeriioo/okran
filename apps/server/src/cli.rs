@@ -502,7 +502,7 @@ fn parse_backends<I: Iterator<Item = String>>(mut args: I) -> Result<Command, St
 
 /// What `--help` prints.
 pub const USAGE: &str = "\
-okran-server — a self-hosted file courier
+okran-server: self-hosted file sharing
 
 USAGE:
     okran-server                       Run the server (the usual case)

@@ -10,7 +10,7 @@
 # `okran-server settings set` when there is no panel.
 
 [Unit]
-Description=okran — a self-hosted file courier
+Description=Okran, self-hosted file sharing
 After=network-online.target
 Wants=network-online.target
 

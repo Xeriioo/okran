@@ -17,7 +17,7 @@ The script checks the download against the release's checksums and installs to `
 
 ```sh
 curl -fsSL https://github.com/Xeriioo/okran/releases/latest/download/install.sh \
-  | sh -s -- --version 1.0.0 --dir ~/bin
+  | sh -s -- --version 1.1.0 --dir ~/bin
 ```
 
 On Arch Linux (x86_64), download the `.pkg.tar.zst` from the [latest release](https://github.com/Xeriioo/okran/releases/latest) and install it. It includes shell completions.

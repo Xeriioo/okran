@@ -162,8 +162,8 @@ Measured, 53 boxes with `filter: blur(40px)` take 16.4 seconds.
 Three things keep that from being the host's problem.
 
 **A returning unfurler is answered without drawing.** The entity tag is derived
-from what the card _would say_ — `Preview::fingerprint` over the title, the
-words and the snippet, plus a digest of the layout — so it can be worked out
+from what the card _would say_ (`Preview::fingerprint` over the title, the
+words and the snippet, plus a digest of the layout), so it can be worked out
 from a lookup and two digests. `If-None-Match` then costs no render at all.
 
 `og::DESIGN` goes in too. Nothing else in the tag knows what the built-in card

@@ -181,7 +181,7 @@ See [limits](/docs/limits#rate-limits).
 | `share.inline_threshold_bytes` | `65536` | upload held in memory before streaming to storage (up to 1 MiB) |
 | `share.ticket_ttl_hours` | `24` | longest a started download can be resumed |
 | `share.ticket_idle_hours` | `1` | and how long it may sit idle |
-| `share.retain_after_death_hours` | `168` | expired shares kept before deletion; `0` for none |
+| `share.retain_after_death_hours` | `168` | how long a finished share is remembered, so its link can say it is gone; its files go within the hour |
 | `share.upload_session_ttl_hours` | `24` | unfinished uploads kept |
 | `share.access_log.enabled` | `false` | record address and browser of every download |
 | `share.access_log.retention_days` | `30` | how long to keep those records |

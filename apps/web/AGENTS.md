@@ -2,11 +2,11 @@
 
 ## Project Overview
 
-**@apps/web** is the React frontend for Okran, an anonymous file courier service. The app supports three distinct flows:
+**@apps/web** is the React frontend for Okran, a self-hosted file sharing server. The app supports three distinct flows:
 
 1. **Anonymous Mode** (home page `/`) — Users can upload files, code snippets, or links without authentication. They receive a retrieval code, and the payload self-destructs after expiration or reaching the retrieval limit. This is the primary use case.
 
-2. **User Mode** (authenticated `/login/`) — Registered users can log in (email/password or Google OAuth) to access account features like upload history, saved shares, and higher limits. Sign-up is also available.
+2. **User Mode** (authenticated `/login/`) — Registered users can log in (password, passkey, GitHub, Discord or OpenID Connect) to access account features like upload history, saved shares, and higher limits. Sign-up is also available.
 
 3. **Admin panel** (`/admin/*`) — The operator console: server configuration (accounts, sign-in providers, mail, appearance, uploads, storage) and monitoring (instance stats, storage trend, recent shares). It used to be a separate app (`apps/admin`); it is now a route subtree of this SPA so moving between the site and the panel is a client-side navigation, not a page load. See **Admin Panel** below.
 

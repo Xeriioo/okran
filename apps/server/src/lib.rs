@@ -1,4 +1,4 @@
-//! Okran server: anonymous file courier backend.
+//! Okran server: self-hosted file sharing.
 //!
 //! Everything except process startup lives in this library so that the binaries
 //! (`okran-server`, `okran-openapi`), the integration tests and the benchmarks

@@ -177,9 +177,9 @@ pub const API_PREFIX: &str = "/api/v1";
 #[openapi(
     info(
         title = "Okran API",
-        description = "Anonymous file courier. Upload a file or a note, hand out a retrieval \
-                       code, and the payload destroys itself once it expires or runs out of \
-                       retrievals.",
+        description = "Self-hosted file sharing. Upload a file or a note, hand out its code, \
+                       and the share deletes itself once it expires or runs out of \
+                       downloads.",
     ),
     tags(
         (name = SYSTEM_TAG, description = "Health and service metadata"),

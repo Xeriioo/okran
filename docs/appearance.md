@@ -24,7 +24,7 @@ Each name selects a block of CSS that ships with the frontend, switched by an at
 
 The server never learns what `rose` looks like. That is the point of the split, and it buys two things: colours are a design decision that travels with the design through review, and a value that can only ever be one of the names above cannot carry a stylesheet into an HTML attribute.
 
-Adding a colour is therefore two changes that land together — a variant in `okran_core::appearance` and the CSS that answers to it.
+Adding a colour is therefore two changes that land together: a variant in `okran_core::appearance` and the CSS that answers to it.
 
 ## Two layers
 
@@ -36,7 +36,7 @@ A person's own choice wins where they made one. Every field of theirs is optiona
 
 ## Why the instance's answer is on the page already
 
-`index.html` arrives with the attributes on it, spliced in by `assets.rs`. Otherwise the page loads, paints, and only then does a script discover what the operator chose and repaint — a white flash on every navigation of a dark instance.
+`index.html` arrives with the attributes on it, spliced in by `assets.rs`. Otherwise the page loads, paints, and only then does a script discover what the operator chose and repaint, which is a white flash on every navigation of a dark instance.
 
 Only the *instance's* value goes in. A signed-in person's own choice is applied by the frontend from what it has stored locally. Doing it here would mean resolving a session on the static-asset path and an `index.html` that differs per visitor, so no two of them could share a cached copy.
 

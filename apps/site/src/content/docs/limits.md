@@ -49,7 +49,7 @@ Each limit is a number of attempts per time window, set with `auth.throttle.NAME
 | `speed` | speed tests | address | 5 per 3600 s |
 | `pwned` | breached password checks | address | 30 per 60 s |
 
-Do not set either number to `0`. Addresses are only right behind a proxy once [`server.trusted_proxies`](/docs/reverse-proxy) is set.
+Both numbers must be at least 1. Addresses are only right behind a proxy once [`server.trusted_proxies`](/docs/reverse-proxy) is set.
 
 `lookup` is what makes short codes safe: if you shorten `share.code_length` (8), keep it strict.
 

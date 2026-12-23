@@ -35,7 +35,7 @@ Choose "Expires in" before or after sending. Unless the operator changed it, a s
 
 "Burn after reading" lets the link be opened once. Opening a note, or downloading a file, uses it up.
 
-An expired or used-up link shows that the share is gone.
+Once a share expires or is used up, nobody can open it and its files are removed from the server within the hour. For a week after that, its link says that the share is gone.
 
 For files that should stay and change over time, use a [space](/docs/collaborate#spaces).
 
