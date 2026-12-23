@@ -33,6 +33,8 @@ pub struct Model {
     pub storage: String,
     /// The object key, when the bytes are in the store.
     pub object_key: Option<String>,
+    /// Which of a request's items it was sent as. See `m20261223_000001`.
+    pub item: Option<String>,
     /// When the file was recorded.
     pub created_at: TimeDateTimeWithTimeZone,
 }

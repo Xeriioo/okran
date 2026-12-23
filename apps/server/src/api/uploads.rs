@@ -150,6 +150,10 @@ pub struct CreateUploadParams {
     /// With `request`: who is sending this, up to 80 characters.
     #[param(example = "Camille")]
     pub sender_name: Option<String>,
+    /// With `request`, or `code` for the sender of a deposit: which of the
+    /// things the request expects this file is, by name.
+    #[param(example = "Passport")]
+    pub item: Option<String>,
 }
 
 /// A session that has just been opened.
@@ -337,8 +341,12 @@ async fn destination(
             params.filename.as_deref(),
             visitor.headers(),
         )?;
-        let admission =
-            requests::admitted(state, &code, params.sender_name.take(), visitor).await?;
+        let offer = requests::Offer {
+            sender_name: params.sender_name.take(),
+            filename: params.filename.as_deref(),
+            item: params.item.take(),
+        };
+        let admission = requests::admitted(state, &code, offer, visitor).await?;
         return Ok(Destination {
             owner: Some(admission.owner),
             share: None,
@@ -358,17 +366,22 @@ async fn destination(
     if let Ok(Some((share, Claim::Token))) = &target
         && share.private
     {
+        let terms = shares::sender_terms(state, share, Claim::Token).await?;
+        let item = terms.admit(params.filename.as_deref(), params.item.take())?;
         return Ok(Destination {
             owner: shares::owner_of(state, share).await?,
             deposit: Some(DepositSession {
                 request_id: share.request_id,
                 sender_name: None,
+                item,
             }),
-            most: shares::sender_limit(state, share, Claim::Token).await?,
+            most: terms.max_file_bytes,
             share: Some(share.clone()),
             place: None,
         });
     }
+
+    requests::only_through_one("item", params.item.is_some())?;
 
     // Before what the lookup found, so an instance closed to strangers says so
     // whatever they asked for.
@@ -1168,6 +1181,10 @@ pub(crate) fn finished_file(upload: &Upload) -> NewFile {
         // Filled in once the bytes are looked at.
         detected_type: None,
         sealed_name: upload.sealed_name.clone(),
+        item: upload
+            .deposit
+            .as_ref()
+            .and_then(|deposit| deposit.item.clone()),
         // Set by the recorder, which knows whether a scanner is configured.
         scan: None,
         size_bytes: upload.offset_bytes,

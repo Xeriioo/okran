@@ -171,6 +171,9 @@ pub struct CreateShareParams {
     /// With `request`: who is sending this, up to 80 characters.
     #[param(example = "Camille")]
     pub sender_name: Option<String>,
+    /// With `request`: which of the things it expects this file is, by name.
+    #[param(example = "Passport")]
+    pub item: Option<String>,
 }
 
 /// The request link a share was received through.
@@ -306,6 +309,9 @@ pub struct SharedFile {
     pub size_bytes: u64,
     /// Whether `/s/{code}/preview?file={position}` has a thumbnail of it.
     pub has_preview: bool,
+    /// Which of the things its request expects it was sent as.
+    #[schema(example = "Passport")]
+    pub item: Option<String>,
 }
 
 impl SharedFile {
@@ -320,6 +326,7 @@ impl SharedFile {
                 sealed_name: file.sealed_name.clone(),
                 size_bytes: file.size_bytes,
                 has_preview: file.has_preview,
+                item: file.item.clone(),
             })
             .collect()
     }
@@ -486,6 +493,7 @@ pub async fn create(
         create_deposit(&state, sender, params, body).await?
     } else {
         requests::only_through_one("sender_name", params.sender_name.is_some())?;
+        requests::only_through_one("item", params.item.is_some())?;
         create_share(&state, current, &request, params, visitor.headers(), body).await?
     };
     Ok((StatusCode::CREATED, Json(response)).into_response())
@@ -526,6 +534,7 @@ async fn create_deposit(
         sender.visitor.headers(),
     )?;
     let sender_name = params.sender_name.take();
+    let item = params.item.take();
     let described = described(state, &mut params)?;
 
     let requests::Admission {
@@ -533,7 +542,17 @@ async fn create_deposit(
         deposit,
         max_file_bytes,
         place,
-    } = requests::admitted(state, &sender.code, sender_name, sender.visitor).await?;
+    } = requests::admitted(
+        state,
+        &sender.code,
+        requests::Offer {
+            sender_name,
+            filename: described.filename.as_deref(),
+            item,
+        },
+        sender.visitor,
+    )
+    .await?;
     let arriving = Arriving {
         described,
         owner,
@@ -592,6 +611,7 @@ async fn receive_deposit(
             content_type: recorded_type(false, sender.visitor.headers()),
             detected_type: None,
             sealed_name: None,
+            item: arriving.deposit.item.clone(),
             scan: crate::scan::initial(state, false),
             size_bytes: ingested.size_bytes,
             storage: ingested.storage,
@@ -771,6 +791,7 @@ pub(crate) async fn create_share(
                     content_type: recorded_type(encryption.is_some(), headers),
                     detected_type: None,
                     sealed_name,
+                    item: None,
                     scan,
                     size_bytes: ingested.size_bytes,
                     storage: ingested.storage,
@@ -3663,6 +3684,8 @@ pub async fn add_file(
         &[("sealed_name", sealed_name.is_some())],
     )?;
     crate::upload::blocked::check_name(&state, filename.as_deref())?;
+    let terms = sender_terms(&state, &share, claim).await?;
+    let item = terms.admit(filename.as_deref(), params.item)?;
     let now = OffsetDateTime::now_utc();
     // The share's owner, not the caller. A management token lets an
     // account-less uploader append to a member's share, and the bytes land
@@ -3683,7 +3706,7 @@ pub async fn add_file(
             id: ShareId::generate(),
             kind: ShareKind::File,
             owner: owner.as_ref(),
-            most: sender_limit(&state, &share, claim).await?,
+            most: terms.max_file_bytes,
             now,
         },
         body,
@@ -3696,6 +3719,7 @@ pub async fn add_file(
         content_type: recorded_type(share.encryption.is_some(), &headers),
         detected_type: None,
         sealed_name,
+        item,
         scan: crate::scan::initial(&state, share.encryption.is_some()),
         size_bytes,
         storage,
@@ -3719,17 +3743,17 @@ pub(crate) async fn owner_of(state: &AppState, share: &Share) -> Result<Option<U
     }
 }
 
-/// The request's own file limit, which binds the sender of a deposit and not
-/// the owner adding to what they received.
-pub(crate) async fn sender_limit(
+/// What the request asks of each file, which binds the sender of a deposit and
+/// not the owner adding to what they received.
+pub(crate) async fn sender_terms(
     state: &AppState,
     share: &Share,
     claim: Claim,
-) -> Result<Option<u64>> {
+) -> Result<requests::Terms> {
     if claim == Claim::Token && share.private {
-        return requests::appended_limit(state, share.request_id).await;
+        return requests::terms(state, share.request_id).await;
     }
-    Ok(None)
+    Ok(requests::Terms::default())
 }
 
 /// The request body of `PUT /shares/{code}/files/{position}/preview`: the image
@@ -3865,4 +3889,8 @@ pub struct AddFileParams {
     /// Its name and media type, sealed, when the share is encrypted. Replaces
     /// `filename` there.
     pub sealed_name: Option<String>,
+    /// For the sender of a deposit: which of the things the request expects
+    /// this file is, by name.
+    #[param(example = "Passport")]
+    pub item: Option<String>,
 }

@@ -1703,6 +1703,7 @@ mod tests {
     /// Only the name matters here, and it now comes from the content.
     fn named(filename: Option<&str>) -> Content {
         Content::Files(vec![FilePart {
+            item: None,
             id: "file".to_owned(),
             has_preview: false,
             segments: Vec::new(),
@@ -1721,6 +1722,7 @@ mod tests {
     fn a_share_with_several_files_is_offered_as_an_archive() {
         let two = Content::Files(vec![
             FilePart {
+                item: None,
                 id: "file".to_owned(),
                 has_preview: false,
                 segments: Vec::new(),
@@ -1733,6 +1735,7 @@ mod tests {
                 storage: crate::db::repository::share::StorageLocation::Inline,
             },
             FilePart {
+                item: None,
                 id: "file".to_owned(),
                 has_preview: false,
                 segments: Vec::new(),
