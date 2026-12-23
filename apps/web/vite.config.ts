@@ -28,7 +28,7 @@ export const paraglideOptions = {
   strategy: ["cookie", "custom-instance", "baseLocale"],
 } satisfies Parameters<typeof paraglideVitePlugin>[0];
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   build: {
     // The 500 kB default misfires here: cpp.js, mermaid's per-diagram chunks,
     // cytoscape and the like load only when a user needs that grammar or
@@ -51,7 +51,14 @@ export default defineConfig({
       target: "react",
     }),
     react(),
-    paraglideVitePlugin(paraglideOptions),
+    // The layouts Paraglide 2 used. 3 serves a build's messages as virtual
+    // modules instead, which leaves `messages.js` on disk with nothing for
+    // `vp check` to resolve.
+    paraglideVitePlugin({
+      ...paraglideOptions,
+      outputStructure:
+        command === "build" ? "message-modules" : "locale-modules",
+    }),
     !!process.env.ANALYZE &&
       visualizer({
         brotliSize: true,
@@ -94,4 +101,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
