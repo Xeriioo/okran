@@ -154,6 +154,6 @@ The [documentation](docs/README.md) explains how the parts work, and [openapi.js
 
 ## License
 
-[AGPL-3.0](LICENSE). If you run a modified Okran for other people, you must offer them its source. See also the [privacy policy](docs/privacy.md) and the [content guidelines](docs/content-policy.md).
+[AGPL-3.0](LICENSE). If you run a modified Okran for other people, you must offer them its source. Okran started as a fork of [Tessera](https://github.com/Limatura/tessera), under the same license. See also the [privacy policy](docs/privacy.md) and the [content guidelines](docs/content-policy.md).
 
 The server's JPEG encoder is based in part on the work of the Independent JPEG Group. Other credits, including the photos in the screenshots, are in [NOTICE](NOTICE).
