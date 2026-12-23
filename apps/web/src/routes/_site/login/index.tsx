@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
+import { capabilitiesQueryOptions } from "@/hooks/use-capabilities";
+import { providersQueryOptions } from "@/hooks/use-identity-providers";
+
 import { LoginForm } from "./-components/login-form";
 
 /**
@@ -23,15 +26,18 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/_site/login/")({
   component: RouteComponent,
+  /**
+   * Which ways in there are decides what comes first, so the page waits for both
+   * answers instead of rearranging itself. Neither has to succeed.
+   */
+  loader: ({ context: { queryClient } }) =>
+    Promise.allSettled([
+      queryClient.ensureQueryData(capabilitiesQueryOptions),
+      queryClient.ensureQueryData(providersQueryOptions),
+    ]),
   validateSearch: searchSchema,
 });
 
 function RouteComponent() {
-  return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <LoginForm />
-      </div>
-    </div>
-  );
+  return <LoginForm />;
 }

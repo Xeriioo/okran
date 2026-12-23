@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconMail, IconUserOff, IconUserPlus } from "@tabler/icons-react";
 import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useRegister } from "@tessera/auth/hooks";
-import { Button, buttonVariants } from "@tessera/ui/components/button";
 import {
   Field,
   FieldDescription,
@@ -10,11 +10,11 @@ import {
   FieldLabel,
 } from "@tessera/ui/components/field";
 import { Input } from "@tessera/ui/components/input";
-import { cn } from "@tessera/ui/lib/utils";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { AuthCard } from "@/components/auth-card";
+import { PanelButton } from "@/components/panel-button";
 import { PasswordRequirements } from "@/components/password-requirements";
 import { useCapabilities } from "@/hooks/use-capabilities";
 import { usePasswordBreach } from "@/hooks/use-password-breach";
@@ -28,10 +28,7 @@ import * as m from "@/paraglide/messages";
 /** Importing Route directly would create a cycle with index.tsx (as in login-form). */
 const routeApi = getRouteApi("/_site/register/");
 
-export function RegisterForm({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function RegisterForm() {
   const navigate = useNavigate();
   const search = routeApi.useSearch();
   const registerAccount = useRegister();
@@ -115,24 +112,41 @@ export function RegisterForm({
    * points to the sign-in page instead of only saying it is closed.
    */
   if (capabilities?.registration === "closed") {
-    return <RegistrationClosed className={className} {...props} />;
+    return (
+      <AuthCard
+        description={m.auth_registration_closed_description()}
+        icon={IconUserOff}
+        title={m.auth_registration_closed_title()}
+      >
+        <BackToLogin />
+      </AuthCard>
+    );
   }
 
   if (pendingEmail) {
+    // A 202: waiting for the user to click the confirmation link in their mail
     return (
-      <RegistrationPending
-        className={className}
-        email={pendingEmail}
-        {...props}
-      />
+      <AuthCard
+        description={m.auth_register_pending_description({
+          email: pendingEmail,
+        })}
+        icon={IconMail}
+        title={m.auth_register_pending_title()}
+      >
+        <BackToLogin />
+      </AuthCard>
     );
   }
 
   return (
     <AuthCard
-      className={className}
-      {...props}
-      description={m.auth_sign_up_description()}
+      footer={
+        <>
+          {m.auth_already_have_account()}{" "}
+          <Link to="/login">{m.auth_sign_in_link()}</Link>
+        </>
+      }
+      icon={IconUserPlus}
       title={m.auth_create_account_title()}
     >
       <form onSubmit={onSubmit}>
@@ -236,22 +250,15 @@ export function RegisterForm({
           <Field>
             {formError && <FieldError>{formError}</FieldError>}
 
-            <Button
-              className="w-full"
+            <PanelButton
               disabled={registerAccount.isPending}
+              label={
+                registerAccount.isPending
+                  ? m.auth_creating_account()
+                  : m.auth_create_account()
+              }
               type="submit"
-            >
-              {registerAccount.isPending
-                ? m.auth_creating_account()
-                : m.auth_create_account()}
-            </Button>
-
-            <FieldDescription className="text-center">
-              {m.auth_already_have_account()}{" "}
-              <Link className="underline-offset-4 hover:underline" to="/login">
-                {m.auth_sign_in_link()}
-              </Link>
-            </FieldDescription>
+            />
           </Field>
         </FieldGroup>
       </form>
@@ -259,47 +266,14 @@ export function RegisterForm({
   );
 }
 
-/** After a 202, waiting for the user to click the confirmation link in their mail. */
-function RegistrationPending({
-  className,
-  email,
-  ...props
-}: React.ComponentProps<"div"> & { email: string }) {
+function BackToLogin() {
   return (
-    <AuthCard
-      className={className}
-      {...props}
-      description={m.auth_register_pending_description({ email })}
-      title={m.auth_register_pending_title()}
-    >
-      <Link
-        className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full")}
-        to="/login"
-      >
-        {m.auth_back_to_login()}
-      </Link>
-    </AuthCard>
-  );
-}
-
-/** Replaces the form while registration is closed. */
-function RegistrationClosed({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <AuthCard
-      className={className}
-      {...props}
-      description={m.auth_registration_closed_description()}
-      title={m.auth_registration_closed_title()}
-    >
-      <Link
-        className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full")}
-        to="/login"
-      >
-        {m.auth_back_to_login()}
-      </Link>
-    </AuthCard>
+    <PanelButton
+      label={m.auth_back_to_login()}
+      nativeButton={false}
+      render={<Link to="/login" />}
+      type={undefined}
+      variant="secondary"
+    />
   );
 }

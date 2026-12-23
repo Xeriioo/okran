@@ -11,6 +11,7 @@ import {
 import { Input } from "@tessera/ui/components/input";
 import { useState } from "react";
 
+import { PanelButton } from "@/components/panel-button";
 import { apiErrorMessage } from "@/lib/api-error";
 import * as m from "@/paraglide/messages";
 
@@ -52,6 +53,7 @@ export function MfaCodeStep({
             autoComplete="one-time-code"
             // oxlint-disable-next-line jsx-a11y/no-autofocus -- the only input on this step
             autoFocus
+            className="text-center font-mono tracking-widest"
             disabled={expired}
             id="mfa-code"
             onChange={(event) => setCode(event.target.value)}
@@ -68,23 +70,21 @@ export function MfaCodeStep({
         </Field>
         <Field>
           {expired ? (
-            <Button className="w-full" onClick={onRestart} type="button">
-              {m.auth_mfa_restart()}
-            </Button>
+            <PanelButton label={m.auth_mfa_restart()} onClick={onRestart} />
           ) : (
-            <Button
-              className="w-full"
+            <PanelButton
               disabled={loginWithCode.isPending || code.trim() === ""}
+              label={
+                loginWithCode.isPending
+                  ? m.auth_signing_in()
+                  : m.auth_mfa_verify()
+              }
               type="submit"
-            >
-              {loginWithCode.isPending
-                ? m.auth_signing_in()
-                : m.auth_mfa_verify()}
-            </Button>
+            />
           )}
           {expired ? null : (
             <Button
-              className="w-full"
+              className="h-10 rounded-xl text-muted-foreground"
               onClick={onRestart}
               type="button"
               variant="ghost"

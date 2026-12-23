@@ -1,10 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconLock, IconUnlink } from "@tabler/icons-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { usePasswordReset } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -16,6 +15,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { AuthCard } from "@/components/auth-card";
+import { PanelButton } from "@/components/panel-button";
 import { PasswordRequirements } from "@/components/password-requirements";
 import { usePasswordBreach } from "@/hooks/use-password-breach";
 import { usePasswordPolicy } from "@/hooks/use-password-policy";
@@ -31,10 +31,7 @@ interface ResetFormValues {
   password: string;
 }
 
-export function PasswordResetForm({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function PasswordResetForm() {
   const navigate = useNavigate();
   const policy = usePasswordPolicy();
   const resetMutation = usePasswordReset();
@@ -116,12 +113,14 @@ export function PasswordResetForm({
     );
   });
 
+  const backToLogin = <Link to="/login">{m.auth_back_to_login()}</Link>;
+
   if (!tokenFromUrl) {
     return (
       <AuthCard
-        className={className}
-        {...props}
         description={m.auth_password_reset_invalid_link()}
+        footer={backToLogin}
+        icon={IconUnlink}
         title={m.auth_error()}
       />
     );
@@ -134,9 +133,8 @@ export function PasswordResetForm({
 
   return (
     <AuthCard
-      className={className}
-      {...props}
-      description={m.auth_enter_new_password()}
+      footer={backToLogin}
+      icon={IconLock}
       title={m.auth_reset_password()}
     >
       <form onSubmit={onSubmit}>
@@ -190,21 +188,15 @@ export function PasswordResetForm({
           <Field>
             {formError && <FieldError>{formError}</FieldError>}
 
-            <Button
-              className="w-full"
+            <PanelButton
               disabled={resetMutation.isPending}
+              label={
+                resetMutation.isPending
+                  ? m.auth_resetting()
+                  : m.auth_reset_password()
+              }
               type="submit"
-            >
-              {resetMutation.isPending
-                ? m.auth_resetting()
-                : m.auth_reset_password()}
-            </Button>
-
-            <FieldDescription className="text-center">
-              <Link className="underline-offset-4 hover:underline" to="/login">
-                {m.auth_back_to_login()}
-              </Link>
-            </FieldDescription>
+            />
           </Field>
         </FieldGroup>
       </form>

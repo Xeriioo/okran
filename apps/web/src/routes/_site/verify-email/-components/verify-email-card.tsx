@@ -1,10 +1,12 @@
+import { IconCheck, IconMail, IconUnlink } from "@tabler/icons-react";
+import type { Icon } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import type { components } from "@tessera/api/schema";
 import { useSession } from "@tessera/auth/hooks";
-import { buttonVariants } from "@tessera/ui/components/button";
 import { useEffect, useRef } from "react";
 
 import { AuthCard } from "@/components/auth-card";
+import { PanelButton } from "@/components/panel-button";
 import { useConfirmEmailVerification } from "@/hooks/use-account";
 import { apiErrorMessage } from "@/lib/api-error";
 import * as m from "@/paraglide/messages";
@@ -36,14 +38,19 @@ export function VerifyEmailCard({ token }: { token: string | undefined }) {
     window.history.replaceState(null, "", "/verify-email");
   }, [token, mutate]);
 
-  const { title, description } = describe(
+  const { description, icon, title } = describe(
     token,
     confirm.status,
     confirm.error as Partial<ErrorBody> | null
   );
 
   return (
-    <AuthCard description={description} title={title}>
+    <AuthCard
+      description={description}
+      icon={icon}
+      title={title}
+      tone={confirm.isSuccess ? "success" : undefined}
+    >
       {confirm.isPending ? null : <NextStep signedIn={Boolean(session)} />}
     </AuthCard>
   );
@@ -51,16 +58,19 @@ export function VerifyEmailCard({ token }: { token: string | undefined }) {
 
 /** The mail is often opened on another device; signed out there, go to sign-in, not account settings. */
 function NextStep({ signedIn }: { signedIn: boolean }) {
-  const className = buttonVariants({ className: "h-11 w-full" });
-
-  return signedIn ? (
-    <Link className={className} search={{ tab: "account" }} to="/user">
-      {m.user_verify_email_to_account()}
-    </Link>
-  ) : (
-    <Link className={className} to="/login">
-      {m.auth_sign_in()}
-    </Link>
+  return (
+    <PanelButton
+      label={signedIn ? m.user_verify_email_to_account() : m.auth_sign_in()}
+      nativeButton={false}
+      render={
+        signedIn ? (
+          <Link search={{ tab: "account" }} to="/user" />
+        ) : (
+          <Link to="/login" />
+        )
+      }
+      type={undefined}
+    />
   );
 }
 
@@ -68,18 +78,20 @@ function describe(
   token: string | undefined,
   status: "idle" | "pending" | "success" | "error",
   error: Partial<ErrorBody> | null
-): { title: string; description: string } {
+): { description: string; icon: Icon; title: string } {
   // The token leaves the URL once the request starts, so "missing" only means
   // something before any request was made. After that, the status is the answer.
   if (!token && status === "idle") {
     return {
       description: m.user_verify_email_missing(),
+      icon: IconUnlink,
       title: m.auth_error(),
     };
   }
   if (status === "success") {
     return {
       description: m.user_verify_email_done_description(),
+      icon: IconCheck,
       title: m.user_verify_email_done(),
     };
   }
@@ -91,11 +103,13 @@ function describe(
         error?.code === "verification_link_unusable"
           ? m.user_verify_email_unusable()
           : apiErrorMessage(error, m.common_try_again()),
+      icon: IconUnlink,
       title: m.auth_error(),
     };
   }
   return {
     description: m.user_verify_email_pending(),
+    icon: IconMail,
     title: m.user_verify_email_title(),
   };
 }
