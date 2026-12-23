@@ -25,7 +25,7 @@ use common::{
     sharing::{answer, answer_json, call, register, text},
 };
 use http_body_util::BodyExt as _;
-use tessera_server::{
+use okran_server::{
     db::repository::{
         scan::{Scan, Skip},
         share::Content,
@@ -182,7 +182,7 @@ async fn download(app: &TestApp, code: &str) -> axum::response::Response {
 /// outcomes that both serve the file: skipped as too large, and deferred
 /// because the scanner was unreachable.
 async fn verdict(app: &TestApp, code: &str) -> Option<Scan> {
-    let code = tessera_core::RetrievalCode::parse(code).expect("a code");
+    let code = okran_core::RetrievalCode::parse(code).expect("a code");
     let share = app
         .state
         .shares
@@ -198,7 +198,7 @@ async fn verdict(app: &TestApp, code: &str) -> Option<Scan> {
 }
 
 fn switch_scanner(app: &TestApp, url: String) {
-    let mut config = tessera_server::Config::clone(&app.state.config());
+    let mut config = okran_server::Config::clone(&app.state.config());
     config.scan.url = url;
     app.state.replace_config(Arc::new(config));
 }
@@ -508,12 +508,12 @@ async fn switching_scanning_off_releases_what_it_was_holding() {
 }
 
 /// The same checks against a real ClamAV. Needs one listening at
-/// `TESSERA_TEST_CLAMD`, such as `clamd://127.0.0.1:3310` from the
+/// `OKRAN_TEST_CLAMD`, such as `clamd://127.0.0.1:3310` from the
 /// `clamav/clamav` image, so it is `#[ignore]`d like the database suites.
 #[tokio::test]
 #[ignore = "needs a running clamd; see the doc comment"]
 async fn a_real_clamd_agrees() {
-    let url = std::env::var("TESSERA_TEST_CLAMD").expect("TESSERA_TEST_CLAMD");
+    let url = std::env::var("OKRAN_TEST_CLAMD").expect("OKRAN_TEST_CLAMD");
     let app = TestApp::with_config(move |config| {
         config.scan.url = url;
         // Room for the file that is too large for clamd.
@@ -730,7 +730,7 @@ async fn draining_ends_the_stream() {
         Events::of(expect_status(watch(&app, &code, &token).await, StatusCode::OK).await);
     events.next().await.expect("the state right away");
     app.state
-        .set_status(tessera_server::state::ServiceStatus::Draining);
+        .set_status(okran_server::state::ServiceStatus::Draining);
     assert_eq!(events.next().await, None);
 }
 

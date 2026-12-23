@@ -21,11 +21,11 @@ import {
   chunkLength,
   minimumPasswordLength,
   seal,
-} from "./wasm/tessera_crypto.js";
+} from "./wasm/okran_crypto.js";
 
 beforeAll(() => {
   readySync(
-    readFileSync(new URL("wasm/tessera_crypto_bg.wasm", import.meta.url))
+    readFileSync(new URL("wasm/okran_crypto_bg.wasm", import.meta.url))
   );
 });
 

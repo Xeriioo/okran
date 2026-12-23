@@ -1,6 +1,6 @@
+import { Field, FieldContent, FieldLabel } from "@okran/ui/components/field";
+import { Tabs, TabsList, TabsTrigger } from "@okran/ui/components/tabs";
 import { IconDeviceDesktop, IconMoon, IconSun } from "@tabler/icons-react";
-import { Field, FieldContent, FieldLabel } from "@tessera/ui/components/field";
-import { Tabs, TabsList, TabsTrigger } from "@tessera/ui/components/tabs";
 import { useTheme } from "next-themes";
 
 import { useAppearancePreference } from "@/hooks/use-appearance-preference";

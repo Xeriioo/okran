@@ -1,11 +1,11 @@
-import { AccentPicker } from "@tessera/ui/components/theme-picker";
+import { AccentPicker } from "@okran/ui/components/theme-picker";
 
 import { useAppearancePreference } from "@/hooks/use-appearance-preference";
 import { APPEARANCE_ACCENTS } from "@/lib/appearance";
 import * as m from "@/paraglide/messages";
 
 /**
- * Accent color. Swatches are drawn by `AccentPicker` from `@tessera/ui`; each carries
+ * Accent color. Swatches are drawn by `AccentPicker` from `@okran/ui`; each carries
  * its own `data-accent` and uses `bg-primary`, so it shows the color a click applies.
  *
  * Options come straight from `APPEARANCE_ACCENTS` instead of a local copy: that list

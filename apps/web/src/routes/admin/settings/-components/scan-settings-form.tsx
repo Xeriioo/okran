@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { components } from "@tessera/api/schema";
-import { FieldGroup } from "@tessera/ui/components/field";
+import type { components } from "@okran/api/schema";
+import { FieldGroup } from "@okran/ui/components/field";
 import { Controller, useWatch } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -30,7 +30,7 @@ const ENCODERS = {
 };
 
 /**
- * Malware scanning. Tessera has no scanner of its own; the operator runs one
+ * Malware scanning. Okran has no scanner of its own; the operator runs one
  * and points this at it. An empty `scan.url`, the default, means no scanning.
  * See `docs/scanning.md`.
  */

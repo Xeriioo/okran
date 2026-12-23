@@ -1,5 +1,5 @@
-extName: Tessera
-extDescription: Right-click any page to upload an image, a link or the text you selected to your Tessera.
+extName: Okran
+extDescription: Right-click any page to upload an image, a link or the text you selected to your Okran.
 
 common:
   copied: Link copied
@@ -8,7 +8,7 @@ common:
   loading: Loading…
 
 menu:
-  root: Upload to Tessera
+  root: Upload to Okran
   uploadImage: Upload this image
   uploadVideo: Upload this video
   uploadAudio: Upload this audio
@@ -48,7 +48,7 @@ signOut:
 
 errors:
   noServerTitle: No instance set up
-  noServer: Enter your Tessera's address in the extension settings first.
+  noServer: Enter your Okran's address in the extension settings first.
   signInRequired: This instance does not take anonymous uploads. Sign in first.
   network: Cannot reach the instance. Check its address and your connection.
   mediaBlocked: Could not get the file from this site. Turn on "Fetch media from any site" in the extension settings and try again.
@@ -72,7 +72,7 @@ expiry:
 
 popup:
   noServer: No instance set up yet
-  noServerHint: Enter your Tessera's address to upload from the right-click menu.
+  noServerHint: Enter your Okran's address to upload from the right-click menu.
   openSettings: Open settings
   openSite: Open the site
   openAdmin: Open the admin panel
@@ -102,17 +102,17 @@ shares:
   deleteFailed: Could not delete the share
 
 options:
-  title: Tessera extension settings
+  title: Okran extension settings
   subtitle: Where uploads go, and what a right-click upload does by default.
   serverTitle: Instance
-  serverDescription: Your Tessera's address. Saving asks the browser to let the extension connect to it.
+  serverDescription: Your Okran's address. Saving asks the browser to let the extension connect to it.
   serverSave: Save and connect
   serverConnectedTo: Connected to $1
   serverConnecting: Connecting to $1…
   serverConnectingButton: Connecting…
   serverFailedAt: "Could not connect to $1: $2"
-  serverNotTessera: "That address does not answer as Tessera. Check it is the instance's home page."
-  serverDetails: Tessera $1 · $2 · $3
+  serverNotOkran: "That address does not answer as Okran. Check it is the instance's home page."
+  serverDetails: Okran $1 · $2 · $3
   serverInvalid: That is not a valid address
   serverPermissionDenied: Permission to connect to that address was not granted.
   serverNoPermission: The extension does not have permission to connect to this instance.

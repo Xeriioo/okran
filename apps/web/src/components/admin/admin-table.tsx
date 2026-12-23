@@ -1,5 +1,5 @@
-import { Table } from "@tessera/ui/components/table";
-import { cn } from "@tessera/ui/lib/utils";
+import { Table } from "@okran/ui/components/table";
+import { cn } from "@okran/ui/lib/utils";
 import type { ComponentProps, ReactNode } from "react";
 
 import { ROW_DETAIL, ROW_TITLE } from "@/components/admin/item-row";

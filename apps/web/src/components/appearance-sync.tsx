@@ -1,4 +1,4 @@
-import { useSession } from "@tessera/auth/hooks";
+import { useSession } from "@okran/auth/hooks";
 import { useTheme } from "next-themes";
 import { useEffect } from "react";
 

@@ -1,12 +1,12 @@
+import { api } from "@okran/api";
+import type { components } from "@okran/api/schema";
+import { passwordHeader } from "@okran/upload";
 import {
   queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "@tessera/api";
-import type { components } from "@tessera/api/schema";
-import { passwordHeader } from "@tessera/upload";
 
 export type FileRequest = components["schemas"]["RequestResponse"];
 export type PublicFileRequest = components["schemas"]["PublicRequestResponse"];

@@ -1,6 +1,6 @@
+import { InputOTP } from "@okran/ui/components/input-otp";
 import { IconBan, IconCheck, IconTerminal2 } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
-import { InputOTP } from "@tessera/ui/components/input-otp";
 import { REGEXP_ONLY_CHARS } from "input-otp";
 import { useState } from "react";
 

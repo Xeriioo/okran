@@ -3,7 +3,7 @@
 //! An agent asked to hand someone a file needs three things it cannot guess:
 //! the address, the request that uploads, and what this instance allows. The
 //! page answers them in the plain Markdown the llms.txt convention asks for,
-//! written for this instance rather than for Tessera in general, from the same
+//! written for this instance rather than for Okran in general, from the same
 //! figures `/capabilities` gives a visitor who is not signed in. Nothing here
 //! is more than an anonymous caller could already learn.
 
@@ -26,7 +26,7 @@ pub async fn llms_txt(State(state): State<AppState>, headers: HeaderMap) -> Resp
     let site = origin(&config, &headers).unwrap_or_default();
     let title = Some(config.site.title.trim())
         .filter(|title| !title.is_empty())
-        .unwrap_or("Tessera")
+        .unwrap_or("Okran")
         .to_owned();
     drop(config);
     let capabilities = Capabilities::from_state(&state);
@@ -43,7 +43,7 @@ pub async fn llms_txt(State(state): State<AppState>, headers: HeaderMap) -> Resp
 fn page(title: &str, site: &str, capabilities: &Capabilities, max_bytes: Option<u64>) -> String {
     let mut out = format!(
         "# {title}\n\n\
-         > A file-sharing service running Tessera. Upload a file or a note and get a \
+         > A file-sharing service running Okran. Upload a file or a note and get a \
          link back; the share is deleted when it expires or has been downloaded as many \
          times as allowed.\n\n"
     );
@@ -78,7 +78,7 @@ fn page(title: &str, site: &str, capabilities: &Capabilities, max_bytes: Option<
     out.push_str(&lifetime);
     if capabilities.encryption {
         out.push_str(
-            "- End-to-end encryption is available through the `tess` command-line client.\n",
+            "- End-to-end encryption is available through the `okran` command-line client.\n",
         );
     }
 
@@ -97,8 +97,8 @@ fn page(title: &str, site: &str, capabilities: &Capabilities, max_bytes: Option<
          An error is one line, `error: <message>`, with the HTTP status: `413` too \
          large, `507` out of room, `429` too many requests (wait for `Retry-After`), \
          `401` an account is needed.\n\n\
-         The `tess` client does the same, and also resumes interrupted uploads, sends \
-         whole directories and encrypts: `tess send report.pdf --server {site}`.\n"
+         The `okran` client does the same, and also resumes interrupted uploads, sends \
+         whole directories and encrypts: `okran send report.pdf --server {site}`.\n"
     )
     .ok();
 
@@ -112,7 +112,7 @@ fn page(title: &str, site: &str, capabilities: &Capabilities, max_bytes: Option<
          - Add `-H 'X-Share-Password: ...'` for a share with a password.\n\n\
          Every download uses up one of a limited share's downloads. A link with \
          `#...` after the code is encrypted and opens only in a browser or with \
-         `tess get`; the server cannot read it.\n"
+         `okran get`; the server cannot read it.\n"
     )
     .ok();
 

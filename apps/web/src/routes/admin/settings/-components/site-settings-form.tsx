@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { components } from "@tessera/api/schema";
-import { FieldGroup } from "@tessera/ui/components/field";
+import type { components } from "@okran/api/schema";
+import { FieldGroup } from "@okran/ui/components/field";
 import { Controller } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -23,7 +23,7 @@ import { SETTINGS_FORM, SettingsCard } from "./settings-page";
 
 type Settings = components["schemas"]["SettingsResponse"];
 
-const DEFAULT_TITLE = "Tessera";
+const DEFAULT_TITLE = "Okran";
 
 const KEYS = {
   description: "site.description",

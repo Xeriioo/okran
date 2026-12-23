@@ -23,11 +23,12 @@ pub(crate) const TOMBSTONE_PREFIX: &str = "gone-";
 /// them.
 ///
 /// Compared after normalisation, so `Admin` and `ADMIN` are caught too.
-const RESERVED: [&str; 12] = [
+const RESERVED: [&str; 13] = [
     "admin",
     "administrator",
     "root",
     "system",
+    "okran",
     "tessera",
     "api",
     "auth",

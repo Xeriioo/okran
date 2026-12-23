@@ -1,11 +1,11 @@
-import { Input } from "@tessera/ui/components/input";
+import { Input } from "@okran/ui/components/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
 import * as React from "react";
 import type { ControllerRenderProps, FieldValues, Path } from "react-hook-form";
 

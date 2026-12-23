@@ -1,10 +1,10 @@
 //! Reading and writing browser sessions.
 
+use okran_core::{SessionId, UserId};
 use sea_orm::{
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, PaginatorTrait as _, QueryFilter as _,
     QueryOrder as _, Set,
 };
-use tessera_core::{SessionId, UserId};
 use time::OffsetDateTime;
 
 use crate::{

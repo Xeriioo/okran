@@ -1,4 +1,4 @@
-import { languageFromPath } from "@tessera/upload/languages";
+import { languageFromPath } from "@okran/upload/languages";
 
 export type FileKind =
   | "archive"

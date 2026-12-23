@@ -31,7 +31,7 @@ set -euo pipefail
 LABEL=${1:?usage: bundle-size.sh <label> <dist-dir>}
 DIST=${2:?usage: bundle-size.sh <label> <dist-dir>}
 
-STATE_DIR=${STATE_DIR:-/tmp/tessera-bundle-size}
+STATE_DIR=${STATE_DIR:-/tmp/okran-bundle-size}
 APP_DIR="$STATE_DIR/$LABEL"
 BASELINE="$APP_DIR/main.txt"
 CURRENT="$APP_DIR/current.txt"

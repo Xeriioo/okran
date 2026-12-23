@@ -130,7 +130,7 @@ struct Issued {
     secret: String,
 }
 
-/// One of the account's own shares, as `tess ls` shows it.
+/// One of the account's own shares, as `okran ls` shows it.
 #[expect(
     clippy::struct_excessive_bools,
     reason = "what the API answers, field for field"
@@ -425,7 +425,7 @@ impl Client {
     /// When the HTTP client cannot be built, which means no TLS roots.
     pub fn new(server: Url, token: Option<String>) -> Result<Self> {
         let http = reqwest::Client::builder()
-            .user_agent(format!("tessera-cli/{}", crate::VERSION))
+            .user_agent(format!("okran-cli/{}", crate::VERSION))
             .build()?;
         Ok(Self {
             http,

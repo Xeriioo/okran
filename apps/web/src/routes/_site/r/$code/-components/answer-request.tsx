@@ -1,8 +1,8 @@
+import { Button } from "@okran/ui/components/button";
+import { toast } from "@okran/ui/components/toast";
+import { formatBytes } from "@okran/ui/lib/format";
+import type { FileEntry } from "@okran/upload";
 import { IconFolder } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { toast } from "@tessera/ui/components/toast";
-import { formatBytes } from "@tessera/ui/lib/format";
-import type { FileEntry } from "@tessera/upload";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 

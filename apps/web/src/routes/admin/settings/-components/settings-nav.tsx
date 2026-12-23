@@ -1,4 +1,3 @@
-import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Select,
   SelectContent,
@@ -7,8 +6,9 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
-import { useSidebar } from "@tessera/ui/components/sidebar";
+} from "@okran/ui/components/select";
+import { useSidebar } from "@okran/ui/components/sidebar";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 
 import { settingsNavGroups } from "@/lib/admin/settings-nav";
 import * as m from "@/paraglide/messages";

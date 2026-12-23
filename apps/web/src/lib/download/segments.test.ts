@@ -1,5 +1,5 @@
-import { CHUNK_LENGTH, newKey, openStream, sealStream } from "@tessera/crypto";
-import type { ShareKey } from "@tessera/crypto";
+import { CHUNK_LENGTH, newKey, openStream, sealStream } from "@okran/crypto";
+import type { ShareKey } from "@okran/crypto";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { byteDiff } from "../../tests/unit/bytes";

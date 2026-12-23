@@ -1,10 +1,10 @@
 //! People a share or a request link was mailed to.
 
+use okran_core::{RequestId, ShareId};
 use sea_orm::{
     ActiveValue::Set, ColumnTrait as _, DatabaseConnection, DbErr, EntityTrait as _,
     QueryFilter as _, QueryOrder as _,
 };
-use tessera_core::{RequestId, ShareId};
 use time::OffsetDateTime;
 
 pub use crate::db::entity::recipient::Model as Recipient;

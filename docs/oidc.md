@@ -42,7 +42,7 @@ The middle row is the one worth explaining. An instance whose friends already ha
 ```mermaid
 sequenceDiagram
     participant B as Browser
-    participant T as tessera
+    participant T as okran
     participant P as Provider
     B->>T: GET /auth/oidc/start
     T->>T: PKCE, state, nonce
@@ -109,7 +109,7 @@ The issuer check is also what the discovery document is checked against when it 
 
 ## What the provider decides, and what it does not
 
-The provider decides **who may sign in**. tessera decides **what they may do**.
+The provider decides **who may sign in**. okran decides **what they may do**.
 
 An account admitted through a provider lands in `auth.default_role`, exactly like one that registered with a password, and is moved by an administrator afterwards. There is no claim that grants a role. A directory administrator is not automatically an administrator here, and a group named `admins` at the provider means nothing until somebody says what it maps to.
 
@@ -218,7 +218,7 @@ flowchart TD
     K --> L
 ```
 
-**Two answers, two shapes.** This endpoint alone answers `{"error", "error_description"}` rather than tessera's `{"code", "message"}`, because the caller is an identity provider following the specification, not a client of this API. A provider that cannot parse the refusal retries a token that will never work.
+**Two answers, two shapes.** This endpoint alone answers `{"error", "error_description"}` rather than okran's `{"code", "message"}`, because the caller is an identity provider following the specification, not a client of this API. A provider that cannot parse the refusal retries a token that will never work.
 
 **A subject nobody here knows is a success.** The provider asked for a state that already holds. Refusing would have it retry something that cannot change.
 

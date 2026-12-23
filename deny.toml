@@ -89,7 +89,7 @@ confidence-threshold = 0.9
 # uses keep the policy stable across dependency churn, so an unused entry is
 # not a finding.
 unused-allowed-license = "allow"
-# tessera-server itself is `publish = false` and carries no licence field.
+# okran-server itself is `publish = false` and carries no licence field.
 private = { ignore = true }
 
 [bans]

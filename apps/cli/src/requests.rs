@@ -1,4 +1,4 @@
-//! `tess request`: links that ask for files instead of handing them out.
+//! `okran request`: links that ask for files instead of handing them out.
 
 use std::path::PathBuf;
 

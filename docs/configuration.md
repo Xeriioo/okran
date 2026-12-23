@@ -5,7 +5,7 @@ There is no configuration file. Values come from three places.
 Precedence, lowest to highest:
 
 1. Built-in defaults
-2. Environment variables. `TESSERA_` prefix, `__` separates nesting (`TESSERA_SERVER__PORT=8080`)
+2. Environment variables. `OKRAN_` prefix, `__` separates nesting (`OKRAN_SERVER__PORT=8080`)
 3. The `settings` table, written by the admin panel
 
 Code: `config.rs` (the shape and validation), `settings.rs` (what the panel may change).

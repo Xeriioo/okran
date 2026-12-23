@@ -12,11 +12,11 @@
   },
   "iconLibrary": "tabler",
   "aliases": {
-    "components": "@tessera/ui/components",
-    "utils": "@tessera/ui/lib/utils",
-    "hooks": "@tessera/ui/hooks",
-    "lib": "@tessera/ui/lib",
-    "ui": "@tessera/ui/components"
+    "components": "@okran/ui/components",
+    "utils": "@okran/ui/lib/utils",
+    "hooks": "@okran/ui/hooks",
+    "lib": "@okran/ui/lib",
+    "ui": "@okran/ui/components"
   },
   "rtl": false,
   "menuColor": "default",

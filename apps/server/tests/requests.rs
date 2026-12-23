@@ -434,7 +434,7 @@ async fn an_abandoned_session_gives_its_place_back_once() {
     // Past the session's life, well within the request's.
     let later = OffsetDateTime::now_utc() + time::Duration::hours(30);
     for pass in ["the first pass", "the second pass"] {
-        tessera_server::maintenance::sweep_once(&app.state, later).await;
+        okran_server::maintenance::sweep_once(&app.state, later).await;
         assert_taken(&app, &owner, &request, 1, pass).await;
     }
     deposit(&app, &request).await;
@@ -471,7 +471,7 @@ async fn a_finished_session_keeps_its_place() {
     assert_eq!(share["private"], Value::Bool(true));
     finds_nothing(&app, &text(&share, "code"), "a stranger", &[]).await;
 
-    tessera_server::maintenance::sweep_once(
+    okran_server::maintenance::sweep_once(
         &app.state,
         OffsetDateTime::now_utc() + time::Duration::hours(30),
     )

@@ -2,13 +2,13 @@
  * The three appearance enums.
  *
  * These lists must match three places: `Appearance` in
- * `crates/tessera-core/src/appearance.rs` (PUT /me/preferences and
+ * `crates/okran-core/src/appearance.rs` (PUT /me/preferences and
  * PUT /admin/settings return 400 for anything else), this package's
  * `styles/globals.css` (each value has hardcoded CSS), and the server's
  * `Config::default()` (the fallback below). An eighth colour means changing all
  * three.
  *
- * Kept in `@tessera/ui` because it is tied to globals.css: a value changed
+ * Kept in `@okran/ui` because it is tied to globals.css: a value changed
  * without the CSS shows up as an option that can be picked but does nothing.
  * In the same package that is harder to miss.
  */

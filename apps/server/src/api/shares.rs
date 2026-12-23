@@ -35,8 +35,8 @@ use axum::{
 use bytes::Bytes;
 use http_body_util::BodyExt as _;
 use object_store::{ObjectStoreExt as _, PutPayload, path::Path as ObjectPath};
+use okran_core::{Password, Permission, RetrievalCode, RoleId, ShareId, UserId};
 use serde::{Deserialize, Serialize};
-use tessera_core::{Password, Permission, RetrievalCode, RoleId, ShareId, UserId};
 use time::OffsetDateTime;
 use utoipa::{IntoParams, ToSchema};
 
@@ -495,7 +495,7 @@ impl ShareResponse {
 }
 
 /// The code and title of requests, by the identifier a deposit carries.
-type RequestLabels = std::collections::HashMap<tessera_core::RequestId, (String, String)>;
+type RequestLabels = std::collections::HashMap<okran_core::RequestId, (String, String)>;
 
 /// What other tables say about some shares, read once for all of them.
 struct Around {

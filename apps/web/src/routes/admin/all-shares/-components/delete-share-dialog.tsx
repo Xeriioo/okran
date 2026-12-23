@@ -1,4 +1,4 @@
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -6,7 +6,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
 
 import { useDeleteShares } from "@/hooks/admin/use-all-shares";
 import { shareLabel } from "@/lib/admin/admin-shares";

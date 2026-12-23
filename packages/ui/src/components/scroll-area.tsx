@@ -1,5 +1,5 @@
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 
 function ScrollArea({
   className,

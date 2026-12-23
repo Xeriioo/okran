@@ -2,7 +2,7 @@ import {
   detectLanguage,
   languageFromClassName,
   languageFromPath,
-} from "@tessera/upload/languages";
+} from "@okran/upload/languages";
 
 /**
  * Getting what the user right-clicked on out of the page: the media behind an

@@ -9,7 +9,7 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 // default full bundle (~328 language chunks, ~10MB). rust-embed bakes all of
 // `dist/` into the binary, so unused languages are dead weight there even
 // though the browser only fetches what it uses.
-// The other places to update are listed in @tessera/upload's
+// The other places to update are listed in @okran/upload's
 // `languages/index.ts`, and shiki.test.ts fails for one missing here.
 const GRAMMARS = {
   c: () => import("@shikijs/langs/c"),

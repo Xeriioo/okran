@@ -1,7 +1,7 @@
 /**
  * Everything the suite runs against, started once and torn down after:
  *
- * - a throwaway tessera-server with its own data directory, its first
+ * - a throwaway okran-server with its own data directory, its first
  *   administrator's password set, so tests can change instance settings;
  * - a small site on two origins, for right-clicking media on a page and
  *   media served from somewhere else;
@@ -31,8 +31,7 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const REPO = path.resolve(ROOT, "../..");
 const BUILD = path.join(ROOT, ".output/chrome-mv3-e2e");
 const SERVER_BIN =
-  process.env.TESSERA_SERVER_BIN ??
-  path.join(REPO, "target/debug/tessera-server");
+  process.env.OKRAN_SERVER_BIN ?? path.join(REPO, "target/debug/okran-server");
 export const ADMIN_PASSWORD = "e2e administrator passphrase";
 
 export default async function globalSetup() {
@@ -41,25 +40,25 @@ export default async function globalSetup() {
   }
   if (!existsSync(SERVER_BIN)) {
     throw new Error(
-      `no server binary at ${SERVER_BIN}; run \`pnpm build:web && cargo build --bin tessera-server\` from the repository root, or set TESSERA_SERVER_BIN`
+      `no server binary at ${SERVER_BIN}; run \`pnpm build:web && cargo build --bin okran-server\` from the repository root, or set OKRAN_SERVER_BIN`
     );
   }
 
-  const scratch = mkdtempSync(path.join(tmpdir(), "tessera-extension-e2e-"));
+  const scratch = mkdtempSync(path.join(tmpdir(), "okran-extension-e2e-"));
   const [site, otherSite] = await Promise.all([serveSite(), serveSite()]);
-  const tessera = await startTessera(scratch);
-  const extension = prepareExtension(scratch, [tessera.origin, site.origin]);
+  const okran = await startOkran(scratch);
+  const extension = prepareExtension(scratch, [okran.origin, site.origin]);
 
   Object.assign(process.env, {
-    TESSERA_E2E_ADMIN_PASSWORD: ADMIN_PASSWORD,
-    TESSERA_E2E_EXTENSION: extension,
-    TESSERA_E2E_OTHER_SITE: otherSite.origin,
-    TESSERA_E2E_SERVER: tessera.origin,
-    TESSERA_E2E_SITE: site.origin,
+    OKRAN_E2E_ADMIN_PASSWORD: ADMIN_PASSWORD,
+    OKRAN_E2E_EXTENSION: extension,
+    OKRAN_E2E_OTHER_SITE: otherSite.origin,
+    OKRAN_E2E_SERVER: okran.origin,
+    OKRAN_E2E_SITE: site.origin,
   });
 
   return () => {
-    tessera.stop();
+    okran.stop();
     site.server.close();
     otherSite.server.close();
     rmSync(scratch, { force: true, recursive: true });
@@ -80,17 +79,17 @@ function prepareExtension(scratch: string, origins: string[]): string {
   return target;
 }
 
-async function startTessera(scratch: string) {
+async function startOkran(scratch: string) {
   const port = await freePort();
   const dataDir = path.join(scratch, "data");
   const child = spawn(SERVER_BIN, [], {
     env: {
       ...process.env,
-      TESSERA_AUTH__ADMIN_PASSWORD: ADMIN_PASSWORD,
-      TESSERA_DATABASE__URL: `sqlite://${dataDir}/tessera.db?mode=rwc`,
-      TESSERA_SERVER__DATA_DIR: dataDir,
-      TESSERA_SERVER__HOST: "127.0.0.1",
-      TESSERA_SERVER__PORT: String(port),
+      OKRAN_AUTH__ADMIN_PASSWORD: ADMIN_PASSWORD,
+      OKRAN_DATABASE__URL: `sqlite://${dataDir}/tessera.db?mode=rwc`,
+      OKRAN_SERVER__DATA_DIR: dataDir,
+      OKRAN_SERVER__HOST: "127.0.0.1",
+      OKRAN_SERVER__PORT: String(port),
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -118,7 +117,7 @@ async function waitForHealth(
   const deadline = Date.now() + HEALTH_TIMEOUT_MS;
   while (Date.now() < deadline) {
     if (exited()) {
-      throw new Error(`tessera-server exited during start-up:\n${log()}`);
+      throw new Error(`okran-server exited during start-up:\n${log()}`);
     }
     try {
       // oxlint-disable-next-line no-await-in-loop -- polling, one try at a time
@@ -132,7 +131,7 @@ async function waitForHealth(
     // oxlint-disable-next-line no-await-in-loop -- polling interval
     await sleep(HEALTH_POLL_MS);
   }
-  throw new Error(`tessera-server did not become healthy:\n${log()}`);
+  throw new Error(`okran-server did not become healthy:\n${log()}`);
 }
 
 async function freePort(): Promise<number> {

@@ -1,7 +1,7 @@
 //! Configuration loading and validation. See `docs/configuration.md`.
 //!
 //! Precedence, lowest to highest: built-in defaults → environment variables
-//! (`TESSERA_` prefix, `__` separates nesting levels) → the `settings` table
+//! (`OKRAN_` prefix, `__` separates nesting levels) → the `settings` table
 //! the admin panel writes. There is no configuration file; the environment
 //! holds only what the panel cannot change at runtime.
 //!
@@ -15,21 +15,27 @@ use figment::{
     Figment,
     providers::{Env, Serialized},
 };
+use okran_core::{Accent, Mode, PasswordPolicy, RetrievalCode, Theme};
 use serde::{Deserialize, Serialize};
-use tessera_core::{Accent, Mode, PasswordPolicy, RetrievalCode, Theme};
 
 use crate::auth::{cookie::SecurePolicy, throttle};
 
 /// Prefix for every environment variable that feeds configuration.
-pub const ENV_PREFIX: &str = "TESSERA_";
+pub const ENV_PREFIX: &str = "OKRAN_";
+
+/// The prefix from when this project was called Tessera.
+///
+/// Still read, so an instance installed under that name upgrades without its
+/// environment being rewritten. [`ENV_PREFIX`] wins where both name a setting.
+const FORMER_ENV_PREFIX: &str = "TESSERA_";
 
 /// Separator used to express nesting in environment variables,
-/// e.g. `TESSERA_SERVER__PORT=8080`.
+/// e.g. `OKRAN_SERVER__PORT=8080`.
 pub const ENV_NESTED_SEPARATOR: &str = "__";
 
 /// Variables that share the [`ENV_PREFIX`] namespace without being settings.
 ///
-/// [`Config`] is `deny_unknown_fields`, so a typo like `TESSERA_SERVER__PROT`
+/// [`Config`] is `deny_unknown_fields`, so a typo like `OKRAN_SERVER__PROT`
 /// stops the process instead of being silently ignored. The cost is that
 /// anything else in the namespace is read as a setting too, and both of these
 /// would otherwise abort start-up:
@@ -422,7 +428,7 @@ pub struct SiteConfig {
 impl Default for SiteConfig {
     fn default() -> Self {
         Self {
-            title: "Tessera".to_owned(),
+            title: "Okran".to_owned(),
             description: String::new(),
             language: Language::default(),
         }
@@ -625,7 +631,7 @@ pub struct OauthConfig {
 /// advertised or logged. Same as [`MailConfig`]: an instance that does not use
 /// this should not have to think about it.
 ///
-/// The provider decides **who may sign in**; tessera decides **what they may
+/// The provider decides **who may sign in**; okran decides **what they may
 /// do**. An admitted account lands in `auth.default_role` and is moved by an
 /// administrator, like one registered with a password.
 ///
@@ -656,7 +662,7 @@ pub struct OidcConfig {
     /// What to ask the provider for.
     ///
     /// `openid` is required by the spec and added if missing. `email` is
-    /// required by tessera: an account needs an address, so a sign-in without
+    /// required by okran: an account needs an address, so a sign-in without
     /// one is refused instead of making the column nullable (see the
     /// `m20260905` migration).
     pub scopes: Vec<String>,
@@ -1335,7 +1341,7 @@ pub struct ShareConfig {
     /// Whether uploading starts out removing a photo's metadata, its location
     /// above all.
     ///
-    /// The client removes it before the upload, the web app and `tess` alike:
+    /// The client removes it before the upload, the web app and `okran` alike:
     /// the server never sees an end-to-end encrypted file, nor one sent
     /// straight to a bucket. So this is where the uploader starts, not a rule.
     /// Someone sharing where a photo was taken on purpose can keep it.
@@ -1587,7 +1593,7 @@ pub enum LogFormat {
 pub struct TelemetryConfig {
     /// Output format.
     pub format: LogFormat,
-    /// `tracing-subscriber` `EnvFilter` directive, e.g. `info,tessera_server=debug`.
+    /// `tracing-subscriber` `EnvFilter` directive, e.g. `info,okran_server=debug`.
     pub filter: String,
     /// Colourise pretty output. Ignored by [`LogFormat::Json`].
     pub ansi: bool,
@@ -2063,7 +2069,7 @@ impl Default for TelemetryConfig {
 /// Reads a list written either as a list or as one comma-separated string.
 ///
 /// An environment variable carries its structure inside a string, and the JSON
-/// figment expects for `TESSERA_SERVER__TRUSTED_PROXIES` (`["127.0.0.1","::1"]`)
+/// figment expects for `OKRAN_SERVER__TRUSTED_PROXIES` (`["127.0.0.1","::1"]`)
 /// is not what anybody writes first. This setting decides whether the throttles
 /// work, and the way out of one that will not load is the deprecated boolean
 /// that turns them off, so the obvious spelling has to be accepted.
@@ -2255,10 +2261,15 @@ impl Config {
     }
 
     /// The environment layer, on its own, so callers can build the same stack.
-    pub(crate) fn env_provider() -> Env {
-        Env::prefixed(ENV_PREFIX)
-            .split(ENV_NESTED_SEPARATOR)
-            .ignore(NON_CONFIG_ENV_KEYS)
+    pub(crate) fn env_provider() -> Figment {
+        let read = |prefix| {
+            Env::prefixed(prefix)
+                .split(ENV_NESTED_SEPARATOR)
+                .ignore(NON_CONFIG_ENV_KEYS)
+        };
+        Figment::new()
+            .merge(read(FORMER_ENV_PREFIX))
+            .merge(read(ENV_PREFIX))
     }
 
     /// One pass: defaults, file, environment, then the overrides.
@@ -2740,8 +2751,8 @@ mod tests {
     /// that are about one of the *other* fields.
     fn configured_mail(config: &mut Config) {
         config.mail.host = "smtp.example.com".to_owned();
-        config.mail.from = "tessera@example.com".to_owned();
-        config.mail.public_url = "https://tessera.example.com".to_owned();
+        config.mail.from = "okran@example.com".to_owned();
+        config.mail.public_url = "https://okran.example.com".to_owned();
     }
 
     use rstest::rstest;
@@ -2831,7 +2842,7 @@ mod tests {
 
     /// Callers wrap these in a `Jail` even when setting nothing. The jail gives
     /// a clean environment *and* takes figment's global lock. Without it a test
-    /// reads whatever `TESSERA_*` a concurrently running jail set: invisible
+    /// reads whatever `OKRAN_*` a concurrently running jail set: invisible
     /// under nextest, flaky under any thread-based runner.
     fn overrides(pairs: &[(&str, serde_json::Value)]) -> BTreeMap<String, serde_json::Value> {
         pairs
@@ -2844,7 +2855,7 @@ mod tests {
     #[test]
     fn a_stored_setting_beats_the_file_and_the_environment() {
         figment::Jail::expect_with(|jail| {
-            jail.set_env("TESSERA_SHARE__CODE_LENGTH", "10");
+            jail.set_env("OKRAN_SHARE__CODE_LENGTH", "10");
 
             let (config, rejected) =
                 Config::load_with_overrides(&overrides(&[("share.code_length", 12.into())]))
@@ -2860,7 +2871,7 @@ mod tests {
     #[test]
     fn without_an_override_the_environment_still_beats_the_file() {
         figment::Jail::expect_with(|jail| {
-            jail.set_env("TESSERA_SHARE__CODE_LENGTH", "10");
+            jail.set_env("OKRAN_SHARE__CODE_LENGTH", "10");
 
             let config = Config::load().expect("must load");
             assert_eq!(config.share.code_length, 10);
@@ -3009,7 +3020,7 @@ mod tests {
     })]
     #[case::mail_public_url_without_scheme("mail.public_url", |c: &mut Config| {
         configured_mail(c);
-        c.mail.public_url = "tessera.example.com".to_owned();
+        c.mail.public_url = "okran.example.com".to_owned();
     })]
     #[case::zero_reset_ttl("mail.reset_ttl_minutes", |c: &mut Config| {
         configured_mail(c);
@@ -3041,10 +3052,10 @@ mod tests {
     fn environment_variables_override_defaults() {
         figment::Jail::expect_with(|jail| {
             // Nested keys use the `__` separator; scalars and lists both parse.
-            jail.set_env("TESSERA_SERVER__PORT", "9999");
-            jail.set_env("TESSERA_FEATURES__DOCS", "false");
-            jail.set_env("TESSERA_DATABASE__URL", "sqlite://custom.db");
-            jail.set_env("TESSERA_TELEMETRY__FILTER", "warn");
+            jail.set_env("OKRAN_SERVER__PORT", "9999");
+            jail.set_env("OKRAN_FEATURES__DOCS", "false");
+            jail.set_env("OKRAN_DATABASE__URL", "sqlite://custom.db");
+            jail.set_env("OKRAN_TELEMETRY__FILTER", "warn");
 
             let config = Config::load().expect("valid configuration");
 
@@ -3058,12 +3069,29 @@ mod tests {
         });
     }
 
+    /// An instance installed as Tessera keeps its settings, database included,
+    /// and one that has started to move over is read by the new name.
+    #[test]
+    fn the_former_prefix_is_still_read_and_the_new_one_wins() {
+        figment::Jail::expect_with(|jail| {
+            jail.set_env("TESSERA_DATABASE__URL", "sqlite://kept.db");
+            jail.set_env("TESSERA_SERVER__PORT", "9000");
+            jail.set_env("OKRAN_SERVER__PORT", "9999");
+
+            let config = Config::load().expect("valid configuration");
+
+            assert_eq!(config.database.url, "sqlite://kept.db");
+            assert_eq!(config.server.port, 9999);
+            Ok(())
+        });
+    }
+
     #[test]
     fn an_invalid_environment_override_fails_at_load_time() {
         figment::Jail::expect_with(|jail| {
             // `EnvFilter` treats most junk as a bare target name. This is one
             // of the few shapes it genuinely refuses.
-            jail.set_env("TESSERA_TELEMETRY__FILTER", "=====");
+            jail.set_env("OKRAN_TELEMETRY__FILTER", "=====");
             let err = Config::load().expect_err("must be rejected");
             assert!(matches!(
                 err,
@@ -3076,7 +3104,7 @@ mod tests {
         });
     }
 
-    /// Regression test. `TESSERA_BUILD_REV` is exported into every `cargo run`
+    /// Regression test. `OKRAN_BUILD_REV` is exported into every `cargo run`
     /// by the build script, and `TESSERA_CONFIG_FILE` is what an instance that
     /// predates the panel still has set. Both sit inside the settings
     /// namespace, so `deny_unknown_fields` refused to start; for the second
@@ -3084,6 +3112,7 @@ mod tests {
     #[rstest]
     #[case("TESSERA_CONFIG_FILE", "/etc/tessera.toml")]
     #[case("TESSERA_BUILD_REV", "v0.1.0-3-gabcdef")]
+    #[case("OKRAN_BUILD_REV", "v0.1.0-3-gabcdef")]
     fn namespace_neighbours_are_not_mistaken_for_settings(#[case] key: &str, #[case] value: &str) {
         figment::Jail::expect_with(|jail| {
             jail.set_env(key, value);
@@ -3149,7 +3178,7 @@ mod tests {
     #[test]
     fn a_comma_separated_list_is_understood() {
         figment::Jail::expect_with(|jail| {
-            jail.set_env("TESSERA_SERVER__TRUSTED_PROXIES", "127.0.0.1, ::1");
+            jail.set_env("OKRAN_SERVER__TRUSTED_PROXIES", "127.0.0.1, ::1");
             let config = Config::load().expect("must load");
             assert_eq!(config.server.trusted_proxies, ["127.0.0.1", "::1"]);
             Ok(())
@@ -3209,7 +3238,7 @@ mod tests {
     fn unknown_keys_are_rejected_rather_than_ignored() {
         figment::Jail::expect_with(|jail| {
             // A typo must stop the process, not be dropped.
-            jail.set_env("TESSERA_SERVER__PROT", "9001");
+            jail.set_env("OKRAN_SERVER__PROT", "9001");
             let err = Config::load().expect_err("must be rejected");
             assert!(matches!(err, ConfigError::Source(_)), "got {err}");
             Ok(())
@@ -3241,8 +3270,8 @@ mod tests {
     }
 
     #[rstest]
-    #[case("postgres://localhost/tessera", "postgres")]
-    #[case("mysql://localhost/tessera", "mysql")]
+    #[case("postgres://localhost/okran", "postgres")]
+    #[case("mysql://localhost/okran", "mysql")]
     #[case("sqlite://data/tessera.db", "sqlite")]
     fn a_backend_this_build_lacks_names_the_missing_feature(
         #[case] url: &str,

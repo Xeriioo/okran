@@ -1,6 +1,6 @@
 [package]
-name = "tessera-core"
-description = "Tessera domain rules — pure, no IO, no framework"
+name = "okran-core"
+description = "Okran domain rules — pure, no IO, no framework"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

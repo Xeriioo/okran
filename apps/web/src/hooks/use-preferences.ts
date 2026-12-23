@@ -1,10 +1,10 @@
+import { api } from "@okran/api";
 import {
   queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "@tessera/api";
 
 import type { Appearance } from "@/lib/appearance";
 import { parseAppearance } from "@/lib/appearance";

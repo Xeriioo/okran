@@ -1,29 +1,29 @@
-import { IconArrowsMaximize } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@tessera/ui/components/dialog";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/dialog";
+import { Input } from "@okran/ui/components/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@tessera/ui/components/tabs";
-import { toast } from "@tessera/ui/components/toast";
-import { cn } from "@tessera/ui/lib/utils";
-import type { FileEntry } from "@tessera/upload";
-import { LANGUAGE_LABELS, languageLabel } from "@tessera/upload/languages";
+} from "@okran/ui/components/tabs";
+import { toast } from "@okran/ui/components/toast";
+import { cn } from "@okran/ui/lib/utils";
+import type { FileEntry } from "@okran/upload";
+import { LANGUAGE_LABELS, languageLabel } from "@okran/upload/languages";
+import { IconArrowsMaximize } from "@tabler/icons-react";
 import { ExternalChange } from "@uiw/react-codemirror";
 import type { Extension, ViewUpdate } from "@uiw/react-codemirror";
 import { useEffect, useReducer, useState } from "react";

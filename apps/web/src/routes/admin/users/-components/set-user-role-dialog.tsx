@@ -1,6 +1,6 @@
-import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
-import { Field, FieldLabel } from "@tessera/ui/components/field";
+import type { components } from "@okran/api/schema";
+import { Button } from "@okran/ui/components/button";
+import { Field, FieldLabel } from "@okran/ui/components/field";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -8,7 +8,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -16,7 +16,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
 import { useState } from "react";
 
 import { useRoles } from "@/hooks/admin/use-roles";

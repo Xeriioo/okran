@@ -1,5 +1,5 @@
-import { toast } from "@tessera/ui/components/toast";
-import type { UploadResultData } from "@tessera/upload";
+import { toast } from "@okran/ui/components/toast";
+import type { UploadResultData } from "@okran/upload";
 import { useRef, useState } from "react";
 
 import { apiErrorMessage } from "@/lib/api-error";

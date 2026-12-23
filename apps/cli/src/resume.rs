@@ -1,7 +1,7 @@
-//! Picking an interrupted `tess send` up where it stopped.
+//! Picking an interrupted `okran send` up where it stopped.
 //!
 //! While files are being sent, how far the send has got is written to a small
-//! file under `$XDG_STATE_HOME/tessera/uploads/`: which files are done, the
+//! file under `$XDG_STATE_HOME/okran/uploads/`: which files are done, the
 //! share they went into, and the upload session of the one in flight. Running
 //! the same command again, the same files to the same instance, reads it and
 //! carries on. The server keeps an unfinished upload for
@@ -18,8 +18,8 @@
 
 use std::path::{Path, PathBuf};
 
+use okran_crypto::{NONCE_LEN, ShareKey};
 use serde::{Deserialize, Serialize};
-use tessera_crypto::{NONCE_LEN, ShareKey};
 use url::Url;
 
 use crate::{
@@ -164,7 +164,7 @@ pub fn default_dir() -> Result<PathBuf> {
         message: format!("no directory to keep upload state in: {error}"),
     })?;
     let base = strategy.state_dir().unwrap_or_else(|| strategy.cache_dir());
-    Ok(base.join("tessera").join("uploads"))
+    Ok(config::own_dir(&base).join("uploads"))
 }
 
 impl StoredSealing {

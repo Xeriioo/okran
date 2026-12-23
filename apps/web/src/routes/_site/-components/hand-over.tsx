@@ -1,6 +1,6 @@
+import { Button } from "@okran/ui/components/button";
+import { toast } from "@okran/ui/components/toast";
 import { IconExternalLink } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { toast } from "@tessera/ui/components/toast";
 import { Check, Copy, Share2 } from "lucide-react";
 import { useState } from "react";
 

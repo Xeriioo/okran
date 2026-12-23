@@ -1,4 +1,4 @@
-//! The `tess` command.
+//! The `okran` command.
 
 use std::{
     io::{IsTerminal as _, Read as _, Write as _},
@@ -7,7 +7,7 @@ use std::{
 };
 
 use clap::{Args, Parser, Subcommand};
-use tessera_cli::{
+use okran_cli::{
     Error, Result,
     client::{Asked, Changes, Client},
     config,
@@ -20,13 +20,13 @@ use tessera_cli::{
 };
 use url::Url;
 
-/// Send and fetch Tessera shares.
+/// Send and fetch Okran shares.
 #[derive(Debug, Parser)]
 #[command(
-    name = "tess",
-    version = tessera_cli::VERSION,
+    name = "okran",
+    version = okran_cli::VERSION,
     about,
-    after_help = "Run tess on its own, on a terminal, to pick files in a full-screen view."
+    after_help = "Run okran on its own, on a terminal, to pick files in a full-screen view."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -36,12 +36,12 @@ struct Cli {
 /// The instance to act on, and as whom.
 #[derive(Debug, Args)]
 struct Instance {
-    /// The instance. Defaults to the one `tess login` saved.
-    #[arg(long, env = "TESSERA_SERVER", value_parser = link::instance)]
+    /// The instance. Defaults to the one `okran login` saved.
+    #[arg(long, env = config::env_name("OKRAN_SERVER", "TESSERA_SERVER"), value_parser = link::instance)]
     server: Option<Url>,
-    /// An API token. Defaults to the one `tess login` saved, for that
+    /// An API token. Defaults to the one `okran login` saved, for that
     /// instance.
-    #[arg(long, env = "TESSERA_TOKEN", hide_env_values = true)]
+    #[arg(long, env = config::env_name("OKRAN_TOKEN", "TESSERA_TOKEN"), hide_env_values = true)]
     token: Option<String>,
 }
 
@@ -109,7 +109,7 @@ struct SendArgs {
     encrypt: bool,
     // Help text as an attribute, not a doc comment: the variable's name is
     // what a person needs to read, and doc lints want it in backticks.
-    #[arg(long, help = "Ask for a password, or read it from TESSERA_PASSWORD")]
+    #[arg(long, help = "Ask for a password, or read it from OKRAN_PASSWORD")]
     password: bool,
     /// How long the share lasts: `30m`, `24h`, `7d`, or `never`.
     #[arg(long, value_name = "TIME", value_parser = expiry::parse)]
@@ -117,7 +117,7 @@ struct SendArgs {
     /// How many times it may be retrieved.
     #[arg(long, value_name = "N")]
     max_uses: Option<u32>,
-    /// Keep it as a space: no end date, and one link behind which `tess add`
+    /// Keep it as a space: no end date, and one link behind which `okran add`
     /// adds and replaces files. Needs an account.
     #[arg(long, conflicts_with_all = ["to", "expires", "max_uses"])]
     space: bool,
@@ -159,10 +159,7 @@ struct EditArgs {
     /// How many more times it may be retrieved; 0 for no limit.
     #[arg(long, value_name = "N")]
     max_uses: Option<u32>,
-    #[arg(
-        long,
-        help = "Ask for a new password, or read it from TESSERA_PASSWORD"
-    )]
+    #[arg(long, help = "Ask for a new password, or read it from OKRAN_PASSWORD")]
     password: bool,
     /// Remove its password.
     #[arg(long, conflicts_with = "password")]
@@ -203,7 +200,7 @@ struct AddArgs {
     /// Put a file in the place of the one with the same name.
     #[arg(long)]
     replace: bool,
-    /// Send photos with their metadata, as in `tess send`.
+    /// Send photos with their metadata, as in `okran send`.
     #[arg(long)]
     keep_metadata: bool,
 }
@@ -234,7 +231,7 @@ enum RequestCommand {
         /// The file types it takes: `pdf,jpg`.
         #[arg(long, value_name = "TYPES", value_delimiter = ',')]
         accept: Vec<String>,
-        #[arg(long, help = "Ask for a password, or read it from TESSERA_PASSWORD")]
+        #[arg(long, help = "Ask for a password, or read it from OKRAN_PASSWORD")]
         password: bool,
         #[command(flatten)]
         hand_on: HandOn,
@@ -270,8 +267,8 @@ enum Command {
         /// The whole link, or the retrieval code.
         link: String,
         /// The instance, when only a code is given. Defaults to the one
-        /// `tess login` saved.
-        #[arg(long, env = "TESSERA_SERVER", value_parser = link::instance)]
+        /// `okran login` saved.
+        #[arg(long, env = config::env_name("OKRAN_SERVER", "TESSERA_SERVER"), value_parser = link::instance)]
         server: Option<Url>,
         /// The directory to write files into. A note goes to standard output.
         #[arg(short, long, default_value = ".")]
@@ -378,7 +375,7 @@ async fn run(command: Command) -> Result<()> {
             clap_complete::generate(
                 shell,
                 &mut <Cli as clap::CommandFactory>::command(),
-                "tess",
+                "okran",
                 &mut std::io::stdout(),
             );
             Ok(())
@@ -400,7 +397,7 @@ fn content(args: &mut SendArgs) -> Result<Content> {
     let paths = std::mem::take(&mut args.paths);
     if paths.is_empty() {
         return Err(Error::Usage(
-            "nothing to send; give files, or `-` for standard input. Run tess on its own to \
+            "nothing to send; give files, or `-` for standard input. Run okran on its own to \
              pick them"
                 .to_owned(),
         ));
@@ -491,7 +488,7 @@ async fn send_content(mut args: SendArgs) -> Result<()> {
         album: args.album,
         review: args.review,
         to: None,
-        resume: Some(tessera_cli::resume::default_dir()?),
+        resume: Some(okran_cli::resume::default_dir()?),
         leave_out: Vec::new(),
         skip_previews: false,
         keep_metadata: args.keep_metadata,
@@ -679,7 +676,7 @@ async fn edit(args: EditArgs) -> Result<()> {
     Ok(())
 }
 
-/// `tess request`.
+/// `okran request`.
 async fn request(command: RequestCommand) -> Result<()> {
     match command {
         RequestCommand::New {
@@ -762,7 +759,7 @@ fn own_request(target: RequestTarget) -> Result<(Client, String)> {
     Ok((client, named.code))
 }
 
-/// `tess` alone: on a terminal, the full-screen view, as a full-screen tool
+/// `okran` alone: on a terminal, the full-screen view, as a full-screen tool
 /// opens on its name; anywhere else, the help.
 async fn by_itself() -> Result<()> {
     if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
@@ -773,7 +770,7 @@ async fn by_itself() -> Result<()> {
     Ok(())
 }
 
-/// A client for `send`: flags and environment first, then what `tess login`
+/// A client for `send`: flags and environment first, then what `okran login`
 /// saved. The saved token goes only to the instance it came from.
 fn sending_client(instance: Instance) -> Result<Client> {
     let saved = config::load(&config::default_path()?)?;
@@ -782,7 +779,7 @@ fn sending_client(instance: Instance) -> Result<Client> {
         .or_else(|| saved.server.clone())
         .ok_or_else(|| {
             Error::Usage(
-                "no instance to send to; give --server, or run `tess login` first".to_owned(),
+                "no instance to send to; give --server, or run `okran login` first".to_owned(),
             )
         })?;
     let token = instance
@@ -820,7 +817,7 @@ async fn fetch(link: &str, server: Option<Url>, output: &std::path::Path) -> Res
     // opens for its owner alone.
     let token = saved.token_for(&target.server).map(str::to_owned);
     let mut client = Client::new(target.server.clone(), token)?;
-    let mut password = std::env::var("TESSERA_PASSWORD").ok();
+    let mut password = env_password();
     let fetched = loop {
         match get::get(
             &client,
@@ -906,7 +903,7 @@ async fn can_mail(client: &Client, to: &[String]) -> Result<()> {
     }
     if !client.signed_in() {
         return Err(Error::Usage(
-            "a mail is sent in your name; run `tess login` first".to_owned(),
+            "a mail is sent in your name; run `okran login` first".to_owned(),
         ));
     }
     if !client.capabilities().await?.invitations {
@@ -985,7 +982,7 @@ fn signed_in_client(instance: Instance) -> Result<Client> {
     let client = sending_client(instance)?;
     if !client.signed_in() {
         return Err(Error::Usage(format!(
-            "not signed in to {}; run `tess login {}` first",
+            "not signed in to {}; run `okran login {}` first",
             client.server(),
             client.server()
         )));
@@ -1084,7 +1081,7 @@ async fn sign_in_with_password(client: &Client) -> Result<String> {
             code: Some(code), ..
         } if code == "invalid_credentials" => Error::Usage(
             "wrong username or password. An account that signs in with a passkey or a \
-             provider has no password here; run `tess login` without --password"
+             provider has no password here; run `okran login` without --password"
                 .to_owned(),
         ),
         other => other,
@@ -1164,9 +1161,14 @@ fn open_browser(url: &Url) -> bool {
         .is_ok_and(|status| status.success())
 }
 
+/// The password given in the environment, if there is one.
+fn env_password() -> Option<String> {
+    std::env::var(config::env_name("OKRAN_PASSWORD", "TESSERA_PASSWORD")).ok()
+}
+
 /// A password for a new share: from the environment, or typed twice.
 fn new_password() -> Result<String> {
-    if let Ok(password) = std::env::var("TESSERA_PASSWORD") {
+    if let Some(password) = env_password() {
         return Ok(password);
     }
     let first = rpassword::prompt_password("Password: ")?;
@@ -1179,9 +1181,9 @@ fn new_password() -> Result<String> {
 
 /// The password someone else set: from the environment, or typed once.
 fn share_password() -> Result<String> {
-    Ok(match std::env::var("TESSERA_PASSWORD") {
-        Ok(password) => password,
-        Err(_) => rpassword::prompt_password("Password: ")?,
+    Ok(match env_password() {
+        Some(password) => password,
+        None => rpassword::prompt_password("Password: ")?,
     })
 }
 

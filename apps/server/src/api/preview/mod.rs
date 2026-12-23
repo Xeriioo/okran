@@ -560,7 +560,7 @@ pub fn origin(config: &crate::config::Config, headers: &axum::http::HeaderMap) -
 /// Fixtures other modules' tests need. Compiled only for tests.
 #[cfg(test)]
 pub mod testing {
-    use tessera_core::{RetrievalCode, ShareId};
+    use okran_core::{RetrievalCode, ShareId};
     use time::OffsetDateTime;
 
     use crate::db::repository::share::{Share, ShareKind};
@@ -625,7 +625,7 @@ pub async fn lookup(state: &AppState, code: &str) -> Option<(Share, Content)> {
 
 #[cfg(test)]
 mod tests {
-    use tessera_core::{RetrievalCode, ShareId};
+    use okran_core::{RetrievalCode, ShareId};
     use time::OffsetDateTime;
 
     use super::*;
@@ -849,7 +849,7 @@ mod tests {
             OffsetDateTime::now_utc(),
             Language::En,
         )
-        .to_head_tags(None, "ABCD1234", "Tessera");
+        .to_head_tags(None, "ABCD1234", "Okran");
 
         assert!(!tags.contains("og:image"), "{tags}");
         assert!(tags.contains(r#"content="summary""#), "{tags}");
@@ -865,7 +865,7 @@ mod tests {
             OffsetDateTime::now_utc(),
             Language::En,
         )
-        .to_head_tags(Some("https://share.example"), "ABCD1234", "Tessera");
+        .to_head_tags(Some("https://share.example"), "ABCD1234", "Okran");
 
         assert!(
             tags.contains(r#"content="https://share.example/s/ABCD1234/og.png""#),
@@ -949,7 +949,7 @@ mod tests {
     /// in them.
     #[test]
     fn tags_land_inside_the_head() {
-        let html = "<!doctype html><html><head><title>Tessera</title></head><body></body></html>";
+        let html = "<!doctype html><html><head><title>Okran</title></head><body></body></html>";
         let spliced = splice_into_document(html, "<meta name=\"x\">");
         assert!(
             spliced.contains("<head><meta name=\"x\"><title>"),
@@ -987,7 +987,7 @@ mod tests {
         share.title = Some(r#""><script>alert(1)</script>"#.to_owned());
 
         let tags = Preview::of(&share, &content(), OffsetDateTime::now_utc(), Language::En)
-            .to_head_tags(None, "ABCD1234", "Tessera");
+            .to_head_tags(None, "ABCD1234", "Okran");
         assert!(!tags.contains("<script"), "{tags}");
         assert!(tags.contains("&quot;&gt;&lt;script&gt;"), "{tags}");
     }
@@ -1008,7 +1008,7 @@ mod tests {
         let content = named("payroll.xlsx");
 
         let tags = Preview::of(&share, &content, OffsetDateTime::now_utc(), Language::En)
-            .to_head_tags(None, "ABCD1234", "Tessera");
+            .to_head_tags(None, "ABCD1234", "Okran");
         assert!(!tags.contains("payroll"), "the file name leaked: {tags}");
         assert!(!tags.contains("2.0 KiB"), "the size leaked: {tags}");
         assert!(
@@ -1029,7 +1029,7 @@ mod tests {
             OffsetDateTime::now_utc(),
             Language::En,
         )
-        .to_head_tags(None, "ABCD1234", "Tessera");
+        .to_head_tags(None, "ABCD1234", "Okran");
         assert!(!tags.contains("payroll"), "{tags}");
         assert!(tags.contains("Password-protected"), "{tags}");
     }
@@ -1041,7 +1041,7 @@ mod tests {
         let content = named("gone.zip");
 
         let tags = Preview::of(&share, &content, OffsetDateTime::now_utc(), Language::En)
-            .to_head_tags(None, "ABCD1234", "Tessera");
+            .to_head_tags(None, "ABCD1234", "Okran");
         assert!(!tags.contains("gone.zip"), "{tags}");
         assert!(tags.contains("Share unavailable"), "{tags}");
     }

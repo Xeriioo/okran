@@ -1,14 +1,14 @@
 "use client";
 
-import { IconCheck, IconSearch } from "@tabler/icons-react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@tessera/ui/components/dialog";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/dialog";
+import { cn } from "@okran/ui/lib/utils";
+import { IconCheck, IconSearch } from "@tabler/icons-react";
 import { Command as CommandPrimitive } from "cmdk";
 import * as React from "react";
 

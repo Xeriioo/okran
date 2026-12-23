@@ -423,7 +423,7 @@
       "language": "dotenv"
     },
     {
-      "text": "[package]\nname = \"tess\"\nversion = \"1.0\"\n",
+      "text": "[package]\nname = \"okran\"\nversion = \"1.0\"\n",
       "language": "toml"
     },
     {

@@ -1,7 +1,6 @@
-import { Link } from "@tanstack/react-router";
-import type { components } from "@tessera/api/schema";
-import { useSession } from "@tessera/auth/hooks";
-import { Button, buttonVariants } from "@tessera/ui/components/button";
+import type { components } from "@okran/api/schema";
+import { useSession } from "@okran/auth/hooks";
+import { Button, buttonVariants } from "@okran/ui/components/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -9,9 +8,10 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
-import { toast } from "@tessera/ui/components/toast";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/responsive-dialog";
+import { toast } from "@okran/ui/components/toast";
+import { cn } from "@okran/ui/lib/utils";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { CHIP } from "@/components/admin/controls";

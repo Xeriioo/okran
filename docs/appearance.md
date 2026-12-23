@@ -12,7 +12,7 @@ Three names decide how the site looks: a mode, a neutral theme and an accent.
 | `theme` | `default`, `graphite`, `sepia` |
 | `accent` | `ink`, `violet`, `rose`, `orange`, `amber`, `green`, `teal`, `blue` |
 
-Code: `tessera_core::appearance` (the lists), `api/preferences.rs` (one person's), `settings.rs` (the instance's), `assets.rs` (getting them onto the page).
+Code: `okran_core::appearance` (the lists), `api/preferences.rs` (one person's), `settings.rs` (the instance's), `assets.rs` (getting them onto the page).
 
 ## No colour is ever stored
 
@@ -24,7 +24,7 @@ Each name selects a block of CSS that ships with the frontend, switched by an at
 
 The server never learns what `rose` looks like. That is the point of the split, and it buys two things: colours are a design decision that travels with the design through review, and a value that can only ever be one of the names above cannot carry a stylesheet into an HTML attribute.
 
-Adding a colour is therefore two changes that land together — a variant in `tessera_core::appearance` and the CSS that answers to it.
+Adding a colour is therefore two changes that land together — a variant in `okran_core::appearance` and the CSS that answers to it.
 
 ## Two layers
 

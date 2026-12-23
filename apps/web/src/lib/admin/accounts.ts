@@ -1,4 +1,4 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 
 export type AdminUser = components["schemas"]["AdminUserResponse"];
 
@@ -12,7 +12,7 @@ export function isDeletedAccount(account: AdminUser): boolean {
 
 /**
  * The server lets no one register this prefix (see `TOMBSTONE_PREFIX` in
- * crates/tessera-core/src/username.rs), so the prefix alone identifies one.
+ * crates/okran-core/src/username.rs), so the prefix alone identifies one.
  */
 const TOMBSTONE_PREFIX = "gone-";
 

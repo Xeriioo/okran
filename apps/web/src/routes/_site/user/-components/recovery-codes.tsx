@@ -1,5 +1,5 @@
+import { Button } from "@okran/ui/components/button";
 import { IconCheck, IconCopy, IconDownload } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
 import { useState } from "react";
 
 import { copyText } from "@/lib/copy-text";
@@ -29,7 +29,7 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
     );
     const link = document.createElement("a");
     link.href = url;
-    link.download = "tessera-recovery-codes.txt";
+    link.download = "okran-recovery-codes.txt";
     link.click();
     URL.revokeObjectURL(url);
   };

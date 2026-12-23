@@ -11,11 +11,11 @@
 //! `share.access_log.retention_days`. Both decisions belong to whoever runs the
 //! instance; neither is made here.
 
+use okran_core::{AccessEventId, ShareId};
 use sea_orm::{
     ActiveValue::Set, ColumnTrait as _, DatabaseConnection, EntityTrait as _, PaginatorTrait as _,
     QueryFilter as _, QueryOrder as _, QuerySelect as _,
 };
-use tessera_core::{AccessEventId, ShareId};
 use time::OffsetDateTime;
 
 use crate::db::entity::access_event::{self, Entity as AccessEventEntity};

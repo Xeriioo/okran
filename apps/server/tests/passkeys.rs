@@ -83,7 +83,7 @@ async fn a_passkey_sign_in_skips_the_two_step_code() {
         .await,
     )
     .await;
-    let secret = tessera_server::auth::mfa::TotpSecret::from_base32(
+    let secret = okran_server::auth::mfa::TotpSecret::from_base32(
         setup
             .get("secret")
             .and_then(serde_json::Value::as_str)

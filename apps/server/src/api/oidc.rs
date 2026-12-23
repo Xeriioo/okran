@@ -23,8 +23,8 @@ use axum::{
     http::{HeaderMap, header},
     response::{IntoResponse as _, Response},
 };
+use okran_core::{AccountState, EmailAddress, UserId};
 use serde::{Deserialize, Serialize};
-use tessera_core::{AccountState, EmailAddress, UserId};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 
@@ -750,7 +750,7 @@ async fn register(
 async fn pick_username(
     state: &AppState,
     identity: &OauthIdentity,
-) -> std::result::Result<Option<tessera_core::Username>, Outcome> {
+) -> std::result::Result<Option<okran_core::Username>, Outcome> {
     // `username_for` takes a synchronous predicate, so the candidate names are
     // collected first and looked up together.
     let mut taken = std::collections::BTreeSet::new();

@@ -1,6 +1,5 @@
-import { IconRefresh } from "@tabler/icons-react";
-import { Badge } from "@tessera/ui/components/badge";
-import { Button } from "@tessera/ui/components/button";
+import { Badge } from "@okran/ui/components/badge";
+import { Button } from "@okran/ui/components/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -8,8 +7,9 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
-import { Skeleton } from "@tessera/ui/components/skeleton";
+} from "@okran/ui/components/responsive-dialog";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { IconRefresh } from "@tabler/icons-react";
 
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import * as m from "@/paraglide/messages";

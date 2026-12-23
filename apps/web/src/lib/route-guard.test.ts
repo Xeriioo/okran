@@ -9,7 +9,7 @@ import {
 } from "./route-guard";
 
 // The real options pull in the API client; the guard only needs a key.
-vi.mock("@tessera/auth/hooks", () => ({
+vi.mock("@okran/auth/hooks", () => ({
   sessionQueryOptions: { queryKey: ["auth", "session"] },
 }));
 vi.mock("@/hooks/use-capabilities", () => ({

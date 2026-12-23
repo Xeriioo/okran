@@ -1,6 +1,6 @@
-import { Label } from "@tessera/ui/components/label";
-import { Separator } from "@tessera/ui/components/separator";
-import { cn } from "@tessera/ui/lib/utils";
+import { Label } from "@okran/ui/components/label";
+import { Separator } from "@okran/ui/components/separator";
+import { cn } from "@okran/ui/lib/utils";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { useMemo } from "react";

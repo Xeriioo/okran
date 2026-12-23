@@ -2,21 +2,21 @@
 
 Last updated: 2026-12-14
 
-## Who operates Tessera
+## Who operates Okran
 
-Tessera is self-hosted software. The Tessera project distributes the software but does not operate a general hosted file-sharing service. Each person or organization that runs a Tessera server (the “operator”) decides who can use that server, what data it collects, where it stores data, and how long it keeps it. The operator is responsible for answering privacy requests about that instance.
+Okran is self-hosted software. The Okran project distributes the software but does not operate a general hosted file-sharing service. Each person or organization that runs an Okran server (the “operator”) decides who can use that server, what data it collects, where it stores data, and how long it keeps it. The operator is responsible for answering privacy requests about that instance.
 
-This policy describes data handled by the Tessera command-line client and by a server running the software. An operator may have additional practices; read the privacy information provided by the particular instance you use.
+This policy describes data handled by the Okran command-line client and by a server running the software. An operator may have additional practices; read the privacy information provided by the particular instance you use.
 
 ## Information sent to a server
 
 When you upload using the CLI, it sends the files or note you selected and the information needed to create the share. Depending on the content and options, that may include file names and paths within a shared folder, a note title or language, a link destination, expiry and retrieval limits, and photo metadata if you ask to keep it. The CLI does not send unrelated files on your device.
 
-When you sign in, upload, list or delete shares, the server also receives the requests needed to provide those features. This includes your network address and request metadata. If you use `tess login`, the CLI identifies itself to the server as “tessera CLI on” your machine's hostname when that hostname can be read.
+When you sign in, upload, list or delete shares, the server also receives the requests needed to provide those features. This includes your network address and request metadata. If you use `okran login`, the CLI identifies itself to the server as “okran CLI on” your machine's hostname when that hostname can be read.
 
-If you provide an API token, the CLI sends it to the server it was issued for over the connection. The CLI saves the token as plain text in its local configuration file (`config.toml` in the operating system's Tessera configuration directory). On Unix-like systems, the file is written with owner-only permissions. On Windows, it is protected by the permissions of your Windows profile and configuration directory. The token is not encrypted by the CLI; protect that file and revoke a token with the server operator if you believe it was exposed.
+If you provide an API token, the CLI sends it to the server it was issued for over the connection. The CLI saves the token as plain text in its local configuration file (`config.toml` in the operating system's Okran configuration directory). On Unix-like systems, the file is written with owner-only permissions. On Windows, it is protected by the permissions of your Windows profile and configuration directory. The token is not encrypted by the CLI; protect that file and revoke a token with the server operator if you believe it was exposed.
 
-For an interrupted file upload, the CLI may keep temporary resume state under its local Tessera state directory. An encrypted upload's state includes the key and nonce needed to continue that upload. The state file is access restricted where the operating system supports it and is removed when the upload finishes; you can also remove it by clearing the relevant incomplete upload state.
+For an interrupted file upload, the CLI may keep temporary resume state under its local Okran state directory. An encrypted upload's state includes the key and nonce needed to continue that upload. The state file is access restricted where the operating system supports it and is removed when the upload finishes; you can also remove it by clearing the relevant incomplete upload state.
 
 ## Content, encryption and server access
 
@@ -34,12 +34,12 @@ If an operator enables direct browser access to a supported storage provider, th
 
 ## Retention and deletion
 
-The operator sets the server's share-expiration defaults and retention settings. Shares may also have an expiry or retrieval limit chosen by their uploader. The server removes expired shares and their stored objects during maintenance. Signed-in users can delete their own shares with the CLI's `tess rm` command or through the instance's interface. A person who cannot delete a share themselves should contact that instance's operator.
+The operator sets the server's share-expiration defaults and retention settings. Shares may also have an expiry or retrieval limit chosen by their uploader. The server removes expired shares and their stored objects during maintenance. Signed-in users can delete their own shares with the CLI's `okran rm` command or through the instance's interface. A person who cannot delete a share themselves should contact that instance's operator.
 
-Operators configure retention for server logs and optional share-access logs. The applicable periods therefore vary by instance. Deleting a share from Tessera does not by itself guarantee immediate deletion from provider versioning, backups, replicas or logs; those are controlled by the operator and the configured providers.
+Operators configure retention for server logs and optional share-access logs. The applicable periods therefore vary by instance. Deleting a share from Okran does not by itself guarantee immediate deletion from provider versioning, backups, replicas or logs; those are controlled by the operator and the configured providers.
 
-To request access to or deletion of account information, contact the operator of the instance where the account exists. The Tessera project cannot access or delete data on independently operated servers.
+To request access to or deletion of account information, contact the operator of the instance where the account exists. The Okran project cannot access or delete data on independently operated servers.
 
 ## Contact
 
-For a privacy question about a specific server or a request concerning data stored there, contact that server's operator using the contact method they publish. For a question about this policy or the Tessera software, use the [Tessera project issue tracker](https://github.com/Xeriioo/tessera/issues).
+For a privacy question about a specific server or a request concerning data stored there, contact that server's operator using the contact method they publish. For a question about this policy or the Okran software, use the [Okran project issue tracker](https://github.com/Xeriioo/okran/issues).

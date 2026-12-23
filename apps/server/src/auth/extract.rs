@@ -23,7 +23,7 @@ use axum::{
     extract::{ConnectInfo, FromRequestParts},
     http::{header, request::Parts},
 };
-use tessera_core::{ApiTokenId, Permission, PermissionSet, SessionId};
+use okran_core::{ApiTokenId, Permission, PermissionSet, SessionId};
 use time::OffsetDateTime;
 
 use crate::{

@@ -31,7 +31,7 @@ export default defineBackground(() => {
   // (built with `--mode e2e`) calls the click handler itself. The condition is
   // a build-time constant: every other build drops this line.
   if (import.meta.env.MODE === "e2e") {
-    Object.assign(globalThis, { tesseraMenuClick: handleMenuClick });
+    Object.assign(globalThis, { okranMenuClick: handleMenuClick });
   }
 
   browser.runtime.onInstalled.addListener(() => {

@@ -2,11 +2,11 @@
 
 use std::collections::HashMap;
 
+use okran_core::{ApiTokenId, Permission, PermissionSet, UserId};
 use sea_orm::{
     ActiveValue::Set, ColumnTrait as _, DatabaseConnection, EntityTrait as _, QueryFilter as _,
     QueryOrder as _,
 };
-use tessera_core::{ApiTokenId, Permission, PermissionSet, UserId};
 use time::OffsetDateTime;
 
 use crate::{

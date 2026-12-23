@@ -17,7 +17,7 @@
 use std::{hint::black_box, sync::Arc};
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use tessera_server::{
+use okran_server::{
     api,
     config::{Config, DatabaseConfig},
     db,
@@ -56,11 +56,11 @@ fn router_assembly(c: &mut Criterion) {
     let state = AppState::new(
         Arc::new(config),
         db,
-        tessera_server::state::Storage {
+        okran_server::state::Storage {
             pool: storage::Pool::default(),
-            sealer: tessera_server::security::secret::Sealer::new("").expect("no key"),
+            sealer: okran_server::security::secret::Sealer::new("").expect("no key"),
         },
-        tessera_server::assets::Source::Embedded,
+        okran_server::assets::Source::Embedded,
     );
     state.set_status(ServiceStatus::Ready);
 

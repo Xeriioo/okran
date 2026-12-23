@@ -1,5 +1,5 @@
-extName: Tessera
-extDescription: 在任何网页上右键,把图片、链接或选中的文字上传到你的 Tessera。
+extName: Okran
+extDescription: 在任何网页上右键,把图片、链接或选中的文字上传到你的 Okran。
 
 common:
   copied: 已复制链接
@@ -8,7 +8,7 @@ common:
   loading: 加载中…
 
 menu:
-  root: 上传到 Tessera
+  root: 上传到 Okran
   uploadImage: 上传这张图片
   uploadVideo: 上传这个视频
   uploadAudio: 上传这段音频
@@ -48,7 +48,7 @@ signOut:
 
 errors:
   noServerTitle: 尚未设置实例
-  noServer: 请先在扩展设置中填写你的 Tessera 地址。
+  noServer: 请先在扩展设置中填写你的 Okran 地址。
   signInRequired: 这个实例不接受匿名上传,请先登录。
   network: 无法连接到实例,请检查地址和网络连接。
   mediaBlocked: 无法从这个网站获取文件。可以在扩展设置中开启“从任意网站获取媒体”后再试一次。
@@ -72,7 +72,7 @@ expiry:
 
 popup:
   noServer: 还没有设置实例
-  noServerHint: 填写你的 Tessera 地址后,就能通过右键菜单上传。
+  noServerHint: 填写你的 Okran 地址后,就能通过右键菜单上传。
   openSettings: 打开设置
   openSite: 打开网站
   openAdmin: 打开后台管理
@@ -102,17 +102,17 @@ shares:
   deleteFailed: 无法删除分享
 
 options:
-  title: Tessera 扩展设置
+  title: Okran 扩展设置
   subtitle: 设置上传到哪个实例,以及右键上传时的默认行为。
   serverTitle: 实例
-  serverDescription: 你的 Tessera 地址。保存时浏览器会询问是否允许扩展连接到这个地址。
+  serverDescription: 你的 Okran 地址。保存时浏览器会询问是否允许扩展连接到这个地址。
   serverSave: 保存并连接
   serverConnectedTo: 已连接到 $1
   serverConnecting: 正在连接到 $1…
   serverConnectingButton: 连接中…
   serverFailedAt: 无法连接到 $1:$2
-  serverNotTessera: 这个地址没有响应 Tessera 的 API,请确认填写的是实例首页的地址。
-  serverDetails: Tessera $1 · $2 · $3
+  serverNotOkran: 这个地址没有响应 Okran 的 API,请确认填写的是实例首页的地址。
+  serverDetails: Okran $1 · $2 · $3
   serverInvalid: 这不是有效的地址
   serverPermissionDenied: 没有获得连接到这个地址的权限。
   serverNoPermission: 扩展当前没有连接到这个实例的权限。

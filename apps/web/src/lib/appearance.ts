@@ -1,30 +1,30 @@
 /**
  * Personal appearance preferences: parsing, merging with the site default, and
- * applying to `<html>`. The three enums live in `@tessera/ui/lib/appearance`,
+ * applying to `<html>`. The three enums live in `@okran/ui/lib/appearance`,
  * next to the matching globals.css.
  */
 
-import type { SiteAppearance } from "@tessera/ui/lib/appearance";
+import type { SiteAppearance } from "@okran/ui/lib/appearance";
 import {
   APPEARANCE_ACCENTS,
   APPEARANCE_MODES,
   APPEARANCE_THEMES,
   FALLBACK_APPEARANCE,
   memberOf,
-} from "@tessera/ui/lib/appearance";
+} from "@okran/ui/lib/appearance";
 
 export {
   APPEARANCE_ACCENTS,
   APPEARANCE_MODES,
   APPEARANCE_THEMES,
   FALLBACK_APPEARANCE,
-} from "@tessera/ui/lib/appearance";
+} from "@okran/ui/lib/appearance";
 export type {
   AccentColor,
   AppearanceMode,
   AppTheme,
   SiteAppearance,
-} from "@tessera/ui/lib/appearance";
+} from "@okran/ui/lib/appearance";
 
 /**
  * What a user has chosen. Every field may be missing: missing means no opinion,

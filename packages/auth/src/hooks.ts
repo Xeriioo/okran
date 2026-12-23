@@ -1,3 +1,5 @@
+import { api } from "@okran/api";
+import type { components } from "@okran/api/schema";
 import {
   hashKey,
   queryOptions,
@@ -5,8 +7,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "@tessera/api";
-import type { components } from "@tessera/api/schema";
 
 import type { Account } from "./permissions";
 

@@ -10,7 +10,7 @@ use std::{
     time::Duration,
 };
 
-use tessera_crypto::{CHUNK_LEN, HEADER_LEN, NONCE_LEN, Salt, Sealer, ShareKey};
+use okran_crypto::{CHUNK_LEN, HEADER_LEN, NONCE_LEN, Salt, Sealer, ShareKey};
 use tokio::io::AsyncReadExt as _;
 
 use crate::{
@@ -479,11 +479,11 @@ async fn sealing(options: &Options) -> Result<Sealing> {
     let Some(password) = options.password.clone() else {
         return Ok(Sealing::Link(ShareKey::from_random(names::random()?)));
     };
-    if password.chars().count() < tessera_crypto::MIN_PASSWORD_CHARS {
+    if password.chars().count() < okran_crypto::MIN_PASSWORD_CHARS {
         return Err(Error::Usage(format!(
             "a password the key comes from must be at least {} characters: anyone holding the \
              stored share can guess at it offline",
-            tessera_crypto::MIN_PASSWORD_CHARS
+            okran_crypto::MIN_PASSWORD_CHARS
         )));
     }
     let salt = Salt::from_random(names::random()?);
@@ -505,7 +505,7 @@ async fn send_note(
 ) -> Result<Share> {
     let mut query = sealing.query();
     let body = if let Some(key) = sealing.key() {
-        tessera_crypto::seal(key, names::random()?, &body)
+        okran_crypto::seal(key, names::random()?, &body)
     } else {
         // Sealed, it goes with the title instead.
         query.extend(language.map(|language| ("language", language.clone())));
@@ -806,7 +806,7 @@ async fn upload_file(
     let name = entry.name.clone();
     let length = source.len().unwrap_or(fingerprint.len);
     let declared = match sealing.key() {
-        Some(_) => tessera_crypto::sealed_len(length)
+        Some(_) => okran_crypto::sealed_len(length)
             .ok_or_else(|| Error::Usage(format!("`{name}` is too large to seal")))?,
         None if length == 0 => {
             return Err(Error::Usage(format!(
@@ -1009,7 +1009,7 @@ fn cleaned(entry: &Entry, expected: &Fingerprint) -> Result<Source> {
     let mut file = std::fs::File::open(&entry.path)?;
     let mut head = [0; 12];
     let read = file.read(&mut head)?;
-    if !tessera_metadata::handles(head.get(..read).unwrap_or_default()) {
+    if !okran_metadata::handles(head.get(..read).unwrap_or_default()) {
         return Ok(Source::File);
     }
     let image = std::fs::read(&entry.path)?;
@@ -1019,7 +1019,7 @@ fn cleaned(entry: &Entry, expected: &Fingerprint) -> Result<Source> {
             entry.path.display()
         )));
     }
-    match tessera_metadata::strip(&image) {
+    match okran_metadata::strip(&image) {
         Ok(Some(clean)) => Ok(Source::Cleaned(clean.into())),
         Ok(None) => Ok(Source::File),
         Err(error) => Err(Error::Usage(format!(

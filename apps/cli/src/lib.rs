@@ -1,7 +1,7 @@
-//! `tess`: send and fetch shares from a terminal.
+//! `okran`: send and fetch shares from a terminal.
 //!
 //! A client of the same HTTP API the web page uses, and of the same encryption
-//! format: `tessera-crypto`, natively here and as WebAssembly there. A file one
+//! format: `okran-crypto`, natively here and as WebAssembly there. A file one
 //! of them sealed, the other opens.
 //!
 //! The binary in `main.rs` only reads arguments and prompts; everything that
@@ -65,7 +65,7 @@ pub enum Error {
     },
     /// Sealing or opening.
     #[error(transparent)]
-    Crypto(#[from] tessera_crypto::Error),
+    Crypto(#[from] okran_crypto::Error),
 }
 
 /// What every command returns.

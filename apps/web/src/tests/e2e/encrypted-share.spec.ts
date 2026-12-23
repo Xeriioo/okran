@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page, Request } from "@playwright/test";
 
 // End-to-end encrypted shares, anonymous. Needs a backend started with
-// `TESSERA_FEATURES__ENCRYPTION=true`; the switch is off by default.
+// `OKRAN_FEATURES__ENCRYPTION=true`; the switch is off by default.
 
 const SHARE_URL = /\/s\/(?<code>[A-Za-z0-9]+)(?<fragment>#\S+)?/u;
 const PASSWORD = "correct horse battery staple";
@@ -53,7 +53,7 @@ test("a link-keyed share opens only with the full link", async ({
   context,
   page,
 }) => {
-  const snippet = `tessera e2e sealed ${Date.now()}`;
+  const snippet = `okran e2e sealed ${Date.now()}`;
   await prepareSnippet(page, snippet);
   const { bodies, code, fragment } = await send(page);
 
@@ -91,7 +91,7 @@ test("a password-keyed share opens only with its password", async ({
   // times (upload, wrong attempt, right attempt). On a two-core CI runner that
   // alone pushed the test past the default 30 seconds.
   test.slow();
-  const snippet = `tessera e2e password ${Date.now()}`;
+  const snippet = `okran e2e password ${Date.now()}`;
   await prepareSnippet(page, snippet);
   await page.getByRole("switch", { name: "Use a password as the key" }).click();
   await page

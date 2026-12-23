@@ -1,13 +1,13 @@
 name: binaries
 
-# Builds `tess` and `tessera-server` for the platforms people run them on, as
+# Builds `okran` and `okran-server` for the platforms people run them on, as
 # the archives `release.yml` attaches to a GitHub Release:
 #
-#   tess-<platform>.tar.gz            linux-x86_64, linux-aarch64,
-#   tessera-server-<platform>.tar.gz  linux-x86_64, linux-aarch64
-#   tess-windows-x86_64.zip           the CLI only; the server runs in Docker there
-#   tessera-extension-chrome.zip      the browser extension, to load unpacked
-#   tessera-extension-firefox.zip
+#   okran-<platform>.tar.gz            linux-x86_64, linux-aarch64,
+#   okran-server-<platform>.tar.gz  linux-x86_64, linux-aarch64
+#   okran-windows-x86_64.zip           the CLI only; the server runs in Docker there
+#   okran-extension-chrome.zip      the browser extension, to load unpacked
+#   okran-extension-firefox.zip
 #
 # The names carry no version, so `releases/latest/download/<name>` always works,
 # which is what `scripts/install.sh` relies on.
@@ -122,7 +122,7 @@ jobs:
           mkdir -p ../../dist
           # Version-less names, like the archives below.
           for browser in chrome firefox; do
-            cp .output/extension-*-"$browser".zip "../../dist/tessera-extension-$browser.zip"
+            cp .output/extension-*-"$browser".zip "../../dist/okran-extension-$browser.zip"
           done
           ls -l ../../dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -180,9 +180,9 @@ jobs:
 
       - name: Build
         run: |
-          cargo build --release --locked --target "$TARGET" -p tessera-cli
+          cargo build --release --locked --target "$TARGET" -p okran-cli
           if [ "$SERVER" = true ]; then
-            cargo build --profile server --locked --target "$TARGET" -p tessera-server --bin tessera-server
+            cargo build --profile server --locked --target "$TARGET" -p okran-server --bin okran-server
           fi
 
       - name: Package
@@ -201,17 +201,17 @@ jobs:
               tar -czf "dist/$name-$PLATFORM.tar.gz" -C "$stage" "$name" LICENSE README.md
             fi
           }
-          pack tess release
+          pack okran release
           if [ "$SERVER" = true ]; then
-            pack tessera-server server
+            pack okran-server server
           fi
           ls -l dist
 
       - name: Smoke test
         run: |
-          "target/$TARGET/release/tess" --version
+          "target/$TARGET/release/okran" --version
           if [ "$SERVER" = true ]; then
-            "target/$TARGET/server/tessera-server" --help > /dev/null
+            "target/$TARGET/server/okran-server" --help > /dev/null
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

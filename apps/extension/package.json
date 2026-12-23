@@ -1,8 +1,8 @@
 {
   "name": "extension",
-  "version": "2.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Upload to Tessera from any page: right-click an image, a link or a selection.",
+  "description": "Upload to Okran from any page: right-click an image, a link or a selection.",
   "type": "module",
   "scripts": {
     "dev": "wxt --port 5555",
@@ -21,20 +21,20 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@okran/api": "workspace:*",
+    "@okran/auth": "workspace:*",
+    "@okran/ui": "workspace:*",
+    "@okran/upload": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
-    "@tessera/api": "workspace:*",
-    "@tessera/auth": "workspace:*",
-    "@tessera/ui": "workspace:*",
-    "@tessera/upload": "workspace:*",
     "lucide-react": "catalog:",
     "openapi-fetch": "^0.17.0",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@okran/config": "workspace:*",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@tessera/config": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@wxt-dev/i18n": "^0.2.9",

@@ -80,7 +80,7 @@ test("an uploaded snippet can be retrieved with its code", async ({
   context,
   page,
 }) => {
-  const snippet = `tessera e2e snippet ${Date.now()}`;
+  const snippet = `okran e2e snippet ${Date.now()}`;
 
   await page.goto("/");
   await page.getByRole("tab", { name: "Code" }).click();
@@ -161,11 +161,11 @@ test("an uploaded file can be retrieved with its code", async ({
   context,
   page,
 }) => {
-  const filename = `tessera-e2e-${Date.now()}.txt`;
+  const filename = `okran-e2e-${Date.now()}.txt`;
 
   await page.goto("/");
   await page.locator('input[type="file"]').setInputFiles({
-    buffer: Buffer.from("hello from the tessera e2e suite\n"),
+    buffer: Buffer.from("hello from the okran e2e suite\n"),
     mimeType: "text/plain",
     name: filename,
   });

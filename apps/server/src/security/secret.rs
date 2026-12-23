@@ -155,7 +155,7 @@ impl Sealer {
                     tracing::info!(
                         path = %path.display(),
                         "made a key for sealing stored credentials; back it up, or set \
-                         TESSERA_SECURITY__SECRET_KEY to keep it out of the data directory"
+                         OKRAN_SECURITY__SECRET_KEY to keep it out of the data directory"
                     );
                     return Self::new(&hex);
                 }

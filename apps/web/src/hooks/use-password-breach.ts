@@ -1,5 +1,5 @@
+import { api } from "@okran/api";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@tessera/api";
 import { useEffect, useState } from "react";
 import { useDebounce } from "use-debounce";
 

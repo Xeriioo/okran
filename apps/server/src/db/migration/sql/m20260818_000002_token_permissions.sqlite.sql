@@ -21,7 +21,7 @@
 
 CREATE TABLE api_token_permissions (
     token_id   TEXT NOT NULL REFERENCES api_tokens (id) ON DELETE CASCADE,
-    -- A `tessera_core::Permission`, stored as its `resource:verb` spelling.
+    -- An `okran_core::Permission`, stored as its `resource:verb` spelling.
     permission TEXT NOT NULL,
     PRIMARY KEY (token_id, permission)
 );

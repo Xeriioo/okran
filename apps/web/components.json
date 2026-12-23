@@ -15,8 +15,8 @@
   "menuAccent": "subtle",
   "aliases": {
     "components": "@/components",
-    "utils": "@tessera/ui/lib/utils",
-    "ui": "@tessera/ui/components",
+    "utils": "@okran/ui/lib/utils",
+    "ui": "@okran/ui/components",
     "lib": "@/lib",
     "hooks": "@/hooks"
   },

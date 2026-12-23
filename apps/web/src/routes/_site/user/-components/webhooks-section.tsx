@@ -1,7 +1,7 @@
+import { useSession } from "@okran/auth/hooks";
+import { Button } from "@okran/ui/components/button";
+import { Separator } from "@okran/ui/components/separator";
 import { IconPlus } from "@tabler/icons-react";
-import { useSession } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
-import { Separator } from "@tessera/ui/components/separator";
 import { useState } from "react";
 
 import { CreateWebhookDialog } from "@/components/webhooks/create-webhook-dialog";

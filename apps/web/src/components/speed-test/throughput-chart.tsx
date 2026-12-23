@@ -1,4 +1,4 @@
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 
 export interface ThroughputPoint {
   /** Seconds since this direction started. */

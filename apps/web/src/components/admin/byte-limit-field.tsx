@@ -2,15 +2,15 @@ import {
   Field,
   FieldDescription,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
 import { useState } from "react";
 
 import * as m from "@/paraglide/messages";

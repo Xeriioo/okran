@@ -1,6 +1,6 @@
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { formatBytes } from "@okran/ui/lib/format";
 import { Link } from "@tanstack/react-router";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { formatBytes } from "@tessera/ui/lib/format";
 
 import { ItemRow, RowList } from "@/components/admin/item-row";
 import { ListError } from "@/components/admin/list-state";

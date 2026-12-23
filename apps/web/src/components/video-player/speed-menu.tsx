@@ -1,5 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 import { Check } from "lucide-react";
 
 import * as m from "@/paraglide/messages";

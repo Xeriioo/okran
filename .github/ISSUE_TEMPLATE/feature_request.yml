@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest something Tessera should do.
+description: Suggest something Okran should do.
 labels: [enhancement]
 body:
   - type: markdown

@@ -1,4 +1,4 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 
 export type ErrorBody = components["schemas"]["ErrorBody"];
 

@@ -1,5 +1,5 @@
 {
-  "name": "@tessera/api",
+  "name": "@okran/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {
-    "@tessera/config": "workspace:*",
+    "@okran/config": "workspace:*",
     "openapi-typescript": "^7.13.0",
     "typescript": "^6.0.3"
   }

@@ -1,7 +1,7 @@
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
-import { toggleVariants } from "@tessera/ui/components/toggle";
-import { cn } from "@tessera/ui/lib/utils";
+import { toggleVariants } from "@okran/ui/components/toggle";
+import { cn } from "@okran/ui/lib/utils";
 import { type VariantProps } from "class-variance-authority";
 import * as React from "react";
 

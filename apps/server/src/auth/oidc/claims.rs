@@ -237,7 +237,7 @@ mod tests {
         serde_json::json!({
             "iss": "https://id.example",
             "sub": "sub-1",
-            "aud": "tessera",
+            "aud": "okran",
             "exp": now().unix_timestamp() + 300,
             "nonce": "nonce-1",
             "email": "alice@example.com",
@@ -249,7 +249,7 @@ mod tests {
         verify(
             token(payload).as_str(),
             "https://id.example",
-            "tessera",
+            "okran",
             "nonce-1",
             now(),
         )
@@ -268,7 +268,7 @@ mod tests {
     fn something_that_is_not_a_jwt_is_refused() {
         for bad in ["", "one.two", "one.two.three.four", "one.!!!.three"] {
             assert_eq!(
-                verify(bad, "https://id.example", "tessera", "nonce-1", now()).unwrap_err(),
+                verify(bad, "https://id.example", "okran", "nonce-1", now()).unwrap_err(),
                 ClaimsError::Malformed,
                 "{bad} was accepted"
             );
@@ -309,7 +309,7 @@ mod tests {
     #[test]
     fn a_list_of_audiences_counts_if_we_are_in_it() {
         let mut claims = payload();
-        claims["aud"] = serde_json::json!(["somebody-else", "tessera"]);
+        claims["aud"] = serde_json::json!(["somebody-else", "okran"]);
 
         assert!(check(&claims).is_ok());
     }
@@ -368,8 +368,8 @@ mod tests {
         tampered.truncate(tampered.rfind('.').expect("a dot") + 1);
         tampered.push_str("a-completely-different-signature");
 
-        let still_good = verify(&tampered, "https://id.example", "tessera", "nonce-1", now())
-            .expect("the claims");
+        let still_good =
+            verify(&tampered, "https://id.example", "okran", "nonce-1", now()).expect("the claims");
         assert_eq!(good.sub, still_good.sub);
     }
 

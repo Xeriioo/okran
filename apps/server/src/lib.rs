@@ -1,7 +1,7 @@
-//! Tessera server: anonymous file courier backend.
+//! Okran server: anonymous file courier backend.
 //!
 //! Everything except process startup lives in this library so that the binaries
-//! (`tessera-server`, `tessera-openapi`), the integration tests and the benchmarks
+//! (`okran-server`, `okran-openapi`), the integration tests and the benchmarks
 //! all drive exactly the same code paths.
 //!
 //! Module layout follows capability, not MVC layer:
@@ -50,7 +50,7 @@ pub mod webhook;
 /// Aliased to `domain`, not re-exported under its own name. Inside this crate
 /// `core` collides with the standard library's, and the alias says what the
 /// module *is* instead of which package it came from.
-pub use tessera_core as domain;
+pub use okran_core as domain;
 
 pub use crate::{
     config::Config,
@@ -66,7 +66,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Between releases the version number is identical across dozens of builds, so
 /// this is what makes a bug report actionable. See `build.rs` for how it is
 /// resolved.
-pub const BUILD_REV: &str = env!("TESSERA_BUILD_REV");
+pub const BUILD_REV: &str = env!("OKRAN_BUILD_REV");
 
 /// Crate name, used as the default `tracing` target filter prefix.
 pub const NAME: &str = env!("CARGO_PKG_NAME");

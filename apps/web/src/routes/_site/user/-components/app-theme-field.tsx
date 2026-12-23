@@ -1,4 +1,4 @@
-import { ThemePicker } from "@tessera/ui/components/theme-picker";
+import { ThemePicker } from "@okran/ui/components/theme-picker";
 
 import { useAppearancePreference } from "@/hooks/use-appearance-preference";
 import type { AppTheme } from "@/lib/appearance";
@@ -8,7 +8,7 @@ import * as m from "@/paraglide/messages";
  * The overall palette. A choice is saved on the server, and `AppearanceSync` writes
  * `data-theme` back to `<html>`; the CSS is in globals.css in `packages/ui`.
  *
- * The picker is the shared `@tessera/ui` component the admin panel also uses for the
+ * The picker is the shared `@okran/ui` component the admin panel also uses for the
  * instance default. Both choose from the same values, and looking different would
  * suggest they are two different things.
  */

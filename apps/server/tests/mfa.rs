@@ -19,7 +19,7 @@ use axum::http::{Method, StatusCode};
 use common::{
     Auth, TestApp, body_json, expect_status, finish_sign_in, session_cookie, two_step_lifecycle,
 };
-use tessera_server::auth::mfa::TotpSecret;
+use okran_server::auth::mfa::TotpSecret;
 
 const PASSWORD: &str = "a perfectly adequate passphrase";
 

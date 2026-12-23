@@ -7,7 +7,7 @@ use axum::{
     http::{Method, Request, StatusCode, header},
 };
 use common::{Auth, TestApp, body_json, body_string, expect_status};
-use tessera_server::{config::RegistrationPolicy, db::repository::role::RoleFields};
+use okran_server::{config::RegistrationPolicy, db::repository::role::RoleFields};
 use time::OffsetDateTime;
 
 const PASSWORD: &str = "a perfectly adequate passphrase";
@@ -348,7 +348,7 @@ async fn an_unknown_account_says_only_that() {
     let (admin, _) = register(&app, "first").await;
 
     for target in [
-        tessera_core::UserId::generate().to_string(),
+        okran_core::UserId::generate().to_string(),
         "not-an-identifier".to_owned(),
     ] {
         assert_eq!(
@@ -843,7 +843,7 @@ async fn the_sweep_records_a_day_of_stats() {
     let today = OffsetDateTime::now_utc();
     let yesterday = today - time::Duration::days(1);
 
-    tessera_server::maintenance::sweep_once(&app.state, yesterday).await;
+    okran_server::maintenance::sweep_once(&app.state, yesterday).await;
     expect_status(
         app.send(
             Request::builder()
@@ -856,8 +856,8 @@ async fn the_sweep_records_a_day_of_stats() {
     )
     .await;
     // Twice in a day is one row, holding the later pass.
-    tessera_server::maintenance::sweep_once(&app.state, today).await;
-    tessera_server::maintenance::sweep_once(&app.state, today).await;
+    okran_server::maintenance::sweep_once(&app.state, today).await;
+    okran_server::maintenance::sweep_once(&app.state, today).await;
 
     let history = |query: &'static str| {
         let admin = admin.clone();
@@ -922,7 +922,7 @@ async fn a_role_can_grant_looking_without_granting_changing() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("second").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("second").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -935,7 +935,7 @@ async fn a_role_can_grant_looking_without_granting_changing() {
                 description: Some("Can look, cannot touch.".to_owned()),
                 quota_bytes: None,
                 max_file_bytes: None,
-                permissions: &[tessera_core::Permission::UsersRead].into_iter().collect(),
+                permissions: &[okran_core::Permission::UsersRead].into_iter().collect(),
             },
             OffsetDateTime::now_utc(),
         )
@@ -978,7 +978,7 @@ async fn an_account_with_no_roles_may_do_nothing() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("second").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("second").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -1006,14 +1006,14 @@ async fn the_last_account_holding_the_keys_cannot_be_deleted() {
     let first = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("first").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("first").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
     let second = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("second").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("second").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -1056,13 +1056,13 @@ async fn the_administrator_count_follows_roles_not_the_column() {
     let second = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("second").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("second").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
     // Straight into the seeded administrator role, without going through the
     // endpoint that also writes the column.
-    let admin_role = tessera_core::RoleId::parse(tessera_core::RoleId::OWNER).expect("an id");
+    let admin_role = okran_core::RoleId::parse(okran_core::RoleId::OWNER).expect("an id");
     app.state
         .roles
         .set_role_of(second.id, Some(admin_role), OffsetDateTime::now_utc())
@@ -1104,7 +1104,7 @@ async fn a_role_cannot_hand_out_a_permission_its_author_lacks() {
                 description: None,
                 quota_bytes: None,
                 max_file_bytes: None,
-                permissions: &[tessera_core::Permission::RolesWrite].into_iter().collect(),
+                permissions: &[okran_core::Permission::RolesWrite].into_iter().collect(),
             },
             OffsetDateTime::now_utc(),
         )
@@ -1206,9 +1206,9 @@ async fn the_last_role_carrying_the_keys_cannot_drop_them() {
         .await
         .expect("query")
         .expect("the seeded role");
-    let without_the_keys: Vec<String> = tessera_core::Permission::ALL
+    let without_the_keys: Vec<String> = okran_core::Permission::ALL
         .into_iter()
-        .filter(|permission| *permission != tessera_core::Permission::RolesWrite)
+        .filter(|permission| *permission != okran_core::Permission::RolesWrite)
         .map(|permission| permission.as_str().to_owned())
         .collect();
 
@@ -1324,7 +1324,7 @@ async fn every_permission_is_offered_to_the_screen() {
         .iter()
         .map(|row| row["name"].as_str().expect("a name"))
         .collect();
-    for permission in tessera_core::Permission::ALL {
+    for permission in okran_core::Permission::ALL {
         assert!(names.contains(&permission.as_str()), "{permission}");
     }
 }
@@ -1334,10 +1334,10 @@ async fn every_permission_is_offered_to_the_screen() {
     reason = "test fixture; a panic is how it reports"
 )]
 /// The account whose roles are being read, by name.
-async fn account(app: &TestApp, username: &str) -> tessera_server::db::repository::user::User {
+async fn account(app: &TestApp, username: &str) -> okran_server::db::repository::user::User {
     app.state
         .users
-        .find_by_username(&tessera_core::Username::parse(username).expect("a name"))
+        .find_by_username(&okran_core::Username::parse(username).expect("a name"))
         .await
         .expect("query")
         .expect("the account")
@@ -1380,7 +1380,7 @@ async fn a_built_in_role_can_be_renamed_but_not_repermissioned() {
     let fewer: Vec<String> = member
         .permissions
         .iter()
-        .filter(|permission| *permission != tessera_core::Permission::SharesDelete)
+        .filter(|permission| *permission != okran_core::Permission::SharesDelete)
         .map(|permission| permission.as_str().to_owned())
         .collect();
     assert_eq!(
@@ -1413,9 +1413,7 @@ async fn new_accounts_go_into_the_configured_role() {
                 description: None,
                 quota_bytes: None,
                 max_file_bytes: None,
-                permissions: &[tessera_core::Permission::SharesCreate]
-                    .into_iter()
-                    .collect(),
+                permissions: &[okran_core::Permission::SharesCreate].into_iter().collect(),
             },
             OffsetDateTime::now_utc(),
         )
@@ -1432,9 +1430,9 @@ async fn new_accounts_go_into_the_configured_role() {
         .permissions_of(user.id)
         .await
         .expect("read the permissions");
-    assert!(held.allows(tessera_core::Permission::SharesCreate));
+    assert!(held.allows(okran_core::Permission::SharesCreate));
     assert!(
-        !held.allows(tessera_core::Permission::SharesDelete),
+        !held.allows(okran_core::Permission::SharesDelete),
         "member's permissions must not leak in"
     );
 
@@ -1466,7 +1464,7 @@ async fn the_owner_role_ends_up_holding_every_permission() {
         .await
         .expect("query")
         .expect("the seeded role");
-    for permission in tessera_core::Permission::ALL {
+    for permission in okran_core::Permission::ALL {
         assert!(
             admin.permissions.allows(permission),
             "the owner role cannot be granted {permission}"
@@ -1571,7 +1569,7 @@ async fn a_share_whose_content_is_already_gone_can_be_removed() {
     )
     .await;
     let share_id = created["id"].as_str().expect("an id").to_owned();
-    let id: tessera_core::ShareId = share_id.parse().expect("an id");
+    let id: okran_core::ShareId = share_id.parse().expect("an id");
 
     for (_, key) in app.state.shares.objects_of(id).await.expect("its objects") {
         app.seeded_store()
@@ -1750,7 +1748,7 @@ async fn reading_every_share_does_not_imply_removing_one() {
                 description: None,
                 quota_bytes: None,
                 max_file_bytes: None,
-                permissions: &[tessera_core::Permission::SharesReadAny]
+                permissions: &[okran_core::Permission::SharesReadAny]
                     .into_iter()
                     .collect(),
             },
@@ -2016,11 +2014,11 @@ async fn a_deletion_records_who_did_it() {
     let removed = app
         .state
         .users
-        .find_by_id(tessera_core::UserId::parse(&id).expect("an id"))
+        .find_by_id(okran_core::UserId::parse(&id).expect("an id"))
         .await
         .expect("query")
         .expect("the row the deletion left");
-    assert_eq!(removed.state, tessera_core::AccountState::Deleted);
+    assert_eq!(removed.state, okran_core::AccountState::Deleted);
     assert_eq!(
         removed.deleted_by.map(|by| by.to_string()),
         Some(admin_id),
@@ -2100,7 +2098,7 @@ async fn an_admin_helps_run_the_instance_without_being_able_to_take_it() {
     let (victim, victim_id) = register(&app, "third").await;
 
     let helper_account = account(&app, "second").await;
-    let admin_role = tessera_core::RoleId::parse(tessera_core::RoleId::ADMIN).expect("an id");
+    let admin_role = okran_core::RoleId::parse(okran_core::RoleId::ADMIN).expect("an id");
     app.state
         .roles
         .set_role_of(
@@ -2298,7 +2296,7 @@ async fn an_operator_can_end_everything_one_account_uploaded() {
     }
 
     // The bytes come back when the reaper reaches them, not in the request.
-    tessera_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
+    okran_server::maintenance::sweep_once(&app.state, OffsetDateTime::now_utc()).await;
     let stored = app.state.shares.total_stored_bytes().await.expect("query");
     assert_eq!(stored, 0, "the reaper reclaims what the update marked");
 }
@@ -2389,7 +2387,7 @@ async fn guest_cannot_be_deleted() {
     assert_eq!(
         app.empty(
             Method::DELETE,
-            &format!("/api/v1/admin/roles/{}", tessera_core::RoleId::GUEST),
+            &format!("/api/v1/admin/roles/{}", okran_core::RoleId::GUEST),
             Auth::Cookie(&admin),
         )
         .await
@@ -2537,7 +2535,7 @@ async fn the_access_log_is_paged_and_offset_moves() {
                 Request::builder()
                     .method(Method::GET)
                     .uri(format!("/s/{code}/download"))
-                    .header(header::USER_AGENT, "Tessera-Test/1.0"),
+                    .header(header::USER_AGENT, "Okran-Test/1.0"),
                 Body::empty(),
             )
             .await,
@@ -2657,7 +2655,7 @@ async fn an_administrator_reads_what_was_recorded() {
             Request::builder()
                 .method(Method::GET)
                 .uri(format!("/s/{code}/download"))
-                .header(header::USER_AGENT, "Tessera-Test/1.0"),
+                .header(header::USER_AGENT, "Okran-Test/1.0"),
             Body::empty(),
         )
         .await,
@@ -2682,7 +2680,7 @@ async fn an_administrator_reads_what_was_recorded() {
     assert_eq!(body["meta"]["enabled"], true);
     let events = body["data"].as_array().expect("a list");
     assert_eq!(events.len(), 1, "one download, one row: {body}");
-    assert_eq!(events[0]["user_agent"], "Tessera-Test/1.0");
+    assert_eq!(events[0]["user_agent"], "Okran-Test/1.0");
     assert!(
         events[0]["occurred_at"].is_string(),
         "the time is the point: {body}"
@@ -2937,7 +2935,7 @@ async fn admin_reads_settings_but_does_not_write_them() {
     let helper_id = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("second").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("second").expect("a name"))
         .await
         .expect("query")
         .expect("the account")
@@ -2947,7 +2945,7 @@ async fn admin_reads_settings_but_does_not_write_them() {
             Method::PUT,
             &format!("/api/v1/admin/users/{helper_id}/roles"),
             Auth::Cookie(&owner),
-            &serde_json::json!({ "role": tessera_core::RoleId::ADMIN }),
+            &serde_json::json!({ "role": okran_core::RoleId::ADMIN }),
         )
         .await,
         StatusCode::OK,
@@ -3006,14 +3004,14 @@ async fn shortening_a_retention_is_refused_until_it_is_confirmed() {
 
     // A share that died a long time ago, so any shorter retention reaches it.
     let share = upload(&app).await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
     let long_ago = OffsetDateTime::now_utc() - time::Duration::days(60);
     app.state
         .shares
         .update_settings(
             id,
-            tessera_server::db::repository::share::ShareChanges {
-                expires_at: tessera_server::db::repository::share::Change::Set(Some(long_ago)),
+            okran_server::db::repository::share::ShareChanges {
+                expires_at: okran_server::db::repository::share::Change::Set(Some(long_ago)),
                 ..Default::default()
             },
             OffsetDateTime::now_utc(),
@@ -3063,14 +3061,14 @@ async fn preview_reports_what_a_change_would_destroy() {
     let (owner, _) = register(&app, "first").await;
 
     let share = upload(&app).await;
-    let id = tessera_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
+    let id = okran_core::ShareId::parse(share["id"].as_str().expect("an id")).expect("an id");
     let long_ago = OffsetDateTime::now_utc() - time::Duration::days(60);
     app.state
         .shares
         .update_settings(
             id,
-            tessera_server::db::repository::share::ShareChanges {
-                expires_at: tessera_server::db::repository::share::Change::Set(Some(long_ago)),
+            okran_server::db::repository::share::ShareChanges {
+                expires_at: okran_server::db::repository::share::Change::Set(Some(long_ago)),
                 ..Default::default()
             },
             OffsetDateTime::now_utc(),
@@ -3763,7 +3761,7 @@ async fn writing_a_backend_needs_more_than_reading_one() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("second").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("second").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -3776,9 +3774,7 @@ async fn writing_a_backend_needs_more_than_reading_one() {
                 description: None,
                 quota_bytes: None,
                 max_file_bytes: None,
-                permissions: &[tessera_core::Permission::SettingsRead]
-                    .into_iter()
-                    .collect(),
+                permissions: &[okran_core::Permission::SettingsRead].into_iter().collect(),
             },
             OffsetDateTime::now_utc(),
         )
@@ -3908,9 +3904,9 @@ async fn the_listing_says_when_an_expired_share_goes() {
     app.state
         .shares
         .update_settings(
-            tessera_core::ShareId::parse(expired["id"].as_str().expect("an id")).expect("an id"),
-            tessera_server::db::repository::share::ShareChanges {
-                expires_at: tessera_server::db::repository::share::Change::Set(Some(expired_at)),
+            okran_core::ShareId::parse(expired["id"].as_str().expect("an id")).expect("an id"),
+            okran_server::db::repository::share::ShareChanges {
+                expires_at: okran_server::db::repository::share::Change::Set(Some(expired_at)),
                 ..Default::default()
             },
             OffsetDateTime::now_utc(),
@@ -3969,7 +3965,7 @@ async fn the_listing_says_when_a_used_up_shares_content_is_gone() {
     assert!(!row["purges_at"].is_null(), "{row}");
     assert_eq!(row["content_removed"], false, "not swept yet");
 
-    tessera_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
+    okran_server::maintenance::sweep_once(&app.state, after_the_ticket()).await;
     let rows = admin_share_rows(&app, &admin).await;
     let row = rows.first().expect("the row");
     assert_eq!(row["content_removed"], true, "{row}");

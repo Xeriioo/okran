@@ -196,7 +196,7 @@ pub async fn remind_ending(state: &AppState, now: OffsetDateTime) -> Result<u64>
 async fn remind(
     state: &AppState,
     mailed: Mailed<'_>,
-    owner: tessera_core::UserId,
+    owner: okran_core::UserId,
     now: OffsetDateTime,
 ) -> Result<u64> {
     let waiting = state

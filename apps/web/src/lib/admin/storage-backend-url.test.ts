@@ -5,12 +5,12 @@ import { backendUrlProblem } from "./storage-backend-url";
 describe("backendUrlProblem", () => {
   it.each([
     "",
-    "/var/lib/tessera/blobs",
+    "/var/lib/okran/blobs",
     "./blobs",
     "file:///data/blobs",
     "memory://",
     "s3://my-bucket",
-    "s3://my-bucket/tessera",
+    "s3://my-bucket/okran",
     "gs://my_bucket/prefix",
     "az://my-container/prefix",
     "abfss://my-container@acct.dfs.core.windows.net/path",
@@ -27,7 +27,7 @@ describe("backendUrlProblem", () => {
     "s3://key@my-bucket",
     "s3://key:@my-bucket",
     // object_store keeps only the bucket and drops the keys without a word.
-    "s3://AKIA:secret@my-bucket/tessera",
+    "s3://AKIA:secret@my-bucket/okran",
     "s3://my bucket",
     "gs://UPPER",
     "gs://key:secret@my-bucket",

@@ -1,8 +1,8 @@
-import { Label } from "@tessera/ui/components/label";
-import { Switch } from "@tessera/ui/components/switch";
-import { toast } from "@tessera/ui/components/toast";
-import type { ShareSettings } from "@tessera/upload";
-import { minutesUntil } from "@tessera/upload";
+import { Label } from "@okran/ui/components/label";
+import { Switch } from "@okran/ui/components/switch";
+import { toast } from "@okran/ui/components/toast";
+import type { ShareSettings } from "@okran/upload";
+import { minutesUntil } from "@okran/upload";
 import { useState } from "react";
 
 import { useCapabilities } from "@/hooks/use-capabilities";

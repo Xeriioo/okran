@@ -19,8 +19,8 @@
 use std::time::Duration;
 
 use axum::{Json, extract::State, http::StatusCode};
+use okran_core::{Permission, PermissionSet};
 use serde::{Deserialize, Serialize};
-use tessera_core::{Permission, PermissionSet};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 
@@ -67,9 +67,9 @@ const DEVICE_PERMISSIONS: [Permission; 3] = [
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceAuthorizationRequest {
-    /// What the program calls itself, such as `tessera CLI on laptop`. Shown on
+    /// What the program calls itself, such as `okran CLI on laptop`. Shown on
     /// the approval page and used as the token's name.
-    #[schema(example = "tessera CLI on laptop")]
+    #[schema(example = "okran CLI on laptop")]
     pub client_name: String,
 }
 
@@ -104,7 +104,7 @@ pub struct PendingDeviceResponse {
     #[schema(example = "WDJB-MJHT")]
     pub user_code: String,
     /// What the program says it is. Its own claim, not checked.
-    #[schema(example = "tessera CLI on laptop")]
+    #[schema(example = "okran CLI on laptop")]
     pub client_name: String,
     /// The address the request came from.
     pub requested_from: String,

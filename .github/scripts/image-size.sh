@@ -40,7 +40,7 @@ set -euo pipefail
 
 IMAGE=${1:?usage: image-size.sh <image-tag>}
 
-BINARY_PATH=${BINARY_PATH:-/usr/local/bin/tessera-server}
+BINARY_PATH=${BINARY_PATH:-/usr/local/bin/okran-server}
 FRONTEND_DIR=${FRONTEND_DIR:-}
 BINARY_BUDGET_MB=${BINARY_BUDGET_MB:-0}
 ROOTFS_BUDGET_MB=${ROOTFS_BUDGET_MB:-0}
@@ -48,7 +48,7 @@ ROOTFS_BUDGET_MB=${ROOTFS_BUDGET_MB:-0}
 # The baseline is `main.txt` from the last build of main, which the workflow
 # restores from the Actions cache before this runs. When there is none the
 # comparison column reads "—".
-STATE_DIR=${STATE_DIR:-/tmp/tessera-image-size}
+STATE_DIR=${STATE_DIR:-/tmp/okran-image-size}
 BASELINE=${BASELINE:-$STATE_DIR/main.txt}
 CURRENT=${CURRENT:-$STATE_DIR/current.txt}
 REPORT=${REPORT:-$STATE_DIR/report.md}
@@ -198,7 +198,7 @@ if [ -n "${GITHUB_OUTPUT:-}" ]; then
     # A random delimiter is the documented way to stop a crafted body from
     # closing the block early. Nothing here is attacker-controlled today, but
     # the layer table is generated text and this costs one line.
-    delim="TESSERA_REPORT_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    delim="OKRAN_REPORT_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
     echo "report<<$delim"
     cat "$REPORT"
     echo "$delim"

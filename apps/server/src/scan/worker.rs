@@ -215,7 +215,7 @@ async fn took_out(state: &AppState, job: &Job) -> bool {
     else {
         return false;
     };
-    let Ok(share) = tessera_core::ShareId::parse(share_id) else {
+    let Ok(share) = okran_core::ShareId::parse(share_id) else {
         return false;
     };
     match state.shares.remove_file(share, id).await {
@@ -250,7 +250,7 @@ async fn record(state: &AppState, job: &Job, scan: &Scan) {
 /// Reads one job's content back and sends it to the scanner.
 async fn check(state: &AppState, job: &Job) -> Result<Verdict, Unreachable> {
     let config = state.config().scan.clone();
-    let share_id = tessera_core::ShareId::parse(job.share_id())
+    let share_id = okran_core::ShareId::parse(job.share_id())
         .map_err(|error| Unreachable::Store(error.to_string()))?;
     let unreadable = |error: &dyn std::fmt::Display| Unreachable::Store(error.to_string());
     let share = state

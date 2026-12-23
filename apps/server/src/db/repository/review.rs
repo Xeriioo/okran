@@ -2,11 +2,11 @@
 
 use std::collections::HashMap;
 
+use okran_core::{ShareId, UserId};
 use sea_orm::{
     ActiveValue::Set, ColumnTrait as _, Condition, DatabaseConnection, DbErr, EntityTrait as _,
     PaginatorTrait as _, QueryFilter as _, QueryOrder as _,
 };
-use tessera_core::{ShareId, UserId};
 use time::OffsetDateTime;
 
 pub use crate::db::entity::{share_comment::Model as Comment, share_verdict::Model as Verdict};

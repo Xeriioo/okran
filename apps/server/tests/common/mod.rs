@@ -29,8 +29,7 @@ use axum::{
     http::{Method, Request, Response, StatusCode, header, request::Builder},
 };
 use http_body_util::BodyExt as _;
-use tempfile::TempDir;
-use tessera_server::{
+use okran_server::{
     api,
     config::{Config, DatabaseConfig},
     db,
@@ -40,6 +39,7 @@ use tessera_server::{
     storage,
     storage::Pool,
 };
+use tempfile::TempDir;
 use tower::ServiceExt as _;
 
 /// A fully assembled app plus the temporary directory it keeps its data in:
@@ -161,7 +161,7 @@ impl TestApp {
         };
 
         let assets =
-            tessera_server::assets::Source::resolve(&config.server.assets_dir).expect("assets_dir");
+            okran_server::assets::Source::resolve(&config.server.assets_dir).expect("assets_dir");
         let state = AppState::new(Arc::new(config), db, Storage { pool, sealer }, assets);
         state.set_status(status);
 
@@ -468,7 +468,7 @@ impl<'a> Scenario<'a> {
             .app
             .state
             .sessions
-            .find_by_secret(&tessera_server::auth::secret::Secret::from_client(
+            .find_by_secret(&okran_server::auth::secret::Secret::from_client(
                 value.to_owned(),
             ))
             .await
@@ -695,8 +695,8 @@ pub(crate) async fn share_repository_round_trip(app: &TestApp, suffix: &str) {
     shares.dead_shares_are_listed_for_cleanup().await;
 }
 
-use tessera_core::{RetrievalCode, ShareId};
-use tessera_server::db::repository::share::{
+use okran_core::{RetrievalCode, ShareId};
+use okran_server::db::repository::share::{
     Availability, Encryption, NewContent, NewFile, Share, ShareEvent, ShareKind, ShareRepository,
     StorageLocation,
 };
@@ -1286,7 +1286,7 @@ impl<'a> TwoStep<'a> {
 
     /// Starts setting up, and checks that signing in does not ask for a code
     /// until the app has been confirmed.
-    async fn sets_up_an_authenticator(&self) -> (tessera_server::auth::mfa::TotpSecret, String) {
+    async fn sets_up_an_authenticator(&self) -> (okran_server::auth::mfa::TotpSecret, String) {
         let setup = body_json(
             expect_status(
                 self.app
@@ -1303,7 +1303,7 @@ impl<'a> TwoStep<'a> {
         )
         .await;
         let secret =
-            tessera_server::auth::mfa::TotpSecret::from_base32(&string_field(&setup, "secret"))
+            okran_server::auth::mfa::TotpSecret::from_base32(&string_field(&setup, "secret"))
                 .expect("a base32 secret");
         assert!(string_field(&setup, "uri").starts_with("otpauth://totp/"));
         self.sign_in(StatusCode::OK).await;
@@ -1342,7 +1342,7 @@ impl<'a> TwoStep<'a> {
     /// The next step's can, once, and the ticket goes with it.
     async fn signs_in_with_the_next_code(
         &self,
-        secret: &tessera_server::auth::mfa::TotpSecret,
+        secret: &okran_server::auth::mfa::TotpSecret,
         used: &str,
     ) {
         let ticket = self.ticket().await;

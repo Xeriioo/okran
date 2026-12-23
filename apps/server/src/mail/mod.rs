@@ -239,7 +239,7 @@ mod smtp {
                 host: "localhost".to_owned(),
                 port: 11025,
                 tls: MailTls::None,
-                from: "tessera@example.com".to_owned(),
+                from: "okran@example.com".to_owned(),
                 public_url: "http://localhost".to_owned(),
                 ..MailConfig::default()
             };

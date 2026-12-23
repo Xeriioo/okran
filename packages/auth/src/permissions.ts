@@ -1,10 +1,10 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 
 export type Account = components["schemas"]["AccountResponse"];
 
 /**
  * `resource:verb` strings matching `Permission::ALL` in
- * crates/tessera-core/src/permission.rs.
+ * crates/okran-core/src/permission.rs.
  *
  * The server's permission set is a fixed enum, not a table: a permission string
  * stored in the database with no check in code grants nothing. So it is listed

@@ -22,8 +22,8 @@ use axum::{
     extract::State,
     http::{HeaderMap, StatusCode},
 };
+use okran_core::{Permission, RequestId, RetrievalCode};
 use serde::{Deserialize, Serialize};
-use tessera_core::{Permission, RequestId, RetrievalCode};
 use time::{Duration, OffsetDateTime};
 use utoipa::ToSchema;
 

@@ -1,7 +1,7 @@
 /**
  * End-to-end encryption for shares, in the browser.
  *
- * The format itself is Rust, in `crates/tessera-crypto`, compiled to the
+ * The format itself is Rust, in `crates/okran-crypto`, compiled to the
  * WebAssembly module in `./wasm` by `scripts/crypto-wasm.sh`. The command line
  * runs the same crate natively, so the two cannot disagree about a file. What
  * is here turns that into what a page needs: random keys, streams, and strings
@@ -19,9 +19,9 @@ import init, {
   seal,
   sealedLength,
   ShareKey,
-} from "./wasm/tessera_crypto.js";
+} from "./wasm/okran_crypto.js";
 
-export { Opener, ShareKey } from "./wasm/tessera_crypto.js";
+export { Opener, ShareKey } from "./wasm/okran_crypto.js";
 
 /** How much content one chunk holds. The same as the crate's `CHUNK_LEN`. */
 export const CHUNK_LENGTH = 64 * 1024;

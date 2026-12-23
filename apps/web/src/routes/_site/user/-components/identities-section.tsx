@@ -1,9 +1,9 @@
+import { Badge } from "@okran/ui/components/badge";
+import { Button } from "@okran/ui/components/button";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { toast } from "@okran/ui/components/toast";
 import { IconLink, IconUnlink } from "@tabler/icons-react";
 import { getRouteApi } from "@tanstack/react-router";
-import { Badge } from "@tessera/ui/components/badge";
-import { Button } from "@tessera/ui/components/button";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { toast } from "@tessera/ui/components/toast";
 import type * as React from "react";
 
 import { ProviderIcon } from "@/components/provider-icon";

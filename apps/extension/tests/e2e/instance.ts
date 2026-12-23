@@ -16,11 +16,11 @@ export interface Env {
 /** What `global-setup.ts` started, read from the environment it set. */
 export function env(): Env {
   return {
-    adminPassword: read("TESSERA_E2E_ADMIN_PASSWORD"),
-    extension: read("TESSERA_E2E_EXTENSION"),
-    otherSite: read("TESSERA_E2E_OTHER_SITE"),
-    server: read("TESSERA_E2E_SERVER"),
-    site: read("TESSERA_E2E_SITE"),
+    adminPassword: read("OKRAN_E2E_ADMIN_PASSWORD"),
+    extension: read("OKRAN_E2E_EXTENSION"),
+    otherSite: read("OKRAN_E2E_OTHER_SITE"),
+    server: read("OKRAN_E2E_SERVER"),
+    site: read("OKRAN_E2E_SITE"),
   };
 }
 

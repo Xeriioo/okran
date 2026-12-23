@@ -1,4 +1,3 @@
-import { Link, useRouterState } from "@tanstack/react-router";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -10,8 +9,9 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   useSidebar,
-} from "@tessera/ui/components/sidebar";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/sidebar";
+import { cn } from "@okran/ui/lib/utils";
+import { Link, useRouterState } from "@tanstack/react-router";
 
 import type { AdminNavGroup } from "@/components/admin/nav-items";
 import { SETTINGS_URL } from "@/components/admin/nav-items";

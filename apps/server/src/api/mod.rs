@@ -2,7 +2,7 @@
 //!
 //! The OpenAPI document is derived from the handlers, not written by hand, and
 //! `openapi.json` at the repository root is a build artefact of this
-//! module (see the `tessera-openapi` binary). The frontend and the Discord bot
+//! module (see the `okran-openapi` binary). The frontend and the Discord bot
 //! generate their clients from that file; the server emits no TypeScript.
 //!
 //! # Why the contract is OpenAPI and not a Rust-to-TypeScript exporter
@@ -170,7 +170,7 @@ pub const API_PREFIX: &str = "/api/v1";
 #[derive(Debug, OpenApi)]
 #[openapi(
     info(
-        title = "Tessera API",
+        title = "Okran API",
         description = "Anonymous file courier. Upload a file or a note, hand out a retrieval \
                        code, and the payload destroys itself once it expires or runs out of \
                        retrievals.",
@@ -233,7 +233,7 @@ impl utoipa::Modify for SecurityAddon {
 
 /// Builds the OpenAPI document without touching a database or a storage backend.
 ///
-/// Used by the `tessera-openapi` binary and by the contract test, both of which
+/// Used by the `okran-openapi` binary and by the contract test, both of which
 /// have to run in an empty container.
 #[must_use]
 pub fn openapi() -> utoipa::openapi::OpenApi {

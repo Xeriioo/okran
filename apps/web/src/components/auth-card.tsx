@@ -1,5 +1,5 @@
+import { cn } from "@okran/ui/lib/utils";
 import type { Icon } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 
 import { DotGlyph } from "./dots/dot-glyph";
 import { DotSurface } from "./dots/dot-surface";

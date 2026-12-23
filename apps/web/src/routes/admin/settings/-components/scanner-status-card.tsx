@@ -1,6 +1,6 @@
-import type { components } from "@tessera/api/schema";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { formatNumber } from "@tessera/ui/lib/format";
+import type { components } from "@okran/api/schema";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { formatNumber } from "@okran/ui/lib/format";
 
 import { LoadError } from "@/components/admin/list-state";
 import { useScanner } from "@/hooks/admin/use-scanner";

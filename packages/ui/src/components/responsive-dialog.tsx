@@ -8,7 +8,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@tessera/ui/components/alert-dialog";
+} from "@okran/ui/components/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +16,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@tessera/ui/components/dialog";
+} from "@okran/ui/components/dialog";
 import {
   Drawer,
   DrawerContent,
@@ -24,9 +24,9 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-} from "@tessera/ui/components/drawer";
-import { useIsMobile } from "@tessera/ui/hooks/use-mobile";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/drawer";
+import { useIsMobile } from "@okran/ui/hooks/use-mobile";
+import { cn } from "@okran/ui/lib/utils";
 import * as React from "react";
 
 type Mode = "alert" | "dialog" | "drawer";

@@ -45,7 +45,7 @@ impl MigrationTrait for Migration {
 
 #[cfg(test)]
 mod tests {
-    use tessera_core::RoleId;
+    use okran_core::RoleId;
 
     use super::{MYSQL, POSTGRES, SQLITE};
 

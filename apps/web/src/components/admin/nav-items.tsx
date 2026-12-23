@@ -1,3 +1,4 @@
+import { useSession } from "@okran/auth/hooks";
 import {
   IconDashboard,
   IconDatabase,
@@ -10,7 +11,6 @@ import {
   IconUsers,
   IconWebhook,
 } from "@tabler/icons-react";
-import { useSession } from "@tessera/auth/hooks";
 import type * as React from "react";
 
 import type { Permission } from "@/lib/admin/permissions";

@@ -1,17 +1,17 @@
-import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
+import type { components } from "@okran/api/schema";
+import { Button } from "@okran/ui/components/button";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
-} from "@tessera/ui/components/input-otp";
+} from "@okran/ui/components/input-otp";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -19,7 +19,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useState } from "react";
 

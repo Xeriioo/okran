@@ -1,10 +1,10 @@
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@tessera/ui/components/collapsible";
-import { toast } from "@tessera/ui/components/toast";
+} from "@okran/ui/components/collapsible";
+import { toast } from "@okran/ui/components/toast";
 import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 

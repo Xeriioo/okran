@@ -1,7 +1,7 @@
+import { Button } from "@okran/ui/components/button";
+import { toast } from "@okran/ui/components/toast";
+import type { ShareResponse } from "@okran/upload";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button } from "@tessera/ui/components/button";
-import { toast } from "@tessera/ui/components/toast";
-import type { ShareResponse } from "@tessera/upload";
 import { Copy, ExternalLink, Lock, LockKeyhole, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 

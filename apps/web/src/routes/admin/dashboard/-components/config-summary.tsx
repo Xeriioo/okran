@@ -1,7 +1,7 @@
+import type { components } from "@okran/api/schema";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { formatBytes, formatNumber } from "@okran/ui/lib/format";
 import { Link } from "@tanstack/react-router";
-import type { components } from "@tessera/api/schema";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { formatBytes, formatNumber } from "@tessera/ui/lib/format";
 
 import { LoadError } from "@/components/admin/list-state";
 import { Section } from "@/components/admin/section";

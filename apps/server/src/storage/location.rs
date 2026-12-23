@@ -315,7 +315,7 @@ mod tests {
 
     #[test]
     fn a_local_path_is_shown_as_it_is() {
-        assert_eq!(redacted("/var/lib/tessera"), "/var/lib/tessera");
+        assert_eq!(redacted("/var/lib/okran"), "/var/lib/okran");
         assert_eq!(redacted("file:///data"), "file:///data");
     }
 
@@ -387,7 +387,7 @@ mod tests {
 
     #[test]
     fn an_abfs_container_is_not_a_credential() {
-        let location = "abfss://files@acct.dfs.core.windows.net/tessera";
+        let location = "abfss://files@acct.dfs.core.windows.net/okran";
         assert_eq!(redacted(location), location);
         assert_eq!(masked_access_key(location, &BTreeMap::new()), None);
 
@@ -405,7 +405,7 @@ mod tests {
 
     #[test]
     fn an_az_container_is_not_a_credential_either() {
-        let location = "az://files@acct.blob.core.windows.net/tessera";
+        let location = "az://files@acct.blob.core.windows.net/okran";
         assert_eq!(redacted(location), location);
         assert_eq!(masked_access_key(location, &BTreeMap::new()), None);
     }
@@ -417,18 +417,18 @@ mod tests {
         let stored = opts(&[("azure_storage_account_key", "secret")]);
         assert_eq!(
             carry_credentials(
-                "abfss://files@acct.dfs.core.windows.net/tessera",
+                "abfss://files@acct.dfs.core.windows.net/okran",
                 &stored,
-                "abfss://files@other.dfs.core.windows.net/tessera".to_owned(),
+                "abfss://files@other.dfs.core.windows.net/okran".to_owned(),
                 Some(BTreeMap::new()),
             ),
             Err(CredentialsRequired)
         );
         assert_eq!(
             carry_credentials(
-                "abfss://files@acct.dfs.core.windows.net/tessera",
+                "abfss://files@acct.dfs.core.windows.net/okran",
                 &stored,
-                "abfss://acct/tessera".to_owned(),
+                "abfss://acct/okran".to_owned(),
                 Some(BTreeMap::new()),
             ),
             Err(CredentialsRequired)
@@ -439,13 +439,13 @@ mod tests {
     fn another_container_in_the_same_azure_account_keeps_the_credentials() {
         let stored = opts(&[("azure_storage_account_key", "secret")]);
         let (url, options) = carry_credentials(
-            "abfss://files@acct.dfs.core.windows.net/tessera",
+            "abfss://files@acct.dfs.core.windows.net/okran",
             &stored,
-            "abfss://archive@acct.dfs.core.windows.net/tessera".to_owned(),
+            "abfss://archive@acct.dfs.core.windows.net/okran".to_owned(),
             Some(BTreeMap::new()),
         )
         .unwrap();
-        assert_eq!(url, "abfss://archive@acct.dfs.core.windows.net/tessera");
+        assert_eq!(url, "abfss://archive@acct.dfs.core.windows.net/okran");
         assert_eq!(options, stored);
     }
 

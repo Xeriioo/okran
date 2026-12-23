@@ -1,6 +1,6 @@
+import { Button } from "@okran/ui/components/button";
+import { minutesUntil } from "@okran/upload";
 import { IconExternalLink } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { minutesUntil } from "@tessera/upload";
 import { Settings2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";

@@ -47,7 +47,7 @@ test.describe("settings", () => {
     expect(await extension.stored("local", "server")).toBe(env().server);
   });
 
-  test("an address that is not Tessera says so where it was typed, and is not saved", async ({
+  test("an address that is not Okran says so where it was typed, and is not saved", async ({
     extension,
   }) => {
     const options = await extension.open("options");
@@ -57,7 +57,7 @@ test.describe("settings", () => {
       .fill(env().site);
     await options.getByRole("button", { name: "Save and connect" }).click();
     await expect(options.getByRole("status")).toContainText(
-      "does not answer as Tessera"
+      "does not answer as Okran"
     );
     expect(await extension.stored("local", "server")).toBeUndefined();
   });

@@ -11,11 +11,11 @@
 //! See `crate::audit` for what is recorded and when. This module only knows the
 //! columns.
 
+use okran_core::{ApiTokenId, AuditEventId, UserId};
 use sea_orm::{
     ActiveValue::Set, ColumnTrait as _, Condition, DatabaseConnection, EntityTrait as _,
     PaginatorTrait as _, QueryFilter as _, QueryOrder as _, QuerySelect as _,
 };
-use tessera_core::{ApiTokenId, AuditEventId, UserId};
 use time::OffsetDateTime;
 
 use crate::db::entity::audit_event::{self, Entity as AuditEventEntity};

@@ -1,5 +1,4 @@
-import { IconCheck } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -7,9 +6,10 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
-import { toast } from "@tessera/ui/components/toast";
-import type { UploadResultData } from "@tessera/upload";
+} from "@okran/ui/components/responsive-dialog";
+import { toast } from "@okran/ui/components/toast";
+import type { UploadResultData } from "@okran/upload";
+import { IconCheck } from "@tabler/icons-react";
 import { LockKeyhole, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 

@@ -1,5 +1,5 @@
+import { cn } from "@okran/ui/lib/utils";
 import { IconAlertTriangle, IconCheck, IconPoint } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 
 import { PASSWORD_MAX_CEILING, passwordRules } from "@/lib/api/password-policy";
 import type { PasswordPolicy } from "@/lib/api/password-policy";

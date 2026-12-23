@@ -1,6 +1,6 @@
+import { api } from "@okran/api";
+import { toast } from "@okran/ui/components/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@tessera/api";
-import { toast } from "@tessera/ui/components/toast";
 
 import { apiErrorMessage } from "@/lib/api-error";
 import { buildTransferUrl } from "@/lib/api/share";

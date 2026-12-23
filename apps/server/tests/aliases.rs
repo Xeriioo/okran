@@ -10,8 +10,8 @@ use common::{
     TestApp, body_json, expect_status,
     sharing::{self, Headers, answer, call, change, refused, text, upload},
 };
+use okran_server::auth::throttle::MAX_ATTEMPTS;
 use serde_json::{Value, json};
-use tessera_server::auth::throttle::MAX_ATTEMPTS;
 
 const LOCKED: Headers<'static> = &[("x-share-password", "4271")];
 

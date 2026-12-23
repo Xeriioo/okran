@@ -1,8 +1,8 @@
+import { buttonVariants } from "@okran/ui/components/button";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { cn } from "@okran/ui/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
-import { buttonVariants } from "@tessera/ui/components/button";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
 import { DeadSharesNote } from "@/components/dead-shares-note";

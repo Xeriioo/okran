@@ -1,5 +1,5 @@
+import { api } from "@okran/api";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { api } from "@tessera/api";
 
 export const capabilitiesQueryOptions = queryOptions({
   queryFn: async () => {

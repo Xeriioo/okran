@@ -10,7 +10,7 @@
 -- # Why roles are rows and permissions are not
 --
 -- A permission exists only if some check names it, so the set is defined by
--- the code (see `tessera_core::Permission`). Which permissions go together is
+-- the code (see `okran_core::Permission`). Which permissions go together is
 -- what each instance decides, and the useful groupings are not the ones anyone
 -- designs up front. So roles and their contents are rows, and the vocabulary
 -- they use is not.
@@ -38,7 +38,7 @@ CREATE UNIQUE INDEX idx_roles_name ON roles (name);
 
 CREATE TABLE role_permissions (
     role_id    TEXT        NOT NULL REFERENCES roles (id) ON DELETE CASCADE,
-    -- A `tessera_core::Permission`, stored as its `resource:verb` spelling.
+    -- An `okran_core::Permission`, stored as its `resource:verb` spelling.
     permission TEXT        NOT NULL,
     PRIMARY KEY (role_id, permission)
 );

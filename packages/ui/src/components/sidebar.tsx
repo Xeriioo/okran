@@ -1,24 +1,24 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { IconLayoutSidebar } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { Input } from "@tessera/ui/components/input";
-import { Separator } from "@tessera/ui/components/separator";
+import { Button } from "@okran/ui/components/button";
+import { Input } from "@okran/ui/components/input";
+import { Separator } from "@okran/ui/components/separator";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@tessera/ui/components/sheet";
-import { Skeleton } from "@tessera/ui/components/skeleton";
+} from "@okran/ui/components/sheet";
+import { Skeleton } from "@okran/ui/components/skeleton";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@tessera/ui/components/tooltip";
-import { useIsMobile } from "@tessera/ui/hooks/use-mobile";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/tooltip";
+import { useIsMobile } from "@okran/ui/hooks/use-mobile";
+import { cn } from "@okran/ui/lib/utils";
+import { IconLayoutSidebar } from "@tabler/icons-react";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import * as React from "react";

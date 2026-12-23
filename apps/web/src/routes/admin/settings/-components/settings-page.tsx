@@ -1,4 +1,4 @@
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { FIELDS } from "@/components/admin/controls";

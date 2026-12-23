@@ -3,11 +3,11 @@
 //! See the migration for the shape of the flow and why the token is minted on
 //! redemption rather than on approval.
 
+use okran_core::{Permission, PermissionSet, UserId};
 use sea_orm::{
     ActiveModelTrait as _, ColumnTrait as _, DatabaseConnection, EntityTrait as _,
     QueryFilter as _, Set, sea_query::Expr,
 };
-use tessera_core::{Permission, PermissionSet, UserId};
 use time::OffsetDateTime;
 
 use crate::{

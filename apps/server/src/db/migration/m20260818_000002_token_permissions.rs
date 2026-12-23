@@ -38,7 +38,7 @@ impl MigrationTrait for Migration {
 
 #[cfg(test)]
 mod tests {
-    use tessera_core::Permission;
+    use okran_core::Permission;
 
     use super::{MYSQL, POSTGRES, SQLITE};
 

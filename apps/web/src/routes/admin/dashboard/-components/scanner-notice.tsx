@@ -1,6 +1,6 @@
+import { formatNumber } from "@okran/ui/lib/format";
 import { IconShieldOff } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { formatNumber } from "@tessera/ui/lib/format";
 
 import { Notice } from "@/components/admin/notice";
 import { useScanner } from "@/hooks/admin/use-scanner";

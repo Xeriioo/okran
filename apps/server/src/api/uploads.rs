@@ -76,8 +76,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use object_store::ObjectStoreExt as _;
+use okran_core::{Permission, ShareId, UploadId};
 use serde::{Deserialize, Serialize};
-use tessera_core::{Permission, ShareId, UploadId};
 use time::OffsetDateTime;
 use tokio::time::Instant;
 use utoipa::{IntoParams, ToSchema};

@@ -1,4 +1,4 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 import { useState } from "react";
 
 import { modeOf, toBytes, toMib } from "@/components/admin/byte-limit-field";

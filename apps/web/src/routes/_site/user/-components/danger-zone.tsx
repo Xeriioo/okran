@@ -1,8 +1,8 @@
+import { useLogout } from "@okran/auth/hooks";
+import { Button } from "@okran/ui/components/button";
+import { toast } from "@okran/ui/components/toast";
 import { IconLogout, IconRefresh } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
-import { useLogout } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
-import { toast } from "@tessera/ui/components/toast";
 import type * as React from "react";
 
 import { useRevokeOtherSessions } from "@/hooks/use-sessions";

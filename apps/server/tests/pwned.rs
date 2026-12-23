@@ -146,21 +146,21 @@ async fn a_breached_password_is_refused_when_finishing_a_reset() {
         config.auth.pwned.enabled = true;
         config.auth.pwned.url = url;
         "smtp.invalid".clone_into(&mut config.mail.host);
-        "tessera@example.com".clone_into(&mut config.mail.from);
-        "https://tessera.example.com".clone_into(&mut config.mail.public_url);
+        "okran@example.com".clone_into(&mut config.mail.from);
+        "https://okran.example.com".clone_into(&mut config.mail.public_url);
     })
     .await;
 
     let now = time::OffsetDateTime::now_utc();
-    let user = tessera_server::db::repository::user::User {
-        id: tessera_core::UserId::generate(),
-        username: tessera_core::Username::parse("forgetful").expect("a username"),
-        email: tessera_core::EmailAddress::parse("forgetful@example.com").expect("an address"),
+    let user = okran_server::db::repository::user::User {
+        id: okran_core::UserId::generate(),
+        username: okran_core::Username::parse("forgetful").expect("a username"),
+        email: okran_core::EmailAddress::parse("forgetful@example.com").expect("an address"),
         role_id: None,
         quota_bytes: None,
         max_file_bytes: None,
         must_change_password: false,
-        state: tessera_core::AccountState::Active,
+        state: okran_core::AccountState::Active,
         deleted_at: None,
         deleted_by: None,
         email_verified_at: Some(now),

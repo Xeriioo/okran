@@ -3,9 +3,9 @@
  * it, and clients for the API that carry the user's token.
  */
 
-import type { components, paths } from "@tessera/api/schema";
-import { createUploader } from "@tessera/upload";
-import type { Uploader } from "@tessera/upload";
+import type { components, paths } from "@okran/api/schema";
+import { createUploader } from "@okran/upload";
+import type { Uploader } from "@okran/upload";
 import createClient from "openapi-fetch";
 
 import { browser } from "#imports";

@@ -1,5 +1,5 @@
 {
-  "name": "@tessera/auth",
+  "name": "@okran/auth",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,12 +12,12 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@okran/api": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
-    "@tessera/api": "workspace:*",
     "react": "catalog:"
   },
   "devDependencies": {
-    "@tessera/config": "workspace:*",
+    "@okran/config": "workspace:*",
     "@types/react": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"

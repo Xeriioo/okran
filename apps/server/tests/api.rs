@@ -11,7 +11,7 @@ use axum::{
     http::{Method, Request, StatusCode, header},
 };
 use common::{Auth, TestApp, body_json, body_string, expect_status, session_cookie};
-use tessera_server::{api, state::ServiceStatus};
+use okran_server::{api, state::ServiceStatus};
 
 /// The bootstrap administrator's password, for the tests that need to be one.
 const ADMIN_PASSWORD: &str = "correct horse battery staple";
@@ -26,7 +26,7 @@ const ADMIN_PASSWORD: &str = "correct horse battery staple";
     reason = "test helper; a fixture that cannot build has nothing to report but a failure"
 )]
 async fn admin_session(app: &TestApp) -> String {
-    tessera_server::auth::bootstrap::ensure_admin(
+    okran_server::auth::bootstrap::ensure_admin(
         &app.state.users,
         &app.state.roles,
         &app.state.config().auth,
@@ -54,8 +54,8 @@ async fn health_reports_ready() {
     let body = body_json(response).await;
 
     assert_eq!(body["status"], "ready");
-    assert_eq!(body["version"], tessera_server::VERSION);
-    assert_eq!(body["build_rev"], tessera_server::BUILD_REV);
+    assert_eq!(body["version"], okran_server::VERSION);
+    assert_eq!(body["build_rev"], okran_server::BUILD_REV);
     assert_eq!(body["database"], "sqlite");
     assert!(body["uptime_seconds"].is_u64());
 }
@@ -109,7 +109,7 @@ async fn capabilities_report_what_this_instance_exposes() {
     assert_eq!(body["admin"], true);
     assert_eq!(body["anonymous_upload"], true);
     assert_eq!(body["registration"], "open");
-    assert_eq!(body["version"], tessera_server::VERSION);
+    assert_eq!(body["version"], okran_server::VERSION);
     assert!(body["account_password_min_length"].is_u64());
     assert_eq!(body["account_password_requires_mixed_case"], false);
     assert_eq!(body["account_password_requires_digit"], false);
@@ -224,7 +224,7 @@ async fn contract_is_served_as_json() {
     let response = expect_status(app.get(api::OPENAPI_PATH).await, StatusCode::OK).await;
     let document = body_json(response).await;
 
-    assert_eq!(document["info"]["title"], "Tessera API");
+    assert_eq!(document["info"]["title"], "Okran API");
     assert!(document["paths"]["/health"]["get"].is_object());
     // Nesting must rewrite the path in the document, not just in the router, or
     // a generated client would call `/capabilities` and get the SPA.
@@ -370,7 +370,7 @@ async fn a_face_that_is_not_ours_is_a_404() {
 #[tokio::test]
 async fn every_face_the_renderer_uses_is_reachable() {
     let app = TestApp::ready().await;
-    for (name, bytes) in tessera_server::og::FACES {
+    for (name, bytes) in okran_server::og::FACES {
         let response =
             expect_status(app.get(&format!("/fonts/{name}")).await, StatusCode::OK).await;
         let body = axum::body::to_bytes(response.into_body(), usize::MAX)
@@ -851,22 +851,22 @@ async fn a_symlink_cannot_lead_out_of_the_assets_directory() {
 #[test]
 fn a_directory_without_an_index_is_refused() {
     let dir = tempfile::tempdir().expect("a directory");
-    let empty = tessera_server::assets::Source::resolve(&dir.path().to_string_lossy());
+    let empty = okran_server::assets::Source::resolve(&dir.path().to_string_lossy());
     assert!(empty.is_err_and(|reason| reason.contains("index.html")),);
 
     std::fs::write(dir.path().join("index.html"), "<!doctype html>").expect("write index");
     assert!(matches!(
-        tessera_server::assets::Source::resolve(&dir.path().to_string_lossy()),
-        Ok(tessera_server::assets::Source::Directory(_))
+        okran_server::assets::Source::resolve(&dir.path().to_string_lossy()),
+        Ok(okran_server::assets::Source::Directory(_))
     ));
 
     // Empty is the default and means the compiled-in bundle.
     assert!(matches!(
-        tessera_server::assets::Source::resolve("  "),
-        Ok(tessera_server::assets::Source::Embedded)
+        okran_server::assets::Source::resolve("  "),
+        Ok(okran_server::assets::Source::Embedded)
     ));
     // A path that is not there is a typo, and typos stop the server.
-    assert!(tessera_server::assets::Source::resolve("/nonexistent/assets").is_err());
+    assert!(okran_server::assets::Source::resolve("/nonexistent/assets").is_err());
 }
 
 /// No page, API answer or error may be shown inside another site's frame.

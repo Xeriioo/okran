@@ -2,13 +2,13 @@
 
 use std::collections::HashMap;
 
+use okran_core::{RequestId, RoleId, ShareId, UploadId, UserId};
 use sea_orm::{
     ActiveValue::Set,
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, PaginatorTrait as _, QueryFilter,
     QueryOrder as _, QuerySelect as _, QueryTrait as _,
     sea_query::{Expr, SimpleExpr},
 };
-use tessera_core::{RequestId, RoleId, ShareId, UploadId, UserId};
 use time::OffsetDateTime;
 
 use crate::{
@@ -185,7 +185,7 @@ impl Upload {
         let Some(segment) = segments.first().cloned() else {
             return Err(CorruptRow {
                 id: model.id,
-                source: tessera_core::DomainError::Empty {
+                source: okran_core::DomainError::Empty {
                     field: "upload_segments",
                 },
             });

@@ -14,6 +14,6 @@ cargo update --workspace
 
 # The contract carries the crate version as `info.version`, and CI fails when
 # the committed file drifts from the generated one.
-cargo run --locked --quiet --bin tessera-openapi
+cargo run --locked --quiet --bin okran-openapi
 
 echo "Cargo workspace version -> $version"

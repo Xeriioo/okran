@@ -1,4 +1,4 @@
-import { api } from "@tessera/api";
+import { api } from "@okran/api";
 
 import { apiErrorMessage } from "@/lib/api-error";
 import * as m from "@/paraglide/messages";

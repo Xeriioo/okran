@@ -1,5 +1,5 @@
-import { Field, FieldError } from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+import { Field, FieldError } from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import { Eye, EyeOff } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";

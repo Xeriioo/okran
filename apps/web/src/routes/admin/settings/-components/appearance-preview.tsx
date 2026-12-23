@@ -1,4 +1,4 @@
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 
 import type { AppearanceSettingsValues } from "@/lib/admin/settings-schema";
 import * as m from "@/paraglide/messages";

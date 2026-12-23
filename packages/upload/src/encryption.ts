@@ -1,4 +1,4 @@
-import type { ShareKey } from "@tessera/crypto";
+import type { ShareKey } from "@okran/crypto";
 import {
   keyFromPassword,
   newKey,
@@ -9,7 +9,7 @@ import {
   sealName,
   sealStream,
   sealedSize,
-} from "@tessera/crypto";
+} from "@okran/crypto";
 
 import type { UploadSource } from "./resumable";
 import { streamSource } from "./resumable";
@@ -41,7 +41,7 @@ export interface Sealing {
 
 /**
  * Makes the key. `ready()` is awaited first; a caller whose bundle cannot find
- * the `.wasm` beside `@tessera/crypto` (an extension's service worker) calls
+ * the `.wasm` beside `@okran/crypto` (an extension's service worker) calls
  * `ready(url)` itself beforehand, and this then reuses that load.
  *
  * Deriving one from a password takes a fraction of a second

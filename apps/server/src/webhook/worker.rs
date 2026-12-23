@@ -80,7 +80,7 @@ impl Clients {
                 .connect_timeout(TIMEOUT)
                 // A redirect is a second URL nobody checked.
                 .redirect(reqwest::redirect::Policy::none())
-                .user_agent(concat!("Tessera-Webhooks/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("Okran-Webhooks/", env!("CARGO_PKG_VERSION")))
         };
         Ok(Self {
             // No proxy either: a proxy resolves the name itself, past the check.

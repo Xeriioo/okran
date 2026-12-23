@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { components } from "@tessera/api/schema";
-import { FieldGroup, FieldSeparator } from "@tessera/ui/components/field";
+import type { components } from "@okran/api/schema";
+import { FieldGroup, FieldSeparator } from "@okran/ui/components/field";
 import { Controller, useWatch } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";

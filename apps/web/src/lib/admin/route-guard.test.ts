@@ -1,15 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { ADMIN_ENTRY_PERMISSIONS } from "@okran/auth/permissions";
 import type { QueryClient } from "@tanstack/react-query";
-import { ADMIN_ENTRY_PERMISSIONS } from "@tessera/auth/permissions";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { Permission } from "./permissions";
 import { landingRoute, PERMISSIONS } from "./permissions";
 import { requirePermission } from "./route-guard";
 
-vi.mock("@tessera/auth/hooks", () => ({
+vi.mock("@okran/auth/hooks", () => ({
   sessionQueryOptions: { queryKey: ["auth", "session"] },
 }));
 

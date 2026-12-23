@@ -1,5 +1,5 @@
+import { Button } from "@okran/ui/components/button";
 import { IconTerminal2 } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
 
 import { downloadText } from "@/lib/uploaders/download";
 import { SHELL_SCRIPT_FILE_NAME, shellScript } from "@/lib/uploaders/shell";
@@ -7,7 +7,7 @@ import * as m from "@/paraglide/messages";
 
 import type { UploaderContext } from "./uploader-configs";
 
-/** Downloads `tessera-upload` with this key already filled in. */
+/** Downloads `okran-upload` with this key already filled in. */
 export function ShellScriptDownload({ origin, secret }: UploaderContext) {
   const handleDownload = () =>
     downloadText(

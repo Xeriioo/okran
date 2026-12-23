@@ -1,3 +1,6 @@
+import { Button, buttonVariants } from "@okran/ui/components/button";
+import { toast } from "@okran/ui/components/toast";
+import { cn } from "@okran/ui/lib/utils";
 import {
   IconCheck,
   IconCircleDashed,
@@ -7,9 +10,6 @@ import {
   IconLockOpen,
   IconTrash,
 } from "@tabler/icons-react";
-import { Button, buttonVariants } from "@tessera/ui/components/button";
-import { toast } from "@tessera/ui/components/toast";
-import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
 import { MailLink } from "@/components/mail-link";

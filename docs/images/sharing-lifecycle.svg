@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="title desc">
-<title id="title">Tessera sharing lifecycle</title><desc id="desc">Upload content, set expiry and retrieval limits, receive a code, share it, let the recipient retrieve the content, then the payload expires or reaches its retrieval limit.</desc>
+<title id="title">Okran sharing lifecycle</title><desc id="desc">Upload content, set expiry and retrieval limits, receive a code, share it, let the recipient retrieve the content, then the payload expires or reaches its retrieval limit.</desc>
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17100e"/><stop offset="1" stop-color="#0a0605"/></linearGradient>
   <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#d94f2b"/></marker>
   <style>.eyebrow{font:700 13px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:3px;fill:#d94f2b}.title{font:800 27px ui-sans-serif,system-ui,sans-serif;fill:#f5efe9}.desc{font:500 14px ui-sans-serif,system-ui,sans-serif;fill:#bfb2aa}.step{font:700 11px ui-monospace,monospace;letter-spacing:1.5px;fill:#d94f2b}.label{font:700 17px ui-sans-serif,system-ui,sans-serif;fill:#f5efe9}.small{font:500 12px ui-sans-serif,system-ui,sans-serif;fill:#bfb2aa}</style>
 </defs>
 <rect width="1200" height="430" rx="24" fill="url(#bg)"/><circle cx="1090" cy="60" r="140" fill="#d94f2b" opacity=".06"/>
-<text x="52" y="51" class="eyebrow">TESSERA / SHARE LIFECYCLE</text><text x="52" y="91" class="title">A handoff with an end built in.</text><text x="52" y="119" class="desc">No permanent link to manage. Just a code, a recipient, and a clear limit.</text>
+<text x="52" y="51" class="eyebrow">OKRAN / SHARE LIFECYCLE</text><text x="52" y="91" class="title">A handoff with an end built in.</text><text x="52" y="119" class="desc">No permanent link to manage. Just a code, a recipient, and a clear limit.</text>
 <g fill="none" stroke="#d94f2b" stroke-width="2.5" marker-end="url(#arrow)">
 <path d="M206 228 H237"/><path d="M392 228 H423"/><path d="M578 228 H609"/><path d="M764 228 H795"/><path d="M950 228 H981"/>
 </g>

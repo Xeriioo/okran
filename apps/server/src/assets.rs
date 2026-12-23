@@ -341,12 +341,12 @@ fn retitled(html: &str, title: &str) -> String {
 ///
 /// # Why concatenation is safe here
 ///
-/// Every value comes from [`tessera_core::Mode`], [`tessera_core::Theme`] or
-/// [`tessera_core::Accent`], whose `as_str` returns one of a fixed set of
+/// Every value comes from [`okran_core::Mode`], [`okran_core::Theme`] or
+/// [`okran_core::Accent`], whose `as_str` returns one of a fixed set of
 /// lowercase words. There is nothing to escape, and an operator cannot inject
 /// anything else: unknown values are refused when the setting is saved.
 fn with_appearance(html: &str, appearance: crate::config::AppearanceConfig) -> String {
-    use tessera_core::Mode;
+    use okran_core::Mode;
 
     let Some(tag) = html_tag(html) else {
         return html.to_owned();
@@ -871,9 +871,9 @@ mod tests {
         let page = with_appearance(
             "<!doctype html>\n<html lang=\"en\">\n  <head></head>\n</html>",
             crate::config::AppearanceConfig {
-                mode: tessera_core::Mode::Dark,
-                theme: tessera_core::Theme::Sepia,
-                accent: tessera_core::Accent::Rose,
+                mode: okran_core::Mode::Dark,
+                theme: okran_core::Theme::Sepia,
+                accent: okran_core::Accent::Rose,
             },
         );
         let expected = concat!(
@@ -888,13 +888,10 @@ mod tests {
     /// either way, since a missing class cannot say whether the operator picked
     /// light or left it to the device.
     #[rstest]
-    #[case::dark(tessera_core::Mode::Dark, true)]
-    #[case::light(tessera_core::Mode::Light, false)]
-    #[case::system(tessera_core::Mode::System, false)]
-    fn only_a_dark_instance_gets_the_class(
-        #[case] mode: tessera_core::Mode,
-        #[case] expected: bool,
-    ) {
+    #[case::dark(okran_core::Mode::Dark, true)]
+    #[case::light(okran_core::Mode::Light, false)]
+    #[case::system(okran_core::Mode::System, false)]
+    fn only_a_dark_instance_gets_the_class(#[case] mode: okran_core::Mode, #[case] expected: bool) {
         let page = with_appearance(
             "<html>",
             crate::config::AppearanceConfig {
@@ -942,7 +939,7 @@ mod tests {
             description: String::new(),
             ..Default::default()
         };
-        let page = named("<html><head><title>Tessera</title></head></html>", &site);
+        let page = named("<html><head><title>Okran</title></head></html>", &site);
         assert!(
             page.contains("<title>Acme &lt;files&gt; &amp; co</title>"),
             "{page}"
@@ -976,7 +973,7 @@ mod tests {
     /// not load.
     #[rstest]
     #[case::no_title("<html><head></head></html>")]
-    #[case::unterminated("<html><head><title>Tessera</head></html>")]
+    #[case::unterminated("<html><head><title>Okran</head></html>")]
     fn a_document_without_a_title_is_untouched(#[case] html: &str) {
         assert_eq!(retitled(html, "Acme"), html);
     }

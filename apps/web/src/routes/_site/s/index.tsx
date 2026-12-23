@@ -1,6 +1,6 @@
+import { InputOTP } from "@okran/ui/components/input-otp";
 import { IconCloudDownload } from "@tabler/icons-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { InputOTP } from "@tessera/ui/components/input-otp";
 import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
 import { useState } from "react";
 

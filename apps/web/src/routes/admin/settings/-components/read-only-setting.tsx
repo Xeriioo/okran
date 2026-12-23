@@ -3,8 +3,8 @@ import {
   FieldContent,
   FieldDescription,
   FieldTitle,
-} from "@tessera/ui/components/field";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/field";
+import { cn } from "@okran/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { COLUMNS, ROW_LABEL } from "./form-fields";

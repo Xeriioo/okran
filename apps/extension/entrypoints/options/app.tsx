@@ -1,16 +1,16 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@tessera/ui/components/card";
-import { Input } from "@tessera/ui/components/input";
-import { Label } from "@tessera/ui/components/label";
-import { Switch } from "@tessera/ui/components/switch";
-import { toast } from "@tessera/ui/components/toast";
+} from "@okran/ui/components/card";
+import { Input } from "@okran/ui/components/input";
+import { Label } from "@okran/ui/components/label";
+import { Switch } from "@okran/ui/components/switch";
+import { toast } from "@okran/ui/components/toast";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CircleAlert,
   CircleCheck,
@@ -323,14 +323,14 @@ function failureReason(error: unknown): string {
     return i18n.t("errors.network");
   }
   if (error instanceof SyntaxError) {
-    // Something answered, with a page rather than Tessera's JSON.
-    return i18n.t("options.serverNotTessera");
+    // Something answered, with a page rather than Okran's JSON.
+    return i18n.t("options.serverNotOkran");
   }
   return error instanceof Error ? error.message : String(error);
 }
 
 /**
- * Saves `server` once the permission is granted and it answers as a Tessera
+ * Saves `server` once the permission is granted and it answers as an Okran
  * instance. A different instance signs the old account out: its token means
  * nothing to the new one.
  */

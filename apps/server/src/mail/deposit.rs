@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use tessera_core::ShareId;
+use okran_core::ShareId;
 
 use super::{MailError, Received, Writer};
 use crate::{

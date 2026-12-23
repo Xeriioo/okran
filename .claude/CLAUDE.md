@@ -6,7 +6,7 @@ This file provides repo-wide guidance to Claude Code. App-specific standards liv
 
 - `apps/web` — React frontend: anonymous upload, user auth flows, and the operator console under `/admin`. See [apps/web/.claude/CLAUDE.md](../apps/web/.claude/CLAUDE.md).
 - `apps/server` — Rust backend. All business logic lives here; `web` (admin panel included) is embedded into and served from this binary.
-- `packages/` — shared workspace packages (`@tessera/ui`, `@tessera/env`, `@tessera/config`, ...).
+- `packages/` — shared workspace packages (`@okran/ui`, `@okran/env`, `@okran/config`, ...).
 
 ## Code Standards
 

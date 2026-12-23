@@ -103,7 +103,7 @@ jobs:
             # tests. A mixed diff always gives the wider workspace checks priority.
             cli:
               - "apps/cli/**"
-              # `tess` embeds these, and a server test compares itself to them.
+              # `okran` embeds these, and a server test compares itself to them.
               - "packages/upload/src/languages/*.json"
               - "!**/*.md"
             cli_manifest:
@@ -174,7 +174,7 @@ jobs:
       needs.changes.outputs.rust == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.schema == 'true'
     env:
       FULL: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.schema == 'true' }}
-      SCOPE: ${{ (needs.changes.outputs.rust == 'true' || needs.changes.outputs.schema == 'true') && '--workspace' || '--package=tessera-cli' }}
+      SCOPE: ${{ (needs.changes.outputs.rust == 'true' || needs.changes.outputs.schema == 'true') && '--workspace' || '--package=okran-cli' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -183,7 +183,7 @@ jobs:
         with:
           cache-key: checks
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
-        # Must match the wasm-bindgen version pinned in crates/tessera-crypto.
+        # Must match the wasm-bindgen version pinned in crates/okran-crypto.
         if: env.FULL == 'true' || needs.changes.outputs.cli_manifest == 'true'
         with:
           tool: ${{ env.FULL == 'true' && 'cargo-deny,cargo-machete,wasm-bindgen@0.2.130' || 'cargo-deny,cargo-machete' }}
@@ -213,7 +213,7 @@ jobs:
 
       - name: Regenerate openapi.json
         if: env.FULL == 'true'
-        run: cargo run --locked --bin tessera-openapi
+        run: cargo run --locked --bin okran-openapi
 
       - name: Fail if the contract drifted
         if: env.FULL == 'true'
@@ -262,20 +262,20 @@ jobs:
         run: cargo machete
 
       # Checks the resolved tree: banned crates can arrive transitively.
-      - name: Assert no IO crate reaches tessera-core
+      - name: Assert no IO crate reaches okran-core
         if: env.FULL == 'true'
         run: |
-          cargo tree -p tessera-core --edges normal --prefix none \
+          cargo tree -p okran-core --edges normal --prefix none \
             | sed 's/ v[0-9].*//' | sort -u > /tmp/core-deps.txt
           status=0
           for banned in axum tokio sea-orm sqlx object_store hyper reqwest figment; do
             if grep -qx "$banned" /tmp/core-deps.txt; then
-              echo "::error::\`$banned\` reached tessera-core. The domain crate must stay IO-free."
-              cargo tree -p tessera-core --edges normal -i "$banned" || true
+              echo "::error::\`$banned\` reached okran-core. The domain crate must stay IO-free."
+              cargo tree -p okran-core --edges normal -i "$banned" || true
               status=1
             fi
           done
-          echo "tessera-core depends on $(wc -l < /tmp/core-deps.txt) crates"
+          echo "okran-core depends on $(wc -l < /tmp/core-deps.txt) crates"
           exit $status
 
   features:
@@ -301,7 +301,7 @@ jobs:
       - name: cargo hack
         env:
           DEPTH: ${{ github.event_name == 'pull_request' && '1' || '2' }}
-        run: cargo hack --feature-powerset --depth "$DEPTH" --no-dev-deps check -p tessera-server
+        run: cargo hack --feature-powerset --depth "$DEPTH" --no-dev-deps check -p okran-server
 
   test:
     name: test
@@ -311,7 +311,7 @@ jobs:
     if: >-
       needs.changes.outputs.rust == 'true' || needs.changes.outputs.cli == 'true'
     env:
-      SCOPE: ${{ needs.changes.outputs.rust == 'true' && '--workspace' || '--package=tessera-cli' }}
+      SCOPE: ${{ needs.changes.outputs.rust == 'true' && '--workspace' || '--package=okran-cli' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -347,24 +347,24 @@ jobs:
       postgres:
         image: postgres:19-alpine
         env:
-          POSTGRES_USER: tessera
-          POSTGRES_PASSWORD: tessera
-          POSTGRES_DB: tessera_test
+          POSTGRES_USER: okran
+          POSTGRES_PASSWORD: okran
+          POSTGRES_DB: okran_test
         ports: ["5432:5432"]
         # Bare `pg_isready` passes during initdb, before the role and db exist.
         options: >-
-          --health-cmd "pg_isready -U tessera -d tessera_test" --health-interval 5s --health-timeout 5s --health-retries 20
+          --health-cmd "pg_isready -U okran -d okran_test" --health-interval 5s --health-timeout 5s --health-retries 20
       mysql:
         image: mysql:9
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_USER: tessera
-          MYSQL_PASSWORD: tessera
-          MYSQL_DATABASE: tessera_test
+          MYSQL_USER: okran
+          MYSQL_PASSWORD: okran
+          MYSQL_DATABASE: okran_test
         ports: ["3306:3306"]
         # `mysqladmin ping` passes before the user exists.
         options: >-
-          --health-cmd "mysql -utessera -ptessera -e 'SELECT 1' tessera_test" --health-interval 5s --health-timeout 5s --health-retries 30
+          --health-cmd "mysql -uokran -pokran -e 'SELECT 1' okran_test" --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -380,7 +380,7 @@ jobs:
       # These tests are `#[ignore]`d; `--run-ignored all` opts in.
       - name: Run the backend suite against PostgreSQL
         env:
-          TESSERA_TEST_DATABASE_URL: postgres://tessera:tessera@localhost:5432/tessera_test
+          OKRAN_TEST_DATABASE_URL: postgres://okran:okran@localhost:5432/okran_test
         run: |
           cargo nextest run --locked --profile ci --all-features \
             --run-ignored all -E 'binary(backends)'
@@ -389,7 +389,7 @@ jobs:
       - name: Run the backend suite against MySQL
         if: ${{ !cancelled() }}
         env:
-          TESSERA_TEST_DATABASE_URL: mysql://tessera:tessera@localhost:3306/tessera_test
+          OKRAN_TEST_DATABASE_URL: mysql://okran:okran@localhost:3306/okran_test
         run: |
           cargo nextest run --locked --profile ci --all-features \
             --run-ignored all -E 'binary(backends)'
@@ -429,52 +429,52 @@ jobs:
           s3_region = "garage"
           api_bind_addr = "[::]:3900"
           EOF
-          docker run -d --name tessera-garage -p 3900:3900 \
+          docker run -d --name okran-garage -p 3900:3900 \
             -v /tmp/garage/garage.toml:/etc/garage.toml:ro \
             -e GARAGE_RPC_SECRET="$(openssl rand -hex 32)" \
-            -e GARAGE_DEFAULT_ACCESS_KEY=tesseratest \
-            -e GARAGE_DEFAULT_SECRET_KEY=tesseratestsecret \
-            -e GARAGE_DEFAULT_BUCKET=tessera \
+            -e GARAGE_DEFAULT_ACCESS_KEY=okrantest \
+            -e GARAGE_DEFAULT_SECRET_KEY=okran-test-secret \
+            -e GARAGE_DEFAULT_BUCKET=okran \
             dxflrs/garage:v2.6.0 /garage server --single-node --default-bucket
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:3900 && exit 0
             sleep 1
           done
           echo "::error::Garage did not start"
-          docker logs tessera-garage || true
+          docker logs okran-garage || true
           exit 1
 
       # Proves a file is read from the bucket it names.
       - name: Create the second bucket
         run: |
           for _ in $(seq 1 60); do
-            docker exec tessera-garage /garage status >/dev/null 2>&1 && break
+            docker exec okran-garage /garage status >/dev/null 2>&1 && break
             sleep 1
           done
-          docker exec tessera-garage /garage bucket create tessera-cold
-          docker exec tessera-garage /garage bucket allow \
-            --read --write --owner tessera-cold --key tesseratest
+          docker exec okran-garage /garage bucket create okran-cold
+          docker exec okran-garage /garage bucket allow \
+            --read --write --owner okran-cold --key okrantest
 
       # Stricter than Garage on multipart. Buckets via rclone: MinIO's `mc` image is gone.
       - name: Start RustFS
         run: |
-          docker run -d --name tessera-rustfs -p 19002:9000 \
-            -e RUSTFS_ACCESS_KEY=tesseratest \
-            -e RUSTFS_SECRET_KEY=tesseratestsecret \
+          docker run -d --name okran-rustfs -p 19002:9000 \
+            -e RUSTFS_ACCESS_KEY=okrantest \
+            -e RUSTFS_SECRET_KEY=okran-test-secret \
             rustfs/rustfs:1.1.0
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:19002 && break
             sleep 1
           done
-          for name in tessera tessera-cold; do
+          for name in okran okran-cold; do
             docker run --rm --network host rclone/rclone:1.76.1 mkdir \
-              ":s3,provider=Other,access_key_id=tesseratest,secret_access_key=tesseratestsecret,endpoint='http://127.0.0.1:19002':$name"
+              ":s3,provider=Other,access_key_id=okrantest,secret_access_key=okran-test-secret,endpoint='http://127.0.0.1:19002':$name"
           done
 
       # Containers are created with a Shared Key signature; `LC_ALL=C` keeps `date` unlocalised.
       - name: Start Azurite
         run: |
-          docker run -d --name tessera-azurite -p 31000:10000 \
+          docker run -d --name okran-azurite -p 31000:10000 \
             mcr.microsoft.com/azure-storage/azurite:3.38.0 \
             azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
           for _ in $(seq 1 60); do
@@ -487,7 +487,7 @@ jobs:
           ver=2021-08-06
           hexkey=$(printf '%s' "$key" | openssl base64 -d -A | od -An -v -tx1 | tr -d ' \n')
           [ -n "$hexkey" ] || { echo "::error::could not decode the Azurite key"; exit 1; }
-          for name in tessera tessera-cold; do
+          for name in okran okran-cold; do
             d=$(LC_ALL=C TZ=GMT date '+%a, %d %b %Y %H:%M:%S GMT')
             sts="PUT\n\n\n\n\n\n\n\n\n\n\n\nx-ms-date:$d\nx-ms-version:$ver\n/$acc/$acc/$name\nrestype:container"
             sig=$(printf '%b' "$sts" | openssl dgst -sha256 -mac HMAC \
@@ -503,13 +503,13 @@ jobs:
       # No `--user`: reqwest rejects credentials in URLs.
       - name: Start a WebDAV server
         run: |
-          docker run -d --name tessera-webdav -p 18080:8080 \
+          docker run -d --name okran-webdav -p 18080:8080 \
             rclone/rclone:1.76.1 serve webdav /data --addr :8080
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:18080/ && break
             sleep 1
           done
-          for name in tessera tessera-cold; do
+          for name in okran okran-cold; do
             code=$(curl -s -o /dev/null -w '%{http_code}' -X MKCOL \
               "http://127.0.0.1:18080/$name")
             echo "collection $name: $code"
@@ -518,10 +518,10 @@ jobs:
 
       - name: Run the object store suite
         env:
-          TESSERA_TEST_STORAGE_URL: s3://tessera
-          TESSERA_TEST_STORAGE_URL_SECOND: s3://tessera-cold
-          AWS_ACCESS_KEY_ID: tesseratest
-          AWS_SECRET_ACCESS_KEY: tesseratestsecret
+          OKRAN_TEST_STORAGE_URL: s3://okran
+          OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
+          AWS_ACCESS_KEY_ID: okrantest
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: garage
           AWS_ENDPOINT: http://127.0.0.1:3900
           AWS_ALLOW_HTTP: "true"
@@ -532,10 +532,10 @@ jobs:
 
       - name: Run the object store suite against RustFS
         env:
-          TESSERA_TEST_STORAGE_URL: s3://tessera
-          TESSERA_TEST_STORAGE_URL_SECOND: s3://tessera-cold
-          AWS_ACCESS_KEY_ID: tesseratest
-          AWS_SECRET_ACCESS_KEY: tesseratestsecret
+          OKRAN_TEST_STORAGE_URL: s3://okran
+          OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
+          AWS_ACCESS_KEY_ID: okrantest
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:19002
           AWS_ALLOW_HTTP: "true"
@@ -546,8 +546,8 @@ jobs:
 
       - name: Run the object store suite against Azurite
         env:
-          TESSERA_TEST_STORAGE_URL: azure://tessera
-          TESSERA_TEST_STORAGE_URL_SECOND: azure://tessera-cold
+          OKRAN_TEST_STORAGE_URL: azure://okran
+          OKRAN_TEST_STORAGE_URL_SECOND: azure://okran-cold
           AZURE_STORAGE_ACCOUNT_NAME: devstoreaccount1
           AZURE_STORAGE_ACCOUNT_KEY: Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==
           AZURE_STORAGE_ENDPOINT: http://127.0.0.1:31000/devstoreaccount1
@@ -559,9 +559,9 @@ jobs:
       # No multipart binary; serial because concurrent first writes race on MKCOL.
       - name: Run the object store suite against WebDAV
         env:
-          TESSERA_TEST_STORAGE_URL: http://127.0.0.1:18080/tessera
-          TESSERA_TEST_STORAGE_URL_SECOND: http://127.0.0.1:18080/tessera-cold
-          TESSERA_TEST_STORAGE_OPTIONS: allow_http=true
+          OKRAN_TEST_STORAGE_URL: http://127.0.0.1:18080/okran
+          OKRAN_TEST_STORAGE_URL_SECOND: http://127.0.0.1:18080/okran-cold
+          OKRAN_TEST_STORAGE_OPTIONS: allow_http=true
         run: |
           cargo nextest run --profile ci --all-features \
             --run-ignored all --test-threads 1 -E 'binary(object_store)'
@@ -569,9 +569,9 @@ jobs:
       # Official MinIO images are gone; pgsty/minio is the maintained fork.
       - name: Start MinIO
         run: |
-          docker run -d --name tessera-minio -p 19100:9000 \
-            -e MINIO_ROOT_USER=tesseratest \
-            -e MINIO_ROOT_PASSWORD=tesseratestsecret \
+          docker run -d --name okran-minio -p 19100:9000 \
+            -e MINIO_ROOT_USER=okrantest \
+            -e MINIO_ROOT_PASSWORD=okran-test-secret \
             pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:19100 && break
@@ -582,11 +582,11 @@ jobs:
       - name: Start SeaweedFS
         run: |
           cat > /tmp/seaweed-s3.json <<'JSON'
-          {"identities":[{"name":"tessera",
-            "credentials":[{"accessKey":"tesseratest","secretKey":"tesseratestsecret"}],
+          {"identities":[{"name":"okran",
+            "credentials":[{"accessKey":"okrantest","secretKey":"okran-test-secret"}],
             "actions":["Admin","Read","Write","List","Tagging"]}]}
           JSON
-          docker run -d --name tessera-seaweed -p 18333:8333 \
+          docker run -d --name okran-seaweed -p 18333:8333 \
             -v /tmp/seaweed-s3.json:/s3.json:ro \
             chrislusf/seaweedfs:4.59 \
             server -s3 -s3.port=8333 -s3.config=/s3.json -dir=/data -volume.max=30
@@ -597,9 +597,9 @@ jobs:
 
       - name: Start VersityGW
         run: |
-          docker run -d --name tessera-versity -p 18111:7070 \
-            -e ROOT_ACCESS_KEY_ID=tesseratest \
-            -e ROOT_SECRET_ACCESS_KEY=tesseratestsecret \
+          docker run -d --name okran-versity -p 18111:7070 \
+            -e ROOT_ACCESS_KEY_ID=okrantest \
+            -e ROOT_SECRET_ACCESS_KEY=okran-test-secret \
             versity/versitygw:v1.12.0 posix /tmp/vgw
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:18111 && break
@@ -609,7 +609,7 @@ jobs:
       # By digest: release 4.3.0.
       - name: Start s3proxy
         run: |
-          docker run -d --name tessera-s3proxy -p 18090:80 \
+          docker run -d --name okran-s3proxy -p 18090:80 \
             -e S3PROXY_AUTHORIZATION=none -e S3PROXY_ENDPOINT=http://0.0.0.0:80 \
             -e JCLOUDS_PROVIDER=filesystem -e JCLOUDS_FILESYSTEM_BASEDIR=/data \
             andrewgaul/s3proxy@sha256:5158d3f0ffb7412b44017819219e2b261bfad2ea2e94d845ce6306a40a30fc1b
@@ -621,18 +621,18 @@ jobs:
       - name: Create their buckets
         run: |
           for port in 19100 18333 18111 18090; do
-            for name in tessera tessera-cold; do
+            for name in okran okran-cold; do
               docker run --rm --network host rclone/rclone:1.76.1 mkdir \
-                ":s3,provider=Other,access_key_id=tesseratest,secret_access_key=tesseratestsecret,endpoint='http://127.0.0.1:$port':$name"
+                ":s3,provider=Other,access_key_id=okrantest,secret_access_key=okran-test-secret,endpoint='http://127.0.0.1:$port':$name"
             done
           done
 
       - name: Run the object store suite against MinIO
         env:
-          TESSERA_TEST_STORAGE_URL: s3://tessera
-          TESSERA_TEST_STORAGE_URL_SECOND: s3://tessera-cold
-          AWS_ACCESS_KEY_ID: tesseratest
-          AWS_SECRET_ACCESS_KEY: tesseratestsecret
+          OKRAN_TEST_STORAGE_URL: s3://okran
+          OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
+          AWS_ACCESS_KEY_ID: okrantest
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:19100
           AWS_ALLOW_HTTP: "true"
@@ -643,10 +643,10 @@ jobs:
 
       - name: Run the object store suite against SeaweedFS
         env:
-          TESSERA_TEST_STORAGE_URL: s3://tessera
-          TESSERA_TEST_STORAGE_URL_SECOND: s3://tessera-cold
-          AWS_ACCESS_KEY_ID: tesseratest
-          AWS_SECRET_ACCESS_KEY: tesseratestsecret
+          OKRAN_TEST_STORAGE_URL: s3://okran
+          OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
+          AWS_ACCESS_KEY_ID: okrantest
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:18333
           AWS_ALLOW_HTTP: "true"
@@ -657,10 +657,10 @@ jobs:
 
       - name: Run the object store suite against VersityGW
         env:
-          TESSERA_TEST_STORAGE_URL: s3://tessera
-          TESSERA_TEST_STORAGE_URL_SECOND: s3://tessera-cold
-          AWS_ACCESS_KEY_ID: tesseratest
-          AWS_SECRET_ACCESS_KEY: tesseratestsecret
+          OKRAN_TEST_STORAGE_URL: s3://okran
+          OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
+          AWS_ACCESS_KEY_ID: okrantest
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:18111
           AWS_ALLOW_HTTP: "true"
@@ -672,10 +672,10 @@ jobs:
       # Credentials, not `skip_signature`: multipart ignores it and hits EC2 metadata.
       - name: Run the object store suite against s3proxy
         env:
-          TESSERA_TEST_STORAGE_URL: s3://tessera
-          TESSERA_TEST_STORAGE_URL_SECOND: s3://tessera-cold
-          AWS_ACCESS_KEY_ID: tesseratest
-          AWS_SECRET_ACCESS_KEY: tesseratestsecret
+          OKRAN_TEST_STORAGE_URL: s3://okran
+          OKRAN_TEST_STORAGE_URL_SECOND: s3://okran-cold
+          AWS_ACCESS_KEY_ID: okrantest
+          AWS_SECRET_ACCESS_KEY: okran-test-secret
           AWS_REGION: us-east-1
           AWS_ENDPOINT: http://127.0.0.1:18090
           AWS_ALLOW_HTTP: "true"
@@ -689,15 +689,15 @@ jobs:
         if: vars.STORAGE_PROVIDER_URL != ''
         continue-on-error: true
         env:
-          TESSERA_TEST_STORAGE_URL: ${{ vars.STORAGE_PROVIDER_URL }}
-          TESSERA_TEST_STORAGE_URL_SECOND: ${{ vars.STORAGE_PROVIDER_URL_SECOND }}
+          OKRAN_TEST_STORAGE_URL: ${{ vars.STORAGE_PROVIDER_URL }}
+          OKRAN_TEST_STORAGE_URL_SECOND: ${{ vars.STORAGE_PROVIDER_URL_SECOND }}
           AWS_ACCESS_KEY_ID: ${{ secrets.STORAGE_PROVIDER_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_PROVIDER_SECRET }}
           AWS_REGION: ${{ vars.STORAGE_PROVIDER_REGION }}
           AWS_ENDPOINT: ${{ vars.STORAGE_PROVIDER_ENDPOINT }}
         run: |
           filter='binary(object_store) + binary(object_store_multipart)'
-          if [ -z "${TESSERA_TEST_STORAGE_URL_SECOND}" ]; then
+          if [ -z "${OKRAN_TEST_STORAGE_URL_SECOND}" ]; then
             echo "no second bucket configured; skipping the cross-bucket test"
             filter="${filter} - test(a_file_is_read_from_the_bucket_it_names)"
           fi
@@ -707,8 +707,8 @@ jobs:
       - name: What the stores said, if a suite failed
         if: failure()
         run: |
-          for name in tessera-garage tessera-rustfs tessera-azurite tessera-webdav \
-                      tessera-minio tessera-seaweed tessera-versity tessera-s3proxy; do
+          for name in okran-garage okran-rustfs okran-azurite okran-webdav \
+                      okran-minio okran-seaweed okran-versity okran-s3proxy; do
             if docker inspect "$name" > /dev/null 2>&1; then
               echo "::group::$name"
               docker logs --tail 80 "$name" 2>&1 || true
@@ -761,7 +761,7 @@ jobs:
         with:
           context: .
           file: apps/server/Dockerfile
-          tags: tessera-server:ci
+          tags: okran-server:ci
           load: true
           # Main writes the layer cache; pull requests read it.
           cache-from: type=gha,scope=server
@@ -773,7 +773,7 @@ jobs:
           # Only main's image is ever published, so only main waits for the full
           # link-time optimisation.
           build-args: |
-            TESSERA_BUILD_REV=${{ github.sha }}
+            OKRAN_BUILD_REV=${{ github.sha }}
             FINAL_RUSTC_ARGS=${{ github.ref != 'refs/heads/main' && '-C lto=thin' || '' }}
 
       # The two bundles the binary embeds, so the report can split it into
@@ -785,7 +785,7 @@ jobs:
           context: .
           file: apps/server/Dockerfile
           target: frontend-dist
-          outputs: type=local,dest=/tmp/tessera-image-size/frontend
+          outputs: type=local,dest=/tmp/okran-image-size/frontend
 
       # The last main build's figures, for a push to compare against. Not on pull
       # requests: their quicker build has a size of its own.
@@ -793,7 +793,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/tessera-image-size/main.txt
+          path: /tmp/okran-image-size/main.txt
           key: image-size-main-${{ github.sha }}
           restore-keys: image-size-main-
 
@@ -801,15 +801,15 @@ jobs:
       # (binary 41 MB: 28 MB backend, 13 MB embedded web). See image-size.sh.
       - name: Measure the footprint against its budget
         id: footprint
-        run: .github/scripts/image-size.sh tessera-server:ci
+        run: .github/scripts/image-size.sh okran-server:ci
         env:
-          FRONTEND_DIR: /tmp/tessera-image-size/frontend
+          FRONTEND_DIR: /tmp/okran-image-size/frontend
           BINARY_BUDGET_MB: "56"
           ROOTFS_BUDGET_MB: "60"
 
       - name: Smoke-test the image
         run: |
-          docker run -d --name tessera-smoke -p 12923:12923 tessera-server:ci
+          docker run -d --name okran-smoke -p 12923:12923 okran-server:ci
           for _ in $(seq 1 30); do
             if curl -fsS http://localhost:12923/health > /dev/null; then
               echo "health check passed"
@@ -835,36 +835,36 @@ jobs:
               esac
               echo "the embedded SPA is real"
 
-              docker rm -f tessera-smoke
+              docker rm -f okran-smoke
               exit 0
             fi
             sleep 1
           done
           echo "::error::the container never became healthy"
-          docker logs tessera-smoke
+          docker logs okran-smoke
           exit 1
 
       # Main only, after the smoke test, so branches compare against a working build.
       - name: Record this build as the baseline
         if: github.ref == 'refs/heads/main'
-        run: cp /tmp/tessera-image-size/current.txt /tmp/tessera-image-size/main.txt
+        run: cp /tmp/okran-image-size/current.txt /tmp/okran-image-size/main.txt
       - name: Save this build as the cached baseline
         if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/tessera-image-size/main.txt
+          path: /tmp/okran-image-size/main.txt
           key: image-size-main-${{ github.sha }}
 
       # For `publish-tested`: the exact image that just passed.
       - name: Pack the tested image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker save tessera-server:ci | gzip > /tmp/tessera-image.tar.gz
+        run: docker save okran-server:ci | gzip > /tmp/okran-image.tar.gz
       - name: Hand over the tested image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tested-image
-          path: /tmp/tessera-image.tar.gz
+          path: /tmp/okran-image.tar.gz
           compression-level: 0
           retention-days: 1
 
@@ -894,10 +894,10 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push
         run: |
-          docker load -i /tmp/tessera-image.tar.gz
+          docker load -i /tmp/okran-image.tar.gz
           # Image names must be lowercase.
           image="ghcr.io/${REPO,,}:sha-$SHA"
-          docker tag tessera-server:ci "$image"
+          docker tag okran-server:ci "$image"
           docker push "$image"
         env:
           REPO: ${{ github.repository }}
@@ -955,7 +955,7 @@ jobs:
             type=gha,scope=publish
           cache-to: type=gha,scope=publish,mode=max
           build-args: |
-            TESSERA_BUILD_REV=${{ github.sha }}
+            OKRAN_BUILD_REV=${{ github.sha }}
 
   fuzz:
     name: contract fuzz
@@ -973,16 +973,16 @@ jobs:
           cache-key: server
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      - run: cargo build --locked --bin tessera-server
+      - run: cargo build --locked --bin okran-server
 
       - name: Start an instance and seed it
         id: instance
         run: |
           mkdir -p /tmp/fuzz
-          TESSERA_DATABASE__URL='sqlite:///tmp/fuzz/fuzz.db?mode=rwc' \
-          TESSERA_SERVER__DATA_DIR=/tmp/fuzz \
-          TESSERA_SERVER__PORT=13999 \
-            target/debug/tessera-server > /tmp/fuzz/server.log 2>&1 &
+          OKRAN_DATABASE__URL='sqlite:///tmp/fuzz/fuzz.db?mode=rwc' \
+          OKRAN_SERVER__DATA_DIR=/tmp/fuzz \
+          OKRAN_SERVER__PORT=13999 \
+            target/debug/okran-server > /tmp/fuzz/server.log 2>&1 &
           echo $! > /tmp/fuzz/server.pid
           for _ in $(seq 1 60); do
             curl -fsS http://127.0.0.1:13999/health > /dev/null 2>&1 && break

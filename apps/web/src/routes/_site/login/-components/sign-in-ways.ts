@@ -1,4 +1,4 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 
 import type { Provider } from "@/hooks/use-identity-providers";
 

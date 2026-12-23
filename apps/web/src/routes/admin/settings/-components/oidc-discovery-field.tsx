@@ -1,11 +1,11 @@
-import { IconLoader2 } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   Field,
   FieldDescription,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
+import { IconLoader2 } from "@tabler/icons-react";
 import { useState } from "react";
 
 import type { ReadResult } from "@/lib/admin/oidc-discovery";

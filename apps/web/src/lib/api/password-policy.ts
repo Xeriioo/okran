@@ -5,7 +5,7 @@ import * as m from "@/paraglide/messages";
 
 /**
  * Character classes, matching `PasswordPolicy`'s doc comment in
- * `crates/tessera-core/src/password.rs`. Unicode, not ASCII, so a password in
+ * `crates/okran-core/src/password.rs`. Unicode, not ASCII, so a password in
  * any script is judged the same way the server judges it. A space is not a
  * symbol: counting it would let any passphrase satisfy the rule, and that is
  * not what an operator who turned it on asked for.

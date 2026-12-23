@@ -1,4 +1,4 @@
-import type { FileEntry } from "@tessera/upload";
+import type { FileEntry } from "@okran/upload";
 
 import type { TileMark } from "./file-tile";
 

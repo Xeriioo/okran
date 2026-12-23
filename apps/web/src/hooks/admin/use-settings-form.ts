@@ -1,4 +1,4 @@
-import { useSession } from "@tessera/auth/hooks";
+import { useSession } from "@okran/auth/hooks";
 import { useState } from "react";
 import type { DefaultValues, FieldValues, UseFormProps } from "react-hook-form";
 import { useForm } from "react-hook-form";

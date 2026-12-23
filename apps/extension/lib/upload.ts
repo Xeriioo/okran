@@ -4,7 +4,7 @@
  * `jobs.ts`. Files picked by hand go through the site's own upload page.
  */
 
-import type { ShareSettings, UploadPayload } from "@tessera/upload";
+import type { ShareSettings, UploadPayload } from "@okran/upload";
 
 import { i18n } from "#i18n";
 

@@ -84,7 +84,7 @@ async fn download(app: &TestApp, code: &str) {
         app.send(
             Request::builder()
                 .uri(format!("/s/{code}/download"))
-                .header(header::USER_AGENT, "Tessera-Test/1.0"),
+                .header(header::USER_AGENT, "Okran-Test/1.0"),
             Body::empty(),
         )
         .await,
@@ -294,9 +294,9 @@ async fn events_arrive_signed_and_a_download_says_who() {
     let share = upload(&app, None, "&max_uses=1").await;
     let code = text(&share, "/code");
     download(&app, &code).await;
-    tessera_server::webhook::worker::run_once(&app.state).await;
+    okran_server::webhook::worker::run_once(&app.state).await;
     // The one download used it up, which the next pass notices.
-    tessera_server::webhook::worker::run_once(&app.state).await;
+    okran_server::webhook::worker::run_once(&app.state).await;
 
     let got = bodies(&received);
     let types: Vec<String> = got.iter().map(|(_, body)| text(body, "/type")).collect();
@@ -312,7 +312,7 @@ async fn events_arrive_signed_and_a_download_says_who() {
     );
     assert_eq!(text(body, "/data/files/0/name"), "notes.txt");
     assert_eq!(body.pointer("/data/use_count"), Some(&json!(1)));
-    assert_eq!(text(body, "/data/download/user_agent"), "Tessera-Test/1.0");
+    assert_eq!(text(body, "/data/download/user_agent"), "Okran-Test/1.0");
 
     let raw = received.lock()[1].1.clone();
     let id = header_text(headers, "webhook-id");
@@ -321,7 +321,7 @@ async fn events_arrive_signed_and_a_download_says_who() {
         .unwrap_or_default();
     assert_eq!(
         header_text(headers, "webhook-signature"),
-        tessera_server::webhook::worker::sign(&secret, &id, timestamp, &raw)
+        okran_server::webhook::worker::sign(&secret, &id, timestamp, &raw)
     );
 
     let told = deliveries(&app, "/api/v1/admin/webhooks", &admin, &hook).await;
@@ -331,7 +331,7 @@ async fn events_arrive_signed_and_a_download_says_who() {
     );
 
     // Announced once, not on every pass.
-    tessera_server::webhook::worker::run_once(&app.state).await;
+    okran_server::webhook::worker::run_once(&app.state).await;
     assert_eq!(bodies(&received).len(), 3);
 }
 
@@ -380,9 +380,9 @@ async fn a_failed_event_is_tried_again_later() {
     )
     .await;
     upload(&app, None, "").await;
-    tessera_server::webhook::worker::run_once(&app.state).await;
+    okran_server::webhook::worker::run_once(&app.state).await;
     // Not due again yet.
-    tessera_server::webhook::worker::run_once(&app.state).await;
+    okran_server::webhook::worker::run_once(&app.state).await;
 
     assert_eq!(bodies(&received).len(), 1);
     let told = deliveries(&app, "/api/v1/admin/webhooks", &admin, &hook).await;
@@ -413,7 +413,7 @@ async fn a_discord_webhook_gets_a_message() {
     )
     .await;
     let share = upload(&app, None, "").await;
-    tessera_server::webhook::worker::run_once(&app.state).await;
+    okran_server::webhook::worker::run_once(&app.state).await;
 
     let got = bodies(&received);
     let (_, body) = &got[0];

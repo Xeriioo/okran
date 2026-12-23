@@ -2,19 +2,19 @@
 
 The tests are in this directory, configured in `apps/web/playwright.config.ts`. The approach follows [nelsonlaidev/nelsonlai.dev][ref], but this project is a Rust backend with SQLite, so a few parts cannot be copied as they are; they are marked below.
 
-The suite needs a backend with a known admin password and end-to-end encryption switched on (it is off by default). The simplest is a throwaway one on its own port, with vite's proxy pointed at it through `TESSERA_API_ORIGIN`, so the backend you work with is left alone:
+The suite needs a backend with a known admin password and end-to-end encryption switched on (it is off by default). The simplest is a throwaway one on its own port, with vite's proxy pointed at it through `OKRAN_API_ORIGIN`, so the backend you work with is left alone:
 
 ```bash
-cargo build -p tessera-server      # a debug build is enough
-TESSERA_SERVER__PORT=8788 TESSERA_SERVER__DATA_DIR=/tmp/tessera-e2e \
-  TESSERA_DATABASE__URL=sqlite:///tmp/tessera-e2e/tessera.db \
-  TESSERA_AUTH__ADMIN_PASSWORD='E2e-Tessera-9vQx-Lm4p' \
-  TESSERA_FEATURES__ENCRYPTION=true target/debug/tessera-server &
-TESSERA_API_ORIGIN=http://127.0.0.1:8788 E2E_ADMIN_PASSWORD='E2e-Tessera-9vQx-Lm4p' \
+cargo build -p okran-server      # a debug build is enough
+OKRAN_SERVER__PORT=8788 OKRAN_SERVER__DATA_DIR=/tmp/okran-e2e \
+  OKRAN_DATABASE__URL=sqlite:///tmp/okran-e2e/tessera.db \
+  OKRAN_AUTH__ADMIN_PASSWORD='E2e-Okran-9vQx-Lm4p' \
+  OKRAN_FEATURES__ENCRYPTION=true target/debug/okran-server &
+OKRAN_API_ORIGIN=http://127.0.0.1:8788 E2E_ADMIN_PASSWORD='E2e-Okran-9vQx-Lm4p' \
   pnpm --filter web test:e2e       # Playwright starts vite dev (:3001), or reuses one already running
 ```
 
-`E2E_ADMIN_PASSWORD` must match `TESSERA_AUTH__ADMIN_PASSWORD`; without it the setup project fails with a message saying so. `E2E_ADMIN_USERNAME` defaults to `admin`, the server's default. A configured admin password is not marked "must change", which a generated one would be. The password has to pass the instance's password policy, so do not shorten it to something weak.
+`E2E_ADMIN_PASSWORD` must match `OKRAN_AUTH__ADMIN_PASSWORD`; without it the setup project fails with a message saying so. `E2E_ADMIN_USERNAME` defaults to `admin`, the server's default. A configured admin password is not marked "must change", which a generated one would be. The password has to pass the instance's password policy, so do not shorten it to something weak.
 
 CI runs these in the `e2e` job of `.github/workflows/web.yml` on GitHub-hosted runners, whenever `web` is affected. It starts the backend with the same admin password and encryption switch as above.
 
@@ -63,7 +63,7 @@ Signed-in tests go in a `test.describe(..., { tag: "@authenticated" }, ...)` blo
 
 - Make a request link, answer it from a browser with no session, and find the file under that link as new, and not in My shares
 
-`encrypted-share.spec.ts`, anonymous (needs `TESSERA_FEATURES__ENCRYPTION=true`):
+`encrypted-share.spec.ts`, anonymous (needs `OKRAN_FEATURES__ENCRYPTION=true`):
 
 - A link-keyed snippet: the result URL carries the key after `#`, no request body sent to `/api/` contains the plaintext, the full link opens it, `?lines=1` marks a line and leaves the key alone, and the link without the fragment shows "This link is incomplete"
 - A password-keyed snippet: no request body contains the plaintext or the password, a wrong password is refused, the right one opens it

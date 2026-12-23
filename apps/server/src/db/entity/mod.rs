@@ -1,6 +1,6 @@
 //! SeaORM entities: the shape of each table.
 //!
-//! Entities live here, not in `tessera-core`, because they carry SeaORM's
+//! Entities live here, not in `okran-core`, because they carry SeaORM's
 //! derives, and letting that crate depend on an ORM would dissolve the boundary
 //! the workspace split exists to enforce.
 //!

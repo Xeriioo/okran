@@ -321,7 +321,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("a temp dir");
         std::fs::write(dir.path().join(".gitignore"), "target/\n").expect("a file");
         std::fs::create_dir_all(dir.path().join("target").join("debug")).expect("folders");
-        std::fs::write(dir.path().join("target").join("debug").join("tess"), "").expect("a file");
+        std::fs::write(dir.path().join("target").join("debug").join("okran"), "").expect("a file");
         std::fs::write(dir.path().join("Cargo.toml"), "").expect("a file");
         std::fs::write(dir.path().join(".env"), "").expect("a file");
         let finder = finished(dir.path(), false);

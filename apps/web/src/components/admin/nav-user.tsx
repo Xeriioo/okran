@@ -1,12 +1,4 @@
-import {
-  IconHome,
-  IconLanguage,
-  IconLogout,
-  IconSelector,
-  IconUserCircle,
-} from "@tabler/icons-react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useLogout, useSession } from "@tessera/auth/hooks";
+import { useLogout, useSession } from "@okran/auth/hooks";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,14 +12,22 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@tessera/ui/components/dropdown-menu";
+} from "@okran/ui/components/dropdown-menu";
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@tessera/ui/components/sidebar";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/sidebar";
+import { cn } from "@okran/ui/lib/utils";
+import {
+  IconHome,
+  IconLanguage,
+  IconLogout,
+  IconSelector,
+  IconUserCircle,
+} from "@tabler/icons-react";
+import { Link, useNavigate } from "@tanstack/react-router";
 
 import { accountRoleLabel, isUnassigned } from "@/lib/admin/permissions";
 import { LOCALE_LABELS, getLocale, setLocale } from "@/lib/locale";

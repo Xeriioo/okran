@@ -3,10 +3,10 @@
 //! Same shape as [`password_reset`](super::password_reset), plus the address
 //! the link was sent to: the only address a link can prove.
 
+use okran_core::{EmailAddress, EmailVerificationId, UserId};
 use sea_orm::{
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, QueryFilter as _, Set, sea_query::Expr,
 };
-use tessera_core::{EmailAddress, EmailVerificationId, UserId};
 use time::OffsetDateTime;
 
 use crate::{

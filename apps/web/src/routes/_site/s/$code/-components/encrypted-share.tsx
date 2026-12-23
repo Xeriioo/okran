@@ -1,9 +1,9 @@
+import type { components } from "@okran/api/schema";
+import { ShareKey, openBytes, ready } from "@okran/crypto";
+import { toast } from "@okran/ui/components/toast";
+import { formatBytes } from "@okran/ui/lib/format";
+import { languageExtension, languageLabel } from "@okran/upload/languages";
 import { useQuery } from "@tanstack/react-query";
-import type { components } from "@tessera/api/schema";
-import { ShareKey, openBytes, ready } from "@tessera/crypto";
-import { toast } from "@tessera/ui/components/toast";
-import { formatBytes } from "@tessera/ui/lib/format";
-import { languageExtension, languageLabel } from "@tessera/upload/languages";
 import { Eye } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 

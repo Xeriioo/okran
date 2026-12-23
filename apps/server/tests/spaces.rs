@@ -14,8 +14,8 @@ use common::{
     TestApp, body_string, expect_status,
     sharing::{JPEG, WEBP, answer, answer_json, call, refused, register, text},
 };
+use okran_server::state::ServiceStatus;
 use serde_json::{Value, json};
-use tessera_server::state::ServiceStatus;
 
 const EMPTY: &str = "";
 

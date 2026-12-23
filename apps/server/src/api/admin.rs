@@ -28,9 +28,9 @@
 )]
 
 use axum::{Json, extract::State, http::StatusCode};
+use okran_core::{AccountState, InviteId, Permission, PermissionSet, RoleId, ShareId, UserId};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tessera_core::{AccountState, InviteId, Permission, PermissionSet, RoleId, ShareId, UserId};
 use time::OffsetDateTime;
 use utoipa::{IntoParams, ToSchema};
 
@@ -1688,7 +1688,7 @@ impl AdminShareResponse {
     fn build(
         share: &Share,
         content: &Content,
-        owners: &std::collections::HashMap<tessera_core::UserId, tessera_core::Username>,
+        owners: &std::collections::HashMap<okran_core::UserId, okran_core::Username>,
         now: OffsetDateTime,
         retention: time::Duration,
     ) -> Self {

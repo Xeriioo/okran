@@ -1,10 +1,5 @@
-import {
-  IconDeviceDesktop,
-  IconDeviceMobile,
-  IconTerminal2,
-} from "@tabler/icons-react";
-import { Badge } from "@tessera/ui/components/badge";
-import { Button } from "@tessera/ui/components/button";
+import { Badge } from "@okran/ui/components/badge";
+import { Button } from "@okran/ui/components/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -12,7 +7,12 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
+} from "@okran/ui/components/responsive-dialog";
+import {
+  IconDeviceDesktop,
+  IconDeviceMobile,
+  IconTerminal2,
+} from "@tabler/icons-react";
 import type * as React from "react";
 import { useState } from "react";
 
@@ -50,7 +50,7 @@ function endedReasonLabel(reason: string): string {
 function DeviceIcon({ userAgent }: { userAgent: string | null | undefined }) {
   const parsed = parseUserAgent(userAgent);
 
-  if (parsed?.browser === "curl" || parsed?.browser === "Tessera CLI") {
+  if (parsed?.browser === "curl" || parsed?.browser === "Okran CLI") {
     return <IconTerminal2 size={18} />;
   }
   if (parsed?.os === "iOS" || parsed?.os === "Android") {

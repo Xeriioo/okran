@@ -1,5 +1,5 @@
+import { cn } from "@okran/ui/lib/utils";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 import { DayPicker } from "react-day-picker";
 
 function Calendar({

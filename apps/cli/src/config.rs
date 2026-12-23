@@ -1,8 +1,8 @@
-//! The config file `tess login` writes: which instance, and the token for it,
+//! The config file `okran login` writes: which instance, and the token for it,
 //! and how the full-screen view should behave, which a person writes by hand.
 //!
-//! TOML, at `$XDG_CONFIG_HOME/tessera/config.toml`, which is
-//! `~/.config/tessera/config.toml` unless set otherwise, on macOS too, and the
+//! TOML, at `$XDG_CONFIG_HOME/okran/config.toml`, which is
+//! `~/.config/okran/config.toml` unless set otherwise, on macOS too, and the
 //! roaming application data directory on Windows.
 //!
 //! The file holds a credential, so it is written readable by its owner only.
@@ -172,7 +172,31 @@ pub fn default_path() -> Result<PathBuf> {
         path: PathBuf::from("config.toml"),
         message: format!("no directory to keep it in: {error}"),
     })?;
-    Ok(strategy.config_dir().join("tessera").join("config.toml"))
+    Ok(own_dir(&strategy.config_dir()).join("config.toml"))
+}
+
+/// This program's directory under `base`. One made while the project was
+/// called Tessera goes on being used until there is one by the new name, so
+/// that nobody has to sign in again.
+pub(crate) fn own_dir(base: &Path) -> PathBuf {
+    let (own, former) = (base.join("okran"), base.join("tessera"));
+    if !own.exists() && former.exists() {
+        former
+    } else {
+        own
+    }
+}
+
+/// The name to read an environment variable by: `former`, what it was called
+/// while the project was named Tessera, when only that one is set.
+#[must_use]
+pub fn env_name(name: &'static str, former: &'static str) -> &'static str {
+    let set = |name| std::env::var_os(name).is_some();
+    if !set(name) && set(former) {
+        former
+    } else {
+        name
+    }
 }
 
 /// Reads the file at `path`. A file that does not exist is an empty config.
@@ -270,9 +294,20 @@ mod tests {
     }
 
     #[test]
+    fn the_former_directory_is_used_until_there_is_a_new_one() {
+        let base = tempfile::tempdir().expect("a temp dir");
+        let (own, former) = (base.path().join("okran"), base.path().join("tessera"));
+        assert_eq!(own_dir(base.path()), own);
+        std::fs::create_dir(&former).expect("made");
+        assert_eq!(own_dir(base.path()), former);
+        std::fs::create_dir(&own).expect("made");
+        assert_eq!(own_dir(base.path()), own);
+    }
+
+    #[test]
     fn what_is_saved_loads_back() {
         let dir = tempfile::tempdir().expect("a temp dir");
-        let path = dir.path().join("tessera").join("config.toml");
+        let path = dir.path().join("okran").join("config.toml");
         let config = Config {
             server: Some(url("https://share.example")),
             token: Some("tsk_secret".to_owned()),

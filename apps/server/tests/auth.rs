@@ -16,7 +16,7 @@ use common::{
     Auth, TestApp, account_lifecycle, body_json, expect_status, force_password_change,
     session_cookie,
 };
-use tessera_server::{config::RegistrationPolicy, db::repository::role::RoleFields};
+use okran_server::{config::RegistrationPolicy, db::repository::role::RoleFields};
 
 /// Password used wherever the value itself does not matter.
 const PASSWORD: &str = "a perfectly adequate passphrase";
@@ -576,7 +576,7 @@ async fn the_bootstrapped_administrator_can_sign_in() {
     })
     .await;
 
-    tessera_server::auth::bootstrap::ensure_admin(
+    okran_server::auth::bootstrap::ensure_admin(
         &app.state.users,
         &app.state.roles,
         &app.state.config().auth,
@@ -623,7 +623,7 @@ async fn the_bootstrapped_administrator_can_sign_in() {
 #[tokio::test]
 async fn a_generated_administrator_password_must_be_changed() {
     let app = TestApp::ready().await;
-    tessera_server::auth::bootstrap::ensure_admin(
+    okran_server::auth::bootstrap::ensure_admin(
         &app.state.users,
         &app.state.roles,
         &app.state.config().auth,
@@ -632,7 +632,7 @@ async fn a_generated_administrator_password_must_be_changed() {
     .expect("bootstrap");
 
     // Running again must not create a second administrator or reset the first.
-    tessera_server::auth::bootstrap::ensure_admin(
+    okran_server::auth::bootstrap::ensure_admin(
         &app.state.users,
         &app.state.roles,
         &app.state.config().auth,
@@ -640,7 +640,7 @@ async fn a_generated_administrator_password_must_be_changed() {
     .await
     .expect("idempotent");
 
-    let name = tessera_core::Username::parse_privileged("admin").expect("a valid name");
+    let name = okran_core::Username::parse_privileged("admin").expect("a valid name");
     let admin = app
         .state
         .users
@@ -653,9 +653,9 @@ async fn a_generated_administrator_password_must_be_changed() {
     // decides whether an account administers the instance is `roles:write`.
     let roles = app.state.roles.of_user(admin.id).await.expect("roles");
     assert!(
-        roles.iter().any(|role| role
-            .permissions
-            .allows(tessera_core::Permission::RolesWrite)),
+        roles
+            .iter()
+            .any(|role| role.permissions.allows(okran_core::Permission::RolesWrite)),
         "the bootstrapped administrator should hold the keys"
     );
     assert!(
@@ -675,7 +675,7 @@ async fn an_account_owing_a_password_change_can_only_fix_itself() {
         config.auth.admin_password = PASSWORD.to_owned();
     })
     .await;
-    tessera_server::auth::bootstrap::ensure_admin(
+    okran_server::auth::bootstrap::ensure_admin(
         &app.state.users,
         &app.state.roles,
         &app.state.config().auth,
@@ -827,8 +827,8 @@ async fn the_sweep_removes_sessions_older_than_the_history_window() {
 async fn app_with_mail() -> TestApp {
     TestApp::with_config(|config| {
         "smtp.invalid".clone_into(&mut config.mail.host);
-        "tessera@example.com".clone_into(&mut config.mail.from);
-        "https://tessera.example.com".clone_into(&mut config.mail.public_url);
+        "okran@example.com".clone_into(&mut config.mail.from);
+        "https://okran.example.com".clone_into(&mut config.mail.public_url);
     })
     .await
 }
@@ -1014,7 +1014,7 @@ async fn a_link_sets_the_password_once_and_ends_every_session() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("member").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("member").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -1077,7 +1077,7 @@ async fn a_rejected_password_does_not_burn_the_link() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("member").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("member").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -1112,7 +1112,7 @@ async fn using_one_link_invalidates_the_others() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("member").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("member").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -1152,7 +1152,7 @@ async fn an_expired_link_is_refused() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("member").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("member").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -1220,8 +1220,8 @@ async fn confirm_registration(app: &TestApp, token: &str) -> axum::response::Res
 async fn wait_for_pending(
     app: &TestApp,
     email: &str,
-) -> tessera_server::db::repository::pending_registration::PendingRegistration {
-    let address = tessera_core::EmailAddress::parse(email).expect("an address");
+) -> okran_server::db::repository::pending_registration::PendingRegistration {
+    let address = okran_core::EmailAddress::parse(email).expect("an address");
     for _ in 0..600 {
         if let Some(pending) = app
             .state
@@ -1264,7 +1264,7 @@ async fn register_verified(app: &TestApp, username: &str) -> String {
         .state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
+            okran_server::db::repository::pending_registration::Waiting {
                 username: &pending.username,
                 email: &pending.email,
                 password_hash: pending.password_hash.clone(),
@@ -1382,7 +1382,7 @@ async fn nothing_exists_until_the_link_is_followed() {
     assert!(
         app.state
             .users
-            .find_by_username(&tessera_core::Username::parse("member").expect("a name"))
+            .find_by_username(&okran_core::Username::parse("member").expect("a name"))
             .await
             .expect("query")
             .is_none(),
@@ -1420,16 +1420,16 @@ async fn the_link_creates_a_verified_account_and_signs_it_in() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("member").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("member").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
     assert!(user.email_verified_at.is_some(), "it was just confirmed");
     let roles = app.state.roles.of_user(user.id).await.expect("roles");
     assert!(
-        roles.iter().any(|role| role
-            .permissions
-            .allows(tessera_core::Permission::RolesWrite)),
+        roles
+            .iter()
+            .any(|role| role.permissions.allows(okran_core::Permission::RolesWrite)),
         "the first account to exist administers it"
     );
 
@@ -1459,10 +1459,9 @@ async fn an_unusable_registration_link_says_only_that() {
         .state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
-                username: &tessera_core::Username::parse("member").expect("a name"),
-                email: &tessera_core::EmailAddress::parse("member@example.com")
-                    .expect("an address"),
+            okran_server::db::repository::pending_registration::Waiting {
+                username: &okran_core::Username::parse("member").expect("a name"),
+                email: &okran_core::EmailAddress::parse("member@example.com").expect("an address"),
                 password_hash: "not a real hash".to_owned(),
                 invite_id: None,
             },
@@ -1489,17 +1488,16 @@ async fn a_registration_link_works_once() {
         .state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
-                username: &tessera_core::Username::parse("member").expect("a name"),
-                email: &tessera_core::EmailAddress::parse("member@example.com")
-                    .expect("an address"),
-                password_hash: tessera_server::auth::password::hash(
-                    tessera_core::Password::parse(
+            okran_server::db::repository::pending_registration::Waiting {
+                username: &okran_core::Username::parse("member").expect("a name"),
+                email: &okran_core::EmailAddress::parse("member@example.com").expect("an address"),
+                password_hash: okran_server::auth::password::hash(
+                    okran_core::Password::parse(
                         PASSWORD.to_owned(),
-                        tessera_core::PasswordPolicy::default(),
+                        okran_core::PasswordPolicy::default(),
                     )
                     .expect("a password"),
-                    tessera_server::config::HashingConfig::default(),
+                    okran_server::config::HashingConfig::default(),
                 )
                 .await
                 .expect("hash"),
@@ -1528,15 +1526,15 @@ async fn a_registration_link_works_once() {
 async fn asking_again_replaces_the_earlier_link() {
     let app = app_with_mail().await;
     let now = time::OffsetDateTime::now_utc();
-    let address = tessera_core::EmailAddress::parse("member@example.com").expect("an address");
-    let name = tessera_core::Username::parse("member").expect("a name");
+    let address = okran_core::EmailAddress::parse("member@example.com").expect("an address");
+    let name = okran_core::Username::parse("member").expect("a name");
     let expires = now.saturating_add(time::Duration::hours(24));
 
     let first = app
         .state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
+            okran_server::db::repository::pending_registration::Waiting {
                 username: &name,
                 email: &address,
                 password_hash: "first".to_owned(),
@@ -1551,7 +1549,7 @@ async fn asking_again_replaces_the_earlier_link() {
         .state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
+            okran_server::db::repository::pending_registration::Waiting {
                 username: &name,
                 email: &address,
                 password_hash: "second".to_owned(),
@@ -1586,9 +1584,9 @@ async fn a_name_taken_while_waiting_is_refused_at_confirmation() {
         .state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
-                username: &tessera_core::Username::parse("member").expect("a name"),
-                email: &tessera_core::EmailAddress::parse("first@example.com").expect("an address"),
+            okran_server::db::repository::pending_registration::Waiting {
+                username: &okran_core::Username::parse("member").expect("a name"),
+                email: &okran_core::EmailAddress::parse("first@example.com").expect("an address"),
                 password_hash: "a hash".to_owned(),
                 invite_id: None,
             },
@@ -1622,10 +1620,9 @@ async fn an_address_that_gained_an_account_while_waiting_is_refused() {
         .state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
-                username: &tessera_core::Username::parse("second").expect("a name"),
-                email: &tessera_core::EmailAddress::parse("member@example.com")
-                    .expect("an address"),
+            okran_server::db::repository::pending_registration::Waiting {
+                username: &okran_core::Username::parse("second").expect("a name"),
+                email: &okran_core::EmailAddress::parse("member@example.com").expect("an address"),
                 password_hash: "a hash".to_owned(),
                 invite_id: None,
             },
@@ -1687,8 +1684,8 @@ async fn capabilities_says_whether_registration_waits_on_the_address() {
 async fn closed_registration_sends_nothing() {
     let app = TestApp::with_config(|config| {
         "smtp.invalid".clone_into(&mut config.mail.host);
-        "tessera@example.com".clone_into(&mut config.mail.from);
-        "https://tessera.example.com".clone_into(&mut config.mail.public_url);
+        "okran@example.com".clone_into(&mut config.mail.from);
+        "https://okran.example.com".clone_into(&mut config.mail.public_url);
         config.auth.registration = RegistrationPolicy::Closed;
     })
     .await;
@@ -1708,10 +1705,9 @@ async fn abandoned_registrations_are_swept() {
     app.state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
-                username: &tessera_core::Username::parse("member").expect("a name"),
-                email: &tessera_core::EmailAddress::parse("member@example.com")
-                    .expect("an address"),
+            okran_server::db::repository::pending_registration::Waiting {
+                username: &okran_core::Username::parse("member").expect("a name"),
+                email: &okran_core::EmailAddress::parse("member@example.com").expect("an address"),
                 password_hash: "a hash".to_owned(),
                 invite_id: None,
             },
@@ -1791,8 +1787,8 @@ async fn spelling_an_address_differently_does_not_buy_more_reset_messages() {
 async fn closing_registration_stops_links_that_were_already_sent() {
     let app = TestApp::with_config(|config| {
         "smtp.invalid".clone_into(&mut config.mail.host);
-        "tessera@example.com".clone_into(&mut config.mail.from);
-        "https://tessera.example.com".clone_into(&mut config.mail.public_url);
+        "okran@example.com".clone_into(&mut config.mail.from);
+        "https://okran.example.com".clone_into(&mut config.mail.public_url);
         // The link went out while registration was open; this is the instance
         // as it stands when it is opened.
         config.auth.registration = RegistrationPolicy::Closed;
@@ -1804,10 +1800,9 @@ async fn closing_registration_stops_links_that_were_already_sent() {
         .state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
-                username: &tessera_core::Username::parse("member").expect("a name"),
-                email: &tessera_core::EmailAddress::parse("member@example.com")
-                    .expect("an address"),
+            okran_server::db::repository::pending_registration::Waiting {
+                username: &okran_core::Username::parse("member").expect("a name"),
+                email: &okran_core::EmailAddress::parse("member@example.com").expect("an address"),
                 password_hash: "a hash".to_owned(),
                 invite_id: None,
             },
@@ -1824,7 +1819,7 @@ async fn closing_registration_stops_links_that_were_already_sent() {
     assert!(
         app.state
             .users
-            .find_by_username(&tessera_core::Username::parse("member").expect("a name"))
+            .find_by_username(&okran_core::Username::parse("member").expect("a name"))
             .await
             .expect("query")
             .is_none(),
@@ -1839,7 +1834,7 @@ async fn closing_registration_stops_links_that_were_already_sent() {
 async fn two_links_racing_for_one_name_do_not_produce_a_server_error() {
     let app = app_with_mail().await;
     let now = time::OffsetDateTime::now_utc();
-    let name = tessera_core::Username::parse("contested").expect("a name");
+    let name = okran_core::Username::parse("contested").expect("a name");
     let expires = now.saturating_add(time::Duration::hours(24));
 
     let mut tokens = Vec::new();
@@ -1848,9 +1843,9 @@ async fn two_links_racing_for_one_name_do_not_produce_a_server_error() {
             .state
             .pending
             .start(
-                tessera_server::db::repository::pending_registration::Waiting {
+                okran_server::db::repository::pending_registration::Waiting {
                     username: &name,
-                    email: &tessera_core::EmailAddress::parse(address).expect("an address"),
+                    email: &okran_core::EmailAddress::parse(address).expect("an address"),
                     password_hash: "a hash".to_owned(),
                     invite_id: None,
                 },
@@ -1886,11 +1881,11 @@ async fn two_links_racing_for_one_name_do_not_produce_a_server_error() {
 async fn session_behind(
     app: &TestApp,
     cookie: &str,
-) -> tessera_server::db::repository::session::Session {
+) -> okran_server::db::repository::session::Session {
     let value = cookie.split_once('=').expect("a name=value pair").1;
     app.state
         .sessions
-        .find_by_secret(&tessera_server::auth::secret::Secret::from_client(
+        .find_by_secret(&okran_server::auth::secret::Secret::from_client(
             value.to_owned(),
         ))
         .await
@@ -1903,13 +1898,10 @@ async fn session_behind(
     clippy::expect_used,
     reason = "test fixture; a panic is how it reports"
 )]
-async fn account_named(
-    app: &TestApp,
-    username: &str,
-) -> tessera_server::db::repository::user::User {
+async fn account_named(app: &TestApp, username: &str) -> okran_server::db::repository::user::User {
     app.state
         .users
-        .find_by_username(&tessera_core::Username::parse(username).expect("a name"))
+        .find_by_username(&okran_core::Username::parse(username).expect("a name"))
         .await
         .expect("query")
         .expect("the account")
@@ -2066,7 +2058,7 @@ async fn presenting_a_session_that_is_over_does_not_erase_it() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("member").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("member").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -2078,7 +2070,7 @@ async fn presenting_a_session_that_is_over_does_not_erase_it() {
         .end_all_for_user(
             user.id,
             None,
-            tessera_server::db::repository::session::SessionEnding::Revoked,
+            okran_server::db::repository::session::SessionEnding::Revoked,
             now,
         )
         .await
@@ -2102,7 +2094,7 @@ async fn presenting_a_session_that_is_over_does_not_erase_it() {
     assert_eq!(rows.len(), 1, "the login must still be on the list");
     assert_eq!(
         rows[0].ended_reason,
-        Some(tessera_server::db::repository::session::SessionEnding::Revoked)
+        Some(okran_server::db::repository::session::SessionEnding::Revoked)
     );
 }
 
@@ -2132,7 +2124,7 @@ async fn revoking_reaches_only_your_own_sessions() {
             .revoke(theirs[0].id, owner.id, now)
             .await
             .expect("revoke"),
-        tessera_server::db::repository::session::Revocation::NotYours,
+        okran_server::db::repository::session::Revocation::NotYours,
         "the owner must not be able to end a stranger's session"
     );
 
@@ -2171,7 +2163,7 @@ async fn revoking_something_already_over_does_nothing() {
             .revoke(mine[0].id, member.id, now)
             .await
             .expect("revoke"),
-        tessera_server::db::repository::session::Revocation::Ended
+        okran_server::db::repository::session::Revocation::Ended
     );
     assert_eq!(
         app.state
@@ -2179,7 +2171,7 @@ async fn revoking_something_already_over_does_nothing() {
             .revoke(mine[0].id, member.id, now + time::Duration::minutes(5))
             .await
             .expect("revoke"),
-        tessera_server::db::repository::session::Revocation::AlreadyOver,
+        okran_server::db::repository::session::Revocation::AlreadyOver,
         "a second attempt must be told it is already over, and must not write"
     );
 
@@ -2213,7 +2205,7 @@ async fn ending_the_others_spares_the_one_you_name() {
         .end_all_for_user(
             member.id,
             Some(kept_id),
-            tessera_server::db::repository::session::SessionEnding::Revoked,
+            okran_server::db::repository::session::SessionEnding::Revoked,
             now,
         )
         .await
@@ -2361,7 +2353,7 @@ async fn ending_a_session_that_is_not_yours_says_only_that() {
 
     for target in [
         theirs_id.to_string(),
-        tessera_core::SessionId::generate().to_string(),
+        okran_core::SessionId::generate().to_string(),
         "not-an-identifier".to_owned(),
     ] {
         assert_eq!(
@@ -2643,8 +2635,8 @@ async fn a_closed_instance_refuses_even_a_real_code() {
 async fn filling_in_the_form_does_not_spend_a_place() {
     let app = TestApp::with_config(|config| {
         "smtp.invalid".clone_into(&mut config.mail.host);
-        "tessera@example.com".clone_into(&mut config.mail.from);
-        "https://tessera.example.com".clone_into(&mut config.mail.public_url);
+        "okran@example.com".clone_into(&mut config.mail.from);
+        "https://okran.example.com".clone_into(&mut config.mail.public_url);
         config.auth.registration = RegistrationPolicy::Invite;
     })
     .await;
@@ -2671,8 +2663,8 @@ async fn filling_in_the_form_does_not_spend_a_place() {
 async fn following_the_link_spends_the_place() {
     let app = TestApp::with_config(|config| {
         "smtp.invalid".clone_into(&mut config.mail.host);
-        "tessera@example.com".clone_into(&mut config.mail.from);
-        "https://tessera.example.com".clone_into(&mut config.mail.public_url);
+        "okran@example.com".clone_into(&mut config.mail.from);
+        "https://okran.example.com".clone_into(&mut config.mail.public_url);
         config.auth.registration = RegistrationPolicy::Invite;
     })
     .await;
@@ -2693,7 +2685,7 @@ async fn following_the_link_spends_the_place() {
         .state
         .pending
         .start(
-            tessera_server::db::repository::pending_registration::Waiting {
+            okran_server::db::repository::pending_registration::Waiting {
                 username: &pending.username,
                 email: &pending.email,
                 password_hash: pending.password_hash.clone(),
@@ -2822,7 +2814,7 @@ async fn demoting_an_owner_narrows_the_tokens_they_already_hold() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("first").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("first").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -2835,9 +2827,7 @@ async fn demoting_an_owner_narrows_the_tokens_they_already_hold() {
                 description: None,
                 quota_bytes: None,
                 max_file_bytes: None,
-                permissions: &[tessera_core::Permission::TokensManage]
-                    .into_iter()
-                    .collect(),
+                permissions: &[okran_core::Permission::TokensManage].into_iter().collect(),
             },
             time::OffsetDateTime::now_utc(),
         )
@@ -2870,7 +2860,7 @@ async fn moving_the_address_clears_the_verification() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("alice").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("alice").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -2918,7 +2908,7 @@ async fn a_rename_does_not_cost_the_verification() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("alice").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("alice").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -3124,11 +3114,11 @@ async fn a_rename_cannot_take_a_tombstone_that_is_not_yours() {
     let victim = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("first").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("first").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
-    let (their_tombstone, _) = tessera_core::tombstone(victim.id);
+    let (their_tombstone, _) = okran_core::tombstone(victim.id);
 
     let refused = app
         .json(
@@ -3168,11 +3158,11 @@ async fn registration_cannot_take_a_tombstone_either() {
     let victim = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("first").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("first").expect("a name"))
         .await
         .expect("query")
         .expect("the account");
-    let (their_name, their_email) = tessera_core::tombstone(victim.id);
+    let (their_name, their_email) = okran_core::tombstone(victim.id);
 
     assert_eq!(
         app.json(
@@ -3215,15 +3205,15 @@ async fn registration_cannot_take_a_tombstone_either() {
 #[tokio::test]
 async fn an_account_can_have_no_password() {
     let app = TestApp::ready().await;
-    let user = tessera_server::db::repository::user::User {
-        id: tessera_core::UserId::generate(),
-        username: tessera_core::Username::parse("provider-only").expect("a name"),
-        email: tessera_core::EmailAddress::parse("provider-only@example.com").expect("mail"),
+    let user = okran_server::db::repository::user::User {
+        id: okran_core::UserId::generate(),
+        username: okran_core::Username::parse("provider-only").expect("a name"),
+        email: okran_core::EmailAddress::parse("provider-only@example.com").expect("mail"),
         role_id: None,
         quota_bytes: None,
         max_file_bytes: None,
         must_change_password: false,
-        state: tessera_core::AccountState::Active,
+        state: okran_core::AccountState::Active,
         deleted_at: None,
         deleted_by: None,
         email_verified_at: None,
@@ -3259,15 +3249,15 @@ async fn an_account_can_have_no_password() {
 #[tokio::test]
 async fn an_account_with_no_password_cannot_be_told_apart_by_timing() {
     let app = TestApp::ready().await;
-    let user = tessera_server::db::repository::user::User {
-        id: tessera_core::UserId::generate(),
-        username: tessera_core::Username::parse("provider-only").expect("a name"),
-        email: tessera_core::EmailAddress::parse("provider-only@example.com").expect("mail"),
+    let user = okran_server::db::repository::user::User {
+        id: okran_core::UserId::generate(),
+        username: okran_core::Username::parse("provider-only").expect("a name"),
+        email: okran_core::EmailAddress::parse("provider-only@example.com").expect("mail"),
         role_id: None,
         quota_bytes: None,
         max_file_bytes: None,
         must_change_password: false,
-        state: tessera_core::AccountState::Active,
+        state: okran_core::AccountState::Active,
         deleted_at: None,
         deleted_by: None,
         email_verified_at: None,
@@ -3363,7 +3353,7 @@ async fn verification_link(app: &TestApp, username: &str, email: &str) -> String
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse(username).expect("a name"))
+        .find_by_username(&okran_core::Username::parse(username).expect("a name"))
         .await
         .expect("query")
         .expect("the account");
@@ -3372,7 +3362,7 @@ async fn verification_link(app: &TestApp, username: &str, email: &str) -> String
         .verifications
         .issue(
             user.id,
-            &tessera_core::EmailAddress::parse(email).expect("an address"),
+            &okran_core::EmailAddress::parse(email).expect("an address"),
             now,
             now.saturating_add(time::Duration::hours(24)),
         )
@@ -3717,7 +3707,7 @@ async fn deleting_an_account_leaves_nothing_of_the_person() {
     let user = app
         .state
         .users
-        .find_by_username(&tessera_core::Username::parse("alice").expect("a name"))
+        .find_by_username(&okran_core::Username::parse("alice").expect("a name"))
         .await
         .expect("query")
         .expect("the account");

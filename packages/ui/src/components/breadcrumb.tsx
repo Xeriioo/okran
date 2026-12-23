@@ -1,7 +1,7 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { cn } from "@okran/ui/lib/utils";
 import { IconChevronRight, IconDots } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 import * as React from "react";
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {

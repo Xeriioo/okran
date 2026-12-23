@@ -1,11 +1,11 @@
 //! Reading and writing one user's own preferences.
 //!
 //! Storage only. Which names are allowed is decided by
-//! [`tessera_core::Appearance`] before a value gets here; this module stores
+//! [`okran_core::Appearance`] before a value gets here; this module stores
 //! whatever that type accepts and returns the same.
 
+use okran_core::{Appearance, UserId};
 use sea_orm::{ActiveValue::Set, DatabaseConnection, EntityTrait as _, sea_query::OnConflict};
-use tessera_core::{Appearance, UserId};
 use time::OffsetDateTime;
 
 use crate::db::entity::user_preference::{self, Entity as UserPreferenceEntity};

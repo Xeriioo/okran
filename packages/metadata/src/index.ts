@@ -2,14 +2,14 @@
  * Removes the metadata from a photo before it is uploaded: where it was taken,
  * the camera, the time, comments.
  *
- * The work is Rust, in `crates/tessera-metadata`, compiled to the WebAssembly
+ * The work is Rust, in `crates/okran-metadata`, compiled to the WebAssembly
  * module in `./wasm` by `scripts/crypto-wasm.sh`. The command line runs the
  * same crate natively, so both remove the same things. What is here only
  * reads a `File` into it and wraps the answer in another.
  *
  * Call {@link ready} once and await it before {@link stripMetadata}.
  */
-import init, { handles, initSync, strip } from "./wasm/tessera_metadata.js";
+import init, { handles, initSync, strip } from "./wasm/okran_metadata.js";
 
 /** Bytes that tell a JPEG, PNG or WebP apart; the crate needs twelve. */
 const HEAD_LENGTH = 12;

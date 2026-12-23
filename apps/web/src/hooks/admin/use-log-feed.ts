@@ -1,5 +1,5 @@
+import { api } from "@okran/api";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@tessera/api";
 import { useEffect, useRef, useState } from "react";
 
 import { adminKeys } from "@/hooks/admin/keys";

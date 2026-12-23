@@ -1,5 +1,5 @@
-import { LANGUAGE_LABELS } from "@tessera/upload/languages";
-import examples from "@tessera/upload/languages/examples.json";
+import { LANGUAGE_LABELS } from "@okran/upload/languages";
+import examples from "@okran/upload/languages/examples.json";
 import { describe, expect, it } from "vite-plus/test";
 
 import { highlighterFor } from "./shiki";

@@ -1,5 +1,5 @@
 /**
- * Making and managing shares, for any client of a Tessera instance: the web
+ * Making and managing shares, for any client of an Okran instance: the web
  * app, served by the instance itself, and the browser extension, which talks
  * to whichever instance its user configured.
  *

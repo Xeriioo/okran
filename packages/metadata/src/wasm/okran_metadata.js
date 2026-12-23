@@ -1,4 +1,4 @@
-/* @ts-self-types="./tessera_metadata.d.ts" */
+/* @ts-self-types="./okran_metadata.d.ts" */
 
 /**
  * Whether `head`, the start of a file, is a format [`strip`] handles.
@@ -63,7 +63,7 @@ function __wbg_get_imports() {
     };
     return {
         __proto__: null,
-        "./tessera_metadata_bg.js": import0,
+        "./okran_metadata_bg.js": import0,
     };
 }
 
@@ -213,7 +213,7 @@ async function __wbg_init_once(module_or_path) {
     }
 
     if (module_or_path === undefined) {
-        module_or_path = new URL('tessera_metadata_bg.wasm', import.meta.url);
+        module_or_path = new URL('okran_metadata_bg.wasm', import.meta.url);
     }
     const imports = __wbg_get_imports();
 

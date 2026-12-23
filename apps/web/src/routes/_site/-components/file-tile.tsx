@@ -1,3 +1,4 @@
+import { cn } from "@okran/ui/lib/utils";
 import {
   IconAlignLeft,
   IconCheck,
@@ -19,7 +20,6 @@ import {
   IconWaveSine,
 } from "@tabler/icons-react";
 import type { Icon } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
 import { DotGlyph } from "@/components/dots/dot-glyph";

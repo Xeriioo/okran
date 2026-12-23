@@ -1,4 +1,4 @@
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 import { motion } from "motion/react";
 
 import { EASE_OUT } from "@/lib/motion";

@@ -19,13 +19,13 @@
 
 use std::collections::HashMap;
 
+use okran_core::{RequestId, RetrievalCode, UserId};
 use sea_orm::{
     ActiveValue::Set,
     ColumnTrait as _, Condition, DatabaseConnection, EntityTrait as _, PaginatorTrait as _,
     QueryFilter as _, QueryOrder as _, QuerySelect as _,
     sea_query::{Expr, ExprTrait as _},
 };
-use tessera_core::{RequestId, RetrievalCode, UserId};
 use time::OffsetDateTime;
 
 use crate::db::{

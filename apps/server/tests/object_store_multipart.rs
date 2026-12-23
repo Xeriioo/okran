@@ -32,15 +32,15 @@ use common::{Auth, TestApp, body_json, body_string, expect_status};
 
 /// Overridable so the suite can point at an existing bucket instead of the
 /// throwaway container the docs describe.
-const DEFAULT_URL: &str = "s3://tessera";
+const DEFAULT_URL: &str = "s3://okran";
 
 fn storage_url() -> String {
-    std::env::var("TESSERA_TEST_STORAGE_URL").unwrap_or_else(|_| DEFAULT_URL.to_owned())
+    std::env::var("OKRAN_TEST_STORAGE_URL").unwrap_or_else(|_| DEFAULT_URL.to_owned())
 }
 
 /// The second bucket, which the split test needs and nothing else here does.
 fn second_url() -> Option<String> {
-    std::env::var("TESSERA_TEST_STORAGE_URL_SECOND").ok()
+    std::env::var("OKRAN_TEST_STORAGE_URL_SECOND").ok()
 }
 
 /// Options both buckets are opened with, from the environment.
@@ -49,7 +49,7 @@ fn second_url() -> Option<String> {
 /// environment themselves. The WebDAV store needs `allow_http=true` and does not
 /// reach this binary at all, but a store added later might.
 fn storage_options() -> std::collections::BTreeMap<String, String> {
-    let Ok(raw) = std::env::var("TESSERA_TEST_STORAGE_OPTIONS") else {
+    let Ok(raw) = std::env::var("OKRAN_TEST_STORAGE_OPTIONS") else {
         return std::collections::BTreeMap::new();
     };
     raw.split(',')
@@ -57,7 +57,7 @@ fn storage_options() -> std::collections::BTreeMap<String, String> {
         .map(|pair| {
             let (key, value) = pair
                 .split_once('=')
-                .expect("TESSERA_TEST_STORAGE_OPTIONS wants key=value pairs");
+                .expect("OKRAN_TEST_STORAGE_OPTIONS wants key=value pairs");
             (key.to_owned(), value.to_owned())
         })
         .collect()
@@ -363,7 +363,7 @@ async fn a_range_request_reads_across_a_part_boundary() {
 #[ignore = "needs an object store; see the module docs"]
 async fn a_file_split_across_two_buckets_survives_the_round_trip() {
     let Some(second) = second_url() else {
-        panic!("TESSERA_TEST_STORAGE_URL_SECOND is not set; see the module docs");
+        panic!("OKRAN_TEST_STORAGE_URL_SECOND is not set; see the module docs");
     };
 
     // Five-mebibyte parts and a ceiling of one part per bucket, so a file of one
@@ -391,7 +391,7 @@ async fn a_file_split_across_two_buckets_survives_the_round_trip() {
     // The second bucket, opened as the server opens them, added under its own
     // name with a matching limit.
     app.state.replace_backends(app.pool_with(
-        tessera_server::db::repository::storage_backend::StorageBackend {
+        okran_server::db::repository::storage_backend::StorageBackend {
             name: "cold".to_owned(),
             url: second.clone(),
             options: storage_options(),
@@ -457,8 +457,8 @@ async fn a_file_split_across_two_buckets_survives_the_round_trip() {
 }
 
 /// Opens one bucket with the suite's options, as a store that can do multipart.
-fn open_bucket(url: &str) -> tessera_server::storage::Stores {
-    tessera_server::storage::build_with_multipart(&tessera_server::storage::Target {
+fn open_bucket(url: &str) -> okran_server::storage::Stores {
+    okran_server::storage::build_with_multipart(&okran_server::storage::Target {
         url: url.to_owned(),
         options: storage_options(),
     })
@@ -761,10 +761,10 @@ fn sample(len: u32) -> Vec<u8> {
         .collect()
 }
 
-async fn stored(app: &TestApp, code: &str) -> tessera_server::db::repository::share::Share {
+async fn stored(app: &TestApp, code: &str) -> okran_server::db::repository::share::Share {
     app.state
         .shares
-        .find_by_code(&tessera_core::RetrievalCode::parse(code).expect("a code"))
+        .find_by_code(&okran_core::RetrievalCode::parse(code).expect("a code"))
         .await
         .expect("a query")
         .expect("the share")
@@ -1040,7 +1040,7 @@ async fn a_split_file_is_listed_and_joined_piece_by_piece() {
         return;
     }
     let Some(second) = second_url() else {
-        panic!("TESSERA_TEST_STORAGE_URL_SECOND is not set; see the module docs");
+        panic!("OKRAN_TEST_STORAGE_URL_SECOND is not set; see the module docs");
     };
 
     // Same shape as the round-trip test above: one part per bucket, and a file
@@ -1064,7 +1064,7 @@ async fn a_split_file_is_listed_and_joined_piece_by_piece() {
     .await;
 
     app.state.replace_backends(app.pool_with(
-        tessera_server::db::repository::storage_backend::StorageBackend {
+        okran_server::db::repository::storage_backend::StorageBackend {
             name: "cold".to_owned(),
             url: second.clone(),
             options: storage_options(),

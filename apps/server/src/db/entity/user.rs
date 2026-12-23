@@ -1,8 +1,8 @@
 //! The `users` table, as SeaORM sees it.
 //!
 //! This is a *storage* shape, not a domain shape. It holds `String`s where the
-//! domain holds [`Username`](tessera_core::Username) and
-//! [`EmailAddress`](tessera_core::EmailAddress), because that is what a column
+//! domain holds [`Username`](okran_core::Username) and
+//! [`EmailAddress`](okran_core::EmailAddress), because that is what a column
 //! is, and because a row read back from a database written by an older version
 //! might not satisfy today's rules.
 //!

@@ -9,9 +9,7 @@
 //! internet before its owner reaches the login page hands administration to a
 //! stranger. So the account is created at start-up, before the listener binds.
 
-use tessera_core::{
-    AccountState, EmailAddress, Password, PasswordPolicy, RoleId, UserId, Username,
-};
+use okran_core::{AccountState, EmailAddress, Password, PasswordPolicy, RoleId, UserId, Username};
 use time::OffsetDateTime;
 
 use crate::{

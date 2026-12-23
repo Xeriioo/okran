@@ -1,8 +1,8 @@
+import { useSession } from "@okran/auth/hooks";
+import { Label } from "@okran/ui/components/label";
+import { Switch } from "@okran/ui/components/switch";
+import { toast } from "@okran/ui/components/toast";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useSession } from "@tessera/auth/hooks";
-import { Label } from "@tessera/ui/components/label";
-import { Switch } from "@tessera/ui/components/switch";
-import { toast } from "@tessera/ui/components/toast";
 import { useState } from "react";
 import * as z from "zod/mini";
 

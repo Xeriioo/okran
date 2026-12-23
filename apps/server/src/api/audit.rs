@@ -22,9 +22,9 @@ use axum::{
     response::{IntoResponse as _, Response},
 };
 use bytes::Bytes;
+use okran_core::{Permission, UserId};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tessera_core::{Permission, UserId};
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use utoipa::{IntoParams, ToSchema};
 
@@ -211,7 +211,7 @@ pub async fn list(
         .cursor
         .as_deref()
         .map(|cursor| {
-            tessera_core::AuditEventId::parse(cursor)
+            okran_core::AuditEventId::parse(cursor)
                 .map(|id| id.to_string())
                 .map_err(|_| invalid("`cursor` is not one this endpoint handed out"))
         })
@@ -320,7 +320,7 @@ pub async fn export(
         .format(&Rfc3339)
         .unwrap_or_default()
         .replace(':', "-");
-    let disposition = format!("attachment; filename=\"tessera-audit-{stamp}.csv\"");
+    let disposition = format!("attachment; filename=\"okran-audit-{stamp}.csv\"");
     let mut response = Body::from_stream(rows).into_response();
     let headers = response.headers_mut();
     headers.insert(

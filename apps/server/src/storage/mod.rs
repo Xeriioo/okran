@@ -362,7 +362,7 @@ pub fn build_with_multipart(target: &Target) -> Result<Stores, StorageError> {
 
     // `parse_url_opts` splits the URL into a store and the path *within* it
     // and hands both back. Dropping the second value silently ignores the
-    // prefix, so `s3://bucket/tessera` would write to the bucket root.
+    // prefix, so `s3://bucket/okran` would write to the bucket root.
     let shared: Arc<dyn ObjectStore> = if prefix.as_ref().is_empty() {
         Arc::from(store)
     } else {
@@ -719,10 +719,10 @@ mod tests {
 
     #[rstest]
     #[case::bare_relative("data/blobs", Some("data/blobs"))]
-    #[case::bare_absolute("/var/lib/tessera/blobs", Some("/var/lib/tessera/blobs"))]
+    #[case::bare_absolute("/var/lib/okran/blobs", Some("/var/lib/okran/blobs"))]
     // Regression: an earlier version trimmed the leading slash and turned this
-    // absolute path into a relative one, quietly writing to ./var/lib/tessera.
-    #[case::file_url_is_absolute("file:///var/lib/tessera", Some("/var/lib/tessera"))]
+    // absolute path into a relative one, quietly writing to ./var/lib/okran.
+    #[case::file_url_is_absolute("file:///var/lib/okran", Some("/var/lib/okran"))]
     #[case::file_url_root_only("file:///", None)]
     #[case::s3("s3://bucket/prefix", None)]
     #[case::gcs("gs://bucket", None)]
@@ -763,7 +763,7 @@ mod tests {
     /// integration test would cover it for real.
     #[tokio::test]
     async fn a_prefixed_url_still_round_trips() {
-        let config = Target::at("memory:///tessera/uploads");
+        let config = Target::at("memory:///okran/uploads");
         let store = build(&config).unwrap();
 
         let key = ObjectPath::from("a.bin");

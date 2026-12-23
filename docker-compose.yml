@@ -1,4 +1,4 @@
-name: tessera
+name: okran
 
 # One service, because that is the whole point — the frontend is embedded in the
 # binary.
@@ -6,17 +6,17 @@ name: tessera
 # `docker compose up` pulls the published image, and builds from this checkout
 # only when the pull fails. `docker compose up --build` always builds; the
 # Dockerfile builds the SPA in its own stage, so nothing has to be built on the
-# host first. Set TESSERA_VERSION to pin a release, e.g. `0.1.0`.
+# host first. Set OKRAN_VERSION to pin a release, e.g. `0.1.0`.
 services:
-  tessera:
-    image: ghcr.io/xeriioo/tessera:${TESSERA_VERSION:-latest}
+  okran:
+    image: ghcr.io/xeriioo/okran:${OKRAN_VERSION:-latest}
     build:
       context: .
       dockerfile: apps/server/Dockerfile
       args:
         # Without this `/health` reports `unknown` — `.git` is not in the build
         # context, so the commit has to be handed in.
-        TESSERA_BUILD_REV: ${TESSERA_BUILD_REV:-unknown}
+        OKRAN_BUILD_REV: ${OKRAN_BUILD_REV:-unknown}
     init: true
     ports:
       - "12923:12923"
@@ -26,13 +26,13 @@ services:
     # "attempt to write a readonly database". A named volume starts out owned
     # by the image's `/data`, which `nonroot` can write.
     volumes:
-      - tessera-data:/data
+      - okran-data:/data
     environment:
       # Inside a container the loopback address would only be reachable from
       # inside the container.
-      TESSERA_SERVER__HOST: 0.0.0.0
-      TESSERA_DATABASE__URL: sqlite:///data/tessera.db?mode=rwc
-      TESSERA_SERVER__DATA_DIR: /data
+      OKRAN_SERVER__HOST: 0.0.0.0
+      OKRAN_DATABASE__URL: sqlite:///data/tessera.db?mode=rwc
+      OKRAN_SERVER__DATA_DIR: /data
     # No `healthcheck:` here — the image declares its own, which re-executes the
     # binary with `--health-check` so the probe reads the same configuration and
     # therefore always targets the port the server actually listens on.
@@ -48,4 +48,4 @@ services:
         max-file: "5"
 
 volumes:
-  tessera-data:
+  okran-data:

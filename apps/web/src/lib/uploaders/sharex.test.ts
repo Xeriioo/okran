@@ -6,7 +6,7 @@ const ORIGIN = "https://share.example.com";
 
 describe("shareXConfig", () => {
   const config = shareXConfig({
-    name: "Tessera",
+    name: "Okran",
     origin: ORIGIN,
     secret: "tsk_abc",
   });
@@ -35,9 +35,9 @@ describe("shareXConfig", () => {
 
 describe("shareXFileName", () => {
   it("names the file after the host, port included", () => {
-    expect(shareXFileName(ORIGIN)).toBe("tessera-share.example.com.sxcu");
+    expect(shareXFileName(ORIGIN)).toBe("okran-share.example.com.sxcu");
     expect(shareXFileName("http://localhost:8080")).toBe(
-      "tessera-localhost-8080.sxcu"
+      "okran-localhost-8080.sxcu"
     );
   });
 });

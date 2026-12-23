@@ -1,7 +1,7 @@
+import { api } from "@okran/api";
+import type { components } from "@okran/api/schema";
+import { sessionQueryOptions, useSession } from "@okran/auth/hooks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@tessera/api";
-import type { components } from "@tessera/api/schema";
-import { sessionQueryOptions, useSession } from "@tessera/auth/hooks";
 
 type UpdateAccountRequest = components["schemas"]["UpdateAccountRequest"];
 type DeleteAccountRequest = components["schemas"]["DeleteAccountRequest"];

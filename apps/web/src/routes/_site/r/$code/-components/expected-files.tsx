@@ -1,8 +1,8 @@
+import { Button } from "@okran/ui/components/button";
+import { formatBytes } from "@okran/ui/lib/format";
+import { cn } from "@okran/ui/lib/utils";
+import type { FileEntry } from "@okran/upload";
 import { IconCheck, IconPlus, IconX } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { formatBytes } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
-import type { FileEntry } from "@tessera/upload";
 import { AnimatePresence, motion } from "motion/react";
 
 import { acceptAttribute } from "@/lib/file-types";

@@ -1,26 +1,26 @@
 # End-to-end tests
 
-The extension, loaded into Chromium, against a real tessera-server.
+The extension, loaded into Chromium, against a real okran-server.
 
 ```bash
 pnpm build:web                          # from the repository root: the server serves this bundle
-cargo build --bin tessera-server        # the binary the suite starts
+cargo build --bin okran-server        # the binary the suite starts
 pnpm --filter extension test:e2e        # builds with --mode e2e, then runs Playwright
 ```
 
 Unlike `apps/web`'s suite, nothing has to be running first. `global-setup.ts` starts everything and stops it afterwards:
 
-- a throwaway server on a free port, with its own data directory and the first administrator's password set (`TESSERA_AUTH__ADMIN_PASSWORD`), so tests can switch instance settings such as encryption;
+- a throwaway server on a free port, with its own data directory and the first administrator's password set (`OKRAN_AUTH__ADMIN_PASSWORD`), so tests can switch instance settings such as encryption;
 - a small site on two origins: a page with an image, a two-line paragraph, a link and three code blocks (marked by class, marked GitHub's way on a wrapper, unmarked), and the same image on an origin that sends no CORS headers;
 - a copy of the `--mode e2e` build whose manifest grants both origins, because a test cannot answer the browser's permission prompt.
 
-Set `TESSERA_SERVER_BIN` to test another binary (a release build, say).
+Set `OKRAN_SERVER_BIN` to test another binary (a release build, say).
 
 CI runs it as the `extension e2e` job in `.github/workflows/web.yml`, whenever `--affected` says the extension or anything it depends on changed. That job builds web before the server, so the server has the real site to serve rather than its placeholder page.
 
 ## What is only in the e2e build
 
-No browser API can click a native context menu, so `--mode e2e` exposes the click handler as `globalThis.tesseraMenuClick`, and `extension.menuClick()` calls it with what Chrome would report. Everything after the click is real: fetching the media, reading the selection from the page, uploading. The condition is a build-time constant, so other builds do not carry the line.
+No browser API can click a native context menu, so `--mode e2e` exposes the click handler as `globalThis.okranMenuClick`, and `extension.menuClick()` calls it with what Chrome would report. Everything after the click is real: fetching the media, reading the selection from the page, uploading. The condition is a build-time constant, so other builds do not carry the line.
 
 ## Notes
 

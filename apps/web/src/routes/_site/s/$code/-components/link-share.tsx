@@ -1,4 +1,4 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 

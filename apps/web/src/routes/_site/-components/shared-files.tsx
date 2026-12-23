@@ -1,4 +1,4 @@
-import { formatBytes } from "@tessera/ui/lib/format";
+import { formatBytes } from "@okran/ui/lib/format";
 
 import * as m from "@/paraglide/messages";
 

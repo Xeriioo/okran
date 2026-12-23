@@ -1,13 +1,13 @@
-import { Button } from "@tessera/ui/components/button";
-import { Input } from "@tessera/ui/components/input";
-import { Label } from "@tessera/ui/components/label";
+import { Button } from "@okran/ui/components/button";
+import { Input } from "@okran/ui/components/input";
+import { Label } from "@okran/ui/components/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
 import { useState } from "react";
 
 import { getLocale } from "@/lib/locale";

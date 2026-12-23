@@ -1,18 +1,13 @@
-import {
-  IconRefresh,
-  IconShieldCheck,
-  IconShieldOff,
-} from "@tabler/icons-react";
-import type { components } from "@tessera/api/schema";
-import { Badge } from "@tessera/ui/components/badge";
-import { Button } from "@tessera/ui/components/button";
+import type { components } from "@okran/api/schema";
+import { Badge } from "@okran/ui/components/badge";
+import { Button } from "@okran/ui/components/button";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -20,9 +15,14 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-} from "@tessera/ui/components/responsive-dialog";
-import { Skeleton } from "@tessera/ui/components/skeleton";
-import { toast } from "@tessera/ui/components/toast";
+} from "@okran/ui/components/responsive-dialog";
+import { Skeleton } from "@okran/ui/components/skeleton";
+import { toast } from "@okran/ui/components/toast";
+import {
+  IconRefresh,
+  IconShieldCheck,
+  IconShieldOff,
+} from "@tabler/icons-react";
 import { useState } from "react";
 
 import {

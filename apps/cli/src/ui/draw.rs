@@ -567,9 +567,9 @@ fn big_button(frame: &mut Frame<'_>, area: Rect, label: &str, style: Style) {
 
 fn draw_header(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     let mark = if area.width >= 48 {
-        " ⣶⠶⡆ tessera   "
+        " ⡚⣛⢓ okran   "
     } else {
-        " ⣶⠶⡆ "
+        " ⡚⣛⢓ "
     };
     let mut x = area.x + cells(width_of(mark));
     let mut spans = vec![Span::styled(mark, bold().fg(accent()))];
@@ -2191,16 +2191,16 @@ fn draw_sign_in(
 fn draw_welcome(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     let choice = app.choice;
     let text = vec![
-        Line::styled("tessera", bold().fg(accent())).centered(),
+        Line::styled("okran", bold().fg(accent())).centered(),
         Line::styled("Share files and folders by link", dim()).centered(),
         Line::default(),
         Line::from(vec![
             Span::styled("From scripts: ", dim()),
-            Span::styled("tess send", bold()),
+            Span::styled("okran send", bold()),
             Span::styled(", ", dim()),
-            Span::styled("tess get", bold()),
+            Span::styled("okran get", bold()),
             Span::styled(", ", dim()),
-            Span::styled("tess --help", bold()),
+            Span::styled("okran --help", bold()),
         ])
         .centered(),
     ];
@@ -2382,10 +2382,10 @@ fn draw_password(
     let typed = form.password.text().chars().count();
     let note = if typed == 0 {
         "none".to_owned()
-    } else if form.encrypt && typed < tessera_crypto::MIN_PASSWORD_CHARS {
+    } else if form.encrypt && typed < okran_crypto::MIN_PASSWORD_CHARS {
         format!(
             "  {typed}/{}: the key comes from it",
-            tessera_crypto::MIN_PASSWORD_CHARS
+            okran_crypto::MIN_PASSWORD_CHARS
         )
     } else if form.encrypt {
         "  the key comes from it".to_owned()
@@ -2611,7 +2611,7 @@ fn draw_help(app: &App, scroll: usize, frame: &mut Frame<'_>, area: Rect, hits: 
     let mut lines = Vec::new();
     lines.push(
         Line::from(vec![
-            Span::styled("tess ", bold().fg(accent())),
+            Span::styled("okran ", bold().fg(accent())),
             Span::styled(crate::VERSION, dim()),
         ])
         .centered(),
@@ -2776,7 +2776,7 @@ mod tests {
         assert_eq!(fit("report.pdf", 20), "report.pdf");
         assert_eq!(fit("quarterly-report.pdf", 10), "quarterly…");
         assert_eq!(fit("報告書.pdf", 5), "報告…");
-        assert_eq!(fit_left("/home/me/projects/tessera", 12), "…cts/tessera");
+        assert_eq!(fit_left("/home/me/projects/okran", 12), "…jects/okran");
     }
 
     #[test]

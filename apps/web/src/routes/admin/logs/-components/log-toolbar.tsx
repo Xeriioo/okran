@@ -1,17 +1,11 @@
-import {
-  IconDownload,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconX,
-} from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
+import { Button } from "@okran/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@tessera/ui/components/dropdown-menu";
-import { Input } from "@tessera/ui/components/input";
+} from "@okran/ui/components/dropdown-menu";
+import { Input } from "@okran/ui/components/input";
 import {
   Select,
   SelectContent,
@@ -19,9 +13,15 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
-import { formatBytes } from "@tessera/ui/lib/format";
-import { cn } from "@tessera/ui/lib/utils";
+} from "@okran/ui/components/select";
+import { formatBytes } from "@okran/ui/lib/format";
+import { cn } from "@okran/ui/lib/utils";
+import {
+  IconDownload,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconX,
+} from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 
 import { CHIP, FIELDS, ROW_BUTTON } from "@/components/admin/controls";

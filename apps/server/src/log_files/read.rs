@@ -375,7 +375,7 @@ mod tests {
                 id: format!("{day}:{}", contents.len()),
                 time: (*time).to_owned(),
                 level: *level,
-                target: "tessera_server".to_owned(),
+                target: "okran_server".to_owned(),
                 message: (*message).to_owned(),
                 fields: serde_json::Map::new(),
             };

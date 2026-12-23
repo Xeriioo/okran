@@ -1,18 +1,18 @@
 #!/bin/sh
-# Installs `tess`, the Tessera command-line client, from a GitHub Release.
+# Installs `okran`, the Okran command-line client, from a GitHub Release.
 #
-#   curl -fsSL https://raw.githubusercontent.com/Xeriioo/tessera/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Xeriioo/okran/main/scripts/install.sh | sh
 #   curl -fsSL .../install.sh | sh -s -- --version 0.1.0 --dir /usr/local/bin
 #
 # Without --version it installs the latest release that is not a pre-release.
 # The archive is checked against the release's SHA256SUMS before anything is
-# installed. Linux and macOS; on Windows, download tess-windows-x86_64.zip from
+# installed. Linux and macOS; on Windows, download okran-windows-x86_64.zip from
 # the release page.
 set -eu
 
-repo=${TESS_REPO:-Xeriioo/tessera}
-version=${TESS_VERSION:-}
-dir=${TESS_INSTALL_DIR:-"$HOME/.local/bin"}
+repo=${OKRAN_REPO:-Xeriioo/okran}
+version=${OKRAN_VERSION:-}
+dir=${OKRAN_INSTALL_DIR:-"$HOME/.local/bin"}
 
 say() { printf '%s\n' "$*"; }
 fail() {
@@ -24,7 +24,7 @@ usage() {
 	say "usage: install.sh [--version VERSION] [--dir DIRECTORY]"
 	say ""
 	say "  --version  a release such as 0.1.0; the latest stable one if left out"
-	say "  --dir      where to put tess; ~/.local/bin if left out"
+	say "  --dir      where to put okran; ~/.local/bin if left out"
 }
 
 while [ $# -gt 0 ]; do
@@ -50,7 +50,7 @@ done
 case $(uname -s) in
 Linux) os=linux ;;
 Darwin) os=macos ;;
-*) fail "no build for $(uname -s); download tess from https://github.com/$repo/releases" ;;
+*) fail "no build for $(uname -s); download okran from https://github.com/$repo/releases" ;;
 esac
 
 case $(uname -m) in
@@ -64,10 +64,10 @@ if [ "$os" = macos ] && [ "$arch" = x86_64 ] &&
 	[ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
 	arch=aarch64
 fi
-archive="tess-$os-$arch.tar.gz"
+archive="okran-$os-$arch.tar.gz"
 
-if [ -n "${TESS_DOWNLOAD_BASE:-}" ]; then
-	base=$TESS_DOWNLOAD_BASE
+if [ -n "${OKRAN_DOWNLOAD_BASE:-}" ]; then
+	base=$OKRAN_DOWNLOAD_BASE
 elif [ -n "$version" ]; then
 	base="https://github.com/$repo/releases/download/v${version#v}"
 else
@@ -111,17 +111,17 @@ expected=$(grep " $archive\$" "$tmp/SHA256SUMS" | cut -d ' ' -f 1)
 
 mkdir "$tmp/unpacked"
 tar -xzf "$tmp/$archive" -C "$tmp/unpacked"
-[ -f "$tmp/unpacked/tess" ] || fail "$archive has no tess in it"
+[ -f "$tmp/unpacked/okran" ] || fail "$archive has no okran in it"
 mkdir -p "$dir"
-cp "$tmp/unpacked/tess" "$dir/tess.tmp"
-chmod 755 "$dir/tess.tmp"
-# Renamed into place, so a tess already there is swapped whole, never half
+cp "$tmp/unpacked/okran" "$dir/okran.tmp"
+chmod 755 "$dir/okran.tmp"
+# Renamed into place, so an okran already there is swapped whole, never half
 # written over while it runs.
-mv "$dir/tess.tmp" "$dir/tess"
+mv "$dir/okran.tmp" "$dir/okran"
 
-say "Installed $("$dir/tess" --version) to $dir/tess"
+say "Installed $("$dir/okran" --version) to $dir/okran"
 case ":$PATH:" in
 *":$dir:"*) ;;
 *) say "$dir is not on your PATH. Add it with: export PATH=\"$dir:\$PATH\"" ;;
 esac
-say "Run tess to start, or tess --help for its commands."
+say "Run okran to start, or okran --help for its commands."

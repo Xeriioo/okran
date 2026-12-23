@@ -1,3 +1,5 @@
+import { Button } from "@okran/ui/components/button";
+import { cn } from "@okran/ui/lib/utils";
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -5,8 +7,6 @@ import {
   IconMessageCircle,
   IconX,
 } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { cn } from "@tessera/ui/lib/utils";
 import {
   animate,
   AnimatePresence,

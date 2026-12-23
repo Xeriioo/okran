@@ -1,5 +1,5 @@
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
-import { cn } from "@tessera/ui/lib/utils";
+import { cn } from "@okran/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const toggleVariants = cva(

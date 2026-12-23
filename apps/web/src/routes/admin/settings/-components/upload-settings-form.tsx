@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { components } from "@okran/api/schema";
+import { FieldGroup } from "@okran/ui/components/field";
+import { formatBytes } from "@okran/ui/lib/format";
 import { Link } from "@tanstack/react-router";
-import type { components } from "@tessera/api/schema";
-import { FieldGroup } from "@tessera/ui/components/field";
-import { formatBytes } from "@tessera/ui/lib/format";
 import { Controller } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -170,7 +170,7 @@ function UploadSettingsFields({
             description={
               <>
                 {m.settings_upload_form_max_body_description()}{" "}
-                <code>TESSERA_SERVER__MAX_BODY_BYTES</code>
+                <code>OKRAN_SERVER__MAX_BODY_BYTES</code>
               </>
             }
             label={m.settings_upload_form_max_body_label()}

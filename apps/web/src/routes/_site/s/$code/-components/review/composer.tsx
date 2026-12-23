@@ -1,6 +1,6 @@
+import { Button } from "@okran/ui/components/button";
+import { cn } from "@okran/ui/lib/utils";
 import { IconArrowUp, IconMapPin, IconX } from "@tabler/icons-react";
-import { Button } from "@tessera/ui/components/button";
-import { cn } from "@tessera/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
 import { addComment } from "@/lib/api/review";

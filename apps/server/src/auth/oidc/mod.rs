@@ -6,7 +6,7 @@
 //!
 //! # What this decides and what it does not
 //!
-//! The provider decides **who may sign in**; tessera decides **what they may
+//! The provider decides **who may sign in**; okran decides **what they may
 //! do**. An admitted account lands in `auth.default_role`, like one registered
 //! with a password, and is moved by an administrator.
 

@@ -1,8 +1,8 @@
-import { Button } from "@tessera/ui/components/button";
-import { Input } from "@tessera/ui/components/input";
-import { Label } from "@tessera/ui/components/label";
-import { Tabs, TabsList, TabsTrigger } from "@tessera/ui/components/tabs";
-import { cn } from "@tessera/ui/lib/utils";
+import { Button } from "@okran/ui/components/button";
+import { Input } from "@okran/ui/components/input";
+import { Label } from "@okran/ui/components/label";
+import { Tabs, TabsList, TabsTrigger } from "@okran/ui/components/tabs";
+import { cn } from "@okran/ui/lib/utils";
 import { useState } from "react";
 import type * as React from "react";
 

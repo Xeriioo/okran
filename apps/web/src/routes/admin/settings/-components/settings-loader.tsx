@@ -1,5 +1,5 @@
-import type { components } from "@tessera/api/schema";
-import { Skeleton } from "@tessera/ui/components/skeleton";
+import type { components } from "@okran/api/schema";
+import { Skeleton } from "@okran/ui/components/skeleton";
 import type { ReactNode } from "react";
 
 import { LoadError } from "@/components/admin/list-state";

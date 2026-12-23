@@ -1,5 +1,5 @@
-import { Button } from "@tessera/ui/components/button";
-import { cn } from "@tessera/ui/lib/utils";
+import { Button } from "@okran/ui/components/button";
+import { cn } from "@okran/ui/lib/utils";
 import {
   Airplay,
   Cast,
@@ -76,7 +76,7 @@ type Screen = ReturnType<typeof useFullscreen>;
 type Remote = ReturnType<typeof useRemotePlayback>;
 
 /**
- * A `<video>` with controls drawn for Tessera instead of the browser's: the
+ * A `<video>` with controls drawn for Okran instead of the browser's: the
  * timeline in the accent colour, a speed menu, picture in picture, casting,
  * fullscreen, keyboard shortcuts while focus is inside, and double tap to skip
  * on touch.

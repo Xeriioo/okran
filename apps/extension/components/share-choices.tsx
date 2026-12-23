@@ -4,7 +4,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@tessera/ui/components/select";
+} from "@okran/ui/components/select";
 
 import { i18n } from "#i18n";
 import { expiryLabel } from "@/lib/format";

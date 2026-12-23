@@ -1,5 +1,5 @@
+import { cn } from "@okran/ui/lib/utils";
 import type { Icon } from "@tabler/icons-react";
-import { cn } from "@tessera/ui/lib/utils";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 

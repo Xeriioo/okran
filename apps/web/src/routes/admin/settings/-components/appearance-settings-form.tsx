@@ -1,13 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 import {
   Field,
   FieldContent,
   FieldDescription,
   FieldGroup,
   FieldLabel,
-} from "@tessera/ui/components/field";
-import { AccentPicker, ThemePicker } from "@tessera/ui/components/theme-picker";
+} from "@okran/ui/components/field";
+import { AccentPicker, ThemePicker } from "@okran/ui/components/theme-picker";
 import { Controller, useWatch } from "react-hook-form";
 
 import { readSetting } from "@/hooks/admin/use-settings";
@@ -182,7 +182,7 @@ function AppearanceSettingsFields({
 
           {/*
           Palette and accent use the same pickers as the user's own preferences
-          (`@tessera/ui`'s ThemePicker / AccentPicker): both choose from the same values,
+          (`@okran/ui`'s ThemePicker / AccentPicker): both choose from the same values,
           and seeing colors is faster than reading a dropdown.
 
           Wired through Controller instead of local state so `field.onChange` marks the

@@ -1,4 +1,4 @@
-import { Input } from "@tessera/ui/components/input";
+import { Input } from "@okran/ui/components/input";
 import { useState } from "react";
 
 import * as m from "@/paraglide/messages";

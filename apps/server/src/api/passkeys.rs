@@ -352,7 +352,7 @@ pub async fn begin_registration(
         let config = state.config();
         let title = config.site.title.trim();
         if title.is_empty() {
-            "Tessera".to_owned()
+            "Okran".to_owned()
         } else {
             title.to_owned()
         }

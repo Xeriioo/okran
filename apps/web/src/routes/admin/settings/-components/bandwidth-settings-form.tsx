@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { components } from "@okran/api/schema";
+import { Button } from "@okran/ui/components/button";
+import { FieldGroup } from "@okran/ui/components/field";
+import { Input } from "@okran/ui/components/input";
 import { Link } from "@tanstack/react-router";
-import type { components } from "@tessera/api/schema";
-import { Button } from "@tessera/ui/components/button";
-import { FieldGroup } from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
 import { useMemo, useState } from "react";
 import { Controller } from "react-hook-form";
 import type {

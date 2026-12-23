@@ -1,13 +1,13 @@
 [package]
-name = "tessera-dev"
-description = "Stand-ins for the outside services Tessera talks to, for trying it out locally"
+name = "okran-dev"
+description = "Stand-ins for the outside services Okran talks to, for trying it out locally"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "tessera-dev"
+name = "okran-dev"
 path = "src/main.rs"
 
 [dependencies]

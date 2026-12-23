@@ -1,4 +1,4 @@
-import type { components } from "@tessera/api/schema";
+import type { components } from "@okran/api/schema";
 
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import { ownerLabel } from "@/lib/admin/admin-shares";

@@ -106,7 +106,7 @@ pub enum Error {
 
     /// A value failed a domain rule.
     #[error("{0}")]
-    Domain(#[from] tessera_core::DomainError),
+    Domain(#[from] okran_core::DomainError),
 
     /// The body was not the type this route accepts.
     ///
@@ -523,7 +523,7 @@ impl Error {
     }
 
     /// A value that broke a format rule, named the way
-    /// [`DomainError`](tessera_core::DomainError) names one.
+    /// [`DomainError`](okran_core::DomainError) names one.
     #[must_use]
     pub fn invalid(field: &str, rule: &str) -> Self {
         Self::new(ErrorCode::ValueInvalid)
@@ -542,9 +542,9 @@ impl Error {
             Self::Api { code, .. } => *code,
             Self::NotFound => ErrorCode::NotFound,
             Self::Domain(error) => match error {
-                tessera_core::DomainError::Empty { .. } => ErrorCode::ValueEmpty,
-                tessera_core::DomainError::Length { .. } => ErrorCode::ValueLength,
-                tessera_core::DomainError::Reserved { .. } => ErrorCode::ValueReserved,
+                okran_core::DomainError::Empty { .. } => ErrorCode::ValueEmpty,
+                okran_core::DomainError::Length { .. } => ErrorCode::ValueLength,
+                okran_core::DomainError::Reserved { .. } => ErrorCode::ValueReserved,
                 _ => ErrorCode::ValueInvalid,
             },
             Self::Unauthorized => ErrorCode::NotSignedIn,
@@ -601,8 +601,8 @@ impl Error {
         match self {
             Self::Api { details, .. } => return details.clone(),
             Self::Domain(error) => match error {
-                tessera_core::DomainError::Empty { field } => put("field", (*field).into()),
-                tessera_core::DomainError::Length {
+                okran_core::DomainError::Empty { field } => put("field", (*field).into()),
+                okran_core::DomainError::Length {
                     field,
                     min,
                     max,
@@ -613,11 +613,11 @@ impl Error {
                     put("max", (*max).into());
                     put("actual", (*actual).into());
                 }
-                tessera_core::DomainError::Malformed { field, rule, .. } => {
+                okran_core::DomainError::Malformed { field, rule, .. } => {
                     put("field", (*field).into());
                     put("rule", (*rule).into());
                 }
-                tessera_core::DomainError::Reserved { value } => put("value", value.clone().into()),
+                okran_core::DomainError::Reserved { value } => put("value", value.clone().into()),
                 _ => {}
             },
             Self::InsufficientStorage(tier) => put("tier", tier.name().into()),
@@ -908,7 +908,7 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut found = Vec::new();
         walk(&root.join("src"), &mut found);
-        walk(&root.join("../../crates/tessera-core/src"), &mut found);
+        walk(&root.join("../../crates/okran-core/src"), &mut found);
         assert!(
             found.len() > 20,
             "found only {} rules; is the walk broken?",
@@ -929,7 +929,7 @@ mod tests {
     /// and a client translates them, so they are held to the same shape.
     #[test]
     fn domain_errors_map_to_value_codes_with_their_rule() {
-        let err = Error::from(tessera_core::DomainError::Malformed {
+        let err = Error::from(okran_core::DomainError::Malformed {
             field: "password",
             rule: "needs_digit",
             reason: "must contain a digit",
@@ -939,7 +939,7 @@ mod tests {
         assert_eq!(body.details["field"], "password");
         assert_eq!(body.details["rule"], "needs_digit");
 
-        let err = Error::from(tessera_core::DomainError::Length {
+        let err = Error::from(okran_core::DomainError::Length {
             field: "password",
             min: 12,
             max: 128,
