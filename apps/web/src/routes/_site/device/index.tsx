@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { requireAuth } from "@/lib/route-guard";
 
@@ -11,7 +11,7 @@ import { DeviceCard } from "./-components/device-card";
  * first, and the sign-in page brings them back here with the code intact.
  */
 const searchSchema = z.object({
-  code: z.string().optional(),
+  code: z.optional(z.string()),
 });
 
 export const Route = createFileRoute("/_site/device/")({

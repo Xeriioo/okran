@@ -1,9 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Tabs, TabsList, TabsTrigger } from "@tessera/ui/components/tabs";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { PageHeader, PageShell } from "@/components/page-header";
 import { requireAuth } from "@/lib/route-guard";
+import { orElse } from "@/lib/search-schema";
 import * as m from "@/paraglide/messages";
 
 import { AccountTab } from "./-components/account-tab";
@@ -17,9 +18,8 @@ const searchSchema = z.object({
    * Error code the backend sends back when linking a provider fails; same name
    * as on the login page.
    */
-  oidc_error: z.string().optional(),
-  // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
-  tab: z.enum(TABS).catch("account"),
+  oidc_error: z.optional(z.string()),
+  tab: orElse(z.enum(TABS), "account"),
 });
 
 export const Route = createFileRoute("/_site/user/")({

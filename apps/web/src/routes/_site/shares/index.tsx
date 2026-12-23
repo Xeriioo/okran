@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { PageHeader, PageShell } from "@/components/page-header";
 import { requireAuth } from "@/lib/route-guard";
+import { lenient, pageNumber } from "@/lib/search-schema";
 import * as m from "@/paraglide/messages";
 
 import { MyShares } from "./-components/my-shares";
@@ -13,12 +14,8 @@ import { MyShares } from "./-components/my-shares";
  */
 const searchSchema = z.object({
   // Anything else is all of them, like leaving it out
-  only: z.preprocess(
-    (value) => (value === "spaces" ? value : undefined),
-    z.literal("spaces").optional()
-  ),
-  // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
-  page: z.coerce.number().int().min(1).catch(1),
+  only: lenient(z.literal("spaces")),
+  page: pageNumber,
 });
 
 export const Route = createFileRoute("/_site/shares/")({

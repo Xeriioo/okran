@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { RegisterConfirmForm } from "./-components/register-confirm-form";
 
 const searchSchema = z.object({
-  token: z.string().optional(),
+  token: z.optional(z.string()),
 });
 
 export const Route = createFileRoute("/_site/register/confirm/")({

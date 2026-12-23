@@ -4,7 +4,7 @@ import { Label } from "@tessera/ui/components/label";
 import { Switch } from "@tessera/ui/components/switch";
 import { toast } from "@tessera/ui/components/toast";
 import { useState } from "react";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import {
   ListEmpty,
@@ -19,6 +19,7 @@ import { isDeletedAccount } from "@/lib/admin/accounts";
 import { PAGE_SIZE, pageSearchSchema } from "@/lib/admin/page-search";
 import { hasPermission, PERMISSIONS } from "@/lib/admin/permissions";
 import { requirePermission } from "@/lib/admin/route-guard";
+import { orElse } from "@/lib/search-schema";
 import * as m from "@/paraglide/messages";
 
 import { SetUserRoleDialog } from "./-components/set-user-role-dialog";
@@ -31,9 +32,8 @@ import { UsersTable } from "./-components/users-table";
 
 type Account = AdminUser;
 
-const usersSearchSchema = pageSearchSchema.extend({
-  // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
-  deleted: z.boolean().optional().catch(false),
+const usersSearchSchema = z.extend(pageSearchSchema, {
+  deleted: orElse(z.optional(z.boolean()), false),
 });
 
 export const Route = createFileRoute("/admin/users/")({

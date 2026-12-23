@@ -1,6 +1,6 @@
 import { IconLock } from "@tabler/icons-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { AuthCard } from "@/components/auth-card";
 import { ChangePasswordForm } from "@/components/change-password-form";
@@ -10,7 +10,7 @@ import * as m from "@/paraglide/messages";
 
 const searchSchema = z.object({
   /** Where to go afterwards; may be a full URL sent from the admin panel. */
-  redirect: z.string().optional(),
+  redirect: z.optional(z.string()),
 });
 
 /**

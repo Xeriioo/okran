@@ -34,6 +34,12 @@ use tokio_util::sync::CancellationToken;
 /// status line. A well-formed one is about 15 bytes.
 const STATUS_LINE_CAP: usize = 256;
 
+/// The published builds are linked against musl, whose own allocator takes one
+/// lock for every thread. This one answers a third more requests a second, for
+/// some tens of megabytes of memory.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 // Usage and argument errors go to the terminal, not to the log: at the point
 // they happen there is no telemetry subscriber installed, and an operator who
 // mistyped a flag is reading the terminal anyway.

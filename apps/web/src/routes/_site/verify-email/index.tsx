@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { VerifyEmailCard } from "./-components/verify-email-card";
 
@@ -8,7 +8,7 @@ import { VerifyEmailCard } from "./-components/verify-email-card";
  * apps/server/src/api/verification.rs). No sign-in needed.
  */
 const searchSchema = z.object({
-  token: z.string().optional(),
+  token: z.optional(z.string()),
 });
 
 export const Route = createFileRoute("/_site/verify-email/")({

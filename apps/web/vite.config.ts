@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
+import { precompress, preloadTextFont } from "./vite-plugins";
+
 // Which backend the dev server proxies the API to. Defaults to `pnpm server:dev` on :12923.
 // Set this to point e2e at a fresh throwaway backend without stopping the one you are using.
 const apiOrigin = process.env.TESSERA_API_ORIGIN ?? "http://localhost:12923";
@@ -36,6 +38,9 @@ export default defineConfig(({ command }) => ({
     // about 117 kB gzipped. Raising the limit keeps the check meaningful: a large
     // dependency pulled into the main bundle by mistake still trips it.
     chunkSizeWarningLimit: 800,
+    // The many small shared chunks are left as they are. Grouping them was
+    // measured three ways over HTTP/2: fewer requests, but every page loaded 45 %
+    // more code or worse, and showed up 0.2 to 0.4 s later.
   },
   test: {
     // Vitest v4 compatibility: preserve mock call history.
@@ -59,6 +64,8 @@ export default defineConfig(({ command }) => ({
       outputStructure:
         command === "build" ? "message-modules" : "locale-modules",
     }),
+    preloadTextFont(),
+    precompress(),
     !!process.env.ANALYZE &&
       visualizer({
         brotliSize: true,

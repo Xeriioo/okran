@@ -181,6 +181,13 @@ pub async fn handler(
         return serve_index(&state);
     }
 
+    if let Some(asset) = compressed(source, &path) {
+        if accepts_brotli(&headers) {
+            return precompressed(respond(source, &path, asset));
+        }
+        return expand(&asset).map_or_else(not_found, |asset| respond(source, &path, asset));
+    }
+
     if let Some(asset) = load(source, &path) {
         // The entry point is the one asset rewritten on the way out, so it
         // cannot take the plain path even when requested by name.
@@ -546,6 +553,73 @@ fn not_found() -> Response {
     (StatusCode::NOT_FOUND, "not found").into_response()
 }
 
+/// A file the web build compressed, under the name it had before.
+///
+/// Those are embedded in that form alone (`build.rs`), which is what keeps the
+/// bundle from doubling the size of the binary. A directory is read as it is:
+/// it is there to be edited, and the compressed copy would not follow.
+fn compressed(source: &Source, path: &str) -> Option<Asset> {
+    match source {
+        Source::Embedded => embedded::<Bundle>(&format!("{path}.br")),
+        Source::Directory(_) => None,
+    }
+}
+
+/// The file itself, for a caller that does not take brotli: `curl`, or a
+/// browser on a plain HTTP address, where none of them offer it.
+fn expand(asset: &Asset) -> Option<Asset> {
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(
+        &mut brotli_decompressor::Decompressor::new(asset.bytes.as_ref(), 8 * 1024),
+        &mut bytes,
+    )
+    .ok()?;
+    Some(Asset {
+        etag: quoted_etag(&Sha256::digest(&bytes).into()),
+        bytes: Bytes::from(bytes),
+    })
+}
+
+/// Whether the caller takes brotli, as every current browser does over HTTPS.
+///
+/// A caller that does not gets the file [`expand`]ed, for the compression layer
+/// to deal with.
+fn accepts_brotli(headers: &axum::http::HeaderMap) -> bool {
+    headers
+        .get_all(header::ACCEPT_ENCODING)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .any(|offer| {
+            let (coding, weight) = offer.split_once(';').unwrap_or((offer, ""));
+            // `q=0` is how a caller says "anything but this one".
+            let refused = weight
+                .trim()
+                .strip_prefix("q=")
+                .is_some_and(|q| q.trim().parse::<f32>().is_ok_and(|q| q <= 0.0));
+            coding.trim().eq_ignore_ascii_case("br") && !refused
+        })
+}
+
+/// Marks a response whose body the build has compressed.
+///
+/// Compressed once and at the highest level, by `build/plugins.ts` in the web
+/// app. Done here on every request, the entry script took 60 ms of processor
+/// and came out larger. The layer leaves a response alone once it names its
+/// encoding, so `Vary` is this function's to add too.
+fn precompressed(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_ENCODING,
+        axum::http::HeaderValue::from_static("br"),
+    );
+    headers.append(
+        header::VARY,
+        axum::http::HeaderValue::from_static("accept-encoding"),
+    );
+    response
+}
+
 fn respond(source: &Source, path: &str, asset: Asset) -> Response {
     let mime = mime_guess::from_path(path).first_or_octet_stream();
     // Nothing from a directory is immutable, whatever it is called. The bundle
@@ -638,6 +712,39 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
+
+    #[test]
+    fn a_compressed_file_can_be_given_whole() {
+        // `brotli` of "hello", as the web build writes it.
+        let asset = Asset {
+            bytes: Bytes::from_static(b"\x0b\x02\x80hello\x03"),
+            etag: String::new(),
+        };
+        let whole = expand(&asset).expect("it expands");
+        assert_eq!(whole.bytes.as_ref(), b"hello");
+
+        let broken = Asset {
+            bytes: Bytes::from_static(b"not brotli"),
+            etag: String::new(),
+        };
+        assert!(expand(&broken).is_none());
+    }
+
+    #[rstest]
+    #[case::browser("gzip, deflate, br, zstd", true)]
+    #[case::weighted("gzip;q=0.5, br;q=0.8", true)]
+    #[case::refused("gzip, br;q=0", false)]
+    #[case::refused_in_full("br; q=0.000", false)]
+    #[case::other("gzip, brotli", false)]
+    #[case::nothing("", false)]
+    fn brotli_goes_to_those_who_take_it(#[case] offered: &'static str, #[case] taken: bool) {
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            header::ACCEPT_ENCODING,
+            axum::http::HeaderValue::from_static(offered),
+        );
+        assert_eq!(accepts_brotli(&headers), taken);
+    }
 
     #[test]
     fn strips_the_leading_slash() {

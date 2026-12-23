@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { capabilitiesQueryOptions } from "@/hooks/use-capabilities";
 import { providersQueryOptions } from "@/hooks/use-identity-providers";
@@ -15,13 +15,13 @@ const searchSchema = z.object({
    * An invite code is carried through to `start`; the server spends it only when the
    * account is created.
    */
-  invite: z.string().optional(),
+  invite: z.optional(z.string()),
   /**
    * The code the server sends back when a provider sign-in fails; the parameter name is
    * the same for every provider.
    */
-  oidc_error: z.string().optional(),
-  redirect: z.string().optional(),
+  oidc_error: z.optional(z.string()),
+  redirect: z.optional(z.string()),
 });
 
 export const Route = createFileRoute("/_site/login/")({

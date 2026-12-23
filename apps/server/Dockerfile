@@ -128,7 +128,7 @@ RUN mkdir -p crates/tessera-core/src crates/tessera-crypto/src crates/tessera-me
   && printf '//! stub\nfn main() {}\n' > apps/server/src/bin/openapi.rs \
   && printf '//! stub\nfn main() {}\n' > apps/server/benches/api.rs \
   && printf '//! stub\nfn main() {}\n' > apps/server/build.rs \
-  && cargo build --release --locked -p tessera-server --bins \
+  && cargo build --profile server --locked -p tessera-server --bins \
   && rm -rf crates/tessera-core/src crates/tessera-crypto/src crates/tessera-metadata/src apps/server/src apps/server/build.rs
 
 # Real sources. `apps/web` is copied for its `index.html`, which build.rs reads;
@@ -154,14 +154,14 @@ ENV TESSERA_BUILD_REV=${TESSERA_BUILD_REV}
 #
 # Both build directories, and that is not belt-and-braces. Cross-compiling
 # splits the package in two: the build script is compiled and run for the
-# *host*, so its fingerprint lives in `target/release`, while the crate itself
+# *host*, so its fingerprint lives in `target/server`, while the crate itself
 # lives under the target triple. Clearing only the triple leaves cargo certain
 # build.rs is current, it never reruns, `assets/dist` is never created, and
 # `RustEmbed` fails on a folder that does not exist — which is exactly how this
 # failed the first time.
 #
 # `--locked` keeps the image reproducible: a stale Cargo.lock fails the build
-# rather than silently resolving newer versions. The release profile already
+# rather than silently resolving newer versions. The profile already
 # strips symbols, so there is no separate strip step.
 #
 # FINAL_RUSTC_ARGS reaches the last compile only, the one that links everything,
@@ -169,10 +169,10 @@ ENV TESSERA_BUILD_REV=${TESSERA_BUILD_REV}
 # `-C lto=thin`, which is quicker and makes a slightly different binary; an
 # image meant to be run leaves it empty.
 ARG FINAL_RUSTC_ARGS=""
-RUN rm -rf "target/release/build/tessera-"* \
-  "target/$CARGO_BUILD_TARGET/release/build/tessera-"* \
-  && cargo rustc --release --locked -p tessera-server --bin tessera-server -- ${FINAL_RUSTC_ARGS} \
-  && cp "target/$CARGO_BUILD_TARGET/release/tessera-server" /tessera-server
+RUN rm -rf "target/server/build/tessera-"* \
+  "target/$CARGO_BUILD_TARGET/server/build/tessera-"* \
+  && cargo rustc --profile server --locked -p tessera-server --bin tessera-server -- ${FINAL_RUSTC_ARGS} \
+  && cp "target/$CARGO_BUILD_TARGET/server/tessera-server" /tessera-server
 
 # ---------------------------------------------------------------------------
 # Stage 3 — runtime
