@@ -314,6 +314,8 @@ jobs:
       # the checkout, not `CARGO_TARGET_DIR`.
       - name: Upload test report
         if: always()
+        # For reading later. Losing it says nothing about the change.
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nextest-junit
@@ -674,9 +676,9 @@ jobs:
       matrix:
         half: [1, 2]
     env:
-      # Throwaway values for a throwaway instance. The admin password has to
-      # pass the password policy; the tests read it from here.
-      E2E_ADMIN_PASSWORD: E2e-Okran-9vQx-Lm4p
+      # For a throwaway instance; the tests read it from here. Made up on each
+      # run, so that no scanner takes it for a real one.
+      E2E_ADMIN_PASSWORD: E2e-Okran-${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -790,7 +792,7 @@ jobs:
           cache-from: type=gha,scope=image-amd64
           build-args: |
             OKRAN_BUILD_REV=${{ github.sha }}
-            FINAL_RUSTC_ARGS=-C lto=thin -C codegen-units=16
+            FINAL_RUSTC_ARGS=-C lto=thin
       - name: Smoke-test
         run: .github/scripts/image-smoke.sh okran-server:ci
       # Smoke alarm for unintended growth, about 1.4x the size when last set
