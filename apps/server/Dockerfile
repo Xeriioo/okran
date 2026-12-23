@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 #
 # Build context is the repository root, because the Rust workspace lives there:
 #   docker build -f apps/server/Dockerfile -t tessera-server .
@@ -176,7 +176,7 @@ RUN rm -rf "target/release/.fingerprint/tessera-"* \
 # ---------------------------------------------------------------------------
 # `static` rather than `cc`: a musl binary needs no dynamic loader. The base is
 # ~2 MB and ships no shell, so a compromised process has nothing to exec.
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot
 
 COPY --from=builder /tessera-server /usr/local/bin/tessera-server
 

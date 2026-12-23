@@ -342,7 +342,7 @@ jobs:
       needs.changes.outputs.server == 'true'
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:19-alpine
         env:
           POSTGRES_USER: tessera
           POSTGRES_PASSWORD: tessera
@@ -432,7 +432,7 @@ jobs:
             -e GARAGE_DEFAULT_ACCESS_KEY=tesseratest \
             -e GARAGE_DEFAULT_SECRET_KEY=tesseratestsecret \
             -e GARAGE_DEFAULT_BUCKET=tessera \
-            dxflrs/garage:v2.3.0 /garage server --single-node --default-bucket
+            dxflrs/garage:v2.6.0 /garage server --single-node --default-bucket
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:3900 && exit 0
             sleep 1
@@ -458,13 +458,13 @@ jobs:
           docker run -d --name tessera-rustfs -p 39002:9000 \
             -e RUSTFS_ACCESS_KEY=tesseratest \
             -e RUSTFS_SECRET_KEY=tesseratestsecret \
-            rustfs/rustfs:1.0.0
+            rustfs/rustfs:1.1.0
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:39002 && break
             sleep 1
           done
           for name in tessera tessera-cold; do
-            docker run --rm --network host rclone/rclone:1.75.0 mkdir \
+            docker run --rm --network host rclone/rclone:1.76.1 mkdir \
               ":s3,provider=Other,access_key_id=tesseratest,secret_access_key=tesseratestsecret,endpoint='http://127.0.0.1:39002':$name"
           done
 
@@ -472,7 +472,7 @@ jobs:
       - name: Start Azurite
         run: |
           docker run -d --name tessera-azurite -p 31000:10000 \
-            mcr.microsoft.com/azure-storage/azurite:3.36.0 \
+            mcr.microsoft.com/azure-storage/azurite:3.38.0 \
             azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:31000/devstoreaccount1 && break
@@ -501,7 +501,7 @@ jobs:
       - name: Start a WebDAV server
         run: |
           docker run -d --name tessera-webdav -p 38080:8080 \
-            rclone/rclone:1.75.0 serve webdav /data --addr :8080
+            rclone/rclone:1.76.1 serve webdav /data --addr :8080
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:38080/ && break
             sleep 1
@@ -585,7 +585,7 @@ jobs:
           JSON
           docker run -d --name tessera-seaweed -p 38333:8333 \
             -v /tmp/seaweed-s3.json:/s3.json:ro \
-            chrislusf/seaweedfs:4.44 \
+            chrislusf/seaweedfs:4.59 \
             server -s3 -s3.port=8333 -s3.config=/s3.json -dir=/data -volume.max=30
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:38333 && break
@@ -597,19 +597,19 @@ jobs:
           docker run -d --name tessera-versity -p 38111:7070 \
             -e ROOT_ACCESS_KEY_ID=tesseratest \
             -e ROOT_SECRET_ACCESS_KEY=tesseratestsecret \
-            versity/versitygw:v1.7.0 posix /tmp/vgw
+            versity/versitygw:v1.12.0 posix /tmp/vgw
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:38111 && break
             sleep 1
           done
 
-      # Master build: release 2.6.0 has no bulk delete.
+      # By digest: release 4.3.0.
       - name: Start s3proxy
         run: |
           docker run -d --name tessera-s3proxy -p 38090:80 \
             -e S3PROXY_AUTHORIZATION=none -e S3PROXY_ENDPOINT=http://0.0.0.0:80 \
             -e JCLOUDS_PROVIDER=filesystem -e JCLOUDS_FILESYSTEM_BASEDIR=/data \
-            andrewgaul/s3proxy@sha256:22e177554702ce8f60278f1f327b5267cbdb63bf058e7846b2c8795161af8f39
+            andrewgaul/s3proxy@sha256:5158d3f0ffb7412b44017819219e2b261bfad2ea2e94d845ce6306a40a30fc1b
           for _ in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:38090 && break
             sleep 1
@@ -619,7 +619,7 @@ jobs:
         run: |
           for port in 39100 38333 38111 38090; do
             for name in tessera tessera-cold; do
-              docker run --rm --network host rclone/rclone:1.75.0 mkdir \
+              docker run --rm --network host rclone/rclone:1.76.1 mkdir \
                 ":s3,provider=Other,access_key_id=tesseratest,secret_access_key=tesseratestsecret,endpoint='http://127.0.0.1:$port':$name"
             done
           done

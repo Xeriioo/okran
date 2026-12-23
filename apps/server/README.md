@@ -293,7 +293,7 @@ teaches you to trust coverage that never ran.
 ```bash
 docker run -d --name tessera-pg -p 5432:5432 \
   -e POSTGRES_USER=tessera -e POSTGRES_PASSWORD=tessera \
-  -e POSTGRES_DB=tessera_test postgres:17-alpine
+  -e POSTGRES_DB=tessera_test postgres:19-alpine
 
 TESSERA_TEST_DATABASE_URL=postgres://tessera:tessera@localhost:5432/tessera_test \
   pnpm server:test:backends
