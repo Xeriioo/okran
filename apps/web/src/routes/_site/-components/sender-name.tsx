@@ -16,26 +16,31 @@ export function rememberName(name: string): string | undefined {
 
 /** Who a visitor says they are, beside the files they send. */
 export function SenderName({
+  id = "sender-name",
   name,
   onChange,
+  required = false,
 }: {
+  id?: string;
   name: string;
   onChange: (name: string) => void;
+  required?: boolean;
 }) {
   return (
     <label
       className="flex items-center justify-between gap-4 text-sm"
-      htmlFor="sender-name"
+      htmlFor={id}
     >
       <span className="shrink-0">{m.request_your_name()}</span>
       {/* 16px on a phone: iOS zooms the page into anything smaller */}
       <input
         autoComplete="name"
         className="h-9 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-right text-base outline-none transition-colors placeholder:text-muted-foreground hover:bg-tile/60 focus:bg-tile sm:text-sm"
-        id="sender-name"
+        data-sender-name
+        id={id}
         maxLength={64}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={m.request_optional()}
+        placeholder={required ? m.review_name_required() : m.request_optional()}
         value={name}
       />
     </label>

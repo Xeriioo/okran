@@ -4,6 +4,8 @@ export const WEBHOOK_EVENTS = [
   "share.created",
   "share.downloaded",
   "share.expired",
+  "share.commented",
+  "share.reviewed",
 ] as const;
 
 /** An event a newer server adds shows as its code until it is translated. */
@@ -14,6 +16,12 @@ export function eventLabel(event: string): string {
     }
     case "share.downloaded": {
       return m.webhooks_event_downloaded();
+    }
+    case "share.commented": {
+      return m.webhooks_event_commented();
+    }
+    case "share.reviewed": {
+      return m.webhooks_event_reviewed();
     }
     case "share.expired": {
       return m.webhooks_event_expired();

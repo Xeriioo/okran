@@ -2,11 +2,17 @@ import {
   IconArrowLeft,
   IconArrowRight,
   IconDownload,
+  IconMessageCircle,
   IconX,
 } from "@tabler/icons-react";
 import { Button } from "@tessera/ui/components/button";
 import { cn } from "@tessera/ui/lib/utils";
-import { animate, motion, useReducedMotion } from "motion/react";
+import {
+  animate,
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "motion/react";
 import {
   useEffect,
   useEffectEvent,
@@ -26,19 +32,29 @@ import { FileTile, tileMarkOf } from "@/routes/_site/-components/file-tile";
 import { PreviewPlaceholder } from "./file-previews/preview-placeholder";
 import { SvgPreview } from "./file-previews/svg-preview";
 import { PdfPages, usePdf } from "./pdf-pages";
+import { PicturePins } from "./review/pin-layer";
+import { ReviewPanel } from "./review/review-panel";
+import { useReviewStore } from "./review/review-store";
+import { openIn, threadsOf } from "./review/threads";
+import { useReview } from "./review/use-review";
 import { TextReader } from "./text-preview";
 import { SHARES_PHOTOS, usePicture } from "./use-picture";
 import { useTextContent } from "./use-text-content";
 import { useViewerGestures } from "./use-viewer-gestures";
 import type { ViewerMotion } from "./use-viewer-gestures";
 import type { ViewedFile } from "./viewed-file";
-import { fitted } from "./viewer-geometry";
+import { fitted, pointIn } from "./viewer-geometry";
 import type { Box } from "./viewer-geometry";
 
 const BAR = 64;
 const STRIP = 84;
 /** Between two files, so they do not touch as they slide. */
 const GAP = 24;
+/** What is said about a file: beside it from this width on, and under it below. */
+const BESIDE_FROM = 900;
+const BESIDE = 352;
+const UNDER_SHARE = 0.46;
+const SHIFT_MS = 320;
 const FLIGHT = { duration: 0.42, ease: EASE_OUT } as const;
 
 /**
@@ -80,30 +96,54 @@ export function FileViewer({
     null
   );
   const file = files[index];
-  const room = roomOf(screen, files.length > 1);
+  const setSpot = useReviewStore((state) => state.setSpot);
+  const setReviewing = useReviewStore((state) => state.setOpen);
+  const { beside, reviewing, shifting, size } = useReviewRoom(screen);
+  const aside = reviewing && beside ? size : 0;
+  const under = reviewing && !beside ? size : 0;
+  const strip = files.length > 1 && under === 0;
+  const room = roomOf(screen, strip, aside, under);
   const picture = file?.kind === "image";
   const box = file && picture ? fitted(aspects[file.id] ?? 4 / 3, room) : null;
 
-  const close = useHistoryClose(() => setLeaving(true));
+  const close = useHistoryClose(() => {
+    setReviewing(false);
+    setLeaving(true);
+  });
   const gestures = useViewerGestures({
     box,
     index,
     last: files.length - 1,
     onClose: close,
     onMove: setIndex,
-    screen,
+    onTap: reviewing ? (at) => handlePoint(at) : undefined,
+    screen: { height: screen.height, width: screen.width - aside },
     stride: screen.width + GAP,
     zoomable: picture,
   });
   const { panX, panY, presence, scale } = gestures.motion;
 
+  const handlePoint = (at: { x: number; y: number }) => {
+    const spot =
+      box &&
+      pointIn(box, at, {
+        panX: panX.get(),
+        panY: panY.get(),
+        scale: scale.get(),
+      });
+    if (file && spot) {
+      setSpot({ file: file.id, ...spot });
+    }
+  };
+
   const leave = useEffectEvent(async () => {
     const element = boxRef.current;
     const origin = file ? originOf(file.id) : null;
     const fade = animate(presence, 0, { duration: reduced ? 0.15 : 0.3 });
-    if (element && origin && picture && !reduced) {
+    const shown = element?.firstElementChild;
+    if (element && shown && origin && picture && !reduced) {
       origin.scrollIntoView({ block: "nearest" });
-      const now = element.getBoundingClientRect();
+      const now = shown.getBoundingClientRect();
       panX.jump(0);
       panY.jump(0);
       scale.jump(1);
@@ -138,6 +178,14 @@ export function FileViewer({
   useLayoutEffect(() => {
     enter();
   }, []);
+
+  // The comments are leaving, and must not take the keys with them
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (!reviewing && focused?.closest("[data-review]")) {
+      dialogRef.current?.focus();
+    }
+  }, [reviewing]);
 
   // The place on the page is empty while its picture is up here
   const id = file?.id;
@@ -232,6 +280,7 @@ export function FileViewer({
                     }
                     onHeld={(kept) => setHeld({ file: kept, id: entry.id })}
                     ref={current ? boxRef : undefined}
+                    shifting={shifting}
                   />
                 ) : (
                   current && (
@@ -249,8 +298,8 @@ export function FileViewer({
         </motion.div>
       </div>
       <motion.div
-        className="contents *:transition-opacity"
-        style={{ opacity: presence }}
+        className="pointer-events-none absolute top-0 left-0 transition-[right] duration-300 *:pointer-events-auto *:transition-opacity"
+        style={{ bottom: under, opacity: presence, right: aside }}
       >
         <ViewerBar
           file={file}
@@ -268,15 +317,22 @@ export function FileViewer({
               last={index === files.length - 1}
               onMove={move}
             />
-            <Strip
-              files={files}
-              hidden={leaving}
-              index={index}
-              onPick={setIndex}
-            />
+            {strip && (
+              <Strip
+                files={files}
+                hidden={leaving}
+                index={index}
+                onPick={setIndex}
+              />
+            )}
           </>
         )}
       </motion.div>
+      <AnimatePresence>
+        {reviewing && (
+          <ReviewPanel beside={beside} file={file} key={file.id} size={size} />
+        )}
+      </AnimatePresence>
     </dialog>,
     document.body
   );
@@ -289,6 +345,7 @@ function PictureSlide({
   onAspect,
   onHeld,
   ref,
+  shifting,
 }: {
   box: Box;
   file: ViewedFile;
@@ -297,7 +354,10 @@ function PictureSlide({
   onAspect: (aspect: number) => void;
   onHeld: (file: File | null) => void;
   ref?: React.Ref<HTMLDivElement>;
+  /** Makes room for the comments, or takes it back. */
+  shifting: boolean;
 }) {
+  const reviewing = useReviewStore((state) => state.open);
   const [loaded, setLoaded] = useState(false);
   const { file: kept, src } = usePicture(file.url, file.name, true);
   const current = moved !== null;
@@ -316,41 +376,55 @@ function PictureSlide({
     }
   };
   return (
-    <motion.div
-      className="absolute cursor-zoom-in overflow-hidden rounded-lg bg-panel"
+    // Flown and moved aside by its place and size, and by the fingers inside it
+    <div
+      className={cn(
+        "absolute rounded-lg",
+        shifting && "transition-[left,top,width,height] duration-300 ease-out"
+      )}
       ref={ref}
-      style={{
-        ...box,
-        scale: moved?.scale ?? 1,
-        x: moved?.panX ?? 0,
-        y: moved?.panY ?? 0,
-      }}
+      style={{ ...box }}
     >
-      {file.thumb && (
-        <img
-          alt=""
-          className="absolute inset-0 size-full object-cover"
-          draggable={false}
-          onLoad={measure}
-          src={file.thumb}
-        />
-      )}
-      {src && (
-        <img
-          alt={file.name}
-          className={cn(
-            "absolute inset-0 size-full object-cover transition-opacity duration-200",
-            !loaded && "opacity-0"
+      <motion.div
+        className={cn(
+          "absolute inset-0 rounded-[inherit] bg-panel",
+          reviewing ? "cursor-crosshair" : "cursor-zoom-in"
+        )}
+        style={{
+          scale: moved?.scale ?? 1,
+          x: moved?.panX ?? 0,
+          y: moved?.panY ?? 0,
+        }}
+      >
+        <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
+          {file.thumb && (
+            <img
+              alt=""
+              className="absolute inset-0 size-full object-cover"
+              draggable={false}
+              onLoad={measure}
+              src={file.thumb}
+            />
           )}
-          draggable={false}
-          onLoad={(event) => {
-            measure(event);
-            setLoaded(true);
-          }}
-          src={src}
-        />
-      )}
-    </motion.div>
+          {src && (
+            <img
+              alt={file.name}
+              className={cn(
+                "absolute inset-0 size-full object-cover transition-opacity duration-200",
+                !loaded && "opacity-0"
+              )}
+              draggable={false}
+              onLoad={(event) => {
+                measure(event);
+                setLoaded(true);
+              }}
+              src={src}
+            />
+          )}
+        </div>
+        {moved && <PicturePins file={file.id} scale={moved.scale} />}
+      </motion.div>
+    </div>
   );
 }
 
@@ -411,7 +485,12 @@ function DocumentSlide({ file }: { file: ViewedFile }) {
   if (state.status === "ready") {
     return (
       <div className="size-full" data-viewer-own>
-        <PdfPages className="size-full" pdf={state.pdf} title={file.name} />
+        <PdfPages
+          className="size-full"
+          file={file.id}
+          pdf={state.pdf}
+          title={file.name}
+        />
       </div>
     );
   }
@@ -474,6 +553,7 @@ function ViewerBar({
           </p>
         )}
       </div>
+      <ReviewButton file={file.id} />
       <Button
         className="h-10 rounded-xl px-3.5"
         onClick={onSave}
@@ -496,6 +576,31 @@ function ViewerBar({
         <IconX />
       </Button>
     </div>
+  );
+}
+
+/** Shows what is said about the file. Absent where nobody may say anything. */
+function ReviewButton({ file }: { file: string }) {
+  const { access, open, setOpen } = useReviewStore();
+  const { data: review } = useReview();
+  if (!access) {
+    return null;
+  }
+  const count = openIn(threadsOf(review?.comments ?? []), file).length;
+  return (
+    <Button
+      aria-label={
+        count > 0 ? m.review_comments_open({ count }) : m.review_comments()
+      }
+      aria-pressed={open}
+      className="h-10 min-w-10 rounded-xl px-2.5 tabular-nums"
+      onClick={() => setOpen(!open)}
+      type="button"
+      variant={open ? "secondary" : "ghost"}
+    >
+      <IconMessageCircle />
+      {count > 0 && count}
+    </Button>
   );
 }
 
@@ -627,17 +732,46 @@ async function fly(
   );
 }
 
+/** Where files are shown, beside or above what is said about them. */
 function roomOf(
   screen: { height: number; width: number },
-  strip: boolean
+  strip: boolean,
+  aside: number,
+  under: number
 ): Box {
   const wide = screen.width >= 640;
   const side = wide ? 76 : 0;
+  const foot = strip ? STRIP : 24;
   return {
-    height: Math.max(120, screen.height - BAR - (strip ? STRIP : 24) - 8),
+    height: Math.max(120, screen.height - BAR - (under ? under + 8 : foot) - 8),
     left: side,
     top: BAR,
-    width: screen.width - side * 2,
+    width: screen.width - aside - side * 2,
+  };
+}
+
+/** Whether the comments are open, the room they take, and whether they are only now taking it. */
+function useReviewRoom(screen: { height: number; width: number }) {
+  const reviewing = useReviewStore((state) => state.open);
+  const [was, setWas] = useState(reviewing);
+  const [shifting, setShifting] = useState(false);
+  if (was !== reviewing) {
+    setWas(reviewing);
+    setShifting(true);
+  }
+  useEffect(() => {
+    if (!shifting) {
+      return;
+    }
+    const timer = setTimeout(() => setShifting(false), SHIFT_MS);
+    return () => clearTimeout(timer);
+  }, [shifting]);
+  const beside = screen.width >= BESIDE_FROM;
+  return {
+    beside,
+    reviewing,
+    shifting,
+    size: beside ? BESIDE : Math.round(screen.height * UNDER_SHARE),
   };
 }
 

@@ -40,6 +40,8 @@ export interface Openness {
   space: boolean;
   /** Whether visitors add files too. Absent on an encrypted share, which they cannot seal for. */
   contributions?: boolean;
+  /** Whether visitors comment and approve. Absent on an encrypted share, which nothing is said about in the clear. */
+  reviews?: boolean;
 }
 
 /**
@@ -168,6 +170,17 @@ export function ShareSettingsPanel({
               { contributions },
               { open: { ...open, contributions } }
             )
+          }
+        />
+      )}
+      {open?.reviews !== undefined && (
+        <OpenField
+          checked={open.reviews}
+          hint={m.share_reviews_hint()}
+          id="share-result-reviews"
+          label={m.share_reviews_label()}
+          onChange={(reviews) =>
+            applySettings({ reviews }, { open: { ...open, reviews } })
           }
         />
       )}

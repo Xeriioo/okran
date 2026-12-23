@@ -25,6 +25,7 @@ export function toManaged(share: Share): ManagedShare {
         share.kind === "file" && !share.private
           ? {
               contributions: share.encryption ? undefined : share.contributions,
+              reviews: share.encryption ? undefined : share.reviews,
               space: share.space,
             }
           : undefined,

@@ -124,6 +124,9 @@ struct SendArgs {
     /// Let whoever has the link add files too. Needs an account.
     #[arg(long, conflicts_with_all = ["to", "encrypt"])]
     album: bool,
+    /// Let whoever has the link comment and approve. Needs an account.
+    #[arg(long, conflicts_with_all = ["to", "encrypt"])]
+    review: bool,
     #[command(flatten)]
     hand_on: HandOn,
     /// Send photos with their metadata, where they were taken among it.
@@ -180,6 +183,12 @@ struct EditArgs {
     /// Stop taking files from others. Theirs stay.
     #[arg(long, conflicts_with = "album")]
     no_album: bool,
+    /// Let whoever has the link comment and approve.
+    #[arg(long)]
+    review: bool,
+    /// Take no more comments. Those written come back with `--review`.
+    #[arg(long, conflicts_with = "review")]
+    no_review: bool,
 }
 
 #[derive(Debug, Args)]
@@ -480,6 +489,7 @@ async fn send_content(mut args: SendArgs) -> Result<()> {
         max_uses: args.max_uses,
         space: args.space,
         album: args.album,
+        review: args.review,
         to: None,
         resume: Some(tessera_cli::resume::default_dir()?),
         leave_out: Vec::new(),
@@ -504,7 +514,7 @@ async fn send_content(mut args: SendArgs) -> Result<()> {
         options.to = Some(to);
         (client, Some(asked.requester.unwrap_or_default()))
     } else {
-        let client = if args.space || args.album {
+        let client = if args.space || args.album || args.review {
             signed_in_client(args.instance)?
         } else {
             sending_client(args.instance)?
@@ -643,6 +653,7 @@ async fn edit(args: EditArgs) -> Result<()> {
     for (field, on, off) in [
         ("space", args.space, args.no_space),
         ("contributions", args.album, args.no_album),
+        ("reviews", args.review, args.no_review),
     ] {
         if on || off {
             changes = changes.set(field, Some(on));

@@ -323,6 +323,7 @@ const translations: Record<
   request_file_type: () => m.api_error_request_file_type(),
   mail_disabled: () => m.api_error_mail_disabled(),
   email_not_verified: () => m.api_error_email_not_verified(),
+  review_full: () => m.api_error_review_full(),
   share_full: () => m.api_error_share_full(),
   share_last_file: () => m.api_error_share_last_file(),
   spaces_disabled: () => m.api_error_spaces_disabled(),

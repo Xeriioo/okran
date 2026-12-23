@@ -30,6 +30,8 @@ import { FileViewer } from "./file-viewer";
 import { Gallery } from "./gallery";
 import { OneTimeNotice } from "./one-time-notice";
 import { OwnerBar } from "./owner-bar";
+import { ReviewSection } from "./review/review-section";
+import { useReviewAccess } from "./review/use-review";
 import { ShareTerms } from "./share-terms";
 import { TextPreview } from "./text-preview";
 import { useAdding } from "./use-adding";
@@ -118,6 +120,7 @@ export function RevealedShare({
   // before that: downloading would spend the one retrieval and show nothing.
   const files = viewedFiles(code, data, ticket.data?.ticket);
   const photos = files.filter(isPhoto);
+  useReviewAccess(data.reviews, code, password, ticket.data?.ticket);
   const [viewing, setViewing] = useState(() => linkedFile(data));
   const textHidden = plan.type === "text" && oneTime && !requested;
   const listed = listedFiles(data, photos);
@@ -192,6 +195,11 @@ export function RevealedShare({
           data={data}
           editing={editing}
           onEdit={setEditing}
+        />
+        <ReviewSection
+          files={files}
+          named={data.contributions}
+          onView={setViewing}
         />
         <ShareTerms
           expiresAt={data.expires_at}

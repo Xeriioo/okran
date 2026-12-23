@@ -1,15 +1,12 @@
 import { IconCheck, IconPlus } from "@tabler/icons-react";
-import { useState } from "react";
 
 import { PanelButton } from "@/components/panel-button";
 import * as m from "@/paraglide/messages";
 import { useFilePicker } from "@/routes/_site/-components/file-picker";
-import {
-  rememberedName,
-  SenderName,
-} from "@/routes/_site/-components/sender-name";
+import { SenderName } from "@/routes/_site/-components/sender-name";
 import { SendingFiles } from "@/routes/_site/-components/sending-files";
 import { useFileIntake } from "@/routes/_site/-components/use-file-intake";
+import { useSenderNameStore } from "@/stores/sender-name";
 
 import type { Adding } from "./use-adding";
 
@@ -25,7 +22,7 @@ export function AddToShare({
   /** Its owner, who has no name to give. */
   yours: boolean;
 }) {
-  const [name, setName] = useState(rememberedName);
+  const { name, setName } = useSenderNameStore();
   const picker = useFilePicker((files) =>
     adding.send(files, yours ? undefined : name)
   );
