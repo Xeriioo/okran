@@ -152,7 +152,7 @@ export function TryPanel() {
             initial={{ height: 0 }}
             transition={{ duration: reduced ? 0 : 0.5, ease: EASE_OUT }}
           >
-            <div className="h-24 p-5">
+            <div className="flex h-24 flex-col justify-center px-5">
               {stage.is === "sending" ? (
                 <Sending stage={stage} />
               ) : (
