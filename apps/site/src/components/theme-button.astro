@@ -1,0 +1,39 @@
+<button
+  aria-label="Switch between light and dark"
+  class="-mr-[11px] ml-1 grid size-9 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground"
+  id="theme"
+  type="button"
+>
+  <svg
+    class="size-4.5"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="8.5"></circle>
+    <path
+      d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z"
+      fill="currentColor"
+      stroke="none"
+    ></path>
+  </svg>
+</button>
+
+<script>
+  document.querySelector("#theme")?.addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = !root.classList.contains("dark");
+    const change = () => {
+      root.classList.toggle("dark", dark);
+      root.style.colorScheme = dark ? "dark" : "light";
+    };
+    localStorage.setItem("theme", dark ? "dark" : "light");
+    if (document.startViewTransition) {
+      document.startViewTransition(change);
+    } else {
+      change();
+    }
+  });
+</script>

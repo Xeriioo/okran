@@ -1,42 +1,48 @@
 ---
-import { getMenu } from "@/lib/docs";
+import DocsIcon from "@/components/docs-icon.astro";
+import { getTabs, tabOf } from "@/lib/docs";
 
 const here = Astro.url.pathname.replace(/\.html$/u, "");
-const menu = await getMenu();
-// What people come for stays open, the long lists open on their own pages
-const closed = new Set(["API reference", "How it works inside", "Policies"]);
+const tabs = await getTabs();
+const current = tabOf(here);
+const tab = tabs.find(({ name }) => name === current);
 ---
 
-<nav aria-label="All pages" class="docs-menu" id="pages">
-  {menu.map((group) => (
-    <details
-      open={
-        !closed.has(group.name) || group.pages.some(({ href }) => href === here)
-      }
-    >
-      <summary>
-        {group.name}
-        <svg
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="m9 6 6 6-6 6"></path>
-        </svg>
-      </summary>
+<nav aria-label="Parts" class="menu-tabs">
+  {tabs.map(({ href, name }) => (
+    <a aria-current={name === current ? "true" : undefined} href={href}>
+      {name}
+    </a>
+  ))}
+</nav>
+<nav aria-label={current} class="docs-menu" id="pages">
+  {tab?.groups.map((group) => (
+    <section>
+      <h2>{group.name}</h2>
       <ul>
-        {group.pages.map(({ href, title }) => (
+        {group.pages.map(({ calls, href, title }) => (
           <li>
             <a aria-current={href === here ? "page" : undefined} href={href}>
+              <DocsIcon class="size-4" href={href} />
               {title}
             </a>
+            {calls && href === here && (
+              <ul class="menu-calls">
+                {calls.map(({ id, method, title: name }) => (
+                  <li>
+                    <a href={`#${id}`}>
+                      <span data-method={method}>
+                        {method === "DELETE" ? "DEL" : method}
+                      </span>
+                      {name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>
-    </details>
+    </section>
   ))}
 </nav>

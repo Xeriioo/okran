@@ -101,33 +101,42 @@ function frame(pre: Element, extra: Element["properties"] = {}): Element {
 
 function tabs(blocks: Element[]): Element {
   const names = blocks.map((block) => attribute(block, "Tab") ?? "");
-  return element("div", { className: ["tabs"] }, [
-    element(
-      "div",
-      { ariaLabel: "How Okran is installed", role: "tablist" },
-      names.map((name, index) =>
-        element(
-          "button",
-          {
-            ariaSelected: index === 0 ? "true" : "false",
-            dataTab: name,
-            role: "tab",
-            tabIndex: index === 0 ? 0 : -1,
-            type: "button",
-          },
-          [text(name)]
+  // Ways to install and languages are two choices, each kept on its own
+  const code = names.includes("curl");
+  return element(
+    "div",
+    { className: ["tabs"], dataChoice: code ? "language" : "setup" },
+    [
+      element(
+        "div",
+        {
+          ariaLabel: code ? "Language" : "How Okran is installed",
+          role: "tablist",
+        },
+        names.map((name, index) =>
+          element(
+            "button",
+            {
+              ariaSelected: index === 0 ? "true" : "false",
+              dataTab: name,
+              role: "tab",
+              tabIndex: index === 0 ? 0 : -1,
+              type: "button",
+            },
+            [text(name)]
+          )
         )
-      )
-    ),
-    ...blocks.map((block, index) =>
-      frame(block, {
-        ariaLabel: names[index],
-        dataTab: names[index],
-        ...(index > 0 && { hidden: true }),
-        role: "tabpanel",
-      })
-    ),
-  ]);
+      ),
+      ...blocks.map((block, index) =>
+        frame(block, {
+          ariaLabel: names[index],
+          dataTab: names[index],
+          ...(index > 0 && { hidden: true }),
+          role: "tabpanel",
+        })
+      ),
+    ]
+  );
 }
 
 /** Frames every block of code, and joins neighbouring ones that are tabs. */
@@ -174,6 +183,34 @@ export const codeFrames = () => {
     name: "code-frames",
   });
 };
+
+/** `> **Note.** …` is a callout, named by its first word. */
+export const callouts = defineHastPlugin({
+  element: {
+    filter: ["blockquote"],
+    visit(node, ctx) {
+      const kind = /^\s*(?<kind>Note|Tip|Warning)\./u.exec(
+        ctx.textContent(node)
+      )?.groups?.kind;
+      if (kind) {
+        ctx.setProperty(node, "className", ["callout"]);
+        ctx.setProperty(node, "dataKind", kind.toLowerCase());
+      }
+    },
+  },
+  name: "callouts",
+});
+
+/** The page shows its title itself; the notes also open with theirs. */
+export const ownTitle = defineHastPlugin({
+  element: {
+    filter: ["h1"],
+    visit(node, ctx) {
+      ctx.removeNode(node);
+    },
+  },
+  name: "own-title",
+});
 
 /** Marks the made-up address, for the reader to put theirs. */
 export const exampleHost = defineHastPlugin({

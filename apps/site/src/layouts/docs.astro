@@ -2,143 +2,140 @@
 import type { MarkdownHeading } from "astro";
 
 import Contents from "@/components/contents.astro";
-import DocsMenu from "@/components/docs-menu.astro";
-import Search from "@/components/search.astro";
-import Base from "@/layouts/base.astro";
-import { getMenu } from "@/lib/docs";
+import DocsIcon from "@/components/docs-icon.astro";
+import DotIcon from "@/components/dot-icon.astro";
+import Shell from "@/layouts/docs-shell.astro";
+import { getMenu, tabOf } from "@/lib/docs";
 import { EXAMPLE_HOST } from "@/lib/host";
 import { REPOSITORY } from "@/lib/site";
 
 interface Props {
   description: string;
   headings: MarkdownHeading[];
-  /** Shown as the page's heading. Left out when the text opens with its own. */
-  heading?: boolean;
+  /** Whether the description opens the page, or is only for search engines. */
+  lead?: boolean;
   /** Whether the text has the made-up address in it. */
   hosted?: boolean;
   source: string;
   title: string;
+  /** Leaves the room of the contents to the page, for code beside the text. */
+  wide?: boolean;
 }
 const {
   description,
-  heading = true,
   headings,
   hosted = false,
+  lead = true,
   source,
   title,
+  wide = false,
 } = Astro.props;
 const menu = await getMenu();
 const here = Astro.url.pathname.replace(/\.html$/u, "");
-const pages = menu.flatMap((group) => group.pages);
+const part = tabOf(here);
 const group = menu.find((one) => one.pages.some(({ href }) => href === here));
+const pages = menu
+  .flatMap((one) => one.pages)
+  .filter(({ href }) => tabOf(href) === part);
 const at = pages.findIndex(({ href }) => href === here);
-const before = pages[at - 1];
-const after = pages[at + 1];
+const around = [
+  { name: "Previous", page: pages[at - 1], rel: "prev" },
+  { name: "Next", page: pages[at + 1], rel: "next" },
+];
 const contents = headings.filter(({ depth }) => depth === 2 || depth === 3);
+const markdown = new URL(`${here}.md`, Astro.site).href;
+const question = encodeURIComponent(
+  `Read ${markdown} so I can ask questions about it.`
+);
 ---
 
-<Base description={description} title={`${title} · Okran`}>
-  <div class="docs-bar lg:hidden">
-    <button
-      aria-controls="menu"
-      aria-expanded="false"
-      class="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-sm"
-      id="open-menu"
-      type="button"
-    >
-      <svg
-        aria-hidden="true"
-        class="size-4 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-width="1.8"
-        viewBox="0 0 24 24"
-      >
-        <path d="M4 8h16M4 16h10"></path>
-      </svg>
-      <span class="text-muted-foreground">{group?.name}</span>
-      <span class="truncate">{title}</span>
-    </button>
-  </div>
-
-  <div class="docs-grid">
-    <div class="menu" id="menu">
-      <Search />
-      <DocsMenu />
-    </div>
-    <script is:inline>
-      {
-        // Before the first paint, so the menu is where the last page left it
-        const menu = document.querySelector("#menu");
-        const kept = JSON.parse(sessionStorage.getItem("docs-menu") ?? "null");
-        const groups = [...menu.querySelectorAll("details")];
-        const current = menu.querySelector("[aria-current]");
-        if (kept) {
-          for (const [index, open] of kept.open.entries()) {
-            if (groups[index]) {
-              groups[index].open = open || groups[index].contains(current);
-            }
-          }
-          menu.scrollTop = kept.top;
-        }
-        const seen = current?.getBoundingClientRect();
-        if (seen && (seen.top < 130 || seen.bottom > innerHeight - 40)) {
-          menu.scrollTop += seen.top - innerHeight / 2;
-        }
-        addEventListener("pagehide", () => {
-          sessionStorage.setItem(
-            "docs-menu",
-            JSON.stringify({
-              open: groups.map((group) => group.open),
-              top: menu.scrollTop,
-            })
-          );
-        });
-      }
-    </script>
-
-    <div class="min-w-0 py-10 max-lg:pt-8 lg:pb-14" id="page">
-      <div class="mb-5 flex min-h-8 items-center justify-between gap-4 text-sm">
-        <p class="text-muted-foreground max-lg:hidden">{group?.name}</p>
-        <div class="page-actions -mx-2.5 lg:ml-auto">
-          <button data-copy-page={`${here}.md`} type="button">
-            Copy page
-          </button>
-          <a href={`${here}.md`}>Markdown</a>
-          <a href={`${REPOSITORY}/blob/main/${source}`}>Edit</a>
+<Shell crumb={group?.name} description={description} title={title}>
+  <div class="docs-page" data-wide={wide ? "" : undefined}>
+    <div class="min-w-0" id="page">
+      <div class="page-head">
+        <div class="min-w-0">
+          <p class="crumbs">
+            {part}
+            {group && group.name !== part && (
+              <>
+                <span aria-hidden="true">/</span>
+                {group.name}
+              </>
+            )}
+          </p>
+          <h1 class="page-title" data-pagefind-meta="title">
+            {title}
+          </h1>
+          {lead && <p class="lead">{description}</p>}
+          <div class="page-tools">
+            <div class="page-actions">
+              <button data-copy-page={`${here}.md`} type="button">
+                Copy page
+              </button>
+              <details>
+                <summary aria-label="More ways to read this page">
+                  <svg
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.8"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="m7 10 5 5 5-5"></path>
+                  </svg>
+                </summary>
+                <ul>
+                  <li>
+                    <a href={`${here}.md`}>View as Markdown</a>
+                  </li>
+                  <li>
+                    <a href={`https://claude.ai/new?q=${question}`}>
+                      Open in Claude
+                    </a>
+                  </li>
+                  <li>
+                    <a href={`https://chatgpt.com/?q=${question}`}>
+                      Open in ChatGPT
+                    </a>
+                  </li>
+                  <li>
+                    <a href={`${REPOSITORY}/blob/main/${source}`}>
+                      Edit on GitHub
+                    </a>
+                  </li>
+                </ul>
+              </details>
+            </div>
+            {hosted && (
+              <label class="host-field">
+                <span>Your server</span>
+                <input
+                  autocapitalize="off"
+                  autocomplete="off"
+                  id="host"
+                  inputmode="url"
+                  placeholder={EXAMPLE_HOST}
+                  spellcheck="false"
+                  type="text"
+                />
+              </label>
+            )}
+          </div>
         </div>
+        {group && <DotIcon class="page-art" name={group.icon} />}
       </div>
       <article
         class="prose"
         data-pagefind-body
         data-pagefind-meta={`group:${group?.name}`}
       >
-        {heading && (
-          <>
-            <h1>{title}</h1>
-            <p class="lead">{description}</p>
-          </>
-        )}
-        {hosted && (
-          <label class="host-field" data-pagefind-ignore>
-            <span>Examples use</span>
-            <input
-              autocapitalize="off"
-              autocomplete="off"
-              id="host"
-              inputmode="url"
-              placeholder={EXAMPLE_HOST}
-              spellcheck="false"
-              type="text"
-            />
-          </label>
-        )}
         <slot />
       </article>
       <script is:inline>
         {
-          // Also before the first paint: the address and the tab chosen earlier
+          // Also before the first paint: the address and the tabs chosen earlier
           const host = localStorage.getItem("docs-host");
           if (host) {
             for (const place of document.querySelectorAll(".host")) {
@@ -149,17 +146,17 @@ const contents = headings.filter(({ depth }) => depth === 2 || depth === 3);
               field.value = host;
             }
           }
-          const setup = localStorage.getItem("docs-setup");
           for (const tabs of document.querySelectorAll(".tabs")) {
+            const choice = localStorage.getItem(`docs-${tabs.dataset.choice}`);
             const known = [...tabs.querySelectorAll("[role=tab]")];
-            if (known.some((tab) => tab.dataset.tab === setup)) {
+            if (known.some((tab) => tab.dataset.tab === choice)) {
               for (const tab of known) {
-                const chosen = tab.dataset.tab === setup;
+                const chosen = tab.dataset.tab === choice;
                 tab.setAttribute("aria-selected", String(chosen));
                 tab.tabIndex = chosen ? 0 : -1;
               }
               for (const panel of tabs.querySelectorAll("[role=tabpanel]")) {
-                panel.hidden = panel.dataset.tab !== setup;
+                panel.hidden = panel.dataset.tab !== choice;
               }
             }
           }
@@ -167,27 +164,25 @@ const contents = headings.filter(({ depth }) => depth === 2 || depth === 3);
       </script>
 
       <nav aria-label="Next pages" class="next-pages">
-        {before && (
-          <a href={before.href} rel="prev">
-            <span>Previous</span>
-            {before.title}
-          </a>
-        )}
-        {after && (
-          <a class="ml-auto text-right" href={after.href} rel="next">
-            <span>Next</span>
-            {after.title}
-          </a>
+        {around.map(
+          ({ name, page, rel }) =>
+            page && (
+              <a data-rel={rel} href={page.href} rel={rel}>
+                <DocsIcon class="size-5" href={page.href} />
+                <span>
+                  <small>{name}</small>
+                  {page.title}
+                </span>
+              </a>
+            )
         )}
       </nav>
     </div>
 
-    <div class="rail">
-      {contents.length > 1 && <Contents headings={contents} />}
-    </div>
+    {!wide && (
+      <div class="rail">
+        {contents.length > 1 && <Contents headings={contents} />}
+      </div>
+    )}
   </div>
-</Base>
-
-<script>
-  import "@/lib/docs-page";
-</script>
+</Shell>

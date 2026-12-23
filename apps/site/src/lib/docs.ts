@@ -3,6 +3,8 @@ import { getCollection } from "astro:content";
 import { rank } from "./api";
 
 export interface Page {
+  /** The calls of a page of the API, listed under it in the menu. */
+  calls?: { id: string; method: string; title: string }[];
   description?: string;
   href: string;
   title: string;
@@ -84,13 +86,19 @@ export async function getMenu(): Promise<Group[]> {
       pages: api
         .toSorted((a, b) => rank(a.id) - rank(b.id))
         .map(({ data, id }) => ({
+          calls: data.operations.map(({ id: call, method, title }) => ({
+            id: call,
+            method,
+            title,
+          })),
+          description: data.description,
           href: `/docs/api/${id}`,
           title: data.title,
         })),
     },
     {
       icon: "inside",
-      name: "How it works inside",
+      name: "Inside the server",
       pages: notes.filter(({ id }) => !POLICIES.has(id)),
     },
     {
@@ -99,4 +107,34 @@ export async function getMenu(): Promise<Group[]> {
       pages: notes.filter(({ id }) => POLICIES.has(id)),
     },
   ];
+}
+
+export interface Tab {
+  groups: Group[];
+  href: string;
+  name: string;
+}
+
+/** The part of the documentation an address belongs to. */
+export function tabOf(path: string): string {
+  if (path.startsWith("/docs/api/")) {
+    return "API reference";
+  }
+  return path.startsWith("/docs/internals/") ? "How it works" : "Guides";
+}
+
+/** The menu, split between the tabs at the top of every page. */
+export async function getTabs(): Promise<Tab[]> {
+  const menu = await getMenu();
+  return ["Guides", "API reference", "How it works"].map((name) => {
+    const groups = menu.filter(
+      ({ pages }) => tabOf(pages[0]?.href ?? "") === name
+    );
+    return {
+      groups,
+      href:
+        name === "Guides" ? "/docs" : (groups[0]?.pages[0]?.href ?? "/docs"),
+      name,
+    };
+  });
 }

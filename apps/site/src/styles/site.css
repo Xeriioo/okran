@@ -228,19 +228,27 @@
   }
 }
 
-/* Code in the page's own ink: only comments and punctuation step back */
+/* Code mostly in the page's own ink, with three quiet colours to read it by */
 :root {
+  --code-name: oklch(0.5 0.1 250);
+  --code-value: oklch(0.55 0.11 65);
+
   --astro-code-background: var(--raised);
   --astro-code-foreground: var(--foreground);
   --astro-code-token-comment: var(--muted-foreground);
-  --astro-code-token-constant: var(--foreground);
-  --astro-code-token-function: var(--foreground);
+  --astro-code-token-constant: var(--code-value);
+  --astro-code-token-function: var(--code-name);
   --astro-code-token-keyword: var(--muted-foreground);
   --astro-code-token-link: var(--foreground);
   --astro-code-token-parameter: var(--foreground);
   --astro-code-token-punctuation: var(--muted-foreground);
-  --astro-code-token-string: var(--foreground);
-  --astro-code-token-string-expression: var(--foreground);
+  --astro-code-token-string: var(--success);
+  --astro-code-token-string-expression: var(--success);
+}
+
+.dark {
+  --code-name: oklch(0.78 0.08 250);
+  --code-value: oklch(0.81 0.1 75);
 }
 
 @media (prefers-reduced-motion: no-preference) {

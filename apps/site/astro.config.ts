@@ -5,10 +5,12 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
 import {
+  callouts,
   codeFrames,
   exampleHost,
   fenceDetails,
   headingLinks,
+  ownTitle,
   serverCommands,
   settingRows,
 } from "./src/lib/markdown";
@@ -19,6 +21,8 @@ export default defineConfig({
     processor: satteri({
       mdastPlugins: [serverCommands],
       hastPlugins: [
+        ownTitle,
+        callouts,
         exampleHost,
         settingRows,
         satteriHeadingIdsPlugin(),

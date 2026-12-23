@@ -276,6 +276,89 @@ function curlOf(
   return lines.join(" \\\n  ");
 }
 
+/** What the examples in code have in common. */
+function requestOf(path: string, call: Call) {
+  const [type] = Object.keys(call.requestBody?.content ?? {});
+  return {
+    address: `https://share.example.com${path.replaceAll(/\{(?<name>\w+)\}/gu, (_, name: string) => name.toUpperCase())}`,
+    signed: accessOf(call.security).startsWith("API key"),
+    type,
+  };
+}
+const indent = (code: string, by: number) =>
+  code.replaceAll("\n", `\n${" ".repeat(by)}`);
+
+function scriptOf(
+  method: string,
+  path: string,
+  call: Call,
+  body: unknown
+): string {
+  const { address, signed, type } = requestOf(path, call);
+  const headers = [
+    ...(signed
+      ? [`Authorization: \`Bearer \${process.env.OKRAN_TOKEN}\`,`]
+      : []),
+    ...(type ? [`"Content-Type": "${type}",`] : []),
+  ];
+  const lines = [
+    ...(method === "GET" ? [] : [`method: "${method}",`]),
+    ...(headers.length > 0
+      ? [`headers: {\n    ${headers.join("\n    ")}\n  },`]
+      : []),
+  ];
+  if (type === "application/json") {
+    lines.push(
+      `body: JSON.stringify(${indent(JSON.stringify(body, null, 2), 2)}),`
+    );
+  } else if (type === "application/x-www-form-urlencoded") {
+    lines.push('body: "logout_token=TOKEN",');
+  } else if (type) {
+    lines.push("body: file,");
+  }
+  return `const response = await fetch(\n  "${address}"${lines.length > 0 ? `,\n  {\n    ${lines.map((line) => indent(line, 2)).join("\n    ")}\n  }` : ""}\n);`;
+}
+
+/** JSON as Python writes it. */
+const literal = (value: unknown) =>
+  JSON.stringify(value, null, 4).replaceAll(
+    /(?<before>^|[[:,]\s*|\n\s*)(?<word>true|false|null)(?=\s*(?:[,\]}]|$))/gu,
+    (_, before: string, word: string) =>
+      before + { false: "False", null: "None", true: "True" }[word]
+  );
+
+function pythonOf(
+  method: string,
+  path: string,
+  call: Call,
+  body: unknown
+): string {
+  const { address, signed, type } = requestOf(path, call);
+  const lines = [`"${address}",`];
+  const headers = [
+    ...(signed
+      ? [`"Authorization": f"Bearer {os.environ['OKRAN_TOKEN']}",`]
+      : []),
+    ...(type && type !== "application/json"
+      ? [`"Content-Type": "${type}",`]
+      : []),
+  ];
+  if (headers.length > 0) {
+    lines.push(`headers={\n        ${headers.join("\n        ")}\n    },`);
+  }
+  if (type === "application/json") {
+    lines.push(`json=${indent(literal(body), 4)},`);
+  } else if (type === "application/x-www-form-urlencoded") {
+    lines.push('data="logout_token=TOKEN",');
+  } else if (type) {
+    lines.push('data=open("FILE", "rb"),');
+  }
+  return `${signed ? "import os\n" : ""}import requests\n\nresponse = requests.${method.toLowerCase()}(\n    ${lines.join("\n    ")}\n)`;
+}
+
+const fence = (language: string, code: string) =>
+  `\`\`\`${language}\n${code}\n\`\`\``;
+
 type Render = (markdown: string) => Promise<string>;
 
 async function describe(
@@ -285,15 +368,29 @@ async function describe(
 ): Promise<Operation> {
   const method = verb.toUpperCase();
   const body = call.requestBody?.content?.["application/json"]?.schema;
-  const good = Object.entries(call.responses).find(([status]) =>
-    status.startsWith("2")
-  )?.[1].content?.["application/json"]?.schema;
-  const fence = (language: string, code: string) =>
-    render(`\`\`\`${language}\n${code}\n\`\`\``);
+  const [successful, success] =
+    Object.entries(call.responses).find(([code]) => code.startsWith("2")) ?? [];
+  const schema = success?.content?.["application/json"]?.schema;
+  const good = schema && JSON.stringify(sample(schema), null, 2);
   const [description, example, answer] = await Promise.all([
     render(prose(call.description)),
-    fence("sh", curlOf(method, path, call, sample(body))),
-    good && fence("json", JSON.stringify(sample(good), null, 2)),
+    render(
+      [
+        ["sh", "curl", curlOf],
+        ["js", "JavaScript", scriptOf],
+        ["python", "Python", pythonOf],
+      ]
+        .map(([language, name, write]) =>
+          fence(
+            `${language as string} tab="${name as string}"`,
+            (write as typeof curlOf)(method, path, call, sample(body))
+          )
+        )
+        .join("\n\n")
+    ),
+    good && good !== "{}"
+      ? render(fence(`json title="Response ${successful}"`, good))
+      : undefined,
   ]);
   return {
     about: inline(call.summary),
