@@ -171,9 +171,8 @@ impl FromRequestParts<AppState> for Visitor {
         let ClientAddress(origin) = ClientAddress::from_request_parts(parts, state).await?;
         // A query that does not read as one has no ticket in it. The route's
         // own extractor is what complains about it.
-        let query_ticket = Query::<TicketParam>::try_from_uri(&parts.uri)
-            .map(|Query(params)| params.t)
-            .unwrap_or_default();
+        let query_ticket =
+            Query::<TicketParam>::try_from_uri(&parts.uri).map_or_default(|Query(params)| params.t);
         Ok(Self {
             parts: parts.clone(),
             source: origin.source,

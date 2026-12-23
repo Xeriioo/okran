@@ -13,7 +13,7 @@ crc32fast = "1.5"
 thiserror = { workspace = true }
 # Pinned exactly, the same as in `tessera-crypto`: `scripts/crypto-wasm.sh` runs
 # one `wasm-bindgen` command over both.
-wasm-bindgen = { version = "=0.2.128", optional = true }
+wasm-bindgen = { version = "=0.2.130", optional = true }
 
 [features]
 # The browser's bindings. Built by `scripts/crypto-wasm.sh`, not by default:

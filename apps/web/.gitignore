@@ -61,6 +61,9 @@ dev-dist
 
 # Paraglide (generated)
 src/paraglide
+# 3's compile cache. The inlang project's own .gitignore that would cover it is
+# generated too, and a fresh checkout does not have it.
+project.inlang/cache
 
 # impeccable-live-ignore-start
 .impeccable/hook.cache.json

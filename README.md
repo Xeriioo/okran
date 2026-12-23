@@ -133,3 +133,5 @@ The [documentation](docs/README.md) explains how the parts work, and [openapi.js
 ## License
 
 [AGPL-3.0](LICENSE). If you run a modified Tessera for other people, you must offer them its source. See also the [privacy policy](PRIVACY.md) and the [content guidelines](CONTENT_POLICY.md).
+
+The server's JPEG encoder is based in part on the work of the Independent JPEG Group.

@@ -44,8 +44,6 @@ CREATE TABLE file_segments (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| file_id | PRIMARY KEY | PRIMARY KEY (file_id) |
-| seq | PRIMARY KEY | PRIMARY KEY (seq) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (file_id) REFERENCES file_shares (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_file_segments_1 | PRIMARY KEY | PRIMARY KEY (file_id, seq) |
 
@@ -60,7 +58,7 @@ CREATE TABLE file_segments (
 ```mermaid
 erDiagram
 
-"file_segments" |o--|| "file_shares" : ""
+"file_segments" }o--|| "file_shares" : ""
 
 "file_segments" {
   TEXT file_id PK

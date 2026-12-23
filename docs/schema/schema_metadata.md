@@ -29,7 +29,6 @@ CREATE TABLE schema_metadata (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| key | PRIMARY KEY | PRIMARY KEY (key) |
 | sqlite_autoindex_schema_metadata_1 | PRIMARY KEY | PRIMARY KEY (key) |
 
 ## Indexes

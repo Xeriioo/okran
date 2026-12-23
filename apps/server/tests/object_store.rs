@@ -38,7 +38,7 @@
 //!   -e GARAGE_DEFAULT_ACCESS_KEY=tesseratest \
 //!   -e GARAGE_DEFAULT_SECRET_KEY=tesseratestsecret \
 //!   -e GARAGE_DEFAULT_BUCKET=tessera \
-//!   dxflrs/garage:v2.3.0 /garage server --single-node --default-bucket
+//!   dxflrs/garage:v2.6.0 /garage server --single-node --default-bucket
 //!
 //! AWS_ACCESS_KEY_ID=tesseratest AWS_SECRET_ACCESS_KEY=tesseratestsecret \
 //! AWS_REGION=garage AWS_ENDPOINT=http://127.0.0.1:3900 \
@@ -58,7 +58,7 @@
 //!
 //! ```text
 //! docker run -d --name azurite -p 31000:10000 \
-//!   mcr.microsoft.com/azure-storage/azurite:3.36.0 \
+//!   mcr.microsoft.com/azure-storage/azurite:3.38.0 \
 //!   azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
 //!
 //! AZURE_STORAGE_ACCOUNT_NAME=devstoreaccount1 \
@@ -102,7 +102,7 @@
 //!
 //! ```text
 //! docker run -d --name webdav -p 38080:8080 \
-//!   rclone/rclone:1.75.0 serve webdav /data --addr :8080
+//!   rclone/rclone:1.76.1 serve webdav /data --addr :8080
 //! curl -X MKCOL http://127.0.0.1:38080/tessera
 //! curl -X MKCOL http://127.0.0.1:38080/tessera-cold
 //!

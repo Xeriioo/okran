@@ -133,6 +133,8 @@ export function useLogFeed(filters: LogFilters, hold: boolean): LogFeed {
     const abort = new AbortController();
     const live = filters.until === null;
     buffer.current = [];
+    // A new query empties the view before its own lines arrive.
+    // oxlint-disable-next-line react/set-state-in-effect
     setHeld(EMPTY);
     setPendingCount(0);
     setLoading(true);
@@ -141,6 +143,8 @@ export function useLogFeed(filters: LogFilters, hold: boolean): LogFeed {
 
     const load = async (replace: boolean) => {
       try {
+        // The dependency list names `key` for `filters`: see where it closes.
+        // oxlint-disable-next-line react/exhaustive-effect-dependencies
         const page = await fetchPage(filters, undefined, abort.signal);
         // The page is newest first; a merge takes a batch oldest first, like the stream's.
         const newest = page.data.toReversed();

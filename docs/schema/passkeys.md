@@ -45,7 +45,6 @@ CREATE TABLE passkeys (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| id | PRIMARY KEY | PRIMARY KEY (id) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_passkeys_2 | UNIQUE | UNIQUE (credential_hash) |
 | sqlite_autoindex_passkeys_1 | PRIMARY KEY | PRIMARY KEY (id) |

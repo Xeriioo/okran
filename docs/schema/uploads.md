@@ -62,7 +62,6 @@ CREATE TABLE uploads (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| id | PRIMARY KEY | PRIMARY KEY (id) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (request_id) REFERENCES requests (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
 | - (Foreign key ID: 1) | FOREIGN KEY | FOREIGN KEY (role_id) REFERENCES roles (id) ON UPDATE NO ACTION ON DELETE SET NULL MATCH NONE |
 | - (Foreign key ID: 2) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
@@ -82,8 +81,8 @@ CREATE TABLE uploads (
 ```mermaid
 erDiagram
 
-"upload_segments" |o--|| "uploads" : ""
-"upload_parts" |o--|| "uploads" : ""
+"upload_segments" }o--|| "uploads" : ""
+"upload_parts" }o--|| "uploads" : ""
 "uploads" }o--o| "shares" : ""
 "uploads" }o--o| "users" : ""
 "uploads" }o--o| "roles" : ""

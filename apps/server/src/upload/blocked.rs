@@ -32,7 +32,7 @@ const HEAD_BYTES: u64 = 8;
 /// `exe` for a Windows program (DLLs and screensavers included, which begin
 /// the same way), `elf` for a Linux one, `macho` for a macOS one.
 #[must_use]
-pub fn detect(head: &[u8]) -> Option<&'static str> {
+pub const fn detect(head: &[u8]) -> Option<&'static str> {
     match head {
         [b'M', b'Z', ..] => Some("exe"),
         [0x7F, b'E', b'L', b'F', ..] => Some("elf"),

@@ -2851,7 +2851,7 @@ mod tests {
                     .expect("must load");
 
             assert_eq!(config.share.code_length, 12);
-            assert!(rejected.is_empty());
+            assert!(rejected.is_empty(), "{rejected:?}");
             Ok(())
         });
     }

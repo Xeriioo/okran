@@ -428,7 +428,7 @@ async fn a_sealed_note_comes_back_as_text() {
     let fetched = fetch(address(&sent), None, into.path()).await.expect("get");
     assert_eq!(fetched.note, Some(note));
     assert_eq!(fetched.language.as_deref(), Some("sql"));
-    assert!(fetched.files.is_empty());
+    assert!(fetched.files.is_empty(), "{:?}", fetched.files);
 }
 
 /// The same commands without `--encrypt`: an ordinary share with a password.

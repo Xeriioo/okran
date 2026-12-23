@@ -33,7 +33,6 @@ CREATE TABLE webauthn_challenges (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| secret_hash | PRIMARY KEY | PRIMARY KEY (secret_hash) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_webauthn_challenges_1 | PRIMARY KEY | PRIMARY KEY (secret_hash) |
 

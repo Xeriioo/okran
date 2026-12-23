@@ -23,7 +23,7 @@ sha2 = { version = "0.11", default-features = false }
 thiserror = { workspace = true }
 # Pinned exactly: the `wasm-bindgen` command that turns the build into a
 # JavaScript module has to be this same version, or it refuses the file.
-wasm-bindgen = { version = "=0.2.128", optional = true }
+wasm-bindgen = { version = "=0.2.130", optional = true }
 zeroize = { version = "1.9", features = ["derive"] }
 
 [features]
@@ -33,7 +33,7 @@ wasm = ["dep:wasm-bindgen"]
 
 [dev-dependencies]
 proptest = "1.11"
-rstest = "0.28"
+rstest = "0.29"
 
 [lints]
 workspace = true

@@ -2636,7 +2636,7 @@ async fn the_access_log_says_whether_it_is_even_recording() {
     .await;
 
     assert_eq!(body["meta"]["enabled"], false, "the log is off by default");
-    assert!(body["data"].as_array().expect("a list").is_empty());
+    assert_eq!(body["data"], serde_json::json!([]));
 }
 
 /// And when it is on, an administrator can see what was recorded.

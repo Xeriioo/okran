@@ -33,7 +33,6 @@ CREATE TABLE stats_snapshots (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| day | PRIMARY KEY | PRIMARY KEY (day) |
 | sqlite_autoindex_stats_snapshots_1 | PRIMARY KEY | PRIMARY KEY (day) |
 
 ## Indexes

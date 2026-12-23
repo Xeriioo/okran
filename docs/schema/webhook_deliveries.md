@@ -42,7 +42,6 @@ CREATE TABLE webhook_deliveries (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| id | PRIMARY KEY | PRIMARY KEY (id) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (webhook_id) REFERENCES webhooks (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_webhook_deliveries_1 | PRIMARY KEY | PRIMARY KEY (id) |
 

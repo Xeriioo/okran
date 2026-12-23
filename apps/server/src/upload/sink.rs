@@ -374,7 +374,7 @@ mod tests {
     #[test]
     fn a_chunk_below_the_floor_becomes_no_part_at_all() {
         let (parts, remainder) = split_into_parts(&[7; 1024], PART, false);
-        assert!(parts.is_empty());
+        assert!(parts.is_empty(), "{parts:?}");
         assert_eq!(remainder.len(), 1024);
     }
 
@@ -385,7 +385,7 @@ mod tests {
         let (parts, remainder) = split_into_parts(&[7; 1024], PART, true);
         assert_eq!(parts.len(), 1);
         assert_eq!(parts[0].len(), 1024);
-        assert!(remainder.is_empty());
+        assert!(remainder.is_empty(), "{remainder:?}");
     }
 
     /// An exact multiple leaves nothing behind, on either kind of write.

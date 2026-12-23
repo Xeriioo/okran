@@ -36,7 +36,6 @@ CREATE TABLE file_previews (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| file_id | PRIMARY KEY | PRIMARY KEY (file_id) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (share_id) REFERENCES shares (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | - (Foreign key ID: 1) | FOREIGN KEY | FOREIGN KEY (file_id) REFERENCES file_shares (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_file_previews_1 | PRIMARY KEY | PRIMARY KEY (file_id) |

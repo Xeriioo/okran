@@ -34,16 +34,14 @@ function fakeClient({ account, status }: FakeCache = {}) {
 
 /** Runs a guard and returns the redirect options it threw, or `null`. */
 async function redirectOf(guard: Promise<unknown>) {
-  const thrown = await guard.then(
-    () => null,
-    (error: unknown) => error as { options: Record<string, unknown> }
-  );
-  if (thrown === null) {
+  try {
+    await guard;
     return null;
+  } catch (error) {
+    const { options } = error as { options: Record<string, unknown> };
+    // Drop router bookkeeping (status code) the guards do not choose.
+    return { search: options.search, to: options.to };
   }
-  const { options } = thrown;
-  // Drop router bookkeeping (status code) the guards do not choose.
-  return { search: options.search, to: options.to };
 }
 
 describe("requireAuth", () => {

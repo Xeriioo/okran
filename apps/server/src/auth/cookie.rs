@@ -183,7 +183,7 @@ mod tests {
         assert_eq!(dead.same_site(), live.same_site());
         assert_eq!(dead.secure(), live.secure());
         assert_eq!(dead.max_age(), Some(Duration::ZERO));
-        assert!(dead.value().is_empty());
+        assert_eq!(dead.value(), "");
     }
 
     #[test]

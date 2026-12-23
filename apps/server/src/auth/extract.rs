@@ -208,10 +208,10 @@ pub struct ClientAddress(pub Origin);
 impl FromRequestParts<AppState> for ClientAddress {
     type Rejection = Infallible;
 
-    async fn from_request_parts(
+    fn from_request_parts(
         parts: &mut Parts,
         state: &AppState,
-    ) -> Result<Self, Self::Rejection> {
+    ) -> impl Future<Output = Result<Self, Self::Rejection>> {
         // The peer address is only present when the server was started with
         // `into_make_service_with_connect_info`. A test harness that calls the
         // router directly has none, so this cannot fail.
@@ -219,7 +219,7 @@ impl FromRequestParts<AppState> for ClientAddress {
             .extensions
             .get::<ConnectInfo<SocketAddr>>()
             .map(|ConnectInfo(address)| address.ip());
-        Ok(Self(state.proxies().resolve(peer, &parts.headers)))
+        std::future::ready(Ok(Self(state.proxies().resolve(peer, &parts.headers))))
     }
 }
 

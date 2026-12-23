@@ -24,11 +24,6 @@ all-features = true
 version = 2
 yanked = "deny"
 ignore = [
-  # `paste` is archived upstream with no security impact: it is a compile-time
-  # macro helper with no runtime surface. It reaches us only through
-  # utoipa-axum, so the fix is upstream migrating to `pastey`, not a change
-  # here. Revisit whenever utoipa-axum is bumped.
-  { id = "RUSTSEC-2024-0436", reason = "unmaintained proc-macro helper pulled in by utoipa-axum; no runtime exposure, no upgrade path on our side" },
   # `bincode` 1.x is unmaintained and reaches us through `syntect`, which uses
   # it only to deserialise the syntax and theme dumps compiled into our own
   # binary. It never sees request data (the input is an `include_bytes!`
@@ -41,9 +36,6 @@ ignore = [
   # object_store, which use it for timestamp types. No advisory names a flaw in
   # it. The fix is those crates moving to `jiff` or `time`; revisit when they do.
   { id = "RUSTSEC-2026-0543", reason = "unmaintained, no known vulnerability; pulled in by sea-orm, sqlx and object_store for timestamp types, no upgrade path on our side" },
-  # `humantime` is flagged only because it wraps chrono (above). It reaches us
-  # through object_store, which uses it to parse durations in its own config.
-  { id = "RUSTSEC-2026-0542", reason = "unmaintained only as a wrapper of chrono; used by object_store to parse configuration durations, no upgrade path on our side" },
 ]
 
 [licenses]
@@ -75,7 +67,7 @@ allow = [
   # Apache-2.0.
   "BSL-1.0",
   # cssparser, cssparser-macros, selectors and dtoa-short: Servo's CSS engine,
-  # reached through takumi-html, which turns a `style` attribute on a card
+  # reached through takumi-core, which turns a `style` attribute on a card
   # layout into layout.
   #
   # This is a real, intentional exception to the rule above. MPL-2.0 is
@@ -85,6 +77,12 @@ allow = [
   # satisfies it. The contamination the rule guards against, where the licence
   # reaches our own source, does not happen with MPL.
   "MPL-2.0",
+]
+exceptions = [
+  # takumi-raster depends on this JPEG encoder unconditionally. IJG is
+  # permissive; it asks that the documentation of a shipped binary credit the
+  # Independent JPEG Group, which README.md does.
+  { crate = "jpeg-encoder", allow = ["IJG"] },
 ]
 confidence-threshold = 0.9
 # The allow-list is a policy, not an inventory. Entries no current dependency

@@ -817,6 +817,10 @@ pub async fn append(
     ),
     security((), ("session" = []), ("bearer" = [])),
 )]
+#[cfg_attr(
+    not(any(feature = "storage-s3", feature = "storage-gcs")),
+    expect(unreachable_code, reason = "no `PartSigner` exists in this build")
+)]
 pub async fn part_url(
     State(state): State<AppState>,
     MaybeUser(current): MaybeUser,
@@ -878,6 +882,10 @@ pub async fn part_url(
         (status = 410, description = "That session was abandoned", body = crate::error::ErrorBody),
     ),
     security((), ("session" = []), ("bearer" = [])),
+)]
+#[cfg_attr(
+    not(any(feature = "storage-s3", feature = "storage-gcs")),
+    expect(unreachable_code, reason = "no `PartSigner` exists in this build")
 )]
 pub async fn complete(
     State(state): State<AppState>,

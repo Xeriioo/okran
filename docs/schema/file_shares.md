@@ -52,7 +52,6 @@ CREATE TABLE file_shares (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| id | PRIMARY KEY | PRIMARY KEY (id) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (share_id) REFERENCES shares (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_file_shares_1 | PRIMARY KEY | PRIMARY KEY (id) |
 
@@ -69,7 +68,7 @@ CREATE TABLE file_shares (
 ```mermaid
 erDiagram
 
-"file_segments" |o--|| "file_shares" : ""
+"file_segments" }o--|| "file_shares" : ""
 "file_previews" |o--|| "file_shares" : ""
 "file_shares" }o--|| "shares" : ""
 
