@@ -699,7 +699,11 @@ pub async fn append(
 
     // What a write waits for. A store wants whole parts, and a file on disk
     // takes any length but costs a database write each time.
-    let block = if sink.buffers() { part_size } else { LOCAL_BLOCK };
+    let block = if sink.buffers() {
+        part_size
+    } else {
+        LOCAL_BLOCK
+    };
 
     let mut pending: Vec<u8> = Vec::new();
     // When the oldest byte in `pending` arrived.
@@ -710,31 +714,22 @@ pub async fn append(
     let mut throttle = crate::bandwidth::Throttle::new(&state, crate::bandwidth::Direction::Upload);
 
     loop {
-        let next = shares::next_chunk(&mut body, stall);
-        let arrived = match waiting_since.filter(|_| !sink.buffers()) {
-            None => next.await,
-            Some(since) => match tokio::time::timeout_at(since + LOCAL_WAIT, next).await {
-                Ok(arrived) => arrived,
-                // A slow line: what it has sent so far is written now, so an
-                // interruption does not send it all again.
-                Err(_) => {
-                    record(&state, &sink, &upload, &mut offset, &mut taken, take(&mut pending))
-                        .await?;
-                    waiting_since = None;
-                    continue;
-                }
-            },
-        };
-        let chunk = match arrived {
-            Ok(Some(chunk)) => chunk,
-            // The end of the body, or of the connection: either way the client
-            // is told these bytes arrived. A store's leftovers are too short to
-            // be a part, and the client sends them again.
-            ended => {
+        let deadline = waiting_since
+            .filter(|_| !sink.buffers())
+            .map(|since| since + LOCAL_WAIT);
+        let chunk = match next_before(&mut body, stall, deadline).await {
+            Some(Ok(Some(chunk))) => chunk,
+            // A slow line, the end of the body, or the end of the connection:
+            // each way what has arrived is written now, so an interruption
+            // does not send it all again. A store's leftovers are too short to
+            // be a part, and the client sends those again.
+            stopped => {
                 if !sink.buffers() {
-                    record(&state, &sink, &upload, &mut offset, &mut taken, take(&mut pending))
-                        .await?;
+                    let rest = take(&mut pending);
+                    record(&state, &sink, &upload, &mut offset, &mut taken, rest).await?;
                 }
+                waiting_since = None;
+                let Some(ended) = stopped else { continue };
                 ended?;
                 break;
             }
@@ -792,6 +787,19 @@ pub async fn append(
     }
 
     finish(&state, upload, offset).await
+}
+
+/// The next piece of the body, or `None` when `deadline` came first.
+async fn next_before(
+    body: &mut Body,
+    stall: Duration,
+    deadline: Option<Instant>,
+) -> Option<Result<Option<bytes::Bytes>>> {
+    let next = shares::next_chunk(body, stall);
+    match deadline {
+        None => Some(next.await),
+        Some(deadline) => tokio::time::timeout_at(deadline, next).await.ok(),
+    }
 }
 
 /// Everything waiting, as the one piece a local file is given.

@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
-import { precompress, preloadTextFont } from "./build/plugins";
+import { precompress, preloadTextFont } from "./vite-plugins";
 
 // Which backend the dev server proxies the API to. Defaults to `pnpm server:dev` on :12923.
 // Set this to point e2e at a fresh throwaway backend without stopping the one you are using.
