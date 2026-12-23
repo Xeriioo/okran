@@ -31,7 +31,6 @@ CREATE TABLE text_shares (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| share_id | PRIMARY KEY | PRIMARY KEY (share_id) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (share_id) REFERENCES shares (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_text_shares_1 | PRIMARY KEY | PRIMARY KEY (share_id) |
 

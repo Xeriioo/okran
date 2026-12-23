@@ -50,7 +50,6 @@ CREATE TABLE auth_flows (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| state | PRIMARY KEY | PRIMARY KEY (state) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_auth_flows_1 | PRIMARY KEY | PRIMARY KEY (state) |
 

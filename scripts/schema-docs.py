@@ -33,7 +33,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "apps/server/src/db/migration/sql"
 OUT = ROOT / "docs/schema"
-IMAGE = "ghcr.io/k1low/tbls:v1.85.4"
+IMAGE = "ghcr.io/k1low/tbls:v1.97.0"
 
 
 def build_database(path: pathlib.Path) -> None:

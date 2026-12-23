@@ -47,7 +47,6 @@ CREATE TABLE audit_events (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| id | PRIMARY KEY | PRIMARY KEY (id) |
 | sqlite_autoindex_audit_events_1 | PRIMARY KEY | PRIMARY KEY (id) |
 
 ## Indexes

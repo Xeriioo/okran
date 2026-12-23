@@ -29,8 +29,6 @@ CREATE TABLE role_permissions (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| role_id | PRIMARY KEY | PRIMARY KEY (role_id) |
-| permission | PRIMARY KEY | PRIMARY KEY (permission) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (role_id) REFERENCES roles (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_role_permissions_1 | PRIMARY KEY | PRIMARY KEY (role_id, permission) |
 
@@ -45,7 +43,7 @@ CREATE TABLE role_permissions (
 ```mermaid
 erDiagram
 
-"role_permissions" |o--|| "roles" : ""
+"role_permissions" }o--|| "roles" : ""
 
 "role_permissions" {
   TEXT role_id PK

@@ -34,9 +34,6 @@ CREATE TABLE upload_parts (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| upload_id | PRIMARY KEY | PRIMARY KEY (upload_id) |
-| seq | PRIMARY KEY | PRIMARY KEY (seq) |
-| part_number | PRIMARY KEY | PRIMARY KEY (part_number) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (upload_id) REFERENCES uploads (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_upload_parts_1 | PRIMARY KEY | PRIMARY KEY (upload_id, seq, part_number) |
 
@@ -51,7 +48,7 @@ CREATE TABLE upload_parts (
 ```mermaid
 erDiagram
 
-"upload_parts" |o--|| "uploads" : ""
+"upload_parts" }o--|| "uploads" : ""
 
 "upload_parts" {
   TEXT upload_id PK

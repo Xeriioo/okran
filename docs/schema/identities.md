@@ -36,8 +36,6 @@ CREATE TABLE identities (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| provider | PRIMARY KEY | PRIMARY KEY (provider) |
-| subject | PRIMARY KEY | PRIMARY KEY (subject) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_identities_1 | PRIMARY KEY | PRIMARY KEY (provider, subject) |
 

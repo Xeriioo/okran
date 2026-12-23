@@ -53,8 +53,6 @@ CREATE TABLE upload_segments (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| upload_id | PRIMARY KEY | PRIMARY KEY (upload_id) |
-| seq | PRIMARY KEY | PRIMARY KEY (seq) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (upload_id) REFERENCES uploads (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_upload_segments_1 | PRIMARY KEY | PRIMARY KEY (upload_id, seq) |
 
@@ -70,7 +68,7 @@ CREATE TABLE upload_segments (
 ```mermaid
 erDiagram
 
-"upload_segments" |o--|| "uploads" : ""
+"upload_segments" }o--|| "uploads" : ""
 
 "upload_segments" {
   TEXT upload_id PK

@@ -33,7 +33,6 @@ CREATE TABLE share_tickets (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| id | PRIMARY KEY | PRIMARY KEY (id) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (share_id) REFERENCES shares (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_share_tickets_2 | UNIQUE | UNIQUE (secret_hash) |
 | sqlite_autoindex_share_tickets_1 | PRIMARY KEY | PRIMARY KEY (id) |

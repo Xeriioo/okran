@@ -40,7 +40,6 @@ CREATE TABLE roles (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| id | PRIMARY KEY | PRIMARY KEY (id) |
 | sqlite_autoindex_roles_1 | PRIMARY KEY | PRIMARY KEY (id) |
 
 ## Indexes
@@ -57,7 +56,7 @@ erDiagram
 
 "users" }o--o| "roles" : ""
 "shares" }o--o| "roles" : ""
-"role_permissions" |o--|| "roles" : ""
+"role_permissions" }o--|| "roles" : ""
 "uploads" }o--o| "roles" : ""
 
 "roles" {

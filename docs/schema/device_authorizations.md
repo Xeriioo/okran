@@ -43,7 +43,6 @@ CREATE TABLE device_authorizations (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| device_code_hash | PRIMARY KEY | PRIMARY KEY (device_code_hash) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_device_authorizations_2 | UNIQUE | UNIQUE (user_code) |
 | sqlite_autoindex_device_authorizations_1 | PRIMARY KEY | PRIMARY KEY (device_code_hash) |
