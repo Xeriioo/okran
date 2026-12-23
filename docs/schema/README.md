@@ -13,12 +13,12 @@
 | [password_reset_tokens](password_reset_tokens.md) | 6 | One-shot links for setting a password. | table |
 | [pending_registrations](pending_registrations.md) | 8 | A registration waiting on its address. The account does not exist until the mail is opened, so what would become one waits here instead. That is also what keeps "is this address registered" from being a question anyone can ask. | table |
 | [invites](invites.md) | 7 | Invitation codes. Digests only, as above. | table |
-| [file_shares](file_shares.md) | 13 | One file of a file share. One row per share today; `position` is there for when a share can hold several. | table |
+| [file_shares](file_shares.md) | 14 | One file of a file share. One row per share today; `position` is there for when a share can hold several. | table |
 | [text_shares](text_shares.md) | 5 | The text of a text share. `content` cannot be null, because "the text is somewhere else" is the state this table exists to make impossible. | table |
 | [roles](roles.md) | 8 | The name of a set of permissions. Nothing else decides who may do what. | table |
 | [role_permissions](role_permissions.md) | 2 | Which permissions a role holds. The permissions themselves are defined in code rather than stored, because granting one nothing checks grants nothing. | table |
 | [api_token_permissions](api_token_permissions.md) | 2 | What one token may do. What it can actually do is the intersection of this and its owner's permissions, so demoting a person narrows every token they hold at the same moment. | table |
-| [uploads](uploads.md) | 18 | A file still arriving. A half-uploaded thing is not a `file_shares` row, because every row of that table is content somebody can fetch and this is not yet. `object_key` is chosen when the upload opens and never recomputed, so a resumed upload writes back to the same place. `declared_bytes` is what the client said, and quota counts that rather than what has arrived, or two people could claim the same free space at once. `request_id`, `sender_name` and `private` are set on one that will become a deposit, and such a session holds one of its request's places until it ends. | table |
+| [uploads](uploads.md) | 19 | A file still arriving. A half-uploaded thing is not a `file_shares` row, because every row of that table is content somebody can fetch and this is not yet. `object_key` is chosen when the upload opens and never recomputed, so a resumed upload writes back to the same place. `declared_bytes` is what the client said, and quota counts that rather than what has arrived, or two people could claim the same free space at once. `request_id`, `sender_name` and `private` are set on one that will become a deposit, and such a session holds one of its request's places until it ends. | table |
 | [access_events](access_events.md) | 5 | Who fetched which share, and when. Off by default. A counter is one integer and says nothing about who went where; a row here is an address and a browser string about somebody who followed a link and agreed to nothing. Anonymity is part of why people choose this software, so turning it on is the operator's decision rather than one a default made for them, and it needs saying on the page, because the people being recorded are the last to know. `ip_address` can be null: behind an untrusted proxy the visible address is the proxy's, and recording it would be recording the wrong party. | table |
 | [settings](settings.md) | 3 | Settings changed from the panel, one row each. The load order is defaults, then the file, then the environment, then this, and this wins: it is the only layer somebody deliberately changed on this machine. Only what can take effect without a restart is here. A bound socket, a built connection pool and an installed log subscriber cannot, so those live in the environment, and the panel never has to say "saved, now restart". Secrets are excluded too: a stored one is plaintext in a table and comes back out of whatever endpoint reads settings. The column is `name` rather than `key` because `key` is reserved in MySQL. | table |
 | [file_segments](file_segments.md) | 7 | Where the bytes of one file actually are: a backend, a key, an offset and a length. A list rather than a column pair, because a file too large for any single backend has to be spread across several. Every row has one segment until splitting is turned on. `backend` is a name rather than a foreign key on purpose: the set of backends is configuration, and a row naming one nobody configures any more has to be readable enough to say so instead of failing at start-up. | table |
@@ -41,7 +41,8 @@
 | [webhook_deliveries](webhook_deliveries.md) | 10 |  | table |
 | [audit_events](audit_events.md) | 12 | Who did what: sign-ins, administrators' changes and what happened to shares, one row each. Not `access_events`: most of these have no share, and an administrator's action is always recorded while the access log is off by default. No foreign keys, on purpose: "who deleted that share" has to outlive the share and the account. `metadata` is JSON written as text and never holds a secret, an invite code or what was typed into a failed sign-in. Kept for `audit.retention_days`. | table |
 | [file_previews](file_previews.md) | 6 | A thumbnail of one file, made by the browser that sent it: the server checks the first bytes and never decodes one. In the database rather than the blob store because they are small, read many at a time, and must vanish with the content they show, which a foreign key and the sweep see to. Counts against quota like the file. | table |
-| [requests](requests.md) | 13 | A link asking people without an account to send files, at `/r/{code}`. What arrives is a row of `shares` belonging to `user_id`. `deposit_count` counts places claimed, not shares received: a place is taken before the bytes arrive, in the statement that compares it with `max_deposits`, and given back if they never become a share. `expires_at` is never empty, since a forgotten link here is an open door into somebody's storage. | table |
+| [requests](requests.md) | 15 | A link asking people without an account to send files, at `/r/{code}`. What arrives is a row of `shares` belonging to `user_id`. `deposit_count` counts places claimed, not shares received: a place is taken before the bytes arrive, in the statement that compares it with `max_deposits`, and given back if they never become a share. `expires_at` is never empty, since a forgotten link here is an open door into somebody's storage. | table |
+| [recipients](recipients.md) | 10 |  | table |
 
 ## Relations
 
@@ -85,6 +86,8 @@ erDiagram
 "file_previews" }o--|| "shares" : ""
 "file_previews" |o--|| "file_shares" : ""
 "requests" }o--|| "users" : ""
+"recipients" }o--o| "requests" : ""
+"recipients" }o--o| "shares" : ""
 
 "schema_metadata" {
   TEXT key PK
@@ -209,6 +212,7 @@ erDiagram
   TEXT scan_state
   TEXT scan_detail
   TEXT detected_type
+  TEXT item
 }
 "text_shares" {
   TEXT share_id PK
@@ -254,6 +258,7 @@ erDiagram
   TEXT request_id FK
   TEXT sender_name
   INTEGER private
+  TEXT item
 }
 "access_events" {
   TEXT id PK
@@ -460,6 +465,20 @@ erDiagram
   TEXT expires_at
   TEXT created_at
   TEXT updated_at
+  TEXT items
+  TEXT accepts
+}
+"recipients" {
+  TEXT id PK
+  TEXT share_id FK
+  TEXT request_id FK
+  TEXT email
+  TEXT token
+  TEXT sent_at
+  TEXT opened_at
+  TEXT done_at
+  TEXT reminded_at
+  TEXT created_at
 }
 ```
 

@@ -862,6 +862,10 @@
             "description": "Whether an upload may be end-to-end encrypted. See `docs/encryption.md`.",
             "type": "boolean"
           },
+          "invitations": {
+            "description": "Whether a signed-in account can have its links mailed from here. See\n`POST /shares/{code}/recipients`.",
+            "type": "boolean"
+          },
           "max_expiry_hours": {
             "description": "The longest lifetime an uploader may ask for, in hours.\n\n`null` when there is no ceiling. A form that knows this can bound its own\ncontrol instead of offering a date the server will refuse.",
             "example": 8760,
@@ -945,6 +949,7 @@
           "strip_metadata",
           "registration_requires_confirmation",
           "password_reset",
+          "invitations",
           "access_log",
           "code_length",
           "max_upload_bytes",
@@ -1129,6 +1134,17 @@
         "additionalProperties": false,
         "description": "Body of `POST /requests`. The password, if any, travels in\n`X-Share-Password`, as a share's does.",
         "properties": {
+          "accepts": {
+            "description": "The file extensions it takes, up to 30. Omit for any.",
+            "example": [
+              "pdf",
+              "jpg"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "expires_in_hours": {
             "description": "How long from now it takes files, up to 2160 hours (90 days). Omit for\n168, a week.",
             "example": 168,
@@ -1138,6 +1154,17 @@
               "integer",
               "null"
             ]
+          },
+          "items": {
+            "description": "What is expected, by name, up to 30 of them. Senders say which one each\nfile is. Omit to ask for files in general.",
+            "example": [
+              "Passport",
+              "Proof of address"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "max_deposits": {
             "description": "How many times it may be answered. Omit for no limit.",
@@ -1850,6 +1877,8 @@
           "device_authorization_pending",
           "device_authorization_denied",
           "device_code_unusable",
+          "email_not_verified",
+          "mail_disabled",
           "username_taken",
           "email_taken",
           "account_exists",
@@ -1881,6 +1910,7 @@
           "request_expired",
           "request_closed",
           "request_full",
+          "request_file_type",
           "upload_offset_mismatch",
           "upload_exceeds_length",
           "upload_conflict",
@@ -2119,6 +2149,25 @@
         ],
         "type": "object"
       },
+      "MailLinkRequest": {
+        "description": "Body of `POST /shares/{code}/recipients` and `/requests/{code}/recipients`.",
+        "properties": {
+          "emails": {
+            "description": "Who to send the link to, up to 20 addresses. One it was already sent to\ngets it again.",
+            "example": [
+              "camille@example.com"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "emails"
+        ],
+        "type": "object"
+      },
       "ManagedShareEvent": {
         "description": "One event from `GET /shares/{code}/manage/events`, as the OpenAPI document\ndescribes it. Never built: the handler writes the event itself.",
         "properties": {
@@ -2328,6 +2377,16 @@
         "additionalProperties": false,
         "description": "Body of `PATCH /requests/{code}`. Omitting a field leaves it alone, and\n`null` clears it where it can be cleared.",
         "properties": {
+          "accepts": {
+            "description": "The file extensions it takes. Replaces the list; empty for any.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "closed": {
             "description": "Closes it, or opens it again.",
             "type": [
@@ -2342,6 +2401,16 @@
             "minimum": 0,
             "type": [
               "integer",
+              "null"
+            ]
+          },
+          "items": {
+            "description": "What is expected, by name. Replaces the list; empty to ask for files in\ngeneral.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
               "null"
             ]
           },
@@ -2579,6 +2648,17 @@
       "PublicRequestResponse": {
         "description": "A request link, as the person asked to answer it sees it.\n\nWhat is asked, and by whom, is withheld until the password is presented, for\nthe reason a locked share describes nothing.",
         "properties": {
+          "accepts": {
+            "description": "The file extensions it takes. Empty for any.",
+            "example": [
+              "pdf",
+              "jpg"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "code": {
             "description": "The code in its address.",
             "example": "7RT2W9HD",
@@ -2597,6 +2677,17 @@
           "expires_at": {
             "description": "When it stops taking files, RFC 3339.",
             "type": "string"
+          },
+          "items": {
+            "description": "What is expected, by name. Empty when files in general are, and while\nlocked.",
+            "example": [
+              "Passport",
+              "Proof of address"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "max_file_bytes": {
             "description": "The largest file it takes, once the request's own limit, its owner's and\nthe instance's are all counted.",
@@ -2642,7 +2733,9 @@
           "needs_password",
           "unlocked",
           "expires_at",
-          "max_file_bytes"
+          "max_file_bytes",
+          "items",
+          "accepts"
         ],
         "type": "object"
       },
@@ -2761,6 +2854,81 @@
           "unlocked",
           "files",
           "scanning"
+        ],
+        "type": "object"
+      },
+      "RecipientEventRequest": {
+        "description": "Body of `POST /recipients/{token}/events`.",
+        "properties": {
+          "kind": {
+            "description": "`opened`, or `done` once they downloaded the share or answered the\nrequest.",
+            "example": "opened",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "RecipientList": {
+        "description": "Everybody a link was mailed to.",
+        "properties": {
+          "data": {
+            "description": "In the order they were added.",
+            "items": {
+              "$ref": "#/components/schemas/RecipientResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "RecipientResponse": {
+        "description": "Somebody a link was mailed to.",
+        "properties": {
+          "done_at": {
+            "description": "When they first downloaded the share, or answered the request.",
+            "example": "2026-12-23T09:14:00Z",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "description": "Their address.",
+            "example": "camille@example.com",
+            "type": "string"
+          },
+          "opened_at": {
+            "description": "When they first opened the link.",
+            "example": "2026-12-23T09:12:00Z",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reminded_at": {
+            "description": "When they were reminded that the link is about to end.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sent_at": {
+            "description": "When the mail last went out. `null` when the relay refused it.",
+            "example": "2026-12-23T09:00:00Z",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "email"
         ],
         "type": "object"
       },
@@ -2984,6 +3152,25 @@
         ],
         "type": "object"
       },
+      "RequestItem": {
+        "description": "Something a request expects, as the account that made it sees it.",
+        "properties": {
+          "name": {
+            "description": "What it is.",
+            "example": "Passport",
+            "type": "string"
+          },
+          "received": {
+            "description": "Whether a file was sent as this.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "received"
+        ],
+        "type": "object"
+      },
       "RequestOptions": {
         "description": "`PublicKeyCredentialRequestOptionsJSON`.",
         "properties": {
@@ -3046,6 +3233,17 @@
       "RequestResponse": {
         "description": "A request link, as the account that made it sees it.",
         "properties": {
+          "accepts": {
+            "description": "The file extensions it takes. Empty for any.",
+            "example": [
+              "pdf",
+              "jpg"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "closed": {
             "description": "Whether it was closed by hand. It can be opened again.",
             "type": "boolean"
@@ -3072,6 +3270,13 @@
           "has_password": {
             "description": "Whether a sender must present a password.",
             "type": "boolean"
+          },
+          "items": {
+            "description": "What it expects. Empty when it asks for files in general.",
+            "items": {
+              "$ref": "#/components/schemas/RequestItem"
+            },
+            "type": "array"
           },
           "max_deposits": {
             "description": "How many times it may be answered, or `null` for no limit.",
@@ -3125,6 +3330,8 @@
           "expires_at",
           "deposit_count",
           "unopened_count",
+          "items",
+          "accepts",
           "closed",
           "created_at"
         ],
@@ -3726,6 +3933,14 @@
           "has_preview": {
             "description": "Whether `/s/{code}/preview?file={position}` has a thumbnail of it.",
             "type": "boolean"
+          },
+          "item": {
+            "description": "Which of the things its request expects it was sent as.",
+            "example": "Passport",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "position": {
             "description": "Its position in the share, from zero.\n\nSent explicitly, so a client that sorts or filters the list can still\nrestore the uploader's order.",
@@ -10079,6 +10294,65 @@
         ]
       }
     },
+    "/api/v1/recipients/{token}/events": {
+      "post": {
+        "description": "Reported by the page, as `POST /shares/{code}/events` is, and worth as much:\nit tells the sender somebody opened their link and decides nothing. Not by\nthe server when the page is fetched, because mail filters fetch every link\nthey see.\n\n# Errors\n\n`400` when `kind` is neither, `429` when the source is asking too often.\n`204` otherwise, for a token nobody has too.",
+        "operationId": "record_recipient_event",
+        "parameters": [
+          {
+            "description": "What the link carries as `to`",
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipientEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded, or nobody has that token"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "`kind` is not `opened` or `done`"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too many events from this source"
+          }
+        },
+        "security": [
+          {}
+        ],
+        "summary": "Records what the holder of a mailed link did with it.",
+        "tags": [
+          "shares"
+        ]
+      }
+    },
     "/api/v1/requests": {
       "get": {
         "description": "# Errors\n\n`401` when nothing was signed in.",
@@ -10498,6 +10772,196 @@
           }
         ],
         "summary": "Changes one of the caller's request links.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/api/v1/requests/{code}/recipients": {
+      "get": {
+        "description": "# Errors\n\n`404` when the caller has no request with that code.",
+        "operationId": "list_request_recipients",
+        "parameters": [
+          {
+            "description": "The request's code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientList"
+                }
+              }
+            },
+            "description": "Who it was mailed to, and what they did"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not signed in"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The credential does not carry `shares:read`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No such request, or it is not the caller's"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lists who a request link was mailed to.",
+        "tags": [
+          "requests"
+        ]
+      },
+      "post": {
+        "description": "Each gets a link of their own, so the list says who opened it and who sent\nsomething. Whoever has not is reminded once, a day before it ends.\n\n# Errors\n\nAs `POST /shares/{code}/recipients`.",
+        "operationId": "mail_request",
+        "parameters": [
+          {
+            "description": "The request's code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientList"
+                }
+              }
+            },
+            "description": "Everybody it was mailed to, these included. One without `sent_at` was not reached"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "An unusable address"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not signed in"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The caller's own address is not confirmed, or the credential does not carry `shares:create`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No such request, or it is not the caller's"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "This instance does not mail links"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The request has ended, was closed, or has all it asked for"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too many addresses today"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mails a request link to people.",
         "tags": [
           "requests"
         ]
@@ -10963,6 +11427,16 @@
             "example": "Camille",
             "in": "query",
             "name": "sender_name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "With `request`: which of the things it expects this file is, by name.",
+            "example": "Passport",
+            "in": "query",
+            "name": "item",
             "required": false,
             "schema": {
               "type": "string"
@@ -11472,6 +11946,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "For the sender of a deposit: which of the things the request expects\nthis file is, by name.",
+            "example": "Passport",
+            "in": "query",
+            "name": "item",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -11829,6 +12313,186 @@
           }
         ],
         "summary": "Pushes a share's scan verdict to whoever manages it, as server-sent events,\nso the uploader's page does not have to poll `GET /shares/{code}/manage`.",
+        "tags": [
+          "shares"
+        ]
+      }
+    },
+    "/api/v1/shares/{code}/recipients": {
+      "get": {
+        "description": "# Errors\n\n`404` when the caller has no share with that code.",
+        "operationId": "list_share_recipients",
+        "parameters": [
+          {
+            "description": "The share's retrieval code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientList"
+                }
+              }
+            },
+            "description": "Who it was mailed to, and what they did"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not signed in"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No such share, or it is not the caller's"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lists who a share was mailed to.",
+        "tags": [
+          "shares"
+        ]
+      },
+      "post": {
+        "description": "Each gets a link of their own, so the list says who opened it and who\ndownloaded it. Whoever has not is reminded once, a day before it expires.\n\nThe mail never carries what opens a protected share. A password has to reach\nthem another way, and a share whose key is in its link cannot be mailed at\nall: this server does not have the key.\n\n# Errors\n\n`400` for an address that is not one, `403` until the caller has confirmed\ntheir own, `404` when they have no share with that code, `409` when the\ninstance does not mail links, `429` past the day's number of addresses.",
+        "operationId": "mail_share",
+        "parameters": [
+          {
+            "description": "The share's retrieval code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientList"
+                }
+              }
+            },
+            "description": "Everybody it was mailed to, these included. One without `sent_at` was not reached"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "An unusable address, or a share that cannot be mailed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not signed in"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The caller's own address is not confirmed, or the credential does not carry `shares:create`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No such share, or it is not the caller's"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "This instance does not mail links"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share has expired, or has no download left"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too many addresses today"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mails a share to people.",
         "tags": [
           "shares"
         ]
@@ -12354,6 +13018,16 @@
             "example": "Camille",
             "in": "query",
             "name": "sender_name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "With `request`, or `code` for the sender of a deposit: which of the\nthings the request expects this file is, by name.",
+            "example": "Passport",
+            "in": "query",
+            "name": "item",
             "required": false,
             "schema": {
               "type": "string"
