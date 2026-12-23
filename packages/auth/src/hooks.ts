@@ -159,7 +159,7 @@ export function useRegister() {
  * goes too and is refetched when next needed. One extra request for never
  * showing someone else's data is a good trade, hence the default.
  *
- * @param clearAllQueries Pass `false` to clear only the session. Do not, unless
+ * @param clearAllQueries - Pass `false` to clear only the session. Do not, unless
  *   the page is certain to hold no account-bound cache.
  */
 export function useLogout({ clearAllQueries = true } = {}) {

@@ -34,7 +34,7 @@ export function preferencesQueryOptions() {
 }
 
 /**
- * @param enabled Pass `false` when signed out. The endpoint would answer 401,
+ * @param enabled - Pass `false` when signed out. The endpoint would answer 401,
  * which here is not an error to retry or show but "this user has no
  * preferences", so the request is not made at all.
  */

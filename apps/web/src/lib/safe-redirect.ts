@@ -7,8 +7,8 @@
  * A same-origin absolute URL is allowed and turned into a path, so a full URL
  * the user pasted still works.
  *
- * @param target The value from the URL; could be anything.
- * @param origin What to compare against; normally `window.location.origin`.
+ * @param target - The value from the URL; could be anything.
+ * @param origin - What to compare against; normally `window.location.origin`.
  * @returns A same-origin path safe to hand to the router, or `null`.
  */
 export function safeRedirect(
