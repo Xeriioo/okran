@@ -59,8 +59,8 @@ export function FileViewer({
   /** `held` is the picture itself, where it can be given to the system. */
   onSave: (file: ViewedFile, held: File | null) => void;
   /** The picture on the page a file is shown by, if any. */
-  originOf: (id: number) => HTMLElement | null;
-  startId: number;
+  originOf: (id: string) => HTMLElement | null;
+  startId: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -72,11 +72,11 @@ export function FileViewer({
     )
   );
   const screen = useScreen();
-  const [aspects, setAspects] = useState<Record<number, number>>(() =>
+  const [aspects, setAspects] = useState<Record<string, number>>(() =>
     knownAspects(files, originOf)
   );
   const [leaving, setLeaving] = useState(false);
-  const [held, setHeld] = useState<{ file: File | null; id: number } | null>(
+  const [held, setHeld] = useState<{ file: File | null; id: string } | null>(
     null
   );
   const file = files[index];
@@ -141,7 +141,7 @@ export function FileViewer({
 
   // The place on the page is empty while its picture is up here
   const id = file?.id;
-  const hide = useEffectEvent((which: number) => originOf(which));
+  const hide = useEffectEvent((which: string) => originOf(which));
   useEffect(() => {
     const origin = id === undefined ? null : hide(id);
     if (!origin) {
@@ -388,7 +388,7 @@ function OtherSlide({ file, room }: { file: ViewedFile; room: Box }) {
 
 function CodeSlide({ file }: { file: ViewedFile }) {
   const content = useTextContent({ name: file.name, url: file.url });
-  const link = useLineLink({ file: file.id + 1 });
+  const link = useLineLink({ file: file.place });
   if (content.status === "ready") {
     return (
       <div
@@ -470,6 +470,7 @@ function ViewerBar({
         {total > 1 && (
           <p className="text-muted-foreground text-xs tabular-nums">
             {m.share_viewer_place({ place: index + 1, total })}
+            {file.addedBy && ` · ${file.addedBy}`}
           </p>
         )}
       </div>
@@ -643,9 +644,9 @@ function roomOf(
 /** The shapes of the pictures already on the page, so the first one opens at its size. */
 function knownAspects(
   files: ViewedFile[],
-  originOf: (id: number) => HTMLElement | null
-): Record<number, number> {
-  const known: Record<number, number> = {};
+  originOf: (id: string) => HTMLElement | null
+): Record<string, number> {
+  const known: Record<string, number> = {};
   for (const { id } of files) {
     const image = originOf(id)?.querySelector("img");
     if (image && image.naturalHeight > 0) {

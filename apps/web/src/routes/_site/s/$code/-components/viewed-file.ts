@@ -8,9 +8,13 @@ export type ViewedKind = "audio" | "code" | "image" | "pdf" | "svg" | "video";
 
 /** A file of a share the page can show, not only hand over. */
 export interface ViewedFile {
-  id: number;
+  /** Who added it, on a share its visitors add to. */
+  addedBy?: string;
+  id: string;
   kind: ViewedKind;
   name: string;
+  /** Its number in the share, from 1, which a link to its lines names it by. */
+  place: number;
   /** Its thumbnail, when the sender's browser made one. */
   thumb?: string;
   url: string;

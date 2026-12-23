@@ -590,6 +590,8 @@ pub mod testing {
             request_id: None,
             sender_name: None,
             private: false,
+            space: false,
+            contributions: false,
             encryption: None,
             sealed_details: None,
             og_config: None,
@@ -616,6 +618,7 @@ pub mod testing {
 pub async fn lookup(state: &AppState, code: &str) -> Option<(Share, Content)> {
     let share = crate::api::gate::glance(state, code).await?;
     let content = state.shares.content_of(&share).await.ok()?;
+    let content = crate::scan::offered(state, &share, content);
     Some((share, content))
 }
 
@@ -632,6 +635,8 @@ mod tests {
     fn content() -> Content {
         Content::Files(vec![FilePart {
             item: None,
+            contributor: None,
+            created_at: OffsetDateTime::UNIX_EPOCH,
             id: "file".to_owned(),
             has_preview: false,
             segments: Vec::new(),
@@ -649,6 +654,8 @@ mod tests {
     fn named(filename: &str) -> Content {
         Content::Files(vec![FilePart {
             item: None,
+            contributor: None,
+            created_at: OffsetDateTime::UNIX_EPOCH,
             id: "file".to_owned(),
             has_preview: false,
             segments: Vec::new(),
@@ -920,6 +927,8 @@ mod tests {
             request_id: None,
             sender_name: None,
             private: false,
+            space: false,
+            contributions: false,
             encryption: None,
             sealed_details: None,
             og_config: None,
