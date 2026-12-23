@@ -2983,6 +2983,9 @@ async fn insert_with_fresh_code(
                     None,
                 )
                 .await;
+                if share.private {
+                    crate::mail::tell_owner(state, &share);
+                }
                 return Ok(share);
             }
             Err(error) => {
