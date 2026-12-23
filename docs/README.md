@@ -26,12 +26,20 @@ Reasoning that does not fit next to the code. Module docs carry the _why_ for a 
 | [`scanning.md`](scanning.md) | Handing uploads to a malware scanner, and what happens when it is down. Off by default |
 | [`encryption.md`](encryption.md) | End-to-end encrypted shares: what they hide, the format, and why ChaCha20 |
 | [`webhooks.md`](webhooks.md) | Telling a URL when a share is created, downloaded or expires, and how a receiver checks it |
+| [`appearance.md`](appearance.md) | Colours, corners and the logo of an instance |
 | [`maintenance.md`](maintenance.md) | Sweeps, orphan reconciliation |
 | [`migrations.md`](migrations.md) | Hand-written per-dialect SQL, and the traps in each dialect |
 
+## For operators and visitors
+
+|  |  |
+| --- | --- |
+| [`privacy.md`](privacy.md) | What a server and `tess` handle, and who is responsible for it |
+| [`content-policy.md`](content-policy.md) | What may be shared, and where to report a share |
+
 ## Conventions
 
-**No issue numbers.** This repository will be recreated when it is open-sourced and the issue tracker will not survive. If a decision needs context, the context goes in the text.
+**No issue numbers.** If a decision needs context, the context goes in the text.
 
 **Named tests.** Where a document says an invariant is tested, it names the test so the claim can be checked.
 

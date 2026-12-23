@@ -51,7 +51,6 @@ export default defineConfig({
       ".agents/**",
       ".claude/**",
       ".codex/**",
-      ".roo/**",
       "**/*.toml",
     ],
   },
@@ -60,11 +59,9 @@ export default defineConfig({
     ignorePatterns: [
       ...(core.ignorePatterns ?? []),
       "apps/server/**",
-      "apps/docs/**",
       ".agents/**",
       ".claude/**",
       ".codex/**",
-      ".roo/**",
       "packages/ui/**",
       // Written by `scripts/crypto-wasm.sh` and compared against a fresh build in
       // CI. Linting generated glue finds nothing anybody could fix here.

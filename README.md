@@ -139,10 +139,10 @@ pnpm --filter web build
 pnpm server:dev
 ```
 
-The [documentation](docs/README.md) explains how the parts work, and [openapi.json](openapi.json) is the API contract. See [CONTRIBUTING.md](CONTRIBUTING.md) to help, and [SECURITY.md](SECURITY.md) to report a security problem.
+The [documentation](docs/README.md) explains how the parts work, and [openapi.json](openapi.json) is the API contract. See [CONTRIBUTING.md](.github/CONTRIBUTING.md) to help, and [SECURITY.md](.github/SECURITY.md) to report a security problem.
 
 ## License
 
-[AGPL-3.0](LICENSE). If you run a modified Tessera for other people, you must offer them its source. See also the [privacy policy](PRIVACY.md) and the [content guidelines](CONTENT_POLICY.md).
+[AGPL-3.0](LICENSE). If you run a modified Tessera for other people, you must offer them its source. See also the [privacy policy](docs/privacy.md) and the [content guidelines](docs/content-policy.md).
 
 The server's JPEG encoder is based in part on the work of the Independent JPEG Group.

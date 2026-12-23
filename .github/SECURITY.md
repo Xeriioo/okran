@@ -25,5 +25,5 @@ In scope: the server, the web app, the CLI, the browser extension and the Docker
 Out of scope:
 
 - A deployment's own configuration, such as a reverse proxy that strips headers or a bucket left public.
-- What the operator can see. Without end-to-end encryption the operator can read uploads; that is the design, not a flaw. See `docs/encryption.md`.
+- What the operator can see. Without end-to-end encryption the operator can read uploads; that is the design, not a flaw. See [encryption](../docs/encryption.md).
 - Disk filling on an instance that allows anonymous uploads with no `storage.max_total_bytes` set. The server warns about this at startup.

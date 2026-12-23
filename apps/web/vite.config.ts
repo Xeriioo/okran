@@ -77,12 +77,11 @@ export default defineConfig(({ command }) => ({
   resolve: {
     tsconfigPaths: true,
   },
-  // The highlighter fetches each grammar on its own, which only a module can
+  // The highlighter fetches each grammar on its own, which only a module can.
   worker: {
     format: "es",
   },
   server: {
-    allowedHosts: [".coder.sao-x.com"],
     port: 3001,
     proxy: {
       "/api": {
