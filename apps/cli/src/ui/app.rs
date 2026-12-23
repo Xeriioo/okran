@@ -24,6 +24,7 @@ use super::{
     input::Input,
     keys::{Action, Key, Keymap},
     select::Selection,
+    stage::Stage,
 };
 use crate::{
     Error, Result,
@@ -91,6 +92,8 @@ pub(crate) struct Transfer {
     pub(crate) title: String,
     pub(crate) progress: Rc<RefCell<Progress>>,
     pub(crate) started: Instant,
+    /// What it is a picture of until there is a number to show.
+    pub(crate) mark: Mark,
     /// For a send, what it sends, and the paths to unmark once it has.
     sending: Option<(String, Vec<PathBuf>)>,
     job: Job<Done>,
@@ -223,6 +226,9 @@ impl Field {
         Self::ORDER.get(next).copied().unwrap_or(self)
     }
 }
+
+/// How long a transfer that is through stays on screen as a tick.
+pub(crate) const LANDS: Duration = Duration::from_millis(950);
 
 /// How a share should be made, before it is.
 #[derive(Debug)]
@@ -407,6 +413,13 @@ pub(crate) enum Modal {
     Transfers(usize),
     /// One transfer, from the moment it starts until it ends or is hidden.
     Sending(u64),
+    /// One that is through, for a moment: its dots gather into a tick before
+    /// what came of it takes its place.
+    Landed {
+        what: String,
+        at: Instant,
+        next: Box<Self>,
+    },
     Sent {
         link: String,
         what: String,
@@ -540,8 +553,8 @@ pub(crate) struct App {
     pub(crate) ui: crate::config::Ui,
     /// This machine's offset from UTC, for expiry times.
     pub(crate) local_offset: time::UtcOffset,
-    /// When the view opened, for what moves by itself.
-    pub(crate) started: Instant,
+    /// What moves.
+    pub(crate) stage: Stage,
     /// When the last "Sent" dialog came up, for the QR reveal.
     pub(crate) sent_at: Option<Instant>,
     /// How the terminal draws pictures, when it said.
@@ -615,7 +628,7 @@ impl App {
             unreachable: None,
             ui: crate::config::Ui::default(),
             local_offset: time::UtcOffset::UTC,
-            started: Instant::now(),
+            stage: Stage::new(),
             sent_at: None,
             picker: None,
             qr: RefCell::new(None),
@@ -663,22 +676,27 @@ impl App {
         }));
     }
 
-    /// Whether something on screen moves by itself, so the view should redraw
-    /// without waiting for a key.
-    pub(crate) fn busy(&self) -> bool {
-        !self.transfers.is_empty()
+    /// How soon to draw again without waiting for a key, if at all: for the
+    /// dots on the move, or for something under way.
+    pub(crate) fn pace(&self) -> Option<Duration> {
+        let busy = !self.transfers.is_empty()
             || !self.requests.is_empty()
             || self.signing.is_some()
             || self.finder.as_ref().is_some_and(Finder::walking)
             || self.status.is_some()
             || self.dragged.is_some()
             || match self.modal {
-                Some(Modal::Welcome) => self.started.elapsed() < Duration::from_secs(4),
+                Some(Modal::Landed { .. }) => true,
                 Some(Modal::Sent { .. }) => self
                     .sent_at
                     .is_some_and(|at| at.elapsed() < Duration::from_millis(600)),
                 _ => false,
-            }
+            };
+        let busy = busy.then_some(Duration::from_millis(100));
+        match (self.stage.pace(), busy) {
+            (Some(stage), Some(busy)) => Some(stage.min(busy)),
+            (stage, busy) => stage.or(busy),
+        }
     }
 
     /// Catches up with what happened off screen.
@@ -687,6 +705,9 @@ impl App {
             && let Some(next) = self.waiting.pop_front()
         {
             self.show(next);
+        }
+        if matches!(&self.modal, Some(Modal::Landed { at, .. }) if at.elapsed() > LANDS) {
+            self.landed();
         }
         // A transfer stopped meanwhile has nothing left to show.
         if let Some(Modal::Sending(id)) = self.modal
@@ -721,11 +742,20 @@ impl App {
         }
     }
 
+    /// Goes on from a transfer that is through to what came of it.
+    fn landed(&mut self) {
+        match self.modal.take() {
+            Some(Modal::Landed { next, .. }) => self.show(*next),
+            other => self.modal = other,
+        }
+    }
+
     fn say(&mut self, message: impl Into<String>, tone: Tone) {
         self.status = Some((message.into(), tone, Instant::now()));
     }
 
     pub(crate) fn handle(&mut self, event: Event) {
+        self.stage.wake();
         match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
             Event::Mouse(mouse) => self.mouse_event(mouse),
@@ -1415,7 +1445,12 @@ impl App {
             Payload::Files { leave_out, .. } => leave_out.clone(),
             _ => Vec::new(),
         };
+        let title = match &form.payload {
+            Payload::Text { title, .. } => title.clone(),
+            _ => None,
+        };
         let options = Options {
+            title,
             encrypt: form.encrypt,
             password: Some(form.password.text().to_owned()).filter(|password| !password.is_empty()),
             expires: form
@@ -1458,6 +1493,7 @@ impl App {
         self.begin(
             format!("Sending {}", form.summary),
             progress,
+            form.icon,
             Some((form.summary, sent)),
             job,
         );
@@ -1469,6 +1505,7 @@ impl App {
         &mut self,
         title: String,
         progress: Rc<RefCell<Progress>>,
+        mark: Mark,
         sending: Option<(String, Vec<PathBuf>)>,
         job: Job<Done>,
     ) {
@@ -1478,10 +1515,13 @@ impl App {
             title,
             progress,
             started: Instant::now(),
+            mark,
             sending,
             job,
         });
         if self.modal.is_none() {
+            let moves = self.stage.moves();
+            self.stage.front.ripple((0.5, 0.5), moves);
             self.show(Modal::Sending(self.next_transfer));
         } else {
             self.hidden();
@@ -1544,14 +1584,21 @@ impl App {
             .await;
             Done::Got { result, link, dir }
         });
-        self.begin(format!("Downloading {code}"), progress, None, job);
+        self.begin(
+            format!("Downloading {code}"),
+            progress,
+            Mark::Download,
+            None,
+            job,
+        );
         Ok(())
     }
 
     /// Takes the end of a transfer.
     pub(crate) fn finish(&mut self, id: u64, done: Done) {
         // Watched to the end, what came of it takes the dialog's place.
-        if matches!(self.modal, Some(Modal::Sending(open)) if open == id) {
+        let watched = matches!(self.modal, Some(Modal::Sending(open)) if open == id);
+        if watched {
             self.modal = None;
         }
         let ended = self
@@ -1559,12 +1606,40 @@ impl App {
             .iter()
             .position(|transfer| transfer.id == id)
             .map(|at| self.transfers.remove(at));
+        let title = ended
+            .as_ref()
+            .and_then(|transfer| transfer.title.split_once(' '))
+            .map(|(_, what)| what.to_owned())
+            .unwrap_or_default();
         let (what, sent_paths) = ended
             .and_then(|transfer| transfer.sending)
             .unwrap_or_default();
+        if matches!(done, Done::Sent(Ok(_)) | Done::Got { result: Ok(_), .. }) {
+            self.stage.splash();
+        }
+        self.settle(done, what, &sent_paths);
+        // Shown only now that it is known to have worked, and only to whoever
+        // was looking.
+        if watched && self.stage.moves() {
+            self.modal = match self.modal.take() {
+                Some(next @ (Modal::Sent { .. } | Modal::Got { .. } | Modal::Note(_))) => {
+                    self.stage.front.ripple((0.5, 0.5), true);
+                    Some(Modal::Landed {
+                        what: title,
+                        at: Instant::now(),
+                        next: Box::new(next),
+                    })
+                }
+                other => other,
+            };
+        }
+    }
+
+    /// Shows what came of a transfer.
+    fn settle(&mut self, done: Done, what: String, sent_paths: &[PathBuf]) {
         match done {
             Done::Sent(Ok(sent)) => {
-                for path in &sent_paths {
+                for path in sent_paths {
                     self.browser.unmark(path);
                 }
                 self.shares.stale = true;
@@ -1767,6 +1842,8 @@ impl App {
                 self.show(Modal::Transfers(0));
             }
             Modal::Sending(id) => self.modal = Some(Modal::Sending(id)),
+            // Whoever does not care to watch goes straight on.
+            Modal::Landed { next, .. } => self.show(*next),
             Modal::Transfers(row) => self.transfers_key(row, event.code),
             Modal::Sent {
                 link,
@@ -1891,6 +1968,10 @@ impl App {
             Setting::Order => {
                 self.ui.sort = self.ui.sort.next();
                 self.browser.set_sort(self.ui.sort);
+            }
+            Setting::Motion => {
+                self.ui.motion = !self.ui.motion;
+                self.stage.set_moves(self.ui.motion);
             }
             Setting::Account => {
                 // Saved by the sign-in itself, once approved.
@@ -2661,17 +2742,19 @@ pub(crate) enum Setting {
     Dotfiles,
     Order,
     Colour,
+    Motion,
     Account,
 }
 
 impl Setting {
     /// The rows, top to bottom: drawn in this order and found by it.
-    pub(crate) const ALL: [Self; 6] = [
+    pub(crate) const ALL: [Self; 7] = [
         Self::Keys,
         Self::Mouse,
         Self::Dotfiles,
         Self::Order,
         Self::Colour,
+        Self::Motion,
         Self::Account,
     ];
 }

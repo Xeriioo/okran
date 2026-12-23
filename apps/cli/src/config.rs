@@ -48,6 +48,9 @@ pub struct Ui {
     /// `rose`, `orange`, `amber`, `green`, `teal` or `blue`. Left out, the
     /// account's choice on the site, then the site's own.
     pub accent: Option<String>,
+    /// Whether the dots move. Over SSH the ones in the background stay still
+    /// either way.
+    pub motion: bool,
     /// Keys for actions, by action name, replacing the preset's keys for that
     /// action: `send = "ctrl-s"`, or several, `up = ["k", "up"]`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -62,6 +65,7 @@ impl Default for Ui {
             show_hidden: false,
             sort: Sort::default(),
             accent: None,
+            motion: true,
             bindings: BTreeMap::new(),
         }
     }

@@ -4,10 +4,10 @@ use std::time::SystemTime;
 
 use ratatui::{
     Frame,
-    layout::{Margin, Position, Rect},
+    layout::{Position, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, BorderType, Clear, Paragraph, Wrap},
+    widgets::{Paragraph, Wrap},
 };
 use unicode_width::UnicodeWidthChar as _;
 
@@ -20,6 +20,8 @@ use super::{
     files::{Marked, Row},
     icons::Mark,
     keys::Action,
+    panel,
+    stage::Shown,
     theme::{self, accent, muted as dim, strong as bold},
 };
 use crate::style::{SPINNER, bytes};
@@ -31,18 +33,30 @@ fn cursor() -> Style {
 }
 
 fn fill(frame: &mut Frame<'_>, area: Rect, colour: Color) {
-    frame.buffer_mut().set_style(area, theme::text().bg(colour));
+    panel::fill(frame.buffer_mut(), area, colour);
 }
 
+/// A list with nothing in it: `note`, under `mark` where there is room.
 fn empty(frame: &mut Frame<'_>, area: Rect, note: &str, mark: Mark) {
-    let y = area.y + area.height.saturating_sub(1) / 2;
-    let art = area.height >= 10;
+    let art = area.height >= ART + 4;
+    let rows = if art { ART + 2 } else { 1 };
+    let at = Rect {
+        y: area.y + area.height.saturating_sub(rows) / 2,
+        height: rows.min(area.height),
+        ..area
+    };
     if art {
-        let panel = Rect::new(area.x, y - 4, area.width, 7);
-        dots::panel(frame.buffer_mut(), panel, 0.0, dots::icon(mark));
+        dots::still(
+            frame.buffer_mut(),
+            Rect { height: ART, ..at },
+            dots::icon(mark),
+            (theme::grey(0.5), theme::raised_rgb()),
+        );
     }
-    let row = Rect::new(area.x, y + if art { 3 } else { 0 }, area.width, 1);
-    frame.render_widget(Line::styled(note, dim()).centered(), row);
+    frame.render_widget(
+        Line::styled(note.to_owned(), dim()).centered(),
+        panel::row(at, rows - 1),
+    );
 }
 
 /// Cells, from a count that fits in any terminal.
@@ -147,6 +161,88 @@ const fn scrolled(offset: usize, cursor: usize, height: usize) -> usize {
     }
 }
 
+/// Where the parts of the view go on a screen of some size.
+#[derive(Debug, Clone, Copy)]
+struct Layout {
+    header: Rect,
+    /// The panel with the list, and the one laid on it that holds the rows.
+    /// None on a small screen, where the list goes from edge to edge.
+    panels: Option<(Rect, Rect)>,
+    /// What the list is of: a path, a search, the names of its columns.
+    label: Rect,
+    list: Rect,
+    footer: Rect,
+    /// Beside the list, on a wide screen: what is picked, and sending it.
+    side: Option<Rect>,
+}
+
+/// Rows of the panel beside the list, and of its picture.
+const SIDE_ROWS: u16 = 18;
+const ART: u16 = 7;
+
+impl Layout {
+    fn of(area: Rect) -> Self {
+        let padding = if area.width >= 84 {
+            3
+        } else {
+            u16::from(area.width >= 50)
+        };
+        let bounds = panel::inset(area, padding);
+        if area.height < 18 {
+            return Self {
+                header: panel::row(bounds, 0),
+                panels: None,
+                label: panel::row(bounds, 1),
+                list: Rect {
+                    y: bounds.y + 2,
+                    height: bounds.height - 3,
+                    ..bounds
+                },
+                footer: panel::row(bounds, bounds.height - 1),
+                side: None,
+            };
+        }
+        // Tall enough, the sea shows under the panels.
+        let sea = if area.height >= 28 {
+            area.height / 6
+        } else {
+            0
+        };
+        let body = Rect {
+            y: bounds.y + 3,
+            height: bounds.height - 3 - sea,
+            ..bounds
+        };
+        let side = (area.width >= 104 && body.height >= SIDE_ROWS).then(|| {
+            let width = (area.width / 3).clamp(34, 44);
+            Rect {
+                x: body.right() - width,
+                width,
+                height: SIDE_ROWS,
+                ..body
+            }
+        });
+        let outer = Rect {
+            width: side.map_or(body.width, |side| body.width - side.width - 2),
+            ..body
+        };
+        let inner = panel::inset(panel::within(outer), 1);
+        let raised = Rect {
+            y: inner.y + 1,
+            height: inner.height - 2,
+            ..inner
+        };
+        Self {
+            header: panel::row(bounds, 1),
+            panels: Some((outer, raised)),
+            label: panel::row(inner, 0),
+            list: panel::within(raised),
+            footer: panel::row(inner, inner.height - 1),
+            side,
+        }
+    }
+}
+
 pub(crate) fn draw(app: &mut App, frame: &mut Frame<'_>) {
     let area = frame.area();
     fill(frame, area, theme::page());
@@ -159,42 +255,33 @@ pub(crate) fn draw(app: &mut App, frame: &mut Frame<'_>) {
         app.hits = hits;
         return;
     }
-    let pad = u16::from(area.height >= 18);
-    let bounds = area.inner(Margin {
-        horizontal: if area.width >= 84 {
-            3
-        } else {
-            u16::from(area.width >= 50)
-        },
-        vertical: pad,
-    });
-    let header = Rect {
-        height: 1,
-        ..bounds
-    };
-    let footer = Rect {
-        y: bounds.bottom() - 1 - pad,
-        height: 1,
-        ..bounds
-    };
-    let panel = Rect {
-        y: header.bottom() + pad,
-        height: bounds.height - 1 - pad,
-        ..bounds
-    };
-    fill(frame, panel, theme::base());
-    let body = Rect {
-        height: footer.y - panel.y - pad,
-        ..panel
-    };
-    fill(frame, body, theme::raised());
-    draw_header(app, frame, header, &mut hits);
-    match app.tab {
-        Tab::Files if app.finder.is_some() => draw_finder(app, frame, body, &mut hits),
-        Tab::Files => draw_files(app, frame, body, &mut hits),
-        Tab::Shares => draw_shares(app, frame, body, &mut hits),
+    set_stage(app);
+    let layout = Layout::of(area);
+    if let Some((outer, raised)) = layout.panels {
+        let horizon = area.height * 2 / 5;
+        app.stage.draw_sea(
+            frame.buffer_mut(),
+            Rect {
+                y: area.y + horizon,
+                height: area.height - horizon,
+                ..area
+            },
+        );
+        panel::card(frame.buffer_mut(), outer, theme::base());
+        panel::card(frame.buffer_mut(), raised, theme::raised());
+    } else {
+        fill(frame, layout.list, theme::raised());
     }
-    draw_footer(app, frame, footer, &mut hits);
+    draw_header(app, frame, layout.header, &mut hits);
+    match app.tab {
+        Tab::Files if app.finder.is_some() => draw_finder(app, frame, &layout, &mut hits),
+        Tab::Files => draw_files(app, frame, &layout, &mut hits),
+        Tab::Shares => draw_shares(app, frame, &layout, &mut hits),
+    }
+    if let Some(side) = layout.side {
+        draw_side(app, frame, side, &mut hits);
+    }
+    draw_footer(app, frame, layout.footer, layout.side.is_some(), &mut hits);
     if app.modal.is_some() {
         for cell in &mut frame.buffer_mut().content {
             cell.fg = theme::behind(cell.fg);
@@ -208,6 +295,276 @@ pub(crate) fn draw(app: &mut App, frame: &mut Frame<'_>) {
     app.hits = hits;
 }
 
+/// `overall` of `all`, from 0 to 1; nothing while there is no telling.
+fn part_of(done: u64, all: Option<u64>) -> Option<f32> {
+    let all = all.filter(|all| *all > 0)?;
+    #[expect(
+        clippy::cast_precision_loss,
+        clippy::as_conversions,
+        reason = "a fraction for drawing, where a few bits of a byte count are no loss"
+    )]
+    let part = done as f32 / all as f32;
+    Some(part.clamp(0.0, 1.0))
+}
+
+fn percent_of(part: f32) -> u8 {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::as_conversions,
+        reason = "a percentage between 0 and 100"
+    )]
+    let percent = (part.clamp(0.0, 1.0) * 100.0) as u8;
+    percent
+}
+
+/// How far `transfer` has got as a whole, or its file when the whole is not
+/// known.
+fn part_done(transfer: &Transfer) -> Option<f32> {
+    let progress = transfer.progress.borrow();
+    part_of(progress.overall(), progress.all)
+        .or_else(|| part_of(progress.done, Some(progress.total)))
+}
+
+/// Tells the panels what to show, and moves them on to this frame.
+fn set_stage(app: &mut App) {
+    // Long enough to see what is being sent before its dots become a number.
+    const BEFORE_COUNTING: std::time::Duration = std::time::Duration::from_millis(450);
+
+    let front = match &app.modal {
+        Some(Modal::Send(form)) => Some((Shown::Icon(form.icon), 0.0)),
+        Some(Modal::Sending(id)) => app
+            .transfers
+            .iter()
+            .find(|transfer| transfer.id == *id)
+            .map(|transfer| {
+                let part = part_done(transfer).unwrap_or(0.0);
+                let counts = transfer.progress.borrow().all.is_some_and(|all| all > 0)
+                    && transfer.started.elapsed() > BEFORE_COUNTING;
+                let shown = if counts {
+                    // As far as the surface has risen, which follows on evenly
+                    // where the news of it comes in steps.
+                    Shown::Percent(percent_of(app.stage.front.level()))
+                } else {
+                    Shown::Icon(transfer.mark)
+                };
+                (shown, part)
+            }),
+        Some(Modal::Landed { .. }) => Some((Shown::Icon(Mark::Tick), 1.0)),
+        Some(Modal::Welcome) => Some((Shown::Icon(Mark::Cloud), 0.0)),
+        _ => None,
+    };
+    let moves = app.stage.moves();
+    match front {
+        Some((shown, level)) => {
+            app.stage.front.show(shown, moves);
+            app.stage.front.fill(level);
+        }
+        None => app.stage.front.clear(),
+    }
+    let fidgets = app.stage.fidgets();
+    let mark = picked(app).mark;
+    app.stage.side.show(Shown::Icon(mark), fidgets);
+    let sending = !app.transfers.is_empty();
+    app.stage.advance(sending);
+}
+
+/// What the panel beside the list says of what is picked.
+struct Picked {
+    mark: Mark,
+    name: String,
+    detail: String,
+    button: (String, Action),
+}
+
+fn picked(app: &App) -> Picked {
+    let button = |label: &str, action: Action| {
+        let hint = app.keymap.hint(action).unwrap_or_default();
+        (format!("{label} {hint}"), action)
+    };
+    if app.tab == Tab::Shares {
+        return app.shares.current().map_or_else(
+            || Picked {
+                mark: Mark::Files,
+                name: String::new(),
+                detail: String::new(),
+                button: button("Copy link", Action::Copy),
+            },
+            |share| Picked {
+                mark: match share.kind.as_deref() {
+                    Some("link") => Mark::Link,
+                    Some("text") => Mark::Note,
+                    _ => match share.files.as_slice() {
+                        [one] => Mark::of(one.filename.as_deref().unwrap_or_default()),
+                        _ => Mark::Files,
+                    },
+                },
+                name: crate::shares::name(share),
+                detail: spaced(&share.code),
+                button: button("Copy link", Action::Copy),
+            },
+        );
+    }
+    let send = button("Send", Action::Send);
+    let mut marked = app.browser.marked();
+    match (marked.next(), app.browser.marked_count()) {
+        (Some((path, kind)), 1) => {
+            return Picked {
+                mark: match kind {
+                    Marked::Folder => Mark::Folder,
+                    Marked::File(_) => Mark::of(&path.to_string_lossy()),
+                },
+                name: path
+                    .file_name()
+                    .unwrap_or(path.as_os_str())
+                    .to_string_lossy()
+                    .into_owned(),
+                detail: match kind {
+                    Marked::Folder => "Folder".to_owned(),
+                    Marked::File(size) => bytes(size),
+                },
+                button: send,
+            };
+        }
+        (Some(_), count) => {
+            return Picked {
+                mark: Mark::Files,
+                name: format!("{count} selected"),
+                detail: marked_parts(app).join(" + "),
+                button: send,
+            };
+        }
+        (None, _) => {}
+    }
+    let entry = app
+        .finder
+        .is_none()
+        .then(|| app.browser.current())
+        .flatten()
+        .and_then(|row| app.browser.entry(row));
+    let Some(entry) = entry else {
+        return Picked {
+            mark: Mark::Cloud,
+            name: "Pick a file or a folder".to_owned(),
+            detail: String::new(),
+            button: send,
+        };
+    };
+    Picked {
+        mark: if entry.is_dir {
+            Mark::Folder
+        } else {
+            Mark::of(&entry.name)
+        },
+        name: entry.name.clone(),
+        detail: if entry.is_dir {
+            "Folder".to_owned()
+        } else {
+            entry.size.map(bytes).unwrap_or_default()
+        },
+        button: send,
+    }
+}
+
+/// A code in two halves, as the site spaces it, to read out or type.
+fn spaced(code: &str) -> String {
+    match (code.len(), code.is_ascii()) {
+        (8, true) => {
+            let (left, right) = code.split_at(4);
+            format!("{left} {right}")
+        }
+        _ => code.to_owned(),
+    }
+}
+
+/// Two layers over `area`, the upper one down to and with row `upper`; gives
+/// what is inside each.
+fn layers(frame: &mut Frame<'_>, area: Rect, upper: u16) -> (Rect, Rect) {
+    let top = Rect {
+        height: upper,
+        ..area
+    };
+    panel::card(frame.buffer_mut(), area, theme::base());
+    panel::card(frame.buffer_mut(), top, theme::raised());
+    let lower = Rect {
+        y: top.bottom(),
+        height: area.height - upper - 1,
+        ..area
+    };
+    (panel::within(top), lower)
+}
+
+/// What is picked and a button to send it, beside the list.
+fn draw_side(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
+    let picked = picked(app);
+    let (upper, lower) = layers(frame, area, SIDE_ROWS - 4);
+    app.stage.draw_surface(
+        &app.stage.side,
+        frame.buffer_mut(),
+        upper,
+        theme::raised_rgb(),
+    );
+    app.stage.side.draw(
+        frame.buffer_mut(),
+        Rect {
+            y: upper.y + 1,
+            height: ART,
+            ..upper
+        },
+        (theme::grey(0.86), theme::raised_rgb()),
+    );
+    let text = panel::inset(upper, 2);
+    let width = usize::from(text.width);
+    label_on(
+        frame,
+        panel::row(text, ART + 2),
+        &fit(&picked.name, width),
+        bold(),
+    );
+    label_on(
+        frame,
+        panel::row(text, ART + 3),
+        &fit(&picked.detail, width),
+        dim(),
+    );
+    let (label, action) = picked.button;
+    let at = panel::inset(Rect { height: 3, ..lower }, 1);
+    let style = if picked.name.is_empty() || picked.mark == Mark::Cloud {
+        dim().bg(theme::tile())
+    } else {
+        theme::primary()
+    };
+    big_button(frame, at, &label, style);
+    hits.push((at, Hit::Button(Button::Footer(action))));
+}
+
+/// `text` in the middle of `area`, with nothing of a surface showing through
+/// or right beside it.
+fn label_on(frame: &mut Frame<'_>, area: Rect, text: &str, style: Style) {
+    let width = cells(width_of(text));
+    if width == 0 || area.is_empty() {
+        return;
+    }
+    let taken = (width + 2).min(area.width);
+    let at = Rect {
+        x: area.x + (area.width - taken) / 2,
+        width: taken,
+        ..area
+    };
+    fill(frame, at, theme::raised());
+    frame.render_widget(Line::styled(text.to_owned(), style).centered(), at);
+}
+
+/// The one thing to do, two rows tall.
+fn big_button(frame: &mut Frame<'_>, area: Rect, label: &str, style: Style) {
+    let colour = style.bg.unwrap_or_default();
+    panel::card(frame.buffer_mut(), area, colour);
+    frame.render_widget(
+        Line::styled(label.to_owned(), style).centered(),
+        panel::row(area, 1),
+    );
+}
+
 fn draw_header(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     let mark = if area.width >= 48 {
         " ⣶⠶⡆ tessera   "
@@ -216,8 +573,13 @@ fn draw_header(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     };
     let mut x = area.x + cells(width_of(mark));
     let mut spans = vec![Span::styled(mark, bold().fg(accent()))];
-    for (tab, label) in [(Tab::Files, " Files "), (Tab::Shares, " Shares ")] {
-        let style = if app.tab == tab { cursor() } else { dim() };
+    let track = Style::new().bg(theme::base());
+    for (tab, label) in [(Tab::Files, "  Files  "), (Tab::Shares, "  Shares  ")] {
+        let style = if app.tab == tab {
+            cursor()
+        } else {
+            dim().patch(track)
+        };
         let width = cells(width_of(label));
         hits.push((Rect::new(x, area.y, width, 1), Hit::Tab(tab)));
         x = x.saturating_add(width);
@@ -343,30 +705,9 @@ fn draw_crumbs(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     frame.render_widget(Line::styled(label, dim()).right_aligned(), area);
 }
 
-/// The path or column labels above a list, with space to breathe on tall terminals.
-fn list_layout(frame: &mut Frame<'_>, area: Rect) -> (Rect, Rect) {
-    let pad = u16::from(area.height >= 12);
-    let header = Rect {
-        height: 1 + 2 * pad,
-        ..area
-    };
-    fill(frame, header, theme::base());
-    let label = Rect {
-        y: area.y + pad,
-        height: 1,
-        ..area
-    };
-    let rows = Rect {
-        y: header.bottom(),
-        height: area.height.saturating_sub(header.height),
-        ..area
-    };
-    (label, rows)
-}
-
-fn draw_files(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
-    let (header, mut list) = list_layout(frame, area);
-    draw_crumbs(app, frame, header, hits);
+fn draw_files(app: &mut App, frame: &mut Frame<'_>, layout: &Layout, hits: &mut Hits) {
+    let mut list = layout.list;
+    draw_crumbs(app, frame, layout.label, hits);
     let filter_shown = app.filtering || !app.browser.filter().is_empty();
     list.height = list.height.saturating_sub(u16::from(filter_shown));
     let height = usize::from(list.height);
@@ -398,9 +739,9 @@ fn draw_files(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits)
 
     if filter_shown {
         let filter_area = Rect {
-            y: area.bottom().saturating_sub(1),
+            y: list.bottom(),
             height: 1,
-            ..area
+            ..list
         };
         let count = app
             .browser
@@ -503,11 +844,11 @@ fn draw_file_rows(app: &App, frame: &mut Frame<'_>, list: Rect, hits: &mut Hits)
     }
 }
 
-fn draw_finder(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
+fn draw_finder(app: &mut App, frame: &mut Frame<'_>, layout: &Layout, hits: &mut Hits) {
     let Some(finder) = &app.finder else {
         return;
     };
-    let top = Rect { height: 1, ..area };
+    let (top, list) = (layout.label, layout.list);
     let root = tilde(finder.root());
     let prompt = format!(" Find under {} ", fit_left(&root, 30));
     let state = if finder.walking() {
@@ -540,11 +881,6 @@ fn draw_finder(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits
         ));
     }
 
-    let list = Rect {
-        y: area.y + 1,
-        height: area.height.saturating_sub(1),
-        ..area
-    };
     let height = usize::from(list.height);
     app.page = height.saturating_sub(1).max(1);
     app.offsets.found = scrolled(app.offsets.found, finder.cursor(), height);
@@ -603,7 +939,9 @@ fn draw_finder(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits
     }
 }
 
-fn draw_shares(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
+fn draw_shares(app: &mut App, frame: &mut Frame<'_>, layout: &Layout, hits: &mut Hits) {
+    let (header, rows) = (layout.label, layout.list);
+    let area = rows;
     let list = match &app.shares.list {
         None => {
             frame.render_widget(Line::styled(" Loading your shares…", dim()), area);
@@ -650,7 +988,6 @@ fn draw_shares(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits
         }
         Line::from(spans)
     };
-    let (header, rows) = list_layout(frame, area);
     frame.render_widget(
         line(
             "Name",
@@ -694,7 +1031,9 @@ fn draw_shares(app: &mut App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits
     }
 }
 
-fn draw_footer(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
+/// What can be done here; the first of them is left to the panel beside the
+/// list when that is there.
+fn draw_footer(app: &App, frame: &mut Frame<'_>, area: Rect, beside: bool, hits: &mut Hits) {
     let actions: &[(&str, Action)] = match app.tab {
         Tab::Files if app.finder.is_some() => &[("Send", Action::Send), ("Keys", Action::Help)],
         Tab::Files => &[
@@ -715,6 +1054,7 @@ fn draw_footer(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     };
     let texts: Vec<(String, Action)> = actions
         .iter()
+        .skip(usize::from(beside))
         .map(|(label, action)| {
             let hint = app.keymap.hint(*action).unwrap_or_default();
             (format!(" {label} {hint} "), *action)
@@ -742,7 +1082,7 @@ fn draw_footer(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
         width += text_width + 1;
         spans.push(Span::styled(
             text,
-            if placed.len() == 1 {
+            if placed.len() == 1 && !beside {
                 theme::primary()
             } else {
                 theme::secondary()
@@ -777,6 +1117,25 @@ fn fit_marked(parts: &[String], count: usize, width: usize) -> String {
     } else {
         format!(" {count} selected")
     }
+}
+
+/// How many files and folders are marked, and what the files weigh.
+fn marked_parts(app: &App) -> Vec<String> {
+    let (files, folders, size) = app.browser.marked().fold(
+        (0_usize, 0_usize, 0_u64),
+        |(files, folders, size), (_, kind)| match kind {
+            Marked::File(bytes) => (files + 1, folders, size + bytes),
+            Marked::Folder => (files, folders + 1, size),
+        },
+    );
+    let mut parts = Vec::new();
+    if files > 0 {
+        parts.push(format!("{files} file{} · {}", plural(files), bytes(size)));
+    }
+    if folders > 0 {
+        parts.push(format!("{folders} folder{}", plural(folders)));
+    }
+    parts
 }
 
 /// What the left of the footer says, in `width` cells: a message, the oldest
@@ -823,20 +1182,7 @@ fn footer_note(app: &App, width: usize) -> (Line<'static>, bool) {
             false,
         )
     } else if app.tab == Tab::Files && app.browser.marked_count() > 0 {
-        let (files, folders, size) = app.browser.marked().fold(
-            (0_usize, 0_usize, 0_u64),
-            |(files, folders, size), (_, kind)| match kind {
-                Marked::File(bytes) => (files + 1, folders, size + bytes),
-                Marked::Folder => (files, folders + 1, size),
-            },
-        );
-        let mut parts = Vec::new();
-        if files > 0 {
-            parts.push(format!("{files} file{} · {}", plural(files), bytes(size)));
-        }
-        if folders > 0 {
-            parts.push(format!("{folders} folder{}", plural(folders)));
-        }
+        let parts = marked_parts(app);
         (
             Line::styled(
                 fit_marked(&parts, app.browser.marked_count(), width),
@@ -867,8 +1213,68 @@ const fn plural(count: usize) -> &'static str {
 
 // --- dialogs ---
 
-/// Clears a box `width` by `height` in the middle of `area`, draws its frame,
-/// and gives back the inside.
+/// A panel in the middle of `area` with a picture on its upper layer and
+/// `lower` rows under it, for the steps of sending: all the same size, so
+/// that one takes over from the other in place. Gives the lower one back;
+/// None when the screen has no room for it.
+fn picture_dialog(
+    app: &App,
+    frame: &mut Frame<'_>,
+    area: Rect,
+    what: &str,
+    hits: &mut Hits,
+) -> Option<Rect> {
+    const WIDTH: u16 = 60;
+    // Edges, the picture with a row over and under it, and what it is.
+    const UPPER: u16 = ART + 5;
+    const LOWER: u16 = 8;
+    let height = UPPER + LOWER + 1;
+    if area.height < height || area.width < WIDTH + 2 {
+        return None;
+    }
+    let outer = middle_of(area, WIDTH, height);
+    hits.push((outer, Hit::Dialog));
+    let (upper, lower) = layers(frame, outer, UPPER);
+    let panel = &app.stage.front;
+    app.stage
+        .draw_surface(panel, frame.buffer_mut(), upper, theme::raised_rgb());
+    let colour = match app.modal {
+        Some(Modal::Landed { .. }) => theme::done_rgb(),
+        Some(Modal::Sending(_)) => theme::accent_rgb(),
+        _ => theme::grey(0.86),
+    };
+    panel.draw(
+        frame.buffer_mut(),
+        Rect {
+            y: upper.y + 1,
+            height: ART,
+            ..upper
+        },
+        (colour, theme::raised_rgb()),
+    );
+    let text = panel::inset(upper, 2);
+    label_on(
+        frame,
+        panel::row(text, ART + 2),
+        &fit(what, usize::from(text.width) - 2),
+        bold(),
+    );
+    Some(panel::inset(lower, 2))
+}
+
+/// `width` by `height` in the middle of `area`.
+fn middle_of(area: Rect, width: u16, height: u16) -> Rect {
+    let (width, height) = (width.min(area.width), height.min(area.height));
+    Rect::new(
+        area.x + (area.width - width) / 2,
+        area.y + (area.height - height) / 2,
+        width,
+        height,
+    )
+}
+
+/// A panel in the middle of `area` for `height` less two rows under its
+/// title; gives back where they go.
 fn dialog(
     frame: &mut Frame<'_>,
     area: Rect,
@@ -878,30 +1284,26 @@ fn dialog(
     hits: &mut Hits,
 ) -> Rect {
     let width = width.min(area.width.saturating_sub(2));
-    let height = height.min(if area.height < 11 {
-        area.height
-    } else {
-        area.height - 2
-    });
-    let outer = Rect::new(
-        area.x + (area.width - width) / 2,
-        area.y + (area.height - height) / 2,
-        width,
-        height,
-    );
-    frame.render_widget(Clear, outer);
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .style(theme::text().bg(theme::base()))
-        .border_style(Style::new().fg(theme::tile()))
-        .title(Span::styled(format!(" {title} "), bold()));
-    let inner = block.inner(outer);
-    frame.render_widget(block, outer);
+    // Round edges and air under the title, where there is room for them.
+    let roomy = height + 2 <= area.height;
+    let outer = middle_of(area, width, if roomy { height + 2 } else { height });
     hits.push((outer, Hit::Dialog));
+    let (heading, content) = if roomy {
+        panel::card(frame.buffer_mut(), outer, theme::base());
+        (1, 3)
+    } else {
+        fill(frame, outer, theme::base());
+        (0, 1)
+    };
+    let inside = panel::inset(outer, 2);
+    frame.render_widget(
+        Line::styled(fit(title, usize::from(inside.width)), bold()),
+        panel::row(inside, heading),
+    );
     Rect {
-        x: inner.x + 1,
-        width: inner.width.saturating_sub(2),
-        ..inner
+        y: outer.y + content,
+        height: outer.height.saturating_sub(content + 1),
+        ..inside
     }
 }
 
@@ -966,7 +1368,7 @@ fn draw_modal(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
         return;
     };
     match modal {
-        Modal::Send(form) => draw_form(form, frame, area, hits),
+        Modal::Send(form) => draw_form(app, form, frame, area, hits),
         Modal::Compose(compose) => draw_compose(compose, frame, area, hits),
         Modal::Share { share, qr } => draw_share(app, share, *qr, frame, area, hits),
         Modal::Transfers(row) => draw_transfers(app, *row, frame, area, hits),
@@ -975,6 +1377,7 @@ fn draw_modal(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
                 draw_sending(app, transfer, frame, area, hits);
             }
         }
+        Modal::Landed { what, .. } => draw_landed(app, what, frame, area, hits),
         Modal::Sent {
             link,
             what,
@@ -982,7 +1385,7 @@ fn draw_modal(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
             qr,
         } => {
             let copy = app.keymap.hint(Action::Copy).unwrap_or_default();
-            let code = qr.then(|| app.qr_code(link, accent())).flatten();
+            let code = qr.then(|| app.qr_code(link, theme::print())).flatten();
             draw_sent(
                 frame,
                 area,
@@ -1033,7 +1436,7 @@ fn draw_modal(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
         }
         Modal::SignIn(sign_in) => {
             let code = (!sign_in.link.is_empty())
-                .then(|| app.qr_code(&sign_in.link, accent()))
+                .then(|| app.qr_code(&sign_in.link, theme::print()))
                 .flatten();
             draw_sign_in(sign_in, code.as_deref(), app.choice, frame, area, hits);
         }
@@ -1156,17 +1559,26 @@ fn draw_sent(
     (link, what, skipped, qr): (&str, &str, usize, Option<&super::qr::Drawn>),
     (copy, choice, elapsed): (&str, usize, std::time::Duration),
 ) {
-    let summary_width = usize::from(area.width.min(74)).saturating_sub(25);
+    let code = link
+        .split('#')
+        .next()
+        .and_then(|link| link.rsplit('/').next())
+        .unwrap_or_default();
     let mut lines = vec![
-        Line::from(vec![
-            Span::styled("✓ Ready to share   ", theme::done()),
-            Span::styled(fit(what, summary_width), dim()),
-        ]),
+        Line::styled(fit(what, usize::from(area.width.min(48))), bold()),
+        Line::styled("✓ Ready to share", theme::done()),
         Line::default(),
-        Line::styled(
-            link.to_owned(),
-            bold().fg(accent()).add_modifier(Modifier::UNDERLINED),
-        ),
+        Line::from(vec![
+            Span::styled("Code  ", dim()),
+            Span::styled(spaced(code), bold()),
+        ]),
+        Line::from(vec![
+            Span::styled("Link  ", dim()),
+            Span::styled(
+                link.to_owned(),
+                Style::new().fg(accent()).add_modifier(Modifier::UNDERLINED),
+            ),
+        ]),
     ];
     if skipped > 0 {
         lines.push(Line::default());
@@ -1384,13 +1796,8 @@ fn draw_menu(menu: &Menu, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
     let x = menu.at.x.min(area.right().saturating_sub(width));
     let y = menu.at.y.min(area.bottom().saturating_sub(height));
     let outer = Rect::new(x, y, width.min(area.width), height.min(area.height));
-    frame.render_widget(Clear, outer);
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .style(theme::text().bg(theme::base()))
-        .border_style(Style::new().fg(theme::tile()));
-    let inner = block.inner(outer);
-    frame.render_widget(block, outer);
+    panel::card(frame.buffer_mut(), outer, theme::base());
+    let inner = panel::within(outer);
     hits.push((outer, Hit::Dialog));
     for (index, (label, _)) in menu.items.iter().enumerate() {
         let row = Rect::new(inner.x, inner.y + cells(index), inner.width, 1);
@@ -1439,6 +1846,11 @@ fn draw_settings(app: &App, row: usize, frame: &mut Frame<'_>, area: Rect, hits:
             "Colour",
             ui.accent.clone().unwrap_or_else(|| "the site's".to_owned()),
             "picking one overrides the site's",
+        ),
+        Setting::Motion => (
+            "Motion",
+            if ui.motion { "on" } else { "off" }.to_owned(),
+            "the sea, and what is sent",
         ),
         Setting::Account => (
             "Account",
@@ -1578,7 +1990,7 @@ fn draw_share(
 ) {
     let (lines, link) = share_lines(app, share);
     let title = format!("Share {}", share.code);
-    let code = qr.then(|| app.qr_code(&link, accent())).flatten();
+    let code = qr.then(|| app.qr_code(&link, theme::print())).flatten();
     let inner = with_qr(
         frame,
         area,
@@ -1785,8 +2197,6 @@ fn draw_welcome(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
         Line::styled("tessera", bold().fg(accent())).centered(),
         Line::styled("Share files and folders by link", dim()).centered(),
         Line::default(),
-        Line::styled("Sign in to send or browse locally.", dim()).centered(),
-        Line::default(),
         Line::from(vec![
             Span::styled("From scripts: ", dim()),
             Span::styled("tess send", bold()),
@@ -1797,30 +2207,19 @@ fn draw_welcome(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
         ])
         .centered(),
     ];
-    let art = if area.height >= 20 { 7 } else { 0 };
-    let inner = dialog(
-        frame,
-        area,
-        64,
-        cells(text.len() + 4) + art,
-        "Welcome",
-        hits,
-    );
-    if art > 0 {
-        let panel = Rect {
-            height: art,
-            ..inner
-        };
-        fill(frame, panel, theme::raised());
-        let seconds = app.started.elapsed().as_secs_f32().min(4.0);
-        dots::panel(frame.buffer_mut(), panel, seconds, dots::icon(Mark::Files));
-    }
-    let y = inner.y + art;
+    let (inner, first) = if let Some(lower) = picture_dialog(app, frame, area, "", hits) {
+        (lower, 1)
+    } else {
+        (
+            dialog(frame, area, 64, cells(text.len()) + 4, "Welcome", hits),
+            0,
+        )
+    };
     frame.render_widget(
         Paragraph::new(text),
         Rect {
-            y,
-            height: inner.bottom().saturating_sub(y + 1),
+            y: inner.y + first,
+            height: inner.height.saturating_sub(first + 1),
             ..inner
         },
     );
@@ -1838,41 +2237,19 @@ fn draw_welcome(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
 /// Cells the send form's labels take, the pointer and a space after included.
 const LABEL: u16 = 12;
 
-fn form_summary(form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) -> Rect {
-    let height = 12 + u16::from(form.error.is_some());
-    let art = if area.height >= height + 9 { 7 } else { 0 };
-    let inner = dialog(frame, area, 64, height + art, "Send", hits);
-    let summary = Rect {
-        height: art + 1,
-        ..inner
-    };
-    fill(frame, summary, theme::raised());
-    if art > 0 {
-        dots::panel(
-            frame.buffer_mut(),
-            Rect {
-                height: art,
-                ..inner
-            },
-            1.0,
-            dots::icon(form.icon),
+fn draw_form(app: &App, form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
+    let (inner, start) = if let Some(lower) = picture_dialog(app, frame, area, &form.summary, hits)
+    {
+        (lower, 1)
+    } else {
+        let height = 9 + u16::from(area.height >= 12) + u16::from(form.error.is_some());
+        let inner = dialog(frame, area, 64, height, "Send", hits);
+        frame.render_widget(
+            Line::styled(fit(&form.summary, usize::from(inner.width)), bold()),
+            panel::row(inner, 0),
         );
-    }
-    let inner = Rect {
-        y: inner.y + art,
-        height: inner.height.saturating_sub(art),
-        ..inner
+        (inner, if inner.height >= 8 { 2 } else { 1 })
     };
-    frame.render_widget(
-        Line::styled(fit(&form.summary, usize::from(inner.width)), bold()).centered(),
-        Rect { height: 1, ..inner },
-    );
-    inner
-}
-
-fn draw_form(form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
-    let inner = form_summary(form, frame, area, hits);
-    let start = if inner.height >= 8 { 2 } else { 1 };
     // The pointer shows where the keys go; the label keeps to LABEL cells either
     // way, which the field positions below count on.
     let label = |field: Field, text: &'static str| {
@@ -1937,19 +2314,11 @@ fn draw_form(form: &Form, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
 
     if let Some(error) = &form.error {
         let offset = if inner.height < 7 { 0 } else { start + 4 };
-        frame.render_widget(Clear, row(offset));
+        fill(frame, row(offset), theme::base());
         frame.render_widget(
             Line::styled(error.clone(), theme::wrong().bg(theme::base())),
             row(offset),
         );
-    }
-    if inner.height >= 9 + u16::from(form.error.is_some()) {
-        let hint = if inner.width >= 36 {
-            "↑↓ Move   ←→ Change   Enter Confirm"
-        } else {
-            "↑↓ Move   ←→ Change"
-        };
-        frame.render_widget(Line::styled(hint, dim()), row(inner.height - 3));
     }
     buttons(
         frame,
@@ -2101,7 +2470,7 @@ fn transfer_lines(transfer: &Transfer, width: usize) -> [Line<'static>; 2] {
         .unwrap_or(0);
     let overall = progress.overall();
     let elapsed = transfer.started.elapsed().as_millis().max(1);
-    let rate = if elapsed > 500 {
+    let rate = if elapsed > 500 && overall > 0 {
         // Whole bytes are all a rate needs.
         let per_second = u64::try_from(u128::from(overall) * 1000 / elapsed).unwrap_or(u64::MAX);
         format!(" · {}/s", bytes(per_second))
@@ -2130,7 +2499,8 @@ fn transfer_lines(transfer: &Transfer, width: usize) -> [Line<'static>; 2] {
     ]
 }
 
-/// Overall progress above the current file and transfer rate.
+/// A transfer being watched: how far it has got in dots, a bar, and its
+/// speed.
 fn draw_sending(
     app: &App,
     transfer: &Transfer,
@@ -2142,68 +2512,15 @@ fn draw_sending(
         .title
         .split_once(' ')
         .unwrap_or((&transfer.title, ""));
-    let inner = dialog(frame, area, 64, 15, verb, hits);
-    let width = usize::from(inner.width);
-    let done = {
-        let progress = transfer.progress.borrow();
-        progress.all.filter(|all| *all > 0).map(|all| {
-            #[expect(
-                clippy::cast_precision_loss,
-                clippy::as_conversions,
-                reason = "a fraction for drawing, where a few bits of a byte count are no loss"
-            )]
-            let fraction = progress.overall() as f32 / all as f32;
-            fraction
-        })
-    };
-    let art = inner.height.saturating_sub(6);
-    let percent = done.map(|value| {
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            clippy::as_conversions,
-            reason = "a percentage clamped between 0 and 100"
-        )]
-        let percent = (value.clamp(0.0, 1.0) * 100.0) as u8;
-        percent
-    });
-    let row = |offset| Rect {
-        y: inner.y + offset,
-        height: 1,
-        ..inner
-    };
-    fill(
-        frame,
-        Rect {
-            height: art + 2,
-            ..inner
-        },
-        theme::raised(),
-    );
-    if art >= 3 {
-        let shape = percent.map(dots::percentage).unwrap_or_default();
-        dots::panel(
-            frame.buffer_mut(),
-            Rect {
-                height: art,
-                ..inner
-            },
-            transfer.started.elapsed().as_secs_f32(),
-            shape,
-        );
-    }
-    frame.render_widget(Line::styled(fit(what, width), bold()).centered(), row(art));
+    let (inner, first) = watched_dialog(app, frame, area, (verb, what), hits);
     dots::bar(
         frame.buffer_mut(),
-        row(art + 1),
-        done.unwrap_or(0.0),
-        (theme::accent_rgb(), theme::raised_rgb()),
+        panel::row(inner, first),
+        app.stage.front.level(),
+        (theme::accent_rgb(), theme::base_rgb()),
     );
-    let [_, detail] = transfer_lines(transfer, width);
-    let progress = percent.map_or_else(String::new, |value| format!("{value}%  "));
-    let mut detail_spans = vec![Span::styled(progress, bold().fg(accent()))];
-    detail_spans.extend(detail.spans);
-    frame.render_widget(Line::from(detail_spans), row(art + 2));
+    let [_, detail] = transfer_lines(transfer, usize::from(inner.width));
+    frame.render_widget(detail, panel::row(inner, first + 1));
     buttons(
         frame,
         inner,
@@ -2213,6 +2530,36 @@ fn draw_sending(
         ],
         hits,
     );
+}
+
+/// The same once it is through, for a moment.
+fn draw_landed(app: &App, what: &str, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
+    let (inner, first) = watched_dialog(app, frame, area, ("Done", what), hits);
+    dots::bar(
+        frame.buffer_mut(),
+        panel::row(inner, first),
+        1.0,
+        (theme::done_rgb(), theme::base_rgb()),
+    );
+}
+
+/// The dialog of a transfer, and the row its bar goes on.
+fn watched_dialog(
+    app: &App,
+    frame: &mut Frame<'_>,
+    area: Rect,
+    (verb, what): (&str, &str),
+    hits: &mut Hits,
+) -> (Rect, u16) {
+    if let Some(lower) = picture_dialog(app, frame, area, what, hits) {
+        return (lower, 1);
+    }
+    let inner = dialog(frame, area, 64, 8, verb, hits);
+    frame.render_widget(
+        Line::styled(fit(what, usize::from(inner.width)), bold()),
+        panel::row(inner, 0),
+    );
+    (inner, 1)
 }
 
 /// The transfers under way, each with its progress; the keys pick one to stop.
@@ -2378,6 +2725,55 @@ mod tests {
                 .collect::<String>();
             assert_eq!(label.trim(), "Send");
         }
+    }
+
+    #[test]
+    fn a_transfer_watched_to_its_end_lands_before_its_link_shows() {
+        use ratatui::{Terminal, backend::TestBackend};
+
+        use crate::{
+            client::Client,
+            config::Ui,
+            ui::{files::Browser, keys::Keymap},
+        };
+
+        let temp = tempfile::tempdir().expect("temporary folder");
+        let ui = Ui::default();
+        let keys = Keymap::new(ui.keys, &ui.bindings).expect("default keys");
+        let browser = Browser::new(temp.path().to_owned(), false, ui.sort);
+        let client = Client::new("http://localhost".parse().expect("url"), None).expect("client");
+        let mut app = App::new(keys, true, browser, Some(client));
+        let sent = || Modal::Sent {
+            link: "http://localhost/s/9PDRJTD7#key".to_owned(),
+            what: "lake.jpg · 2 MB".to_owned(),
+            skipped: 0,
+            qr: true,
+        };
+        app.modal = Some(Modal::Landed {
+            what: "lake.jpg · 2 MB".to_owned(),
+            at: std::time::Instant::now(),
+            next: Box::new(sent()),
+        });
+        let text = |app: &mut App, width, height| {
+            let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("terminal");
+            let screen = terminal.draw(|frame| draw(app, frame)).expect("frame");
+            screen
+                .buffer
+                .content()
+                .iter()
+                .map(ratatui::buffer::Cell::symbol)
+                .collect::<String>()
+        };
+        for (width, height) in [(30, 8), (80, 24), (120, 35)] {
+            assert!(text(&mut app, width, height).contains("lake.jpg"));
+        }
+        // Any key goes straight on.
+        app.handle(crossterm::event::Event::Key(
+            crossterm::event::KeyCode::Enter.into(),
+        ));
+        assert!(matches!(app.modal, Some(Modal::Sent { .. })));
+        let text = text(&mut app, 80, 24);
+        assert!(text.contains("9PDR JTD7"), "the code without the key");
     }
 
     #[test]

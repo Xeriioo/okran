@@ -148,7 +148,9 @@ tess rm P8D72PSF
 tess
 ```
 
-`tess` opens a full-screen file browser. With the default keys, press Space to mark files or folders, Ctrl-S to review the selection and Enter to send it. Tab switches between Files and Shares. The browser uses file type icons and skips thumbnail generation on upload.
+`tess` opens a full-screen file browser. With the default keys, press Space to mark files or folders, Ctrl-S to review the selection and Enter to send it. Tab switches between Files and Shares.
+
+While something is sent, its icon breaks up into the percentage and gathers into a tick, then the link and its QR code appear. The background comes to rest when nobody touches the keys, stays still over SSH, and `motion = false` under `[ui]` (or Settings, F3) turns all of it off.
 
 <p align="center">
   <img src="docs/images/tess.gif" alt="Marking a folder and a file in tess, sending them, and getting the link and a QR code" width="80%" />
