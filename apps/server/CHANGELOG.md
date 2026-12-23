@@ -1,5 +1,59 @@
 # tessera-server
 
+## 2.0.0
+
+### Major Changes
+
+- [`3cbd605`](https://github.com/Xeriioo/tessera/commit/3cbd605e8ac75d5e704a951ac89b70ecf83d732c) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The whole site has a new look: neutral greys, the Geist typeface and panels in two layers, what you share on top and what goes with it below. Files are dropped on a surface that gives way under them, then listed underneath, each with its own progress, and an upload can be cancelled, or tried again when it fails. Every kind of file has its icon, on the upload page, the share page and in My shares. The result shows the QR code, then the code to read aloud, the link and its settings. My shares shows how long each share has left.
+  
+  The default accent is now `ink`, the text colour. The seven colours, orange included, are still there to pick in the appearance settings. The coloured background shapes, glass effects and glows are gone, and codes longer than eight characters fit small phones.
+
+### Minor Changes
+
+- [#19](https://github.com/Xeriioo/tessera/pull/19) [`66e353d`](https://github.com/Xeriioo/tessera/commit/66e353d0838bfcf09cfcdc193b0d840bcc10d98a) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Code is recognised and shown properly, whether it is pasted or sent as a file. The site and `tess` read the same list of 45 languages and go by the file's name, then its `#!` line, then what it contains. The Code tab shows the language it found as you type and lets you pick another, and a source file dropped or pasted there fills in the text and the name.
+  
+  On the share page, a source file opens in the same view as a snippet, alone or among several files. It has line numbers, a link to a line or a range (click a number, then Shift-click another), copy, line wrapping and a download. Markdown can be read laid out or as source, without running HTML or loading images from elsewhere, and a diff shows what was added and removed. Files up to 1 MB are shown; larger ones are downloaded. Opening a share that holds a single source file now counts as one retrieval, as it already did for a picture or a PDF.
+  
+  `tess send` gives notes from a pipe the right language, and `--language` sends a source file as a snippet or overrides the guess. `tess get` prints a snippet in colour on a terminal and leaves it untouched in a pipe. In the full-screen view, the language follows what is written until you pick one.
+
+- [`fc6d531`](https://github.com/Xeriioo/tessera/commit/fc6d5319a162d7458573a8b8ba2e1a0676b33faa) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The interface and link previews are now in English or French, replacing Japanese and both Chinese variants. Everyone starts in the instance's default language, whatever their browser asks for, and picks the other from the language menu.
+
+- [`aa38f2b`](https://github.com/Xeriioo/tessera/commit/aa38f2b44d5d2233d3349f9b7024f7547fb1d17b) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The picture chat apps show for a share link has the site's new look: the share page's panel in its dark colours, with the icon for the kind of file, the name large enough to read on a phone, and code in the colours the page gives it. It is set in Geist, with the previous fonts still there for what Geist does not cover. What a card reveals has not changed. A layout you wrote yourself is kept as it is, except that one naming no font is now set in Geist instead of DejaVu Sans.
+
+- [`b8beda9`](https://github.com/Xeriioo/tessera/commit/b8beda902ea9d873757a8424e59578f26dc7a793) Thanks [@Xeriioo](https://github.com/Xeriioo)! - An account gets a mail when files arrive through one of its request links, with the sender, the file names and a button to the page they are on. One mail per delivery, once every file is in, and only to a confirmed address. An administrator can turn it off in the Email settings (`mail.deposit_notices`).
+  
+  Every mail the server sends is now laid out like the site, in light and dark, and written in the instance's language. The plain text version is still there, the link is always shown in full, and nothing is loaded when a mail is opened.
+
+- [#18](https://github.com/Xeriioo/tessera/pull/18) [`bbdb7f2`](https://github.com/Xeriioo/tessera/commit/bbdb7f283799482ccdcfd0f55c4d7b4a1fea0992) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Send a share or a request by mail from the site. Type one or more addresses under the link and each person gets a link of their own, so the list below says who opened it, who downloaded it or sent files, and which address didn't work. Anyone still expected gets one reminder, the day before the link ends. It needs a mail relay and a confirmed address, and an administrator can turn it off in the mail settings.
+  
+  From a terminal, `tess send --mail name@example.com` and `tess request new --mail` do the same.
+
+- [#18](https://github.com/Xeriioo/tessera/pull/18) [`bbdb7f2`](https://github.com/Xeriioo/tessera/commit/bbdb7f283799482ccdcfd0f55c4d7b4a1fea0992) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A request can list what it expects, such as an ID and a proof of address, and limit the file types it takes. Whoever answers gets one line per item, and files dropped on the page find their line by name. On the received files page the list is ticked as things arrive. In `tess`, `request new` takes `--item` and `--accept`, and `send --to` takes `--as`.
+  
+  Answering a request with several large files works again: the second one used to be refused.
+
+- [`761eefb`](https://github.com/Xeriioo/tessera/commit/761eefb08d704d73b7efe541a901bb692715ec87) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Ask for files instead of sending them. The new Receive tab makes a link with a title, a message, an end date and, if wanted, a password and a size limit. Whoever opens it drops their files there without an account and can leave their name. What arrives stays private to you until you open it to others.
+  
+  Received files have a page of their own, apart from My shares. Each link lists what came through it, with who sent it, when, and what has not been opened yet, and can be copied, closed or deleted from there. A dot on the account menu says something new arrived. `GET /api/v1/shares` takes `received` and `request` for the same split, and a request reports its `unopened_count`.
+
+- [#25](https://github.com/Xeriioo/tessera/pull/25) [`783b31d`](https://github.com/Xeriioo/tessera/commit/783b31d351e4a52f09f40e60c6d150e4257972e4) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A file share can ask for an opinion. Whoever has the link comments on it, on a point of an image or a PDF page if need be, then approves it or asks for a change. The owner answers and settles comments, sees where each share stands in My shares, and is told by mail and by webhook (`share.commented`, `share.reviewed`).
+
+- [`16c4bbc`](https://github.com/Xeriioo/tessera/commit/16c4bbc17f39a480e232a00488e5fff563639268) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The page a share link opens has been redesigned. What was shared sits on a ticket, with the download button always in reach on the stub below it: photos, videos and audio fill the top, other files get a drawn sheet, several files are listed with their sizes, and plain notes read as text rather than code. Text shares offer Copy first. The expiry is relative ("in 7 days"), a retrieval limit shows only when there is one, and the button says when the download has started. Downloads themselves work as before.
+
+- [#24](https://github.com/Xeriioo/tessera/pull/24) [`69a3ca5`](https://github.com/Xeriioo/tessera/commit/69a3ca5bd51220637ab2c37336bb810c7dd4368a) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A file share can be kept as a space: no end date, and one link behind which its owner adds, replaces and removes files. Any file share can also be opened to its visitors, who then add their own files under their name, for an album everybody fills. From the command line, `tess send --space` and `--album` make them, and `tess add` adds or replaces files.
+
+### Patch Changes
+
+- [`329b057`](https://github.com/Xeriioo/tessera/commit/329b057f52673ab55ddef6b5f1bda7c9f7da3c6a) Thanks [@Xeriioo](https://github.com/Xeriioo)! - When anonymous uploads are off, a signed-out visitor to the home page is now sent to sign in. The upload panel used to show anyway, and the refusal came only after choosing files. Receiving a share still needs no account, and "Back home" on a share that was not found leads to the page for entering a code.
+
+- [`3cb0784`](https://github.com/Xeriioo/tessera/commit/3cb078453ec9c0dc94274e683344b743e735359c) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Fixes for instances open to the internet. A share with a retrieval limit keeps its content while someone who unlocked it is still downloading, instead of losing it to the hourly cleanup. Resuming the download of several files starts the archive again rather than producing one that does not open. File names with accents read correctly in ZIP archives. JSON requests are limited to 1 MiB, whatever the upload limit is, so large posts to the sign-in route can no longer exhaust memory.
+
+- [#24](https://github.com/Xeriioo/tessera/pull/24) [`69a3ca5`](https://github.com/Xeriioo/tessera/commit/69a3ca5bd51220637ab2c37336bb810c7dd4368a) Thanks [@Xeriioo](https://github.com/Xeriioo)! - On local storage, a request its sender had given up on could cut the file back after the upload had been carried on, and the finished file was damaged. Such a request is now refused.
+
+- [`a48a9bd`](https://github.com/Xeriioo/tessera/commit/a48a9bdd16470383f9eef9e190102688322c8fcc) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A share password with an accent or any other character outside ASCII now locks the share. It used to be ignored without an error, and the share was published with no password.
+
+- [`a268254`](https://github.com/Xeriioo/tessera/commit/a268254dd769c2dff7c0d779d548e1f05fd9557a) Thanks [@sao-coding](https://github.com/sao-coding)! - The Windows `tess.exe` no longer needs the Visual C++ Redistributable. It linked the C runtime dynamically, so on a Windows without `VCRUNTIME140.dll` it exited at start-up with `0xC0000135` (DLL not found) and no message; this showed up when winget's clean validation machine failed to run it. The runtime is now linked into the executable, which is a little larger (5.7 MB to 5.9 MB) and depends only on DLLs that ship with Windows.
+
 ## 1.0.1
 
 ### Patch Changes

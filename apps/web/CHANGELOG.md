@@ -1,5 +1,71 @@
 # web
 
+## 2.0.0
+
+### Major Changes
+
+- [`3cbd605`](https://github.com/Xeriioo/tessera/commit/3cbd605e8ac75d5e704a951ac89b70ecf83d732c) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The whole site has a new look: neutral greys, the Geist typeface and panels in two layers, what you share on top and what goes with it below. Files are dropped on a surface that gives way under them, then listed underneath, each with its own progress, and an upload can be cancelled, or tried again when it fails. Every kind of file has its icon, on the upload page, the share page and in My shares. The result shows the QR code, then the code to read aloud, the link and its settings. My shares shows how long each share has left.
+  
+  The default accent is now `ink`, the text colour. The seven colours, orange included, are still there to pick in the appearance settings. The coloured background shapes, glass effects and glows are gone, and codes longer than eight characters fit small phones.
+
+### Minor Changes
+
+- [#19](https://github.com/Xeriioo/tessera/pull/19) [`66e353d`](https://github.com/Xeriioo/tessera/commit/66e353d0838bfcf09cfcdc193b0d840bcc10d98a) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Code is recognised and shown properly, whether it is pasted or sent as a file. The site and `tess` read the same list of 45 languages and go by the file's name, then its `#!` line, then what it contains. The Code tab shows the language it found as you type and lets you pick another, and a source file dropped or pasted there fills in the text and the name.
+  
+  On the share page, a source file opens in the same view as a snippet, alone or among several files. It has line numbers, a link to a line or a range (click a number, then Shift-click another), copy, line wrapping and a download. Markdown can be read laid out or as source, without running HTML or loading images from elsewhere, and a diff shows what was added and removed. Files up to 1 MB are shown; larger ones are downloaded. Opening a share that holds a single source file now counts as one retrieval, as it already did for a picture or a PDF.
+  
+  `tess send` gives notes from a pipe the right language, and `--language` sends a source file as a snippet or overrides the guess. `tess get` prints a snippet in colour on a terminal and leaves it untouched in a pipe. In the full-screen view, the language follows what is written until you pick one.
+
+- [`fc6d531`](https://github.com/Xeriioo/tessera/commit/fc6d5319a162d7458573a8b8ba2e1a0676b33faa) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The interface and link previews are now in English or French, replacing Japanese and both Chinese variants. Everyone starts in the instance's default language, whatever their browser asks for, and picks the other from the language menu.
+
+- [`aa38f2b`](https://github.com/Xeriioo/tessera/commit/aa38f2b44d5d2233d3349f9b7024f7547fb1d17b) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The picture chat apps show for a share link has the site's new look: the share page's panel in its dark colours, with the icon for the kind of file, the name large enough to read on a phone, and code in the colours the page gives it. It is set in Geist, with the previous fonts still there for what Geist does not cover. What a card reveals has not changed. A layout you wrote yourself is kept as it is, except that one naming no font is now set in Geist instead of DejaVu Sans.
+
+- [`3240499`](https://github.com/Xeriioo/tessera/commit/324049914b79c9db5f62ce2d30f245e27e1145d4) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The upload and share pages move. Files land on a surface of dots that swells, follows the pointer, gives way under what is dragged and fills up as it is sent, and the icon on it turns into the kind of file held over it, then into the percentage. On the share page a preview comes up through the dots, and pressing Download sends them into the button. With reduced motion everything stays still.
+  
+  Behind them, a sea of dots rolls along the bottom of the page. It roughens while files are held or sent and carries a wave when they land or are downloaded, and it stays clear of any text.
+  
+  Files can be dropped anywhere on the upload page or pasted, screenshots included, and an upload shows its speed and the time left.
+
+- [`b8beda9`](https://github.com/Xeriioo/tessera/commit/b8beda902ea9d873757a8424e59578f26dc7a793) Thanks [@Xeriioo](https://github.com/Xeriioo)! - An account gets a mail when files arrive through one of its request links, with the sender, the file names and a button to the page they are on. One mail per delivery, once every file is in, and only to a confirmed address. An administrator can turn it off in the Email settings (`mail.deposit_notices`).
+  
+  Every mail the server sends is now laid out like the site, in light and dark, and written in the instance's language. The plain text version is still there, the link is always shown in full, and nothing is loaded when a mail is opened.
+
+- [#18](https://github.com/Xeriioo/tessera/pull/18) [`bbdb7f2`](https://github.com/Xeriioo/tessera/commit/bbdb7f283799482ccdcfd0f55c4d7b4a1fea0992) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Send a share or a request by mail from the site. Type one or more addresses under the link and each person gets a link of their own, so the list below says who opened it, who downloaded it or sent files, and which address didn't work. Anyone still expected gets one reminder, the day before the link ends. It needs a mail relay and a confirmed address, and an administrator can turn it off in the mail settings.
+  
+  From a terminal, `tess send --mail name@example.com` and `tess request new --mail` do the same.
+
+- [#18](https://github.com/Xeriioo/tessera/pull/18) [`bbdb7f2`](https://github.com/Xeriioo/tessera/commit/bbdb7f283799482ccdcfd0f55c4d7b4a1fea0992) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A request can list what it expects, such as an ID and a proof of address, and limit the file types it takes. Whoever answers gets one line per item, and files dropped on the page find their line by name. On the received files page the list is ticked as things arrive. In `tess`, `request new` takes `--item` and `--accept`, and `send --to` takes `--as`.
+  
+  Answering a request with several large files works again: the second one used to be refused.
+
+- [`761eefb`](https://github.com/Xeriioo/tessera/commit/761eefb08d704d73b7efe541a901bb692715ec87) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Ask for files instead of sending them. The new Receive tab makes a link with a title, a message, an end date and, if wanted, a password and a size limit. Whoever opens it drops their files there without an account and can leave their name. What arrives stays private to you until you open it to others.
+  
+  Received files have a page of their own, apart from My shares. Each link lists what came through it, with who sent it, when, and what has not been opened yet, and can be copied, closed or deleted from there. A dot on the account menu says something new arrived. `GET /api/v1/shares` takes `received` and `request` for the same split, and a request reports its `unopened_count`.
+
+- [#25](https://github.com/Xeriioo/tessera/pull/25) [`783b31d`](https://github.com/Xeriioo/tessera/commit/783b31d351e4a52f09f40e60c6d150e4257972e4) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A file share can ask for an opinion. Whoever has the link comments on it, on a point of an image or a PDF page if need be, then approves it or asks for a change. The owner answers and settles comments, sees where each share stands in My shares, and is told by mail and by webhook (`share.commented`, `share.reviewed`).
+
+- [`3f0876c`](https://github.com/Xeriioo/tessera/commit/3f0876c7ecf10db66541fec22529736289f90ce1) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Several photos open as a gallery. A share of more than one file shows its photos and videos as a mosaic, and one tap opens any of them full screen: swipe or use the arrows to move, pinch to zoom, pull down to close. On a phone a photo saves straight to the photo library. Thumbnails are made in the sender's browser, so the mosaic is light even when the photos are not, and opening everything still counts as one retrieval. End-to-end encrypted shares keep the plain list.
+  
+  PDFs can be read on the share page, page by page, without downloading them first.
+
+- [`16c4bbc`](https://github.com/Xeriioo/tessera/commit/16c4bbc17f39a480e232a00488e5fff563639268) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The page a share link opens has been redesigned. What was shared sits on a ticket, with the download button always in reach on the stub below it: photos, videos and audio fill the top, other files get a drawn sheet, several files are listed with their sizes, and plain notes read as text rather than code. Text shares offer Copy first. The expiry is relative ("in 7 days"), a retrieval limit shows only when there is one, and the button says when the download has started. Downloads themselves work as before.
+
+- [`3b9597f`](https://github.com/Xeriioo/tessera/commit/3b9597f67eea4dc1d2d4b3ce4b8fbdf6ab2f7eeb) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Signing in now looks like the rest of the site. The sign-in page and everything around it (creating an account, a forgotten or new password, two-step codes, confirming an email, allowing a device, entering a share code) sit on the same panel over the sea of dots, with an icon in dots that changes from one step to the next.
+  
+  Where one sign-in provider is set up, it is the main button and comes before the password. When sign-ups are closed too, the password form stays behind "Use a password". A provider sign-in that failed says why at the top of the panel.
+
+- [#24](https://github.com/Xeriioo/tessera/pull/24) [`69a3ca5`](https://github.com/Xeriioo/tessera/commit/69a3ca5bd51220637ab2c37336bb810c7dd4368a) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A file share can be kept as a space: no end date, and one link behind which its owner adds, replaces and removes files. Any file share can also be opened to its visitors, who then add their own files under their name, for an album everybody fills. From the command line, `tess send --space` and `--album` make them, and `tess add` adds or replaces files.
+
+- [`0de9e71`](https://github.com/Xeriioo/tessera/commit/0de9e71547aea0722997aa29b6ce9c729d065b50) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A share can carry a title and a short message. Both are typed on the finished upload, or later from Manage, exactly where the recipient reads them, and save themselves. A share with a password can also have a readable link such as `/s/holidays`; the code keeps working beside it.
+
+### Patch Changes
+
+- [`329b057`](https://github.com/Xeriioo/tessera/commit/329b057f52673ab55ddef6b5f1bda7c9f7da3c6a) Thanks [@Xeriioo](https://github.com/Xeriioo)! - When anonymous uploads are off, a signed-out visitor to the home page is now sent to sign in. The upload panel used to show anyway, and the refusal came only after choosing files. Receiving a share still needs no account, and "Back home" on a share that was not found leads to the page for entering a code.
+
+- [`a48a9bd`](https://github.com/Xeriioo/tessera/commit/a48a9bdd16470383f9eef9e190102688322c8fcc) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A share password with an accent or any other character outside ASCII now locks the share. It used to be ignored without an error, and the share was published with no password.
+
+- [`0de9e71`](https://github.com/Xeriioo/tessera/commit/0de9e71547aea0722997aa29b6ce9c729d065b50) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The upload bar fills one dot at a time. Each comes in from the right and settles at random ahead of the solid part until there are no gaps left, so the bar no longer looks stuck between two percentages.
+
 ## 1.0.1
 
 ### Patch Changes
