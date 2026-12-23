@@ -11,7 +11,7 @@ import { formatBytes } from "@tessera/ui/lib/format";
 
 import { PanelButton } from "@/components/panel-button";
 import { useCapabilities } from "@/hooks/use-capabilities";
-import { FILE_TYPE_SETS } from "@/lib/file-types";
+import { FILE_TYPE_SETS, TYPE_SET_NAMES } from "@/lib/file-types";
 import type { FileTypeSet } from "@/lib/file-types";
 import { getLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
@@ -23,14 +23,6 @@ const DAYS = [1, 7, 30, 90] as const;
 const MIB = 1024 * 1024;
 const SIZES = [100 * MIB, 1024 * MIB, 5 * 1024 * MIB] as const;
 const ANY_SIZE = "any";
-
-const TYPE_NAMES: Record<FileTypeSet, () => string> = {
-  any: m.request_types_any,
-  documents: m.request_types_documents,
-  images: m.request_types_images,
-  pdf: m.request_types_pdf,
-  scans: m.request_types_scans,
-};
 
 const FIELD =
   "field-sizing-content w-full resize-none rounded-[0.625rem] bg-transparent px-2.5 py-1.5 outline-none transition-colors placeholder:text-muted-foreground hover:bg-tile/60 focus:bg-tile";
@@ -98,7 +90,7 @@ export function RequestBase({ request }: { request: RequestDraft }) {
         <Choice
           id="request-types"
           label={m.request_types()}
-          name={(value) => TYPE_NAMES[value as FileTypeSet]()}
+          name={(value) => TYPE_SET_NAMES[value as FileTypeSet]()}
           onChange={(value) => request.change({ types: value as FileTypeSet })}
           options={Object.keys(FILE_TYPE_SETS)}
           value={fields.types}

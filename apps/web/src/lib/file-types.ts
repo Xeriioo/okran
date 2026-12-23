@@ -1,3 +1,5 @@
+import * as m from "@/paraglide/messages";
+
 const IMAGES = ["jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "avif"];
 const DOCUMENTS = [
   "pdf",
@@ -42,7 +44,21 @@ export function acceptAttribute(accepts: readonly string[]): string {
     : accepts.map((extension) => `.${extension}`).join(",");
 }
 
-/** "PDF, JPG, PNG", as a sentence can hold them. */
+export const TYPE_SET_NAMES: Record<FileTypeSet, () => string> = {
+  any: m.request_types_any,
+  documents: m.request_types_documents,
+  images: m.request_types_images,
+  pdf: m.request_types_pdf,
+  scans: m.request_types_scans,
+};
+
+/** "PDF and images" for one of the sets, "PDF, JPG" for a list made elsewhere. */
 export function typeNames(accepts: readonly string[]): string {
+  const known = Object.entries(FILE_TYPE_SETS).find(
+    ([, extensions]) => extensions.join(",") === accepts.join(",")
+  );
+  if (known) {
+    return TYPE_SET_NAMES[known[0] as FileTypeSet]();
+  }
   return accepts.map((extension) => extension.toUpperCase()).join(", ");
 }

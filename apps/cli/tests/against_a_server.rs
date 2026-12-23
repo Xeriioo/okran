@@ -722,7 +722,6 @@ async fn a_request_link_receives_files_only_its_owner_can_open() {
         .await
         .expect("described");
     assert_eq!(seen.title.as_deref(), Some("Photos from Saturday"));
-
     let dir = tempfile::tempdir().expect("temp dir");
     let photos = vec![
         picture(dir.path(), "one.png"),
@@ -733,6 +732,7 @@ async fn a_request_link_receives_files_only_its_owner_can_open() {
             code: request.code.clone(),
             password: password.map(str::to_owned),
             sender: Some("Zoé".to_owned()),
+            item: None,
         }),
         ..Options::default()
     };
@@ -814,6 +814,48 @@ async fn a_request_link_receives_files_only_its_owner_can_open() {
         "{late:?}"
     );
     owner.delete_request(&request.code).await.expect("deleted");
+}
+
+#[tokio::test]
+async fn a_request_takes_what_it_lists_and_says_what_arrived() {
+    let server = server().await;
+    let owner = alice(&server).await;
+    let asked = Changes::default()
+        .set("title", Some("Papers"))
+        .set("items", Some(vec!["Passport", "Photo"]))
+        .set("accepts", Some(vec!["png"]));
+    let request = owner.create_request(&asked).await.expect("a request");
+
+    let sender = Client::new(server.url.clone(), None).expect("a client");
+    let seen = sender
+        .describe_request(&request.code, None)
+        .await
+        .expect("described");
+    assert_eq!(seen.items, ["Passport", "Photo"]);
+
+    let dir = tempfile::tempdir().expect("temp dir");
+    let page = picture(dir.path(), "page.png");
+    let note = write(dir.path(), "note.txt", b"not a picture");
+    assert!(requests::check_files(&seen, std::slice::from_ref(&page)).is_ok());
+    assert!(requests::check_files(&seen, &[note]).is_err());
+
+    send::send(
+        &sender,
+        Content::Files(vec![page]),
+        Options {
+            to: Some(Recipient {
+                code: request.code.clone(),
+                item: Some("Passport".to_owned()),
+                ..Recipient::default()
+            }),
+            ..Options::default()
+        },
+        &mut |_, _, _| {},
+    )
+    .await
+    .expect("sent");
+    let received = shares::all_mine(&owner).await.expect("their shares");
+    assert_eq!(received.len(), 1);
 }
 
 #[tokio::test]

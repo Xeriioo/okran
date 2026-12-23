@@ -214,7 +214,7 @@
   "request_item_other": "Autre chose",
   "request_item_received": "Reçu",
   "request_item_missing": "Manquant",
-  "request_accepts": "Accepte {types}",
+  "request_accepts": "{types} uniquement",
   "request_send_one": "Envoyer",
   "request_send_count": "Envoyer {count} fichiers",
   "mail_link_label": "Adresses e-mail",

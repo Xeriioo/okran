@@ -64,6 +64,8 @@ pub struct Recipient {
     pub password: Option<String>,
     /// The name to send under, for whoever asked.
     pub sender: Option<String>,
+    /// Which of the things it expects this is.
+    pub item: Option<String>,
 }
 
 /// How the share should be made.
@@ -416,6 +418,9 @@ fn settings(sealing: &Sealing, options: &Options, language: Option<String>) -> R
 async fn send_to_request(client: &Client, to: &Recipient, body: Vec<u8>) -> Result<Share> {
     let mut query = to.query();
     query.push(("filename", "note.txt".to_owned()));
+    if let Some(item) = &to.item {
+        query.push(("item", item.clone()));
+    }
     client
         .create_note(&query, to.password.as_deref(), body)
         .await
@@ -724,6 +729,9 @@ async fn upload_file(
         None => vec![("filename", name.clone())],
     };
     let into = state.share.as_ref();
+    if let Some(item) = to.and_then(|to| to.item.clone()) {
+        query.push(("item", item));
+    }
     match (into, to) {
         (Some(share), _) => query.push(("code", share.code.clone())),
         (None, Some(to)) => query.extend(to.query()),

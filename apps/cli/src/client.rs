@@ -247,6 +247,26 @@ pub struct Asked {
     pub expires_at: String,
     /// The largest file it takes.
     pub max_file_bytes: u64,
+    /// What is expected, by name. Missing from servers before 2.1.
+    #[serde(default)]
+    pub items: Vec<String>,
+    /// The file extensions it takes, or none for any. Missing as above.
+    #[serde(default)]
+    pub accepts: Vec<String>,
+}
+
+/// Somebody a link was mailed to.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Mailed {
+    /// Their address.
+    pub email: String,
+    /// When the mail last went out, or `None` when it was refused.
+    pub sent_at: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MailedList {
+    data: Vec<Mailed>,
 }
 
 /// What to change about a share or a request link. Only what is named changes.
@@ -832,6 +852,23 @@ impl Client {
         Ok(())
     }
 
+    /// Mails one of the account's own links, `shares` or `requests` being the
+    /// kind, and returns everybody it was ever mailed to.
+    ///
+    /// # Errors
+    ///
+    /// When the instance does not mail links, or refuses these addresses.
+    pub async fn mail_link(&self, kind: &str, code: &str, to: &[String]) -> Result<Vec<Mailed>> {
+        let request = self
+            .request(
+                reqwest::Method::POST,
+                self.url(&format!("/api/v1/{kind}/{code}/recipients"))?,
+            )
+            .json(&serde_json::json!({ "emails": to }));
+        let list: MailedList = accepted(request.send().await?).await?.json().await?;
+        Ok(list.data)
+    }
+
     /// What the request link `code` asks for, as whoever answers it sees it.
     ///
     /// # Errors
@@ -865,6 +902,10 @@ impl Client {
 
 /// What an instance allows and how it looks, as much as the full-screen view reads.
 #[derive(Debug, Clone, Deserialize)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "a list of what is on, as the server sends it"
+)]
 pub struct Capabilities {
     /// Whether shares may be sealed end to end here.
     pub encryption: bool,
@@ -881,6 +922,10 @@ pub struct Capabilities {
     /// Missing from older servers, which get the safer side.
     #[serde(default = "yes")]
     pub strip_metadata: bool,
+    /// Whether accounts may mail their links from here. Missing from servers
+    /// before 2.1.
+    #[serde(default)]
+    pub invitations: bool,
 }
 
 const fn yes() -> bool {
