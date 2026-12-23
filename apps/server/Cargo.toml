@@ -192,7 +192,7 @@ ciborium = { version = "0.2", default-features = false, features = ["std"] }
 # and the signature must be checked. `aws_lc_rs` instead of the default
 # backend: sqlx already pins that provider, and cargo features are additive,
 # so requesting the other would put two implementations in the binary.
-jsonwebtoken = { version = "11", default-features = false, features = [
+jsonwebtoken = { version = "12", default-features = false, features = [
   "aws_lc_rs",
   # For the tests, not the server: `tests/common/provider.rs` signs a logout
   # token with a PEM key, because the endpoint that reads one verifies the
