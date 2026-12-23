@@ -1,4 +1,3 @@
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
 import { buttonVariants } from "@tessera/ui/components/button";
@@ -18,17 +17,17 @@ import {
   SHARES_PAGE_SIZE,
   useMyShares,
 } from "@/hooks/use-shares";
-import { uploader } from "@/lib/uploader";
 import * as m from "@/paraglide/messages";
-import { useShareKeysStore } from "@/stores/share-keys";
 
 import { ManageShareDialog } from "../../-components/manage-share-dialog";
 import type { ManagedShare } from "../../-components/manage-share-dialog";
 import { DeleteShareDialog } from "./delete-share-dialog";
-import { shareName, shareState } from "./share-fields";
+import { shareState } from "./share-fields";
 import type { Share } from "./share-fields";
 import { SharesList } from "./shares-list";
+import { SharesPagination } from "./shares-pagination";
 import { SharesTable } from "./shares-table";
+import { toManaged } from "./to-managed";
 
 /**
  * Data and paging for "My shares". The layout depends on width: a list on narrow
@@ -40,7 +39,7 @@ import { SharesTable } from "./shares-table";
  */
 export function MyShares({ page }: { page: number }) {
   const offset = (page - 1) * SHARES_PAGE_SIZE;
-  const shares = useMyShares(offset);
+  const shares = useMyShares("made", offset);
   const [deleting, setDeleting] = useState<Share[]>([]);
   const [managing, setManaging] = useState<ManagedShare | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
@@ -192,117 +191,5 @@ function SharesSkeleton() {
         </div>
       ))}
     </div>
-  );
-}
-
-/** List data is fresh from the server, so no refetch. Authorised by the session, so no token. */
-function toManaged(share: Share): ManagedShare {
-  const result = uploader.toResult(share);
-  // A link-encrypted share opens only with the key after `#`, which the
-  // server never had: it comes from this browser, if it uploaded the share.
-  const key =
-    share.encryption === "link"
-      ? useShareKeysStore.getState().keys[share.code]
-      : undefined;
-  return {
-    code: share.code,
-    initial: {
-      alias: share.alias ?? undefined,
-      burnAfterReading: share.uses_remaining === 1,
-      expiresInMinutes: result.expiresInMinutes,
-      hasPassword: share.has_password,
-      passwordIsKey: share.encryption === "password",
-    },
-    keyMissing: share.encryption === "link" && !key,
-    private: share.private,
-    shortUrl: key ? `${result.shortUrl}#${key}` : result.shortUrl,
-    title: shareName(share) ?? result.fileName,
-    words:
-      share.kind === "link" || share.encryption
-        ? undefined
-        : { message: share.message ?? "", title: share.title ?? "" },
-  };
-}
-
-/**
- * Previous/next are `Link`s, not buttons, so middle-click and copying the link work.
- * At either end they render as a disabled span: a link has no disabled state, only
- * the absence of an href.
- */
-function SharesPagination({
-  page,
-  offset,
-  total,
-}: {
-  page: number;
-  offset: number;
-  total: number;
-}) {
-  const lastPage = Math.max(1, Math.ceil(total / SHARES_PAGE_SIZE));
-
-  if (lastPage === 1) {
-    return null;
-  }
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <p className="text-muted-foreground text-sm tabular-nums">
-        {m.shares_range({
-          from: offset + 1,
-          to: Math.min(offset + SHARES_PAGE_SIZE, total),
-          total,
-        })}
-      </p>
-      <div className="flex items-center gap-2">
-        <PageLink disabled={page <= 1} label={m.shares_prev()} to={page - 1}>
-          <IconChevronLeft size={16} />
-          {m.shares_prev()}
-        </PageLink>
-        <PageLink
-          disabled={page >= lastPage}
-          label={m.shares_next()}
-          to={page + 1}
-        >
-          {m.shares_next()}
-          <IconChevronRight size={16} />
-        </PageLink>
-      </div>
-    </div>
-  );
-}
-
-function PageLink({
-  to,
-  disabled,
-  label,
-  children,
-}: {
-  to: number;
-  disabled: boolean;
-  label: string;
-  children: React.ReactNode;
-}) {
-  const className = cn(
-    buttonVariants({ size: "sm", variant: "outline" }),
-    disabled && "pointer-events-none opacity-50"
-  );
-
-  if (disabled) {
-    return (
-      <span aria-disabled className={className}>
-        {children}
-      </span>
-    );
-  }
-
-  return (
-    <Link
-      aria-label={label}
-      className={className}
-      search={{ page: to }}
-      to="/shares"
-    >
-      {children}
-    </Link>
   );
 }

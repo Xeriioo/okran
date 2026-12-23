@@ -26,16 +26,25 @@ export function expiryLabel(expiresAt: string | null | undefined): string {
 
 /** How far away a future moment is, as in "in 3 days", under a heading that says what happens then. */
 export function timeUntil(moment: string): string {
-  const remaining = new Date(moment).getTime() - Date.now();
+  return distance(new Date(moment).getTime() - Date.now(), 1);
+}
+
+/** How long ago a past moment was, as in "3 days ago". */
+export function timeSince(moment: string): string {
+  return distance(Date.now() - new Date(moment).getTime(), -1);
+}
+
+/** Never under a minute, so a moment does not read as "in 0 minutes". */
+function distance(length: number, direction: 1 | -1): string {
   const format = new Intl.RelativeTimeFormat(getLocale(), { numeric: "auto" });
-  if (remaining >= DAY_MS) {
-    return format.format(Math.round(remaining / DAY_MS), "day");
+  if (length >= DAY_MS) {
+    return format.format(direction * Math.round(length / DAY_MS), "day");
   }
-  if (remaining >= HOUR_MS) {
-    return format.format(Math.round(remaining / HOUR_MS), "hour");
+  if (length >= HOUR_MS) {
+    return format.format(direction * Math.round(length / HOUR_MS), "hour");
   }
   return format.format(
-    Math.max(1, Math.round(remaining / MINUTE_MS)),
+    direction * Math.max(1, Math.round(length / MINUTE_MS)),
     "minute"
   );
 }

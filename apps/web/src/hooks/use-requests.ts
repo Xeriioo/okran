@@ -18,9 +18,20 @@ export const MY_REQUESTS_KEY = ["requests", "mine"] as const;
 /** More than anybody keeps open at once; the server caps a page at 200. */
 const LISTED = 100;
 
+/** How often the page of received files looks for new ones while it is open. */
+const WATCH_MS = 30_000;
+
 /** The request links of the signed-in account, newest first. */
-export function useMyRequests() {
+export function useMyRequests({
+  enabled = true,
+  watch = false,
+}: {
+  enabled?: boolean;
+  /** Keeps asking, for the page where new files are waited for. */
+  watch?: boolean;
+} = {}) {
   return useQuery({
+    enabled,
     queryFn: async () => {
       const { data, error } = await api.GET("/api/v1/requests", {
         params: { query: { limit: LISTED } },
@@ -31,6 +42,7 @@ export function useMyRequests() {
       return data;
     },
     queryKey: MY_REQUESTS_KEY,
+    refetchInterval: watch ? WATCH_MS : false,
   });
 }
 
