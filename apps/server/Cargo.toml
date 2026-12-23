@@ -292,7 +292,7 @@ axum-extra = { version = "0.12", features = ["cookie"] }
 # Already in the tree via reqwest, so it costs nothing new, and hand-rolled
 # prefix comparison across v4 and v6 is easy to get subtly wrong.
 ipnet = "2"
-parking_lot = "0.12"
+parking_lot = "0.13"
 rust-embed = "8.12"
 # Checking an operator's own card layout before it is drawn.
 #
@@ -384,7 +384,7 @@ http-body-util = "0.1"
 insta = { version = "1.48", features = ["json", "redactions"] }
 # The stand-in identity provider in `tests/common/provider.rs` keeps its
 # scripted answers behind a lock.
-parking_lot = "0.12"
+parking_lot = "0.13"
 proptest = "1.11"
 rstest = "0.29"
 tempfile = "3"
