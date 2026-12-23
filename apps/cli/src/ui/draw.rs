@@ -2615,7 +2615,7 @@ fn draw_help(app: &App, scroll: usize, frame: &mut Frame<'_>, area: Rect, hits: 
     lines.push(
         Line::from(vec![
             Span::styled("tess ", bold().fg(accent())),
-            Span::styled(env!("CARGO_PKG_VERSION"), dim()),
+            Span::styled(crate::VERSION, dim()),
         ])
         .centered(),
     );
