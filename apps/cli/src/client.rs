@@ -371,7 +371,7 @@ impl Client {
     /// When the HTTP client cannot be built, which means no TLS roots.
     pub fn new(server: Url, token: Option<String>) -> Result<Self> {
         let http = reqwest::Client::builder()
-            .user_agent(concat!("tessera-cli/", env!("CARGO_PKG_VERSION")))
+            .user_agent(format!("tessera-cli/{}", crate::VERSION))
             .build()?;
         Ok(Self {
             http,
