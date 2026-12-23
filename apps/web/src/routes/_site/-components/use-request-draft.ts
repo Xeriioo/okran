@@ -4,25 +4,32 @@ import { useState } from "react";
 
 import { useCreateRequest } from "@/hooks/use-requests";
 import { apiErrorMessage } from "@/lib/api-error";
+import { FILE_TYPE_SETS } from "@/lib/file-types";
+import type { FileTypeSet } from "@/lib/file-types";
 import * as m from "@/paraglide/messages";
 
 const HOURS_PER_DAY = 24;
 
 interface Fields {
   days: number;
+  /** What is expected, by name. Empty for files in general. */
+  items: string[];
   /** The largest file taken; `null` for whatever the account allows. */
   maxBytes: number | null;
   message: string;
   password: string;
   title: string;
+  types: FileTypeSet;
 }
 
 const EMPTY: Fields = {
   days: 7,
+  items: [],
   maxBytes: null,
   message: "",
   password: "",
   title: "",
+  types: "any",
 };
 
 export type RequestDraft = ReturnType<typeof useRequestDraft>;
@@ -40,7 +47,9 @@ export function useRequestDraft() {
     }
     create.mutate(
       {
+        accepts: [...FILE_TYPE_SETS[fields.types]],
         expires_in_hours: fields.days * HOURS_PER_DAY,
+        items: fields.items,
         max_file_bytes: fields.maxBytes ?? undefined,
         message: fields.message.trim() || undefined,
         password: fields.password.trim() || undefined,

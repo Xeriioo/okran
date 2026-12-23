@@ -3,7 +3,7 @@ import { api } from "@tessera/api";
 import type { components } from "@tessera/api/schema";
 import { passwordHeader } from "@tessera/upload";
 
-type PublicShare = components["schemas"]["PublicShareResponse"];
+export type PublicShare = components["schemas"]["PublicShareResponse"];
 type Ticket = components["schemas"]["TicketResponse"];
 
 /** How often a share still being scanned is checked again. Most files take well under a second. */

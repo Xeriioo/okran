@@ -6,6 +6,7 @@ import { Panel, PanelTop, PanelHeading, PanelBase } from "@/components/panel";
 import { PanelButton } from "@/components/panel-button";
 import { useShareTicket } from "@/hooks/use-share";
 import { buildTransferUrl } from "@/lib/api/share";
+import { reportMailedLink } from "@/lib/mailed-link";
 import * as m from "@/paraglide/messages";
 import { TileHero } from "@/routes/_site/-components/file-tile";
 
@@ -37,6 +38,7 @@ export function LinkShare({
 
   useEffect(() => {
     if (ticket.data) {
+      reportMailedLink("done");
       window.location.href = buildTransferUrl(
         code,
         "download",

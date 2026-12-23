@@ -259,6 +259,7 @@ describe("scanSettingsSchema", () => {
 describe("mailSettingsSchema", () => {
   const off = {
     depositNotices: true,
+    invitations: true,
     from: "",
     host: "",
     password: "",

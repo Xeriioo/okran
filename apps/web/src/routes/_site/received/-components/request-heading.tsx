@@ -1,5 +1,6 @@
 import {
   IconCheck,
+  IconCircleDashed,
   IconCopy,
   IconExternalLink,
   IconLock,
@@ -8,8 +9,10 @@ import {
 } from "@tabler/icons-react";
 import { Button, buttonVariants } from "@tessera/ui/components/button";
 import { toast } from "@tessera/ui/components/toast";
+import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
 
+import { MailLink } from "@/components/mail-link";
 import { usePatchRequest } from "@/hooks/use-requests";
 import type { FileRequest } from "@/hooks/use-requests";
 import { apiErrorMessage } from "@/lib/api-error";
@@ -28,29 +31,75 @@ export function RequestHeading({
   request: FileRequest;
 }) {
   return (
-    <header className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4 sm:p-5">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h2 className="font-medium text-base leading-snug wrap-anywhere">
-          {request.title}
-        </h2>
-        <p className="flex flex-wrap gap-x-2.5 text-muted-foreground text-sm tabular-nums">
-          {request.deposit_count > 0 && (
-            <span>{m.request_received({ count: request.deposit_count })}</span>
-          )}
-          <span>
-            {request.closed && !isExpired(request.expires_at)
-              ? m.request_state_closed()
-              : expiryLabel(request.expires_at)}
-          </span>
-        </p>
-        {request.message && (
-          <p className="mt-2 max-w-prose whitespace-pre-line text-pretty text-sm leading-relaxed wrap-anywhere">
-            {request.message}
+    <>
+      <header className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4 sm:p-5">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 className="font-medium text-base leading-snug wrap-anywhere">
+            {request.title}
+          </h2>
+          <p className="flex flex-wrap gap-x-2.5 text-muted-foreground text-sm tabular-nums">
+            {request.deposit_count > 0 && (
+              <span>
+                {m.request_received({ count: request.deposit_count })}
+              </span>
+            )}
+            <span>
+              {request.closed && !isExpired(request.expires_at)
+                ? m.request_state_closed()
+                : expiryLabel(request.expires_at)}
+            </span>
           </p>
-        )}
-      </div>
-      <RequestActions onDelete={onDelete} request={request} />
-    </header>
+          {request.message && (
+            <p className="mt-2 max-w-prose whitespace-pre-line text-pretty text-sm leading-relaxed wrap-anywhere">
+              {request.message}
+            </p>
+          )}
+          {request.items.length > 0 && <ExpectedList items={request.items} />}
+        </div>
+        <RequestActions onDelete={onDelete} request={request} />
+      </header>
+      {!isOver(request) && (
+        <MailLink
+          className="px-4 pb-4 empty:hidden sm:px-5 sm:pb-5"
+          link={{ code: request.code, kind: "request" }}
+        />
+      )}
+    </>
+  );
+}
+
+/** What was expected, ticked as it arrives. */
+function ExpectedList({ items }: { items: FileRequest["items"] }) {
+  return (
+    <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+      {items.map(({ name, received }) => (
+        <li
+          className={cn(
+            "flex min-w-0 items-center gap-2",
+            !received && "text-muted-foreground"
+          )}
+          key={name}
+        >
+          {received ? (
+            <IconCheck
+              aria-hidden="true"
+              className="size-4 shrink-0 text-success"
+              stroke={2}
+            />
+          ) : (
+            <IconCircleDashed
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              stroke={1.6}
+            />
+          )}
+          <span className="truncate">{name}</span>
+          <span className="sr-only">
+            {received ? m.request_item_received() : m.request_item_missing()}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

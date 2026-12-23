@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   Panel,
@@ -11,6 +11,8 @@ import {
 import { PanelButton } from "@/components/panel-button";
 import { usePasswordKey } from "@/hooks/use-password-key";
 import { useShare } from "@/hooks/use-share";
+import type { PublicShare } from "@/hooks/use-share";
+import { reportMailedLink } from "@/lib/mailed-link";
 import * as m from "@/paraglide/messages";
 import { TileHero } from "@/routes/_site/-components/file-tile";
 
@@ -29,6 +31,8 @@ export function ShareView({ code }: { code: string }) {
   const [password, setPassword] = useState<string | undefined>();
   const unlock = usePasswordKey(code, setPassword);
   const share = useShare(code, password);
+
+  useMailedReports(share.data);
 
   // Only the first lookup. While a password is being checked the form stays up,
   // or a wrong one would come back to an empty field.
@@ -140,6 +144,23 @@ export function ShareView({ code }: { code: string }) {
   }
 
   return <RevealedShare code={code} data={data} password={password} />;
+}
+
+/** Tells whoever mailed this link that it was opened, once there is a share to see. */
+function useMailedReports(data: PublicShare | undefined) {
+  const open = data?.unlocked === true;
+  // A note is had by reading it; nothing says so later
+  const read = open && data.kind === "text";
+  useEffect(() => {
+    if (open) {
+      reportMailedLink("opened");
+    }
+  }, [open]);
+  useEffect(() => {
+    if (read) {
+      reportMailedLink("done");
+    }
+  }, [read]);
 }
 
 function isApiError(error: unknown): error is ApiError {

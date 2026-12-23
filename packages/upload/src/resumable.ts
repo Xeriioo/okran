@@ -219,6 +219,7 @@ async function createUploadSession(
     "sealed_name",
     "request",
     "sender_name",
+    "item",
   ] as const) {
     const value = query[key];
     if (value !== undefined) {
@@ -234,7 +235,7 @@ async function createUploadSession(
     "Upload-Length": String(file.size),
   };
   if (managementToken) {
-    headers["X-Upload-Token"] = managementToken;
+    headers["X-Share-Management-Token"] = managementToken;
   }
   Object.assign(headers, answerHeaders(options.request));
 

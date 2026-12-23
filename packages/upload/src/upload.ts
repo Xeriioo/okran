@@ -31,6 +31,8 @@ export interface FileEntry {
   file: File;
   /** Relative path within the dropped/selected folder, `/`-separated, no leading slash. */
   path: string;
+  /** Answering a request that lists what it expects: which of those this is. */
+  item?: string;
 }
 
 export interface FileUploadPayload {
@@ -126,6 +128,7 @@ async function uploadFile(
       : {
           filename: first.path || first.file.name,
           request: options.request?.code,
+          item: options.request ? first.item : undefined,
           sender_name: options.request?.senderName,
           title,
         },
@@ -169,7 +172,7 @@ async function uploadFile(
         share.code,
         // oxlint-disable-next-line no-await-in-loop -- see the line above
         await cleaned(entry.file, options),
-        entry.path || entry.file.name,
+        { filename: entry.path || entry.file.name, item: entry.item },
         managementToken,
         {
           onProgress: (percent) => reportProgress(done, percent),
@@ -259,7 +262,7 @@ function addFileToShare(
   context: Context,
   code: string,
   file: File,
-  filename: string,
+  { filename, item }: { filename: string; item?: string },
   managementToken: string | undefined,
   options: UploadOptions,
   sealing: Sealing | undefined
@@ -270,7 +273,7 @@ function addFileToShare(
     file,
     sealing
       ? { sealed_name: sealedNameFor(sealing.key, file, filename) }
-      : { filename },
+      : { filename, item },
     options,
     sealing,
     `/api/v1/shares/${encodeURIComponent(code)}/files`,

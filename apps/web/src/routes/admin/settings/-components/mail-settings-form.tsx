@@ -46,6 +46,7 @@ const KEYS = {
   depositNotices: "mail.deposit_notices",
   from: "mail.from",
   host: "mail.host",
+  invitations: "mail.invitations",
   password: "mail.password",
   port: "mail.port",
   publicUrl: "mail.public_url",
@@ -98,6 +99,7 @@ export function MailSettingsForm() {
 function initialValues(settings: Settings): MailSettingsValues {
   return {
     depositNotices: asBoolean(readSetting(settings, KEYS.depositNotices), true),
+    invitations: asBoolean(readSetting(settings, KEYS.invitations), true),
     from: asString(readSetting(settings, KEYS.from), ""),
     host: asString(readSetting(settings, KEYS.host), ""),
     // SEALED: cannot be read back, so it always starts empty.
@@ -288,6 +290,18 @@ function MailSettingsFields({
                 field={field}
                 id="mail-deposit-notices"
                 label={m.settings_mail_form_deposit_notices_label()}
+              />
+            )}
+          />
+          <Controller
+            control={form.control}
+            name="invitations"
+            render={({ field }) => (
+              <SwitchField
+                description={m.settings_mail_form_invitations_description()}
+                field={field}
+                id="mail-invitations"
+                label={m.settings_mail_form_invitations_label()}
               />
             )}
           />

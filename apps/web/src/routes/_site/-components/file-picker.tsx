@@ -2,7 +2,10 @@ import type { FileEntry } from "@tessera/upload";
 import { useRef } from "react";
 
 /** Opens the browser's file or folder picker. Render `input` once, anywhere. */
-export function useFilePicker(onSelectFiles: (entries: FileEntry[]) => void) {
+export function useFilePicker(
+  onSelectFiles: (entries: FileEntry[]) => void,
+  accept = "*/*"
+) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const open = (folderMode = false) => {
@@ -23,7 +26,7 @@ export function useFilePicker(onSelectFiles: (entries: FileEntry[]) => void) {
 
   const input = (
     <input
-      accept="*/*"
+      accept={accept}
       className="hidden"
       multiple
       onChange={handleInputChange}

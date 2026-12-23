@@ -14,6 +14,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { AnimatedQRCode } from "@/components/animated-qr-code";
+import { MailLink } from "@/components/mail-link";
 import { useManagedShare } from "@/hooks/use-managed-share";
 import { useShare } from "@/hooks/use-share";
 import { apiErrorMessage } from "@/lib/api-error";
@@ -330,6 +331,11 @@ function ManageShareContent({
           </Button>
         </div>
       )}
+
+      {!(isPrivate || share.managementToken || share.keyMissing) &&
+        !shortUrl.includes("#") && (
+          <MailLink link={{ code: share.code, kind: "share" }} />
+        )}
 
       <div className="rounded-lg border p-3">
         <ShareSettingsPanel
