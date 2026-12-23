@@ -261,17 +261,34 @@ fn html_page(body: String) -> Response {
 ///
 /// Both come from `site.*`, so the operator's name shows from first paint, and
 /// a link to the instance unfurls with it instead of whatever the bundle was
-/// built with.
+/// built with. An instance that has not written a description says what it is
+/// for, in its own language.
 fn named(html: &str, site: &crate::config::SiteConfig) -> String {
     let page = retitled(html, &site.title);
-    if site.description.trim().is_empty() {
-        return page;
-    }
+    let own = site.description.trim();
+    let description = if own.is_empty() {
+        default_description(site.language)
+    } else {
+        own
+    };
     let tag = format!(
         "<meta name=\"description\" content=\"{}\">",
-        crate::api::preview::escape(&site.description)
+        crate::api::preview::escape(description)
     );
     crate::api::preview::splice_into_document(&page, &tag)
+}
+
+/// What search engines and chat apps say of an instance with no description.
+const fn default_description(language: crate::config::Language) -> &'static str {
+    use crate::config::Language;
+    match language {
+        Language::En => {
+            "Send files, notes and links with a code. They delete themselves when their time is up."
+        }
+        Language::Fr => {
+            "Envoyez des fichiers, des notes et des liens avec un code. Ils s'effacent d'eux-mêmes une fois leur durée écoulée."
+        }
+    }
 }
 
 /// Replaces what is between `<title>` and `</title>`.
@@ -823,28 +840,29 @@ mod tests {
             page.contains("<title>Acme &lt;files&gt; &amp; co</title>"),
             "{page}"
         );
-        assert!(!page.contains("name=\"description\""), "{page}");
     }
 
     #[test]
-    fn a_description_is_added_only_when_there_is_one() {
+    fn an_instance_without_a_description_says_what_it_is_for() {
+        const PAGE: &str = "<html><head><title>t</title></head></html>";
         let site = crate::config::SiteConfig {
             title: "Acme".to_owned(),
             description: "  ".to_owned(),
-            ..Default::default()
+            language: crate::config::Language::Fr,
         };
-        let page = named("<html><head><title>t</title></head></html>", &site);
-        assert!(!page.contains("description"), "{page}");
+        let page = named(PAGE, &site);
+        assert!(page.contains("content=\"Envoyez des fichiers"), "{page}");
 
         let site = crate::config::SiteConfig {
             description: "Files, briefly".to_owned(),
             ..site
         };
-        let page = named("<html><head><title>t</title></head></html>", &site);
+        let page = named(PAGE, &site);
         assert!(
             page.contains("<meta name=\"description\" content=\"Files, briefly\">"),
             "{page}"
         );
+        assert_eq!(page.matches("name=\"description\"").count(), 1, "{page}");
     }
 
     /// As with the colours: the wrong name on the tab beats a page that does

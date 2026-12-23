@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use sea_orm::{
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, PaginatorTrait, QueryFilter as _,
-    QueryOrder as _, QuerySelect as _, Set, TransactionTrait as _,
+    QueryOrder as _, QuerySelect as _, Set,
 };
 use tessera_core::{DomainError, Permission, PermissionSet, RoleId, UserId};
 use time::OffsetDateTime;
@@ -391,7 +391,7 @@ impl RoleRepository {
             return Ok(RoleChange::NoSuchRole);
         }
 
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         RolePermissionEntity::delete_many()
             .filter(role_permission::Column::RoleId.eq(id.to_string()))
             .exec(&transaction)
@@ -477,7 +477,7 @@ impl RoleRepository {
             permissions,
         } = fields;
         let id = RoleId::generate();
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
 
         RoleEntity::insert(role::ActiveModel {
             id: Set(id.to_string()),
@@ -532,7 +532,7 @@ impl RoleRepository {
             return Ok(RoleChange::NoSuchRole);
         }
 
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         RolePermissionEntity::delete_many()
             .filter(role_permission::Column::RoleId.eq(id.to_string()))
             .exec(&transaction)

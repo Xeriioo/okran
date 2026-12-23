@@ -6,7 +6,6 @@
 use sea_orm::{
     ActiveValue::Set,
     ColumnTrait as _, DatabaseConnection, EntityTrait as _, QueryFilter as _, QuerySelect as _,
-    TransactionTrait as _,
     sea_query::{Expr, OnConflict},
 };
 use tessera_core::ShareId;
@@ -90,7 +89,7 @@ impl PreviewRepository {
         now: OffsetDateTime,
     ) -> Result<Stored, sea_orm::DbErr> {
         let size = i64::try_from(content.len()).unwrap_or(i64::MAX);
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
 
         let there = FileShareEntity::update_many()
             .col_expr(

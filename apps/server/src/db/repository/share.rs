@@ -10,7 +10,6 @@ use sea_orm::{
     ActiveValue::Set,
     ColumnTrait as _, Condition, ConnectionTrait, DatabaseConnection, EntityTrait as _,
     PaginatorTrait as _, QueryFilter as _, QueryOrder as _, QuerySelect as _, QueryTrait as _,
-    TransactionTrait as _,
     sea_query::{Expr, ExprTrait as _, Func, Iden, Query, SelectStatement},
 };
 use tessera_core::{DomainError, RequestId, RetrievalCode, RoleId, ShareId, ShareTicketId, UserId};
@@ -1283,7 +1282,7 @@ impl ShareRepository {
         file: &NewFile,
         now: OffsetDateTime,
     ) -> Result<Appended, ShareRepositoryError> {
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         let replaced = match &file.replaces {
             Some(id) => {
                 FileShareEntity::find_by_id(id.clone())
@@ -1346,7 +1345,7 @@ impl ShareRepository {
         share_id: ShareId,
         file_id: &str,
     ) -> Result<RemovedFile, ShareRepositoryError> {
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         let mut files = FileShareEntity::find()
             .filter(file_share::Column::ShareId.eq(share_id.to_string()))
             .all(&transaction)
