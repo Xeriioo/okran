@@ -278,10 +278,12 @@ async function announceDone(job: Job, link: string): Promise<void> {
   const defaults = await defaultsItem.getValue();
   let copied = false;
   if (defaults.copyLink) {
-    copied = await copyText(link).then(
-      () => true,
-      () => false
-    );
+    try {
+      await copyText(link);
+      copied = true;
+    } catch {
+      // The notification then does not claim the link was copied.
+    }
   }
   if (defaults.notify) {
     await notify(

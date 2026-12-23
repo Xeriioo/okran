@@ -41,7 +41,6 @@ CREATE TABLE storage_backends (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| name | PRIMARY KEY | PRIMARY KEY (name) |
 | sqlite_autoindex_storage_backends_1 | PRIMARY KEY | PRIMARY KEY (name) |
 
 ## Indexes

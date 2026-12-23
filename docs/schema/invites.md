@@ -37,7 +37,6 @@ CREATE TABLE invites (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| id | PRIMARY KEY | PRIMARY KEY (id) |
 | sqlite_autoindex_invites_2 | UNIQUE | UNIQUE (code_hash) |
 | sqlite_autoindex_invites_1 | PRIMARY KEY | PRIMARY KEY (id) |
 

@@ -38,7 +38,6 @@ CREATE TABLE pending_registrations (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| id | PRIMARY KEY | PRIMARY KEY (id) |
 | sqlite_autoindex_pending_registrations_3 | UNIQUE | UNIQUE (secret_hash) |
 | sqlite_autoindex_pending_registrations_2 | UNIQUE | UNIQUE (email) |
 | sqlite_autoindex_pending_registrations_1 | PRIMARY KEY | PRIMARY KEY (id) |

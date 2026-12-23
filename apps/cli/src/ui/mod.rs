@@ -20,11 +20,7 @@ mod select;
 mod stage;
 mod theme;
 
-use std::{
-    io::{Write as _, stdout},
-    path::PathBuf,
-    time::Duration,
-};
+use std::{io::stdout, path::PathBuf};
 
 use crossterm::{
     event::{
@@ -62,20 +58,14 @@ fn pictures() -> Option<Picker> {
         return None;
     }
     let options = QueryStdioOptions {
-        timeout: Duration::from_secs(1),
+        timeout_ms: 1000,
         // A QR code is flat colour, and over SSH every byte counts.
         kitty_compression: true,
         ..QueryStdioOptions::default()
     };
-    let picker = Picker::from_query_stdio_with_options(options)
-        .inspect_err(|_| {
-            // Its reader still waits on the keys for an answer that ends with
-            // the reply to a status request. Asking for one again, plainly,
-            // lets it finish instead of keeping the keys pressed meanwhile.
-            let mut out = stdout();
-            out.write_all(b"\x1b[5n").and_then(|()| out.flush()).ok();
-        })
-        .ok()?;
+    // A terminal that does not answer in time comes back as half blocks, which
+    // `qr` draws itself.
+    let picker = Picker::from_query_stdio_with_options(options).ok()?;
     // ratatui-image takes VS Code's terminal at its name for iTerm2 pictures,
     // which it draws only with `terminal.integrated.enableImages`, off unless
     // turned on. Turned on, it answers for sixel itself.

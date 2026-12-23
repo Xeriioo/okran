@@ -31,7 +31,6 @@ CREATE TABLE settings (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| name | PRIMARY KEY | PRIMARY KEY (name) |
 | sqlite_autoindex_settings_1 | PRIMARY KEY | PRIMARY KEY (name) |
 
 ## Indexes

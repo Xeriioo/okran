@@ -250,8 +250,7 @@ impl RoleRepository {
             let held = user
                 .role_id
                 .and_then(|id| by_id.get(&id.to_string()).cloned())
-                .map(|role| vec![role])
-                .unwrap_or_default();
+                .map_or_default(|role| vec![role]);
             resolved.insert(user.id, held);
         }
         Ok(resolved)

@@ -32,7 +32,6 @@ CREATE TABLE user_preferences (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| user_id | PRIMARY KEY | PRIMARY KEY (user_id) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_user_preferences_1 | PRIMARY KEY | PRIMARY KEY (user_id) |
 

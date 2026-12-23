@@ -87,8 +87,7 @@ pub fn redacted(location: &str) -> String {
         // The scheme alone still says what kind of store it was meant to be.
         return location
             .split_once("://")
-            .map(|(scheme, _)| format!("{scheme}://"))
-            .unwrap_or_default();
+            .map_or_default(|(scheme, _)| format!("{scheme}://"));
     };
     // Neither fails on a URL that already has an authority, and a URL
     // without one has no user or password to remove.

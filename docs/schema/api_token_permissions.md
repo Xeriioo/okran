@@ -29,8 +29,6 @@ CREATE TABLE api_token_permissions (
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| token_id | PRIMARY KEY | PRIMARY KEY (token_id) |
-| permission | PRIMARY KEY | PRIMARY KEY (permission) |
 | - (Foreign key ID: 0) | FOREIGN KEY | FOREIGN KEY (token_id) REFERENCES api_tokens (id) ON UPDATE NO ACTION ON DELETE CASCADE MATCH NONE |
 | sqlite_autoindex_api_token_permissions_1 | PRIMARY KEY | PRIMARY KEY (token_id, permission) |
 
@@ -46,7 +44,7 @@ CREATE TABLE api_token_permissions (
 ```mermaid
 erDiagram
 
-"api_token_permissions" |o--|| "api_tokens" : ""
+"api_token_permissions" }o--|| "api_tokens" : ""
 
 "api_token_permissions" {
   TEXT token_id PK

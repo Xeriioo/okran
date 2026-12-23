@@ -50,6 +50,8 @@ function errorContent(code: ErrorCode | undefined): {
 export function RegisterConfirmForm({ token }: { token: string | null }) {
   const navigate = useNavigate();
   const confirmRegistration = useConfirmRegistration();
+  // Stable across renders, unlike the object it comes from.
+  const { mutate: confirm } = confirmRegistration;
   // StrictMode runs effects twice; once a token is spent, never send it again.
   const requested = useRef(false);
 
@@ -58,7 +60,7 @@ export function RegisterConfirmForm({ token }: { token: string | null }) {
       return;
     }
     requested.current = true;
-    confirmRegistration.mutate(
+    confirm(
       { token },
       {
         onSuccess: () => {
@@ -66,9 +68,7 @@ export function RegisterConfirmForm({ token }: { token: string | null }) {
         },
       }
     );
-    // confirmRegistration is a stable mutate object; rerun only when the token changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, confirm, navigate]);
 
   const content = useMemo(() => {
     if (!token) {

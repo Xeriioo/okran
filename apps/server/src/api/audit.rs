@@ -458,11 +458,7 @@ const CSV_HEADER: &str = "id,occurred_at,action,outcome,actor_kind,actor_user_id
                           api_token_id,target_type,target_id,ip_address,user_agent,metadata\r\n";
 
 fn csv_line(out: &mut String, event: &AuditEventResponse) {
-    let metadata = event
-        .metadata
-        .as_ref()
-        .map(ToString::to_string)
-        .unwrap_or_default();
+    let metadata = event.metadata.as_ref().map_or_default(ToString::to_string);
     let fields = [
         event.id.as_str(),
         event.occurred_at.as_str(),
@@ -473,8 +469,7 @@ fn csv_line(out: &mut String, event: &AuditEventResponse) {
         event
             .actor
             .as_ref()
-            .map(|actor| actor.display_name.as_str())
-            .unwrap_or_default(),
+            .map_or_default(|actor| actor.display_name.as_str()),
         event.api_token_id.as_deref().unwrap_or_default(),
         event.target_type.as_deref().unwrap_or_default(),
         event.target_id.as_deref().unwrap_or_default(),

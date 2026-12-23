@@ -53,18 +53,16 @@ for (const file of readdirSync(ROUTES_DIR, { recursive: true })) {
 }
 
 async function redirectOf(guard: Promise<unknown>) {
-  const thrown = await guard.then(
-    () => null,
-    (error: unknown) => error as { options: Record<string, unknown> }
-  );
-  if (thrown === null) {
+  try {
+    await guard;
     return null;
+  } catch (error) {
+    const { options } = error as { options: Record<string, unknown> };
+    // Drop router bookkeeping (status code) the guard does not choose.
+    return options.search
+      ? { search: options.search, to: options.to }
+      : { to: options.to };
   }
-  const { options } = thrown;
-  // Drop router bookkeeping (status code) the guard does not choose.
-  return options.search
-    ? { search: options.search, to: options.to }
-    : { to: options.to };
 }
 
 describe("requirePermission", () => {

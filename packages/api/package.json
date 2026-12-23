@@ -11,11 +11,11 @@
     "generate": "openapi-typescript ../../openapi.json -o ./src/schema.d.ts"
   },
   "dependencies": {
-    "openapi-fetch": "^0.15.0"
+    "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {
     "@tessera/config": "workspace:*",
-    "openapi-typescript": "^7.10.0",
-    "typescript": "catalog:"
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^6.0.3"
   }
 }

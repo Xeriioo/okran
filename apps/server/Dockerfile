@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 #
 # Build context is the repository root, because the Rust workspace lives there:
 #   docker build -f apps/server/Dockerfile -t tessera-server .
@@ -23,9 +23,11 @@
 # the image is for. Without it a `--platform linux/arm64` build pulls an arm64
 # Node and tries to run it on the amd64 builder: `exec /bin/sh: exec format
 # error`, before a single line of the SPA is compiled.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS web
+FROM --platform=$BUILDPLATFORM node:26-alpine AS web
 
-RUN corepack enable
+# Node stopped shipping Corepack with 25. It is what installs the pnpm version
+# package.json names.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 WORKDIR /build
 
@@ -146,10 +148,11 @@ ENV TESSERA_BUILD_REV=${TESSERA_BUILD_REV}
 # Cargo decides freshness from mtimes, and `COPY` preserves the context's mtimes
 # — which can be older than the stub build above, leaving cargo convinced the
 # stub is still current (build.rs in particular would never rerun, and the SPA
-# would never be embedded). Dropping our own fingerprints forces a real rebuild
-# of the workspace crates while leaving every dependency cached.
+# would never be embedded). Dropping what cargo kept of our own crates, their
+# fingerprints included (`build/<package>/`), forces a real rebuild of the
+# workspace crates while leaving every dependency cached.
 #
-# Both fingerprint directories, and that is not belt-and-braces. Cross-compiling
+# Both build directories, and that is not belt-and-braces. Cross-compiling
 # splits the package in two: the build script is compiled and run for the
 # *host*, so its fingerprint lives in `target/release`, while the crate itself
 # lives under the target triple. Clearing only the triple leaves cargo certain
@@ -166,8 +169,8 @@ ENV TESSERA_BUILD_REV=${TESSERA_BUILD_REV}
 # `-C lto=thin`, which is quicker and makes a slightly different binary; an
 # image meant to be run leaves it empty.
 ARG FINAL_RUSTC_ARGS=""
-RUN rm -rf "target/release/.fingerprint/tessera-"* \
-  "target/$CARGO_BUILD_TARGET/release/.fingerprint/tessera-"* \
+RUN rm -rf "target/release/build/tessera-"* \
+  "target/$CARGO_BUILD_TARGET/release/build/tessera-"* \
   && cargo rustc --release --locked -p tessera-server --bin tessera-server -- ${FINAL_RUSTC_ARGS} \
   && cp "target/$CARGO_BUILD_TARGET/release/tessera-server" /tessera-server
 
@@ -176,7 +179,7 @@ RUN rm -rf "target/release/.fingerprint/tessera-"* \
 # ---------------------------------------------------------------------------
 # `static` rather than `cc`: a musl binary needs no dynamic loader. The base is
 # ~2 MB and ships no shell, so a compromised process has nothing to exec.
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot
 
 COPY --from=builder /tessera-server /usr/local/bin/tessera-server
 

@@ -26,7 +26,7 @@ export class Opener {
      *
      * As [`crate::Opener::new`].
      */
-    constructor(key: ShareKey, header: Uint8Array, sealed_len: bigint);
+    constructor(key: ShareKey, header: Uint8Array | number[], sealed_len: bigint);
     /**
      * Opens chunk `index`.
      *
@@ -34,7 +34,7 @@ export class Opener {
      *
      * As [`crate::Opener::open`].
      */
-    open(index: bigint, chunk: Uint8Array): Uint8Array;
+    open(index: bigint, chunk: Uint8Array | number[]): Uint8Array;
     /**
      * Where chunk `index` starts in the sealed object.
      *
@@ -62,7 +62,7 @@ export class Sealer {
      *
      * When there are not exactly 16.
      */
-    constructor(key: ShareKey, nonce: Uint8Array);
+    constructor(key: ShareKey, nonce: Uint8Array | number[]);
     /**
      * Seals the next chunk.
      *
@@ -70,7 +70,7 @@ export class Sealer {
      *
      * As [`crate::Sealer::seal`].
      */
-    seal(chunk: Uint8Array, last: boolean): Uint8Array;
+    seal(chunk: Uint8Array | number[], last: boolean): Uint8Array;
 }
 
 /**
@@ -104,7 +104,7 @@ export class ShareKey {
      *
      * When there are not exactly 32.
      */
-    static fromRandom(bytes: Uint8Array): ShareKey;
+    static fromRandom(bytes: Uint8Array | number[]): ShareKey;
     /**
      * Reads a key as it appears after `#` in a link.
      *
@@ -127,7 +127,7 @@ export function chunkLength(): number;
  *
  * When there are not exactly 16.
  */
-export function encodeSalt(bytes: Uint8Array): string;
+export function encodeSalt(bytes: Uint8Array | number[]): string;
 
 /**
  * The shortest password a key may come from. See
@@ -142,7 +142,7 @@ export function minimumPasswordLength(): number;
  *
  * When it does not open.
  */
-export function open(key: ShareKey, sealed: Uint8Array): Uint8Array;
+export function open(key: ShareKey, sealed: Uint8Array | number[]): Uint8Array;
 
 /**
  * How long the content in `sealed_len` sealed bytes is.
@@ -160,7 +160,7 @@ export function plainLength(sealed_len: bigint): bigint;
  *
  * When the nonce is not 16 bytes.
  */
-export function seal(key: ShareKey, nonce: Uint8Array, content: Uint8Array): Uint8Array;
+export function seal(key: ShareKey, nonce: Uint8Array | number[], content: Uint8Array | number[]): Uint8Array;
 
 /**
  * How long `plain_len` bytes are once sealed.
@@ -198,10 +198,13 @@ export interface InitOutput {
     readonly sharekey_fromPassword: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly sharekey_fromRandom: (a: number, b: number, c: number) => void;
     readonly sharekey_parse: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number) => void;
-    readonly __wbindgen_export3: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_export3: (a: number) => void;
+    readonly __wbindgen_export4: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_start: () => void;
 }
 
 export type SyncInitInput = BufferSource | WebAssembly.Module;
