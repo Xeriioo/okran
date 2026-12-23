@@ -19,7 +19,7 @@ use crate::{
     api::{AUTH_TAG, auth::require_accounts, extract::ApiJson},
     auth::{extract::CurrentUser, secret::Secret, throttle::Decision},
     error::{Error, ErrorCode, Result},
-    mail::verification_letter,
+    mail::Writer,
     state::AppState,
 };
 
@@ -96,13 +96,14 @@ pub async fn request(State(state): State<AppState>, current: CurrentUser) -> Res
     counter.record_failure(&key);
 
     let now = OffsetDateTime::now_utc();
-    let (ttl, hours, public_url) = {
+    let (ttl, hours, public_url, writer) = {
         let config = state.config();
         (
             time::Duration::try_from(config.mail.registration_ttl())
                 .unwrap_or_else(|_| time::Duration::hours(24)),
             config.mail.registration_ttl_hours,
             config.mail.public_url.trim_end_matches('/').to_owned(),
+            Writer::of(&config.site),
         )
     };
     let secret = state
@@ -112,7 +113,7 @@ pub async fn request(State(state): State<AppState>, current: CurrentUser) -> Res
     let link = format!("{public_url}/verify-email?token={}", secret.expose());
 
     mailer
-        .send(verification_letter(email.as_str(), &link, hours))
+        .send(writer.verification(email.as_str(), &link, hours))
         .await
         .map_err(|error| {
             tracing::error!(?error, "could not send an address verification link");

@@ -15,6 +15,7 @@ import {
 } from "@/lib/admin/settings-schema";
 import type { MailSettingsValues } from "@/lib/admin/settings-schema";
 import {
+  asBoolean,
   asEnum,
   asNumber,
   asString,
@@ -26,6 +27,7 @@ import {
   SealedField,
   SelectField,
   SettingsNotice,
+  SwitchField,
   TextField,
 } from "./form-fields";
 import { NumberField } from "./number-field";
@@ -41,6 +43,7 @@ const DEFAULT_REGISTRATION_TTL_HOURS = 24;
 const MAX_PORT = 65_535;
 
 const KEYS = {
+  depositNotices: "mail.deposit_notices",
   from: "mail.from",
   host: "mail.host",
   password: "mail.password",
@@ -94,6 +97,7 @@ export function MailSettingsForm() {
 
 function initialValues(settings: Settings): MailSettingsValues {
   return {
+    depositNotices: asBoolean(readSetting(settings, KEYS.depositNotices), true),
     from: asString(readSetting(settings, KEYS.from), ""),
     host: asString(readSetting(settings, KEYS.host), ""),
     // SEALED: cannot be read back, so it always starts empty.
@@ -267,6 +271,23 @@ function MailSettingsFields({
                 id="mail-public-url"
                 label={m.settings_mail_form_public_url_label()}
                 placeholder="https://tessera.example.com"
+              />
+            )}
+          />
+        </FieldGroup>
+      </SettingsCard>
+
+      <SettingsCard title={m.settings_mail_notices_title()}>
+        <FieldGroup>
+          <Controller
+            control={form.control}
+            name="depositNotices"
+            render={({ field }) => (
+              <SwitchField
+                description={m.settings_mail_form_deposit_notices_description()}
+                field={field}
+                id="mail-deposit-notices"
+                label={m.settings_mail_form_deposit_notices_label()}
               />
             )}
           />

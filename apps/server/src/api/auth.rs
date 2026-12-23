@@ -34,7 +34,7 @@ use crate::{
         user::User,
     },
     error::{Error, ErrorCode, Result},
-    mail::password_reset_letter,
+    mail::Writer,
     state::AppState,
 };
 
@@ -937,12 +937,13 @@ fn start_verified_registration(
             }
         };
 
+        let writer = Writer::of(&detached.config().site);
         let letter = if taken {
             let reset = format!(
                 "{}/reset-password",
                 detached.config().mail.public_url.trim_end_matches('/')
             );
-            crate::mail::already_registered_letter(email.as_str(), &reset)
+            writer.already_registered(email.as_str(), &reset)
         } else {
             let hash = match password::hash(password, detached.config().auth.hashing).await {
                 Ok(hash) => hash,
@@ -979,7 +980,7 @@ fn start_verified_registration(
                 detached.config().mail.public_url.trim_end_matches('/'),
                 secret.expose()
             );
-            crate::mail::registration_letter(
+            writer.registration(
                 email.as_str(),
                 &link,
                 detached.config().mail.registration_ttl_hours,
@@ -1262,7 +1263,7 @@ pub async fn request_password_reset(
             detached.config().mail.public_url.trim_end_matches('/'),
             secret.expose()
         );
-        let letter = password_reset_letter(
+        let letter = Writer::of(&detached.config().site).password_reset(
             email.as_str(),
             &link,
             detached.config().mail.reset_ttl_minutes,

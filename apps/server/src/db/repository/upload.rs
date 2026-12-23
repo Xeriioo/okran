@@ -519,6 +519,19 @@ impl UploadRepository {
         Ok(removed.rows_affected > 0)
     }
 
+    /// Whether more files are on their way into a share.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`UploadRepositoryError`] if the query fails.
+    pub async fn any_into(&self, share: ShareId) -> Result<bool, UploadRepositoryError> {
+        let waiting = UploadEntity::find()
+            .filter(upload::Column::ShareId.eq(share.to_string()))
+            .count(&self.connection)
+            .await?;
+        Ok(waiting > 0)
+    }
+
     /// Sessions the sweep may remove, oldest first.
     ///
     /// Bounded, because the sweep runs on a timer and a thousand abandoned
