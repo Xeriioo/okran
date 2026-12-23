@@ -263,7 +263,7 @@ jobs:
           data="$RUNNER_TEMP/okran-e2e"
           mkdir -p "$data"
           OKRAN_SERVER__DATA_DIR="$data" \
-          OKRAN_DATABASE__URL="sqlite://$data/tessera.db" \
+          OKRAN_DATABASE__URL="sqlite://$data/okran.db" \
           OKRAN_AUTH__ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD" \
           OKRAN_FEATURES__ENCRYPTION=true \
             nohup target/debug/okran-server > "$RUNNER_TEMP/okran-e2e-server.log" 2>&1 &

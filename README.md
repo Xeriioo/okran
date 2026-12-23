@@ -16,10 +16,10 @@
 </p>
 
 <p align="center">
-  <a href="docs/images/okran.mp4"><img src="docs/images/film.webp" alt="A file is dropped on the page, uploads, and comes back as a code, a link and a QR code" width="100%" /></a>
+  <a href="https://okran.app/film"><img src="docs/images/film.webp" alt="A file is dropped on the page, uploads, and comes back as a code, a link and a QR code" width="100%" /></a>
 </p>
 
-<p align="center"><a href="docs/images/okran.mp4">Watch the whole film</a>, 34 seconds, no sound.</p>
+<p align="center"><a href="https://okran.app/film">Watch the whole film</a>, 34 seconds, no sound.</p>
 
 Send files, a folder, a piece of code or a link, and get a short code and a URL. Whoever has either can open the share until it expires or runs out of downloads. Then it is deleted.
 
@@ -42,9 +42,7 @@ docker logs okran | grep password
 
 Anonymous uploads are on and there is no storage limit. Set a limit or turn them off before the server is reachable from the internet. The [public example](okran.public.env.example) lists what to change.
 
-There is also a [Compose file](docker-compose.yml), and the [releases](https://github.com/Xeriioo/okran/releases) carry the server for running without Docker, with a [systemd unit](contrib/okran.service).
-
-If you are moving from Tessera, see [Upgrading from Tessera](#upgrading-from-tessera).
+There is also a [Compose file](docker-compose.yml), and the [releases](https://github.com/Xeriioo/okran/releases) carry the server for running without Docker, with a [systemd unit](packaging/okran.service).
 
 ## Sharing
 
@@ -142,10 +140,6 @@ OKRAN_DATABASE__URL=postgres://okran:secret@localhost/okran
 
 Start from the [personal](okran.personal.env.example) or the [public](okran.public.env.example) example. [SETTINGS.md](apps/server/SETTINGS.md) describes every setting.
 
-## Upgrading from Tessera
-
-Okran was called Tessera up to Tessera 2.1.0, and its numbering started again at 1.0.0. Change the image to `ghcr.io/xeriioo/okran` and keep your volume and your settings: names starting with `TESSERA_` are still read. The database, links, encrypted shares and sessions stay as they are. The command `tess` is now `okran`, and finds the sign-in that `tess` saved.
-
 ## Development
 
 You need Rust, Node.js and pnpm.
@@ -162,4 +156,4 @@ The [documentation](docs/README.md) explains how the parts work, and [openapi.js
 
 [AGPL-3.0](LICENSE). If you run a modified Okran for other people, you must offer them its source. See also the [privacy policy](docs/privacy.md) and the [content guidelines](docs/content-policy.md).
 
-Okran started as a fork of [Limatura/tessera](https://github.com/Limatura/tessera) and is now developed on its own. The server's JPEG encoder is based in part on the work of the Independent JPEG Group.
+The server's JPEG encoder is based in part on the work of the Independent JPEG Group. Other credits, including the photos in the screenshots, are in [NOTICE](NOTICE).

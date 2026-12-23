@@ -162,6 +162,20 @@ async fn connect_networked(config: &DatabaseConfig) -> Result<DatabaseConnection
     sea_orm::Database::connect(options).await
 }
 
+/// The database of an instance set up before the default was `okran.db`.
+///
+/// Opening the new name beside it would create an empty database, and the
+/// instance would come back with no account and no share. Only the default name
+/// falls back: a path somebody chose is the path they get.
+#[cfg(feature = "sqlite")]
+fn former_database(path: &std::path::Path) -> Option<std::path::PathBuf> {
+    if path.file_name()? != "okran.db" || path.exists() {
+        return None;
+    }
+    let former = path.with_file_name("tessera.db");
+    former.is_file().then_some(former)
+}
+
 /// SQLite: build the sqlx pool by hand, then hand it to SeaORM.
 ///
 /// [`ConnectOptions`] cannot express SQLite pragmas and sqlx's URL parser
@@ -193,8 +207,14 @@ async fn connect_sqlite(config: &DatabaseConfig) -> Result<DatabaseConnection, s
         .busy_timeout(config.acquire_timeout());
 
     // `create_if_missing` creates the database *file*, not the directory
-    // holding it, so the shipped default of `sqlite://data/tessera.db` would
+    // holding it, so the shipped default of `sqlite://data/okran.db` would
     // fail on a fresh checkout. An install should not have to mkdir first.
+    let filename = options.get_filename();
+    let former = former_database(filename);
+    let options = match former {
+        Some(path) => options.filename(path),
+        None => options,
+    };
     let filename = options.get_filename();
     if let Some(parent) = filename.parent()
         && !parent.as_os_str().is_empty()
@@ -271,14 +291,14 @@ mod tests {
     use super::*;
 
     #[rstest]
-    #[case("sqlite://data/tessera.db", Some(Backend::Sqlite))]
+    #[case("sqlite://data/okran.db", Some(Backend::Sqlite))]
     #[case("sqlite::memory:", Some(Backend::Sqlite))]
     #[case("postgres://user:pw@localhost/okran", Some(Backend::Postgres))]
     #[case("postgresql://localhost/okran", Some(Backend::Postgres))]
     #[case("mysql://localhost/okran", Some(Backend::MySql))]
     #[case("mariadb://localhost/okran", Some(Backend::MySql))]
     #[case("mongodb://localhost/okran", None)]
-    #[case("data/tessera.db", None)]
+    #[case("data/okran.db", None)]
     #[case("", None)]
     fn classifies_urls(#[case] url: &str, #[case] expected: Option<Backend>) {
         assert_eq!(Backend::from_url(url), expected);
@@ -326,7 +346,7 @@ mod tests {
     #[tokio::test]
     async fn sqlite_creates_missing_parent_directories() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("does/not/exist/tessera.db");
+        let path = temp.path().join("does/not/exist/okran.db");
         let config = DatabaseConfig {
             url: format!("sqlite://{}", path.display()),
             ..Default::default()
@@ -341,6 +361,39 @@ mod tests {
             "expected a database file at {}",
             path.display()
         );
+    }
+
+    #[cfg(feature = "sqlite")]
+    #[tokio::test]
+    async fn a_database_by_the_former_name_is_kept_until_there_is_a_new_one() {
+        use sea_orm::ConnectionTrait as _;
+
+        let temp = tempfile::tempdir().unwrap();
+        let at = |name: &str| DatabaseConfig {
+            url: format!("sqlite://{}", temp.path().join(name).display()),
+            ..Default::default()
+        };
+        let conn = connect(&at("tessera.db")).await.unwrap();
+        conn.execute_unprepared("CREATE TABLE kept (id INTEGER)")
+            .await
+            .unwrap();
+        close(conn).await;
+
+        let conn = connect(&at("okran.db")).await.unwrap();
+        conn.execute_unprepared("INSERT INTO kept VALUES (1)")
+            .await
+            .unwrap();
+        close(conn).await;
+        assert!(!temp.path().join("okran.db").exists());
+
+        std::fs::write(temp.path().join("okran.db"), []).unwrap();
+        let conn = connect(&at("okran.db")).await.unwrap();
+        assert!(
+            conn.execute_unprepared("INSERT INTO kept VALUES (1)")
+                .await
+                .is_err()
+        );
+        close(conn).await;
     }
 
     #[tokio::test]

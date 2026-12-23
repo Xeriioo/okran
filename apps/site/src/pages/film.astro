@@ -1,0 +1,42 @@
+---
+import Base from "@/layouts/base.astro";
+---
+
+<Base
+  description="Okran in 34 seconds: send a file, share the code, get files back, and watch the share delete itself."
+  title="The film · Okran"
+>
+  <div class="mx-auto flex min-h-svh max-w-7xl flex-col justify-center px-5 pt-24 pb-16 sm:px-8">
+    <h1 class="sr-only">Okran in 34 seconds</h1>
+    <video
+      aria-label="A file is sent, becomes a code and a link, and deletes itself"
+      autoplay
+      class="mx-auto block aspect-video w-full max-w-[max(20rem,calc((100svh-14rem)*16/9))] rounded-2xl bg-raised object-cover outline outline-raised-border -outline-offset-1"
+      controls
+      height="1080"
+      loop
+      muted
+      playsinline
+      poster="/film.jpg"
+      src="/film.mp4"
+      width="1920"
+    ></video>
+    <div class="mt-8 flex justify-center gap-3">
+      <a class="button-main" href="/docs/install">
+        Install
+      </a>
+      <a class="button-quiet" href="/">
+        See what it does
+      </a>
+    </div>
+  </div>
+</Base>
+
+<script>
+  // The film starts by itself, except for people who asked for less motion
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const video = document.querySelector("video");
+    video?.removeAttribute("autoplay");
+    video?.pause();
+  }
+</script>

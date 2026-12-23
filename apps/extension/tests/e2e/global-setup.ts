@@ -86,7 +86,7 @@ async function startOkran(scratch: string) {
     env: {
       ...process.env,
       OKRAN_AUTH__ADMIN_PASSWORD: ADMIN_PASSWORD,
-      OKRAN_DATABASE__URL: `sqlite://${dataDir}/tessera.db?mode=rwc`,
+      OKRAN_DATABASE__URL: `sqlite://${dataDir}/okran.db?mode=rwc`,
       OKRAN_SERVER__DATA_DIR: dataDir,
       OKRAN_SERVER__HOST: "127.0.0.1",
       OKRAN_SERVER__PORT: String(port),

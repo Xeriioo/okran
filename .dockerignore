@@ -6,10 +6,6 @@
 # lying around.
 **/dist
 **/build
-**/.next
-**/.nuxt
-**/.output
-**/.svelte-kit
 **/.astro
 **/.turbo
 .turbo
@@ -19,9 +15,6 @@
 apps/server/assets/dist
 
 **/.wrangler
-**/.alchemy
-**/.expo
-**/.vercel
 *.log
 
 Dockerfile

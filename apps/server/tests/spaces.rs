@@ -409,7 +409,7 @@ async fn files_added_at_the_same_moment_all_arrive() {
     let directory = tempfile::tempdir().expect("a directory");
     let url = format!(
         "sqlite://{}?mode=rwc",
-        directory.path().join("tessera.db").display()
+        directory.path().join("okran.db").display()
     );
     let app = TestApp::with_database(&url, ServiceStatus::Ready).await;
     let owner = register(&app, "owner").await;

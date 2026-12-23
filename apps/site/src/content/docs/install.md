@@ -52,7 +52,7 @@ sudo useradd --system --home-dir /var/lib/okran --shell /usr/sbin/nologin okran
 sudo install -m 0755 okran-server /usr/local/bin/
 sudo install -d -o okran -g okran /var/lib/okran
 
-curl -fsSLO https://raw.githubusercontent.com/Xeriioo/okran/main/contrib/okran.service
+curl -fsSLO https://raw.githubusercontent.com/Xeriioo/okran/main/packaging/okran.service
 sudo install -m 0644 okran.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now okran

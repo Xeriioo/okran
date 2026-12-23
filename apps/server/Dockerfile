@@ -192,7 +192,7 @@ WORKDIR /data
 # start on an empty database.
 ENV TESSERA_SERVER__HOST=0.0.0.0 \
   TESSERA_SERVER__PORT=12923 \
-  TESSERA_DATABASE__URL=sqlite:///data/tessera.db \
+  TESSERA_DATABASE__URL=sqlite:///data/okran.db \
   TESSERA_SERVER__DATA_DIR=/data \
   TESSERA_TELEMETRY__FORMAT=json \
   TESSERA_TELEMETRY__ANSI=false

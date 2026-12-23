@@ -64,7 +64,7 @@ cargo insta review   # accept the updated contract snapshot
 ## Pull requests
 
 - Keep one change per pull request.
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `fix: ...`, `feat(web): ...`. `pnpm commit` walks you through one.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `fix: ...`, `feat(web): ...`.
 - Add tests for behaviour you change. A bug fix should come with a test that fails without it.
 
 By contributing you agree that your work is licensed under the [AGPL-3.0](../LICENSE), like the rest of the project.

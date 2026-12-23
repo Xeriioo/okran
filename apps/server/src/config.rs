@@ -1630,7 +1630,7 @@ impl Default for ServerConfig {
 impl Default for DatabaseConfig {
     fn default() -> Self {
         Self {
-            url: "sqlite://data/tessera.db".to_owned(),
+            url: "sqlite://data/okran.db".to_owned(),
             max_connections: 8,
             acquire_timeout_secs: 10,
             run_migrations: true,
@@ -3280,7 +3280,7 @@ mod tests {
     #[rstest]
     #[case("postgres://localhost/okran", "postgres")]
     #[case("mysql://localhost/okran", "mysql")]
-    #[case("sqlite://data/tessera.db", "sqlite")]
+    #[case("sqlite://data/okran.db", "sqlite")]
     fn a_backend_this_build_lacks_names_the_missing_feature(
         #[case] url: &str,
         #[case] feature: &str,

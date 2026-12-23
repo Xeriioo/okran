@@ -18,7 +18,6 @@ import { useAdminNav } from "@/components/admin/nav-items";
 import { NAV_BUTTON, NavMain } from "@/components/admin/nav-main";
 import { NavUser } from "@/components/admin/nav-user";
 import { Logo } from "@/components/logo";
-import { getLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
 
 // The docs URL is a placeholder until the docs site has a public address.
@@ -32,7 +31,7 @@ function helpLinks(): { icon: React.ReactNode; title: string; url: string }[] {
     {
       icon: <IconFileDescription />,
       title: m.nav_docs(),
-      url: `https://tessera-docs-three.vercel.app/${getLocale()}/docs`,
+      url: "https://okran.app/docs",
     },
   ];
 }

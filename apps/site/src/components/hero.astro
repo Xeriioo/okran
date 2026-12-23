@@ -2,14 +2,14 @@
 import { DEMO } from "@/lib/site";
 ---
 
-<section class="relative h-[190svh]" id="hero">
+<section class="relative h-[round(190svh,1px)]" id="hero">
   <div class="sticky top-0 h-svh overflow-hidden">
     <canvas
       aria-hidden="true"
       class="absolute inset-0 size-full text-foreground [mask-image:linear-gradient(black_80%,transparent)]"
       id="field"
     ></canvas>
-    <div class="relative mx-auto flex h-full max-w-7xl flex-col px-5 pt-[15svh] sm:px-8 lg:pt-[21svh]">
+    <div class="relative mx-auto flex h-full max-w-7xl flex-col px-5 pt-[round(15svh,1px)] sm:px-8 lg:pt-[round(21svh,1px)]">
       <h1 class="display text-[clamp(3.25rem,9vw,8rem)]">
         <span class="hero-send block">Send it.</span>
         <span class="hero-gone block">Then it’s gone.</span>

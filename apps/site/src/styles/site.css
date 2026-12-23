@@ -55,7 +55,8 @@
 @utility display {
   font-weight: 550;
   letter-spacing: -0.045em;
-  line-height: 0.98;
+  /* A whole number of pixels, so nothing under a heading lands between two */
+  line-height: round(0.98em, 1px);
   text-wrap: balance;
 }
 
