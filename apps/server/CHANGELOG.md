@@ -1,5 +1,13 @@
 # tessera-server
 
+## 2.1.0
+
+### Minor Changes
+
+- [#29](https://github.com/Xeriioo/tessera/pull/29) [`7358311`](https://github.com/Xeriioo/tessera/commit/7358311a2a22a48ca689b718a0ea699c9f79d50f) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The server answers more requests for the same processor time. It is built for speed rather than size, a signed-in request no longer writes to the database each time, and a resumable upload to local disk is recorded by the megabyte instead of by the packet. In exchange it holds more memory, about 60 MB at rest and 120 MB after heavy use, where it used to hold 47 MB.
+
+- [#29](https://github.com/Xeriioo/tessera/pull/29) [`7358311`](https://github.com/Xeriioo/tessera/commit/7358311a2a22a48ca689b718a0ea699c9f79d50f) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Pages show up sooner, by 0.2 to 0.3 seconds on a slow phone. A page's own code is asked for at once instead of after the previous file, the text font comes with the page, and scripts and styles are compressed once, when the site is built, so they are smaller and cost the server nothing to send.
+
 ## 2.0.1
 
 ### Patch Changes
