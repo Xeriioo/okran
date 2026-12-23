@@ -56,6 +56,7 @@ export function CodeView({
     [language, lines]
   );
   const text = useMemo(() => lines.join("\n"), [lines]);
+  const columns = useMemo(() => widest(lines), [lines]);
   const colours = useHighlight(text, language);
   const count = Math.ceil(lines.length / CHUNK_LINES);
   const [drawn, setDrawn] = useState<ReadonlySet<number>>(() => new Set([0]));
@@ -151,6 +152,7 @@ export function CodeView({
         ref={listRef}
         style={
           {
+            "--code-columns": columns,
             "--code-digits": String(lines.length).length,
           } as React.CSSProperties
         }
@@ -206,12 +208,18 @@ function DrawnChunk({
   tokens,
 }: ChunkProps) {
   const own = lines.slice(first - 1, first - 1 + CHUNK_LINES);
+  const size = { "--code-chunk-lines": own.length } as React.CSSProperties;
   if (!drawn) {
     // The last line break is not drawn, and an empty last line needs its own
-    return <div className="code-chunk-plain">{`${own.join("\n")}\n`}</div>;
+    return (
+      <div
+        className="code-chunk code-chunk-plain"
+        style={size}
+      >{`${own.join("\n")}\n`}</div>
+    );
   }
   return (
-    <div>
+    <div className="code-chunk" style={size}>
       {own.map((text, index) => {
         const line = first + index;
         return (
@@ -237,6 +245,22 @@ function DrawnChunk({
       })}
     </div>
   );
+}
+
+function widest(lines: readonly string[]): number {
+  let most = 0;
+  for (const line of lines) {
+    most = Math.max(most, columnsOf(line));
+  }
+  return most;
+}
+
+/** At most this many columns: a tab takes four, and what is not ASCII two. */
+function columnsOf(line: string): number {
+  // oxlint-disable-next-line no-control-regex -- the whole of ASCII but tabs
+  const wide = line.replaceAll(/[\u0000-\u0008\u000A-\u007F]+/gu, "");
+  const tabs = wide.split("\t").length - 1;
+  return line.length + wide.length + tabs * 2;
 }
 
 function withAll(

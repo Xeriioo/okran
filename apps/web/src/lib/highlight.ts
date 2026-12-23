@@ -2,7 +2,7 @@ import type { HighlightReply, HighlightRequest } from "./highlight-worker";
 import type { Token } from "./shiki";
 
 /** Lines coloured, and shown, at a time. */
-export const CHUNK_LINES = 100;
+export const CHUNK_LINES = 50;
 
 type OnChunk = (chunk: number, lines: Token[][]) => void;
 

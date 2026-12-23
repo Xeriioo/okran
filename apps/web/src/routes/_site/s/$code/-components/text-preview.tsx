@@ -253,9 +253,13 @@ function Rendered({
   className: string;
   content: ReadyText;
 }) {
+  const { fade, props } = useScrollFade();
   if (language === "markdown") {
     return (
-      <div className={cn("overflow-auto px-4 py-5 sm:px-5", className)}>
+      <div
+        className={cn("overflow-auto px-4 py-5 sm:px-5", className, fade)}
+        {...props}
+      >
         <Suspense fallback={<PreviewPlaceholder />}>
           <MarkdownView code={code} />
         </Suspense>

@@ -25,7 +25,7 @@
 /* The digits of the last line, and room on both sides */
 .code-lines {
   --code-gutter: calc(var(--code-digits) * 1ch + 1.75rem);
-  width: max-content;
+  width: calc(var(--code-gutter) + var(--code-columns) * 1ch + 1rem);
   min-width: 100%;
   padding-block: 0.75rem;
   white-space: pre;
@@ -35,6 +35,12 @@
   width: 100%;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+/* Skipped off the screen: a megabyte of lines is not laid out at once */
+.code-chunk {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(var(--code-chunk-lines) * 1.3125rem);
 }
 
 /* As tall as its lines will be, so nothing moves when they replace it */
@@ -95,7 +101,7 @@
 }
 
 .code-line[data-linked] {
-  --code-row: color-mix(in oklab, var(--code-surface), var(--primary) 11%);
+  --code-row: color-mix(in oklab, var(--code-surface), var(--primary) 8%);
 }
 
 .code-line[data-linked] .code-number {

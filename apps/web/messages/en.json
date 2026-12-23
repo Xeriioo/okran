@@ -83,7 +83,7 @@
   "code_language_auto": "auto",
   "code_language_automatic": "Automatic",
   "code_name_label": "File name",
-  "code_name_placeholder": "Name, such as main.rs",
+  "code_name_placeholder": "main.rs",
   "code_file_refused": "This file can’t be opened here",
   "code_file_refused_description": "Send it from the File tab instead.",
   "upload_settings_expiry_label": "Expires in",

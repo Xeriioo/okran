@@ -11,18 +11,23 @@ const NONE: ColouredChunks = [];
 export function useHighlight(code: string, language: string): ColouredChunks {
   const [held, setHeld] = useState({ chunks: NONE, code, language });
 
-  useEffect(
-    () =>
-      highlight(code, language, (chunk, lines) =>
-        setHeld((last) => {
-          const same = last.code === code && last.language === language;
-          const chunks = same ? [...last.chunks] : [];
-          chunks[chunk] = lines;
-          return { chunks, code, language };
-        })
-      ),
-    [code, language]
-  );
+  useEffect(() => {
+    const chunks: Token[][][] = [];
+    let frame = 0;
+    // They come faster than the screen is drawn, so once per frame
+    const show = () => {
+      frame = 0;
+      setHeld({ chunks: [...chunks], code, language });
+    };
+    const cancel = highlight(code, language, (chunk, lines) => {
+      chunks[chunk] = lines;
+      frame ||= requestAnimationFrame(show);
+    });
+    return () => {
+      cancel();
+      cancelAnimationFrame(frame);
+    };
+  }, [code, language]);
 
   return held.code === code && held.language === language ? held.chunks : NONE;
 }
