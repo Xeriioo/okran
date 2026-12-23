@@ -12,8 +12,10 @@ sed -i '/^\[workspace\.package\]/,/^\[/ s/^version = ".*"/version = "'"$version"
 # Refreshes the workspace members' entries in Cargo.lock without touching dependencies.
 cargo update --workspace
 
-# The contract carries the crate version as `info.version`, and CI fails when
-# the committed file drifts from the generated one.
-cargo run --locked --quiet --bin okran-openapi
+# The contract carries the crate version as `info.version`, which a server test
+# compares. It is the one thing a release changes in it, so nothing has to be
+# compiled here.
+sed -i '/^  "info": {/,/^  }/ s/^    "version": ".*"/    "version": "'"$version"'"/' openapi.json
+grep -q "^    \"version\": \"$version\"" openapi.json
 
 echo "Cargo workspace version -> $version"

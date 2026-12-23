@@ -3,7 +3,7 @@
 The extension, loaded into Chromium, against a real okran-server.
 
 ```bash
-pnpm build:web                          # from the repository root: the server serves this bundle
+pnpm build:web                          # from the repository root: the site the server serves
 cargo build --bin okran-server        # the binary the suite starts
 pnpm --filter extension test:e2e        # builds with --mode e2e, then runs Playwright
 ```
@@ -16,7 +16,7 @@ Unlike `apps/web`'s suite, nothing has to be running first. `global-setup.ts` st
 
 Set `OKRAN_SERVER_BIN` to test another binary (a release build, say).
 
-CI runs it as the `extension e2e` job in `.github/workflows/web.yml`, whenever `--affected` says the extension or anything it depends on changed. That job builds web before the server, so the server has the real site to serve rather than its placeholder page.
+CI runs it as the `extension e2e` job in `.github/workflows/ci.yml`, whenever the extension, the site or a shared package changes.
 
 ## What is only in the e2e build
 

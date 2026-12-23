@@ -47,7 +47,7 @@ export default defineConfig({
       // would fail every PR's job regardless of what that PR touches.
       "docs/**",
       ".tbls.yml",
-      ".github/workflows/rust.yml",
+      ".github/workflows/ci.yml",
       ".claude/**",
       "**/*.toml",
     ],

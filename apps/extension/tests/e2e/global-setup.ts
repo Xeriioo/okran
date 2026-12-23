@@ -32,6 +32,8 @@ const REPO = path.resolve(ROOT, "../..");
 const BUILD = path.join(ROOT, ".output/chrome-mv3-e2e");
 const SERVER_BIN =
   process.env.OKRAN_SERVER_BIN ?? path.join(REPO, "target/debug/okran-server");
+/** The site the server serves. One test opens a sealed share in it. */
+const WEB = path.join(REPO, "apps/web/dist");
 export const ADMIN_PASSWORD = "e2e administrator passphrase";
 
 export default async function globalSetup() {
@@ -40,7 +42,12 @@ export default async function globalSetup() {
   }
   if (!existsSync(SERVER_BIN)) {
     throw new Error(
-      `no server binary at ${SERVER_BIN}; run \`pnpm build:web && cargo build --bin okran-server\` from the repository root, or set OKRAN_SERVER_BIN`
+      `no server binary at ${SERVER_BIN}; run \`cargo build --bin okran-server\` from the repository root, or set OKRAN_SERVER_BIN`
+    );
+  }
+  if (!existsSync(WEB)) {
+    throw new Error(
+      `no site at ${WEB}; run \`pnpm build:web\` from the repository root`
     );
   }
 
@@ -87,6 +94,7 @@ async function startOkran(scratch: string) {
       ...process.env,
       OKRAN_AUTH__ADMIN_PASSWORD: ADMIN_PASSWORD,
       OKRAN_DATABASE__URL: `sqlite://${dataDir}/okran.db?mode=rwc`,
+      OKRAN_SERVER__ASSETS_DIR: WEB,
       OKRAN_SERVER__DATA_DIR: dataDir,
       OKRAN_SERVER__HOST: "127.0.0.1",
       OKRAN_SERVER__PORT: String(port),

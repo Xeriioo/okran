@@ -1,0 +1,38 @@
+name: Chromium for Playwright
+description: >-
+  Installs the Chromium that the workspace's Playwright drives.
+
+inputs:
+  package:
+    description: The workspace package whose Playwright to ask
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Which Playwright version
+      id: version
+      shell: bash
+      run: echo "version=$(pnpm --filter "$PACKAGE" exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      env:
+        PACKAGE: ${{ inputs.package }}
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: cache
+      with:
+        path: ~/.cache/ms-playwright
+        key: chromium-${{ runner.os }}-${{ steps.version.outputs.version }}
+
+    # Full Chromium and no headless shell: the shell computes grid rows under
+    # `container-type: inline-size` as 0 high (see apps/web's e2e README).
+    # No `--with-deps`: the runner ships Chrome, and with it every library
+    # Chromium loads. Asking apt again took 20 to 130 seconds.
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm --filter "$PACKAGE" exec playwright install --no-shell chromium
+      env:
+        PACKAGE: ${{ inputs.package }}
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+      with:
+        path: ~/.cache/ms-playwright
+        key: chromium-${{ runner.os }}-${{ steps.version.outputs.version }}

@@ -57,8 +57,7 @@ jobs:
     if: github.event_name == 'push'
     needs: versions
     runs-on: ubuntu-latest
-    # The version script builds the server to regenerate openapi.json.
-    timeout-minutes: 45
+    timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
@@ -69,17 +68,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Builds the server for openapi.json, as rust.yml's fuzz job does.
-      - uses: ./.github/actions/rust
-        with:
-          cache-key: server
-          save-cache: "false"
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/node
 
       # For the PR title and commit, so a release reads as `v0.2.0` in the PR
       # list and in main's history. Empty when nothing is pending; the action
@@ -135,6 +124,7 @@ jobs:
     needs: version
     if: needs.version.outputs.release == 'true'
     permissions:
+      actions: read
       contents: write
       packages: write
     uses: ./.github/workflows/release.yml
