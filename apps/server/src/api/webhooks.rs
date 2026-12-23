@@ -44,7 +44,8 @@ pub struct WebhookResponse {
     /// Where events are sent.
     #[schema(example = "https://example.com/hooks/tessera")]
     pub url: String,
-    /// What it is sent: `share.created`, `share.downloaded`, `share.expired`.
+    /// What it is sent: `share.created`, `share.downloaded`, `share.expired`,
+    /// `share.commented`, `share.reviewed`.
     #[schema(example = json!(["share.downloaded"]))]
     pub events: Vec<String>,
     /// `json`, or `discord` for a Discord channel's webhook.
@@ -95,7 +96,7 @@ pub struct CreateWebhookRequest {
     #[schema(example = "https://example.com/hooks/tessera")]
     pub url: String,
     /// What to send: any of `share.created`, `share.downloaded`,
-    /// `share.expired`.
+    /// `share.expired`, `share.commented`, `share.reviewed`.
     #[schema(example = json!(["share.downloaded"]))]
     pub events: Vec<String>,
     /// `json`, the default, or `discord` for a Discord channel's webhook URL.
@@ -487,7 +488,7 @@ fn checked_events(names: &[String]) -> Result<Vec<Event>> {
             Error::invalid("events", "not_an_event")
                 .with_detail("event", name.as_str())
                 .with_message(format!(
-                    "`{name}` is not an event; use share.created, share.downloaded or share.expired"
+                    "`{name}` is not an event; use share.created, share.downloaded, share.expired, share.commented or share.reviewed"
                 ))
         })?;
         if !events.contains(&event) {

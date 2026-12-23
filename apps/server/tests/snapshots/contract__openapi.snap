@@ -991,6 +991,161 @@ expression: document
         ],
         "type": "object"
       },
+      "CommentRequest": {
+        "additionalProperties": false,
+        "description": "Body of `POST /shares/{code}/comments`.",
+        "properties": {
+          "author": {
+            "description": "What the visitor calls themselves. Required without an account, ignored\nwith one.",
+            "example": "Camille",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body": {
+            "description": "What to say, up to 2000 characters. Line breaks are kept.",
+            "example": "The logo is too close to the edge here.",
+            "type": "string"
+          },
+          "file": {
+            "description": "The `id` of the file it is about. Omit for the share as a whole.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page": {
+            "description": "The page of that file, from one.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "parent": {
+            "description": "The comment to answer. An answer is about what that one is about, so\nnone of the fields below go with it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "x": {
+            "description": "How far across the picture or the page, from 0 to 1. With `y`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "y": {
+            "description": "How far down, from 0 to 1. With `x`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "CommentResponse": {
+        "description": "Something somebody said about a share.",
+        "properties": {
+          "author": {
+            "description": "Who said it, by username or as they called themselves.",
+            "example": "Camille",
+            "type": "string"
+          },
+          "body": {
+            "description": "What they said. May hold line breaks.",
+            "example": "The logo is too close to the edge here.",
+            "type": "string"
+          },
+          "by_owner": {
+            "description": "Whether that is the share's owner.",
+            "type": "boolean"
+          },
+          "created_at": {
+            "description": "When it was said, RFC 3339.",
+            "type": "string"
+          },
+          "file": {
+            "description": "The `id` of the file it is about. `null` when it is about the share, and\nwhen the share no longer has that file.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "filename": {
+            "description": "What that file was called. Set and with no `file`, it was about an\nearlier version.",
+            "example": "poster.pdf",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "What to call it to answer, resolve or remove it.",
+            "example": "01K1ZQK9V8QF5S3T4M2N6P7R8S",
+            "type": "string"
+          },
+          "mine": {
+            "description": "Whether it is the caller's.",
+            "type": "boolean"
+          },
+          "page": {
+            "description": "The page it points at, from one.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "parent": {
+            "description": "The comment it answers.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolved": {
+            "description": "Whether it has been dealt with.",
+            "type": "boolean"
+          },
+          "x": {
+            "description": "How far across the picture or the page it points, from 0 to 1.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "y": {
+            "description": "How far down, from 0 to 1.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "by_owner",
+          "mine",
+          "body",
+          "resolved",
+          "created_at"
+        ],
+        "type": "object"
+      },
       "CompleteUploadRequest": {
         "additionalProperties": false,
         "description": "Body of `POST /uploads/{id}/complete`.",
@@ -1253,7 +1408,7 @@ expression: document
         "description": "Body of `POST /webhooks` and `POST /admin/webhooks`.",
         "properties": {
           "events": {
-            "description": "What to send: any of `share.created`, `share.downloaded`,\n`share.expired`.",
+            "description": "What to send: any of `share.created`, `share.downloaded`,\n`share.expired`, `share.commented`, `share.reviewed`.",
             "example": [
               "share.downloaded"
             ],
@@ -1915,6 +2070,7 @@ expression: document
           "alias_needs_password",
           "share_previews_full",
           "share_full",
+          "review_full",
           "share_last_file",
           "spaces_disabled",
           "request_password_required",
@@ -2385,6 +2541,20 @@ expression: document
         ],
         "type": "object"
       },
+      "PatchCommentRequest": {
+        "additionalProperties": false,
+        "description": "Body of `PATCH /shares/{code}/comments/{id}`.",
+        "properties": {
+          "resolved": {
+            "description": "Whether it has been dealt with.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "resolved"
+        ],
+        "type": "object"
+      },
       "PatchRequestRequest": {
         "additionalProperties": false,
         "description": "Body of `PATCH /requests/{code}`. Omitting a field leaves it alone, and\n`null` clears it where it can be cleared.",
@@ -2533,6 +2703,13 @@ expression: document
           "remove_password": {
             "description": "Removes the share's password.\n\nSetting one is `X-Share-Password`; this is the other direction. Sending\nboth is refused, not guessed at.",
             "type": "boolean"
+          },
+          "reviews": {
+            "description": "Whether whoever can open the share may comment on it, and approve it or\nask for a change. For a file share the server can read, by the account\nit belongs to. Turning it off hides what was said and keeps it.",
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "sealed_details": {
             "description": "The title and a note's language, sealed, for an encrypted share only.\n`null` removes them.",
@@ -2836,6 +3013,10 @@ expression: document
               "null"
             ]
           },
+          "reviews": {
+            "description": "Whether whoever is reading this may comment on it and approve it. See\n`GET /shares/{code}/review`.",
+            "type": "boolean"
+          },
           "scanning": {
             "description": "Whether it is waiting for the malware scanner and so cannot be\ndownloaded yet. `false` while locked, since a locked share reveals\nnothing about its content.",
             "type": "boolean"
@@ -2892,6 +3073,7 @@ expression: document
           "unlocked",
           "space",
           "contributions",
+          "reviews",
           "yours",
           "files",
           "scanning"
@@ -3375,6 +3557,85 @@ expression: document
           "accepts",
           "closed",
           "created_at"
+        ],
+        "type": "object"
+      },
+      "ReviewResponse": {
+        "description": "Everything said about a share, as one person sees it.",
+        "properties": {
+          "added": {
+            "description": "The `id` of the comment this request added.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "comments": {
+            "description": "Every comment, first come first. An answer names its `parent`.",
+            "items": {
+              "$ref": "#/components/schemas/CommentResponse"
+            },
+            "type": "array"
+          },
+          "open_comments": {
+            "description": "How many comments are not resolved, answers not counted.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reviewer_key": {
+            "description": "What a visitor is recognised by from now on, to send as\n`X-Reviewer-Key`. Only in the answer to the first thing they say.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verdicts": {
+            "description": "Everybody's verdict, first come first.",
+            "items": {
+              "$ref": "#/components/schemas/VerdictResponse"
+            },
+            "type": "array"
+          },
+          "yours": {
+            "description": "Whether the caller owns the share, and so may settle and remove what\nanybody wrote.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "yours",
+          "open_comments",
+          "verdicts",
+          "comments"
+        ],
+        "type": "object"
+      },
+      "ReviewStanding": {
+        "description": "What people said about a share, in short.",
+        "properties": {
+          "approvals": {
+            "description": "How many approve it as it is now.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "changes_requested": {
+            "description": "How many ask for a change to it as it is now.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "open_comments": {
+            "description": "Comments nobody has dealt with yet.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open_comments",
+          "approvals",
+          "changes_requested"
         ],
         "type": "object"
       },
@@ -3883,6 +4144,21 @@ expression: document
               }
             ]
           },
+          "review": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStanding",
+                "description": "Where that stands. `null` while `reviews` is off."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviews": {
+            "description": "Whether whoever can open it may comment on it and approve it.",
+            "type": "boolean"
+          },
           "scan_detail": {
             "description": "The threat's name for `infected`; `encrypted` or `too_large` for\n`skipped`.",
             "type": [
@@ -3965,6 +4241,7 @@ expression: document
           "private",
           "space",
           "contributions",
+          "reviews",
           "files",
           "size_bytes",
           "has_password",
@@ -4566,6 +4843,62 @@ expression: document
         ],
         "type": "string"
       },
+      "VerdictRequest": {
+        "additionalProperties": false,
+        "description": "Body of `PUT /shares/{code}/verdict`.",
+        "properties": {
+          "approved": {
+            "description": "`true` to approve, `false` to ask for a change.",
+            "type": "boolean"
+          },
+          "author": {
+            "description": "What the visitor calls themselves. Required without an account, ignored\nwith one.",
+            "example": "Camille",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "type": "object"
+      },
+      "VerdictResponse": {
+        "description": "What somebody decided about a share.",
+        "properties": {
+          "approved": {
+            "description": "`true` when they approved it, `false` when they asked for a change.",
+            "type": "boolean"
+          },
+          "author": {
+            "description": "Who, by username or as they called themselves.",
+            "example": "Camille",
+            "type": "string"
+          },
+          "decided_at": {
+            "description": "When they last said so, RFC 3339.",
+            "type": "string"
+          },
+          "mine": {
+            "description": "Whether it is the caller's.",
+            "type": "boolean"
+          },
+          "outdated": {
+            "description": "Whether a file was added or replaced since.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "author",
+          "approved",
+          "outdated",
+          "mine",
+          "decided_at"
+        ],
+        "type": "object"
+      },
       "VerificationConfirmRequest": {
         "additionalProperties": false,
         "description": "Body of `POST /account/email/verification/confirm`.",
@@ -4588,7 +4921,7 @@ expression: document
             "type": "string"
           },
           "events": {
-            "description": "What it is sent: `share.created`, `share.downloaded`, `share.expired`.",
+            "description": "What it is sent: `share.created`, `share.downloaded`, `share.expired`,\n`share.commented`, `share.reviewed`.",
             "example": [
               "share.downloaded"
             ],
@@ -11946,6 +12279,456 @@ expression: document
         ]
       }
     },
+    "/api/v1/shares/{code}/comments": {
+      "post": {
+        "description": "# Errors\n\n`400` for an empty comment, a visitor without a name or a point outside the\npage, `401` without the share's password, `404` when nothing has that code\nor it takes no comments, `409` when it has as many as it may, `410` when it\nhas ended, `429` when this source comments too fast.",
+        "operationId": "add_comment",
+        "parameters": [
+          {
+            "description": "The share's retrieval code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The share's password, if it has one",
+            "in": "header",
+            "name": "X-Share-Password",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Instead of the password, the ticket it was exchanged for",
+            "in": "header",
+            "name": "X-Share-Ticket",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "The key of a visitor who already said something",
+            "in": "header",
+            "name": "X-Reviewer-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description": "Everything said so far, this included"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Nothing said, no name, or a point outside the page"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share needs its password"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The credential does not carry `shares:create`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No share that takes comments has that code, or it has no such file or comment"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share has as many comments as it may"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share has ended"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too many comments from this source"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comments on a share, or answers a comment.",
+        "tags": [
+          "shares"
+        ]
+      }
+    },
+    "/api/v1/shares/{code}/comments/{id}": {
+      "delete": {
+        "description": "Its author and the share's owner may.\n\n# Errors\n\n`404` when there is no such comment, or it is somebody else's.",
+        "operationId": "delete_comment",
+        "parameters": [
+          {
+            "description": "The share's retrieval code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The comment's `id`",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The share's password, if it has one",
+            "in": "header",
+            "name": "X-Share-Password",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Instead of the password, the ticket it was exchanged for",
+            "in": "header",
+            "name": "X-Share-Ticket",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "The key of the visitor who wrote it",
+            "in": "header",
+            "name": "X-Reviewer-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description": "What is left"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share needs its password"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The credential does not carry `shares:create`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No such comment, or it is somebody else's"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share has ended"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too many lookups or password attempts"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Removes a comment, with its answers.",
+        "tags": [
+          "shares"
+        ]
+      },
+      "patch": {
+        "description": "Its author and the share's owner may.\n\n# Errors\n\n`400` for an answer, which goes with the comment it answers. `404` when\nthere is no such comment, or it is somebody else's.",
+        "operationId": "update_comment",
+        "parameters": [
+          {
+            "description": "The share's retrieval code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The comment's `id`",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The share's password, if it has one",
+            "in": "header",
+            "name": "X-Share-Password",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Instead of the password, the ticket it was exchanged for",
+            "in": "header",
+            "name": "X-Share-Ticket",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "The key of the visitor who wrote it",
+            "in": "header",
+            "name": "X-Reviewer-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description": "Everything said so far"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "It is an answer"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share needs its password"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The credential does not carry `shares:create`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No such comment, or it is somebody else's"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share has ended"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too many lookups or password attempts"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Marks a comment as dealt with, or opens it again.",
+        "tags": [
+          "shares"
+        ]
+      }
+    },
     "/api/v1/shares/{code}/events": {
       "post": {
         "description": "# Why retrieval is not accepted here\n\n`use_count` is a limit. A client that could report its own retrievals would\nbe a client deciding whether the limit applied, and one `curl` at\n`/s/{code}/raw` would walk past it. The server counts that itself, on the\ntransfer path, where it cannot be skipped.\n\nThese two are the opposite case. Nothing reaches the server when a note is\nread on screen or a copy button is pressed, so only a client can see\nthem. Anybody who can call this can inflate them, and that is tolerable\nbecause nothing depends on them.\n\n# Why it does not say whether the share exists\n\n`204` whatever happens, including for a code that names nothing. Answering\n`404` would turn an unauthenticated endpoint into a way to ask which codes\nare real, the same oracle the retrieval throttle exists to close.\n\n# Errors\n\n`400` when `kind` is not one of the two, `429` when the source is asking too\noften.",
@@ -12764,6 +13547,134 @@ expression: document
         ]
       }
     },
+    "/api/v1/shares/{code}/review": {
+      "get": {
+        "description": "Spends no retrieval: a comment hands out nothing of the content.\n\n# Errors\n\n`401` without the share's password, `404` when nothing has that code or it\ntakes no comments, `410` when it has ended.",
+        "operationId": "read_review",
+        "parameters": [
+          {
+            "description": "The share's retrieval code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The share's password, if it has one",
+            "in": "header",
+            "name": "X-Share-Password",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Instead of the password, the ticket it was exchanged for",
+            "in": "header",
+            "name": "X-Share-Ticket",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "The key of a visitor who already said something",
+            "in": "header",
+            "name": "X-Reviewer-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description": "Every comment and verdict"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share needs its password"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "It is the caller's own, and the credential does not carry `shares:read`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No share that takes comments has that code"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share has ended"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too many lookups or password attempts"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reads what was said about a share.",
+        "tags": [
+          "shares"
+        ]
+      }
+    },
     "/api/v1/shares/{code}/unlock": {
       "post": {
         "description": "# Why this is a separate step\n\nOne authorisation costs one retrieval; the ticket it returns is then good\nfor every request the transfer needs, each `Range`, resumption and retry.\nCounting requests instead would let a resumed download spend all three uses\nof a share that allows three.\n\n# Errors\n\n`401` when the password is wrong, `404` when nothing has that code, `410`\nwhen it has expired or run out.",
@@ -12864,6 +13775,164 @@ expression: document
           }
         },
         "summary": "Spends one retrieval and returns a ticket for the transfer.",
+        "tags": [
+          "shares"
+        ]
+      }
+    },
+    "/api/v1/shares/{code}/verdict": {
+      "put": {
+        "description": "# Errors\n\n`400` for a visitor without a name, and for the share's own owner. The rest\nas `POST /shares/{code}/comments`.",
+        "operationId": "decide_share",
+        "parameters": [
+          {
+            "description": "The share's retrieval code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The share's password, if it has one",
+            "in": "header",
+            "name": "X-Share-Password",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Instead of the password, the ticket it was exchanged for",
+            "in": "header",
+            "name": "X-Share-Ticket",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "The key of a visitor who already said something",
+            "in": "header",
+            "name": "X-Reviewer-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerdictRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description": "Everything said so far, this included"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No name, or it is the caller's own share"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share needs its password"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The credential does not carry `shares:create`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No share that takes comments has that code"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share has as many verdicts as it may"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "The share has ended"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too many verdicts from this source"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approves a share, or asks for a change. Doing it again changes one's mind.",
         "tags": [
           "shares"
         ]

@@ -82,6 +82,7 @@ mod m20261222_000002_file_previews;
 mod m20261222_000003_requests;
 mod m20261223_000001_recipients;
 mod m20261223_000002_spaces;
+mod m20261223_000003_reviews;
 
 use sea_orm_migration::{prelude::*, sea_orm::DbBackend};
 
@@ -154,6 +155,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261222_000003_requests::Migration),
             Box::new(m20261223_000001_recipients::Migration),
             Box::new(m20261223_000002_spaces::Migration),
+            Box::new(m20261223_000003_reviews::Migration),
         ]
     }
 }

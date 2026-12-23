@@ -463,6 +463,15 @@ pub struct Throttles {
     /// as it is what a stranger's inbox receives. Not a setting: whoever needs
     /// more has a newsletter to send, and this is not the tool for one.
     pub invitation: Throttle,
+
+    /// Comments and verdicts, keyed on the source. Not a setting: it is far
+    /// above how fast anybody writes.
+    pub remark: Throttle,
+
+    /// Mails about what was said of a share, keyed on the share. One at a time:
+    /// the first remark is what a mail is waiting on, and those that follow
+    /// meanwhile are in it.
+    pub remark_notice: Throttle,
 }
 
 impl Default for Throttles {
@@ -513,6 +522,8 @@ impl Throttles {
             pwned: build(&config.pwned),
             notice: Throttle::new(NOTICE_MAX_MAILS, NOTICE_WINDOW, keys),
             invitation: Throttle::new(INVITATION_MAX_MAILS, INVITATION_WINDOW, keys),
+            remark: Throttle::new(REMARK_MAX, REMARK_WINDOW, keys),
+            remark_notice: Throttle::new(1, REMARK_NOTICE_DELAY, keys),
         }
     }
 }
@@ -555,6 +566,16 @@ pub const INVITATION_MAX_MAILS: u32 = 60;
 
 /// How long that limit lasts.
 pub const INVITATION_WINDOW: Duration = Duration::from_hours(24);
+
+/// Comments and verdicts from one source in [`REMARK_WINDOW`].
+pub const REMARK_MAX: u32 = 60;
+
+/// How long that limit lasts.
+pub const REMARK_WINDOW: Duration = Duration::from_mins(10);
+
+/// How long a mail about a review waits, so that somebody going through a
+/// document sends its owner one mail and not one per comment.
+pub const REMARK_NOTICE_DELAY: Duration = Duration::from_mins(5);
 
 /// Speed tests one source may run in an hour.
 ///

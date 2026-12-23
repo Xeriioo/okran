@@ -8,7 +8,7 @@
 | [users](users.md) | 13 | Accounts. An empty `role_id` means signed in and allowed nothing, which is a real state rather than a fault. A deleted account leaves a scrubbed row behind rather than disappearing, because `shares.user_id` points at it and "nobody uploaded this" is a different fact from "whoever uploaded it is gone". | table |
 | [sessions](sessions.md) | 11 | One sign-in. Expired rows stay, because this table is also the sign-in history and a person needs to be able to see whether somebody else got in. Real removal is `auth.login_history_days`. `origin` says which credential started it, so a provider signing somebody out can end the sessions it issued and leave password ones alone. `provider_sid` is the provider's own identifier for its side, when it released one. | table |
 | [api_tokens](api_tokens.md) | 9 | Credentials for programs. Only a digest is stored; the value itself stops existing the moment it is handed over. | table |
-| [shares](shares.md) | 31 | One share, whatever it holds. The code, the password, the counters and the expiry live here because those rules do not depend on the content. The content does not: it is in `file_shares` and `text_shares`, because a share can hold several files and a column cannot hold several. `role_id` is the role at the moment of upload, `guest` for anonymous, so changing somebody's role later does not retroactively change who an old share counted against. `user_id` being empty means either anonymous or an uploader whose account was deleted, and nothing tells the two apart. `bytes_served` counts bytes that left this process, not bytes that arrived: a proxy in front inflates it by whatever it holds, and a request a CDN answered is never seen at all. `bytes_redirected` is what downloads sent to the store asked for: requested, not delivered, and kept apart from `bytes_served`, which counts only what left this process. `private` marks a deposit, something received through a request link: only its owner can read it until they publish it. It is not read off `request_id`, which is emptied when the request is deleted, because deleting a link must not publish what came through it. `alias` is a readable second name, unique, and only ever on a share with a password. | table |
+| [shares](shares.md) | 32 | One share, whatever it holds. The code, the password, the counters and the expiry live here because those rules do not depend on the content. The content does not: it is in `file_shares` and `text_shares`, because a share can hold several files and a column cannot hold several. `role_id` is the role at the moment of upload, `guest` for anonymous, so changing somebody's role later does not retroactively change who an old share counted against. `user_id` being empty means either anonymous or an uploader whose account was deleted, and nothing tells the two apart. `bytes_served` counts bytes that left this process, not bytes that arrived: a proxy in front inflates it by whatever it holds, and a request a CDN answered is never seen at all. `bytes_redirected` is what downloads sent to the store asked for: requested, not delivered, and kept apart from `bytes_served`, which counts only what left this process. `private` marks a deposit, something received through a request link: only its owner can read it until they publish it. It is not read off `request_id`, which is emptied when the request is deleted, because deleting a link must not publish what came through it. `alias` is a readable second name, unique, and only ever on a share with a password. | table |
 | [share_tickets](share_tickets.md) | 5 | The pass handed out after a correct password. It exists so that seeing and fetching stay separate: a preview should not spend one of a share's downloads. | table |
 | [password_reset_tokens](password_reset_tokens.md) | 6 | One-shot links for setting a password. | table |
 | [pending_registrations](pending_registrations.md) | 8 | A registration waiting on its address. The account does not exist until the mail is opened, so what would become one waits here instead. That is also what keeps "is this address registered" from being a question anyone can ask. | table |
@@ -43,6 +43,8 @@
 | [file_previews](file_previews.md) | 6 | A thumbnail of one file, made by the browser that sent it: the server checks the first bytes and never decodes one. In the database rather than the blob store because they are small, read many at a time, and must vanish with the content they show, which a foreign key and the sweep see to. Counts against quota like the file. | table |
 | [requests](requests.md) | 15 | A link asking people without an account to send files, at `/r/{code}`. What arrives is a row of `shares` belonging to `user_id`. `deposit_count` counts places claimed, not shares received: a place is taken before the bytes arrive, in the statement that compares it with `max_deposits`, and given back if they never become a share. `expires_at` is never empty, since a forgotten link here is an open door into somebody's storage. | table |
 | [recipients](recipients.md) | 10 |  | table |
+| [share_comments](share_comments.md) | 14 |  | table |
+| [share_verdicts](share_verdicts.md) | 7 |  | table |
 
 ## Relations
 
@@ -88,6 +90,11 @@ erDiagram
 "requests" }o--|| "users" : ""
 "recipients" }o--o| "requests" : ""
 "recipients" }o--o| "shares" : ""
+"share_comments" }o--o| "users" : ""
+"share_comments" }o--o| "share_comments" : ""
+"share_comments" }o--|| "shares" : ""
+"share_verdicts" }o--o| "users" : ""
+"share_verdicts" }o--|| "shares" : ""
 
 "schema_metadata" {
   TEXT key PK
@@ -165,6 +172,7 @@ erDiagram
   INTEGER private
   BOOLEAN space
   BOOLEAN contributions
+  BOOLEAN reviews
 }
 "share_tickets" {
   TEXT id PK
@@ -485,6 +493,31 @@ erDiagram
   TEXT done_at
   TEXT reminded_at
   TEXT created_at
+}
+"share_comments" {
+  TEXT id PK
+  TEXT share_id FK
+  TEXT parent_id FK
+  TEXT file_id
+  TEXT filename
+  INTEGER page
+  REAL x
+  REAL y
+  TEXT author
+  TEXT user_id FK
+  TEXT author_key
+  TEXT body
+  TEXT resolved_at
+  TEXT created_at
+}
+"share_verdicts" {
+  TEXT id PK
+  TEXT share_id FK
+  TEXT author
+  TEXT user_id FK
+  TEXT author_key
+  BOOLEAN approved
+  TEXT decided_at
 }
 ```
 

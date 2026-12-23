@@ -7,6 +7,10 @@
 use sea_orm::entity::prelude::*;
 
 /// A row of `shares`.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is an independent fact about the share, and a column of its own"
+)]
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "shares")]
 pub struct Model {
@@ -90,6 +94,8 @@ pub struct Model {
     pub space: bool,
     /// Whether whoever can open it may add files.
     pub contributions: bool,
+    /// Whether whoever can open it may comment on it and approve it.
+    pub reviews: bool,
 }
 
 /// No relations declared; the foreign keys are enforced by the database.

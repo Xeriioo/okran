@@ -14,10 +14,12 @@
 mod deposit;
 mod invite;
 mod letter;
+mod review;
 
 pub use deposit::tell_owner;
 pub use invite::{Mailed, invite, remind_ending};
-pub use letter::{Asked, Letter, Received, Shared, Writer};
+pub use letter::{Asked, Letter, Received, Remarked, Shared, Writer};
+pub use review::tell_reviewed;
 
 /// Anything that stopped a message being handed to the relay.
 #[derive(Debug, thiserror::Error)]

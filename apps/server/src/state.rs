@@ -92,6 +92,8 @@ pub struct AppState {
     pub requests: RequestRepository,
     /// People a share or a request link was mailed to.
     pub recipients: RecipientRepository,
+    /// What people say about a share, and whether they approve it.
+    pub reviews: crate::db::repository::review::ReviewRepository,
     /// Download authorisations.
     pub tickets: ShareTicketRepository,
     /// Settings changed from the admin panel.
@@ -427,6 +429,7 @@ impl AppState {
             previews: PreviewRepository::new(db.clone()),
             requests: RequestRepository::new(db.clone()),
             recipients: RecipientRepository::new(db.clone()),
+            reviews: crate::db::repository::review::ReviewRepository::new(db.clone()),
             tickets: ShareTicketRepository::new(db.clone()),
             webhooks: crate::db::repository::webhook::WebhookRepository::new(
                 db.clone(),

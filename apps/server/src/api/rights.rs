@@ -152,15 +152,26 @@ pub(crate) async fn adding(
     if !share.contributions || share.private {
         return Err(Error::NotFound);
     }
-    let ticket = gate::holds_ticket(state, &share, visitor).await?;
-    gate::admit(&share, ticket)?;
-    if ticket == Ticket::Absent {
-        gate::unlock(state, &share, visitor).await?;
-    }
+    let_in(state, &share, visitor).await?;
     if state.shares.count_files(share.id).await? >= MAX_CONTRIBUTED_TO {
         return Err(Error::new(ErrorCode::ShareFull).with_detail("max", MAX_CONTRIBUTED_TO));
     }
     Ok((share, Adding::Visitor))
+}
+
+/// Refuses a visitor who could not open this share: it has ended, or they show
+/// neither its password nor a ticket.
+///
+/// # Errors
+///
+/// `401` without the password, `410` when it has ended.
+pub(crate) async fn let_in(state: &AppState, share: &Share, visitor: &Visitor) -> Result<()> {
+    let ticket = gate::holds_ticket(state, share, visitor).await?;
+    gate::admit(share, ticket)?;
+    if ticket == Ticket::Absent {
+        gate::unlock(state, share, visitor).await?;
+    }
+    Ok(())
 }
 
 /// Whether the management token of `share` is good for `deed` at `now`.

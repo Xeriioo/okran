@@ -753,6 +753,7 @@ impl<'a> Shares<'a> {
             private: false,
             space: false,
             contributions: false,
+            reviews: false,
             encryption: None,
             sealed_details: None,
             og_config: None,

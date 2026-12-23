@@ -48,6 +48,7 @@ use crate::{
         patched,
         public::FileName,
         requests,
+        reviews::outdated,
         rights::{Adding, Claim, Deed, adding, claimed},
         sealed,
     },
@@ -60,6 +61,7 @@ use crate::{
     db::repository::{
         preview::{Stored, Subject},
         quota::Scope,
+        review::Standing,
         share::{
             Appended, Change, Content, Contributor, Encryption, FilePart, Listed, NewContent,
             NewFile, RemovedFile, Share, ShareChanges, ShareEvent, ShareKind, StorageLocation,
@@ -236,6 +238,10 @@ pub struct ShareResponse {
     pub space: bool,
     /// Whether whoever can open it may add files to it.
     pub contributions: bool,
+    /// Whether whoever can open it may comment on it and approve it.
+    pub reviews: bool,
+    /// Where that stands. `null` while `reviews` is off.
+    pub review: Option<ReviewStanding>,
     /// Every file this share holds. Empty for text and for a locked share.
     pub files: Vec<SharedFile>,
     /// The `id` of the file this request added. Only in the answer to one that
@@ -299,6 +305,36 @@ pub struct ShareResponse {
     /// taken back.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub management_token: Option<String>,
+}
+
+/// What people said about a share, in short.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct ReviewStanding {
+    /// Comments nobody has dealt with yet.
+    pub open_comments: u32,
+    /// How many approve it as it is now.
+    pub approvals: u32,
+    /// How many ask for a change to it as it is now.
+    pub changes_requested: u32,
+}
+
+impl ReviewStanding {
+    /// A verdict on files that have changed since counts for neither.
+    fn new(standing: Option<&Standing>, content: &Content) -> Self {
+        let verdicts = standing.map_or(&[][..], |standing| &standing.verdicts);
+        let count = |approved| {
+            let given = verdicts
+                .iter()
+                .filter(|verdict| verdict.approved == approved && !outdated(verdict, content))
+                .count();
+            u32::try_from(given).unwrap_or(u32::MAX)
+        };
+        Self {
+            open_comments: standing.map_or(0, |standing| standing.open_comments),
+            approvals: count(true),
+            changes_requested: count(false),
+        }
+    }
 }
 
 /// One file in a share, as the API describes it.
@@ -370,19 +406,14 @@ impl ShareResponse {
         management_token: Option<String>,
     ) -> Result<Self> {
         let content = state.shares.content_of(share).await?;
-        let requests = requests_of(state, std::slice::from_ref(share)).await?;
-        Ok(Self::from_share(
-            share,
-            &content,
-            &requests,
-            management_token,
-        ))
+        let around = Around::of(state, std::slice::from_ref(share)).await?;
+        Ok(Self::from_share(share, &content, &around, management_token))
     }
 
     fn from_share(
         share: &Share,
         content: &Content,
-        requests: &RequestLabels,
+        around: &Around,
         management_token: Option<String>,
     ) -> Self {
         let (scan_state, scan_detail) = content
@@ -400,7 +431,7 @@ impl ShareResponse {
             sender_name: share.sender_name.clone(),
             request: share
                 .request_id
-                .and_then(|id| requests.get(&id))
+                .and_then(|id| around.requests.get(&id))
                 .map(|(code, title)| ShareRequest {
                     code: code.clone(),
                     title: title.clone(),
@@ -408,6 +439,10 @@ impl ShareResponse {
             private: share.private,
             space: share.space,
             contributions: share.contributions,
+            reviews: share.reviews,
+            review: share
+                .reviews
+                .then(|| ReviewStanding::new(around.standings.get(&share.id), content)),
             files: SharedFile::list(content),
             added: None,
             language: match &content {
@@ -462,13 +497,30 @@ impl ShareResponse {
 /// The code and title of requests, by the identifier a deposit carries.
 type RequestLabels = std::collections::HashMap<tessera_core::RequestId, (String, String)>;
 
-/// Which requests these shares were received through, in one query for all of
-/// them and none when there are no deposits.
-async fn requests_of(state: &AppState, shares: &[Share]) -> Result<RequestLabels> {
-    let mut ids: Vec<_> = shares.iter().filter_map(|share| share.request_id).collect();
-    ids.sort_unstable();
-    ids.dedup();
-    Ok(state.requests.labels_of(&ids).await?)
+/// What other tables say about some shares, read once for all of them.
+struct Around {
+    /// The requests they were received through.
+    requests: RequestLabels,
+    /// Where the review of each stands.
+    standings: std::collections::HashMap<ShareId, Standing>,
+}
+
+impl Around {
+    /// No query for what none of them has.
+    async fn of(state: &AppState, shares: &[Share]) -> Result<Self> {
+        let mut requests: Vec<_> = shares.iter().filter_map(|share| share.request_id).collect();
+        requests.sort_unstable();
+        requests.dedup();
+        let reviewed: Vec<_> = shares
+            .iter()
+            .filter(|share| share.reviews)
+            .map(|share| share.id)
+            .collect();
+        Ok(Self {
+            requests: state.requests.labels_of(&requests).await?,
+            standings: state.reviews.standings(&reviewed).await?,
+        })
+    }
 }
 
 fn format_timestamp(value: OffsetDateTime) -> String {
@@ -722,6 +774,7 @@ fn blank_share(id: ShareId, kind: ShareKind, now: OffsetDateTime) -> Share {
         private: false,
         space: false,
         contributions: false,
+        reviews: false,
         encryption: None,
         sealed_details: None,
         og_config: None,
@@ -1196,14 +1249,14 @@ pub async fn list(
         .await?;
     // One query for the page, not one per share. See `contents_for`.
     let contents = state.shares.contents_for(&shares).await?;
-    let requests = requests_of(&state, &shares).await?;
+    let around = Around::of(&state, &shares).await?;
     Ok(Json(SharePage {
         data: shares
             .iter()
             .filter_map(|share| {
                 contents
                     .get(&share.id)
-                    .map(|content| ShareResponse::from_share(share, content, &requests, None))
+                    .map(|content| ShareResponse::from_share(share, content, &around, None))
             })
             .collect(),
         meta: PageMeta {
@@ -1675,6 +1728,12 @@ pub struct PatchShareRequest {
     /// counts against that account's quota.
     #[serde(default)]
     pub contributions: Option<bool>,
+
+    /// Whether whoever can open the share may comment on it, and approve it or
+    /// ask for a change. For a file share the server can read, by the account
+    /// it belongs to. Turning it off hides what was said and keeps it.
+    #[serde(default)]
+    pub reviews: Option<bool>,
 }
 
 /// Changes a share's settings after it exists.
@@ -1750,7 +1809,7 @@ pub async fn patch(
     Ok(Json(describe_for_owner(&state, share.id).await?))
 }
 
-/// Refuses `space` and `contributions` where they make no sense.
+/// Refuses `space`, `contributions` and `reviews` where they make no sense.
 fn may_keep_open(
     state: &AppState,
     share: &Share,
@@ -1774,7 +1833,11 @@ fn may_keep_open(
                 "a space has no end; send `space: false` to give it a lifetime or a use limit",
             ));
     }
-    for (field, asked) in [("space", body.space), ("contributions", body.contributions)] {
+    for (field, asked) in [
+        ("space", body.space),
+        ("contributions", body.contributions),
+        ("reviews", body.reviews),
+    ] {
         if asked != Some(true) {
             continue;
         }
@@ -1797,6 +1860,11 @@ fn may_keep_open(
     if body.contributions == Some(true) && share.encryption.is_some() {
         return Err(Error::new(ErrorCode::ShareEncrypted)
             .with_message("an end-to-end encrypted share takes no files from its visitors"));
+    }
+    // What is said about a sealed file would sit next to it in the clear.
+    if body.reviews == Some(true) && share.encryption.is_some() {
+        return Err(Error::new(ErrorCode::ShareEncrypted)
+            .with_message("an end-to-end encrypted share takes no comments"));
     }
     Ok(())
 }
@@ -1884,6 +1952,7 @@ async fn changes_of(
         publish: body.publish,
         space: body.space,
         contributions: body.contributions,
+        reviews: body.reviews,
     })
 }
 
@@ -3287,11 +3356,20 @@ pub(crate) fn checked_label(
 
 /// Checks a message: length, and that it holds nothing but text and line
 /// breaks.
+pub(crate) fn checked_message(value: Option<String>) -> Result<Option<String>> {
+    checked_text(value, "message", MAX_MESSAGE)
+}
+
+/// The same for any field that may hold several lines.
 ///
 /// Unlike a label it never reaches a header, so a line break is safe and is
 /// what makes an address or a list readable. Every way of writing one is kept
 /// as `\n`, so the length a person sees is the length that is counted.
-pub(crate) fn checked_message(value: Option<String>) -> Result<Option<String>> {
+pub(crate) fn checked_text(
+    value: Option<String>,
+    field: &'static str,
+    max: usize,
+) -> Result<Option<String>> {
     let Some(value) = value else {
         return Ok(None);
     };
@@ -3300,17 +3378,18 @@ pub(crate) fn checked_message(value: Option<String>) -> Result<Option<String>> {
     if value.is_empty() {
         return Ok(None);
     }
-    if value.chars().count() > MAX_MESSAGE {
+    if value.chars().count() > max {
         return Err(Error::new(ErrorCode::ValueLength)
-            .with_detail("field", "message")
-            .with_detail("max", MAX_MESSAGE)
-            .with_message(format!(
-                "`message` must be at most {MAX_MESSAGE} characters"
-            )));
+            .with_detail("field", field)
+            .with_detail("max", max)
+            .with_message(format!("`{field}` must be at most {max} characters")));
     }
     if value.chars().any(|c| c.is_control() && c != '\n') {
-        return Err(Error::invalid("message", "no_control_characters")
-            .with_message("`message` must not contain control characters other than line breaks"));
+        return Err(
+            Error::invalid(field, "no_control_characters").with_message(format!(
+                "`{field}` must not contain control characters other than line breaks"
+            )),
+        );
     }
     Ok(Some(value.to_owned()))
 }
@@ -3569,6 +3648,9 @@ pub struct PublicShareResponse {
     /// Whether whoever is reading this may add files to it. See
     /// `POST /shares/{code}/files`.
     pub contributions: bool,
+    /// Whether whoever is reading this may comment on it and approve it. See
+    /// `GET /shares/{code}/review`.
+    pub reviews: bool,
     /// Whether it belongs to the account asking, which may then replace and
     /// remove its files too.
     pub yours: bool,
@@ -3608,6 +3690,7 @@ impl PublicShareResponse {
             sealed_details: None,
             space: false,
             contributions: false,
+            reviews: false,
             yours: false,
             files: Vec::new(),
             language: None,
@@ -3628,6 +3711,7 @@ impl PublicShareResponse {
             sealed_details: share.sealed_details.clone(),
             space: share.space,
             contributions: share.contributions,
+            reviews: share.reviews,
             yours,
             files: SharedFile::list(content),
             language: match content {

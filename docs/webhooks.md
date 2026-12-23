@@ -1,6 +1,6 @@
 # Webhooks
 
-A webhook is a URL told when a share is created, downloaded or expires. There are two kinds:
+A webhook is a URL told when a share is created, downloaded, commented on, approved or expires. There are two kinds:
 
 - **An account's own**, under `/api/v1/webhooks`. It hears about that account's shares only. Any account that can see its shares (`shares:read`) can add up to ten.
 - **The instance's**, under `/api/v1/admin/webhooks`, added by someone with `settings:write`. It hears about every share, anonymous ones included. Also up to ten.
@@ -14,6 +14,8 @@ Adding or removing one needs a browser session, not an API token: a token that l
 | `share.created` | A share is stored. A share with several files is created with its first, so only that one is listed. |
 | `share.downloaded` | A retrieval is counted, the same moment `use_count` goes up. A download resumed with its ticket is not counted again. |
 | `share.expired` | It is past its expiry, or has been retrieved as many times as it allowed. Noticed within thirty seconds, since a share has no moment of expiring, only a time after which it has. Sent once. |
+| `share.commented` | Somebody comments on a share that takes comments, or answers one. |
+| `share.reviewed` | Somebody approves such a share, or asks for a change. |
 
 A share switched off by an administrator, or deleted, sends nothing.
 
@@ -46,6 +48,8 @@ JSON, shaped as [Standard Webhooks](https://www.standardwebhooks.com) describes:
 `url` is `null` unless `server.public_url` is set: the event is sent from the background, with no request to take the address from. An encrypted share's names are `null`, since the server cannot read them.
 
 `download` is only on `share.downloaded`, only for the instance's webhooks, and only while `share.access_log.enabled` is on. Who downloaded something is what the access log records, and only administrators can read that; an account's webhook would otherwise be a way around both.
+
+`review` is only on `share.commented` and `share.reviewed`: `{ "author": "Camille", "approved": null, "comment": "Too close to the edge", "file": "poster.pdf" }`. `approved` is `true` or `false` on a verdict, and `comment` is then `null`. `author` is a username, or whatever a visitor called themselves.
 
 A webhook added with `"format": "discord"` is sent a message a Discord channel's webhook URL will post instead: one embed with what happened, the share's name and code, its size and downloads.
 

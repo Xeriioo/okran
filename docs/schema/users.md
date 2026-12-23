@@ -29,7 +29,7 @@ CREATE TABLE users (
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | TEXT |  | false | [users](users.md) [sessions](sessions.md) [api_tokens](api_tokens.md) [shares](shares.md) [password_reset_tokens](password_reset_tokens.md) [uploads](uploads.md) [identities](identities.md) [credentials](credentials.md) [auth_flows](auth_flows.md) [user_preferences](user_preferences.md) [email_verifications](email_verifications.md) [totp_authenticators](totp_authenticators.md) [recovery_codes](recovery_codes.md) [mfa_challenges](mfa_challenges.md) [passkeys](passkeys.md) [webauthn_challenges](webauthn_challenges.md) [device_authorizations](device_authorizations.md) [webhooks](webhooks.md) [requests](requests.md) |  |  |
+| id | TEXT |  | false | [users](users.md) [sessions](sessions.md) [api_tokens](api_tokens.md) [shares](shares.md) [password_reset_tokens](password_reset_tokens.md) [uploads](uploads.md) [identities](identities.md) [credentials](credentials.md) [auth_flows](auth_flows.md) [user_preferences](user_preferences.md) [email_verifications](email_verifications.md) [totp_authenticators](totp_authenticators.md) [recovery_codes](recovery_codes.md) [mfa_challenges](mfa_challenges.md) [passkeys](passkeys.md) [webauthn_challenges](webauthn_challenges.md) [device_authorizations](device_authorizations.md) [webhooks](webhooks.md) [requests](requests.md) [share_comments](share_comments.md) [share_verdicts](share_verdicts.md) |  |  |
 | username | TEXT |  | false |  |  |  |
 | email | TEXT |  | false |  |  |  |
 | must_change_password | INTEGER | 0 | false |  |  |  |
@@ -86,6 +86,8 @@ erDiagram
 "device_authorizations" }o--o| "users" : ""
 "webhooks" }o--o| "users" : ""
 "requests" }o--|| "users" : ""
+"share_comments" }o--o| "users" : ""
+"share_verdicts" }o--o| "users" : ""
 "users" }o--o| "roles" : ""
 
 "users" {
@@ -159,6 +161,7 @@ erDiagram
   INTEGER private
   BOOLEAN space
   BOOLEAN contributions
+  BOOLEAN reviews
 }
 "password_reset_tokens" {
   TEXT id PK
@@ -306,6 +309,31 @@ erDiagram
   TEXT updated_at
   TEXT items
   TEXT accepts
+}
+"share_comments" {
+  TEXT id PK
+  TEXT share_id FK
+  TEXT parent_id FK
+  TEXT file_id
+  TEXT filename
+  INTEGER page
+  REAL x
+  REAL y
+  TEXT author
+  TEXT user_id FK
+  TEXT author_key
+  TEXT body
+  TEXT resolved_at
+  TEXT created_at
+}
+"share_verdicts" {
+  TEXT id PK
+  TEXT share_id FK
+  TEXT author
+  TEXT user_id FK
+  TEXT author_key
+  BOOLEAN approved
+  TEXT decided_at
 }
 "roles" {
   TEXT id PK
