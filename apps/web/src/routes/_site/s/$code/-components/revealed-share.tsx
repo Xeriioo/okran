@@ -17,9 +17,11 @@ import * as m from "@/paraglide/messages";
 import { splitPath } from "@/routes/_site/-components/file-kind";
 import { FileHero, TileHero } from "@/routes/_site/-components/file-tile";
 
+import { AddToShare } from "./add-to-share";
 import { CopyButton } from "./copy-button";
 import { DownloadButton } from "./download-button";
 import type { DownloadState } from "./download-button";
+import { EditFiles } from "./edit-files";
 import { FileList } from "./file-list";
 import { PreviewPlaceholder } from "./file-previews/preview-placeholder";
 import { resolveFilePreview } from "./file-previews/registry";
@@ -27,8 +29,11 @@ import type { FilePreviewComponent } from "./file-previews/types";
 import { FileViewer } from "./file-viewer";
 import { Gallery } from "./gallery";
 import { OneTimeNotice } from "./one-time-notice";
+import { OwnerBar } from "./owner-bar";
 import { ShareTerms } from "./share-terms";
 import { TextPreview } from "./text-preview";
+import { useAdding } from "./use-adding";
+import type { Adding } from "./use-adding";
 import { SHARES_PHOTOS } from "./use-picture";
 import type { TextContent } from "./use-text-content";
 import { useTextContent } from "./use-text-content";
@@ -113,9 +118,11 @@ export function RevealedShare({
   // before that: downloading would spend the one retrieval and show nothing.
   const files = viewedFiles(code, data, ticket.data?.ticket);
   const photos = files.filter(isPhoto);
-  const [viewing, setViewing] = useState<number | null>(linkedFile);
+  const [viewing, setViewing] = useState(() => linkedFile(data));
   const textHidden = plan.type === "text" && oneTime && !requested;
   const listed = listedFiles(data, photos);
+  const adding = useAdding(code, password);
+  const [editing, setEditing] = useState(false);
   const handleSave = async (file: ViewedFile, held: File | null) => {
     if (!(await sharedPhoto(held))) {
       onDownloadOne(file.id);
@@ -152,7 +159,9 @@ export function RevealedShare({
       </PanelTop>
 
       <PanelBase>
-        {listed.length > 0 && (
+        {editing ? (
+          <EditFiles adding={adding} code={code} files={data.files} />
+        ) : (
           <FileList
             files={listed}
             onDownload={ticket.data ? onDownloadOne : undefined}
@@ -178,6 +187,12 @@ export function RevealedShare({
             text={text ?? undefined}
           />
         )}
+        <Upkeep
+          adding={adding}
+          data={data}
+          editing={editing}
+          onEdit={setEditing}
+        />
         <ShareTerms
           expiresAt={data.expires_at}
           usesRemaining={data.uses_remaining}
@@ -198,10 +213,34 @@ export function RevealedShare({
   );
 }
 
+/** What a share that lives on takes besides being downloaded: more files, and its owner's care. */
+function Upkeep({
+  adding,
+  data,
+  editing,
+  onEdit,
+}: {
+  adding: Adding;
+  data: PublicShare;
+  editing: boolean;
+  onEdit: (editing: boolean) => void;
+}) {
+  const owned = data.yours && (data.space || data.contributions);
+  if (!(owned || data.contributions)) {
+    return null;
+  }
+  return (
+    <>
+      <AddToShare adding={adding} yours={data.yours} />
+      {owned && <OwnerBar code={data.code} editing={editing} onEdit={onEdit} />}
+    </>
+  );
+}
+
 /** The file the address points at the lines of, in a share of several. */
-function linkedFile(): number | null {
-  const file = linesIn(window.location.href, false)?.file;
-  return file ? file - 1 : null;
+function linkedFile({ files }: PublicShare): string | null {
+  const place = linesIn(window.location.href, false)?.file;
+  return (place && files[place - 1]?.id) || null;
 }
 
 /**
@@ -292,8 +331,9 @@ function listedFiles(data: PublicShare, photos: ViewedFile[]) {
     return [];
   }
   return data.files
-    .map((file, id) => ({
-      id,
+    .map((file) => ({
+      addedBy: file.added_by ?? undefined,
+      id: file.id,
       path: file.filename ?? "",
       sizeBytes: file.size_bytes,
     }))
@@ -313,20 +353,24 @@ function viewedFiles(
   if (!ticket || data.kind !== "file") {
     return [];
   }
-  return data.files.flatMap((file, id) => {
+  return data.files.flatMap((file, index) => {
     const { name } = splitPath(file.filename ?? "");
     const kind = viewedKindOf(name, file.size_bytes);
     if (!kind) {
       return [];
     }
-    const url = buildTransferUrl(code, "download", ticket, id);
+    const url = buildTransferUrl(code, "download", ticket, file.id);
     const itself =
       kind === "image" && file.size_bytes <= MAX_TILE_BYTES ? url : undefined;
     return {
-      id,
+      addedBy: file.added_by ?? undefined,
+      id: file.id,
       kind,
       name,
-      thumb: file.has_preview ? buildThumbnailUrl(code, id, ticket) : itself,
+      place: index + 1,
+      thumb: file.has_preview
+        ? buildThumbnailUrl(code, file.id, ticket)
+        : itself,
       url,
     };
   });
@@ -428,7 +472,7 @@ function useDownload({
   return {
     failed: manualRequested && ticket.isError && !ticket.isFetching,
     onDownload: handleDownload,
-    onDownloadOne: (id: number) => {
+    onDownloadOne: (id: string) => {
       if (ticket.data) {
         window.location.href = buildTransferUrl(
           code,
@@ -461,7 +505,7 @@ function FileFront({
   files: PublicShare["files"];
   /** The download just started. */
   launched: boolean;
-  onOpen: (id: number) => void;
+  onOpen: (id: string) => void;
   photos: ViewedFile[];
   plan: PreviewPlan;
   ticket?: string;
