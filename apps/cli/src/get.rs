@@ -184,8 +184,7 @@ fn places(files: &[SeenFile], code: &str, output: &Path) -> Result<Vec<PathBuf>>
         let path = if paths.contains(&path) {
             let name = path
                 .file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_default();
+                .map_or_default(|name| name.to_string_lossy().into_owned());
             path.with_file_name(format!("{}-{name}", position + 1))
         } else {
             path
@@ -271,8 +270,7 @@ async fn fetch_file(
     let partial = path.with_file_name(format!(
         "{}.part",
         path.file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default()
+            .map_or_default(|name| name.to_string_lossy().into_owned())
     ));
     let mut out = tokio::fs::File::create(&partial).await?;
     let mut attempt = 0;

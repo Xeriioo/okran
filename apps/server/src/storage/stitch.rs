@@ -125,12 +125,12 @@ mod tests {
 
     #[test]
     fn a_range_past_the_end_reads_nothing() {
-        assert!(reads_for(&[(0, 100)], (200, 300)).is_empty());
+        assert_eq!(reads_for(&[(0, 100)], (200, 300)), []);
     }
 
     #[test]
     fn a_backwards_range_reads_nothing() {
-        assert!(reads_for(&[(0, 100)], (50, 40)).is_empty());
+        assert_eq!(reads_for(&[(0, 100)], (50, 40)), []);
     }
 
     /// A gap between segments is a corrupt row set, and the answer has to be

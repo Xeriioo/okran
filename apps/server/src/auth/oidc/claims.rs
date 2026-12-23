@@ -390,9 +390,12 @@ mod tests {
     /// refuses instead of admitting.
     #[test]
     fn an_unrecognised_shape_yields_no_groups() {
-        assert!(groups(None).is_empty());
-        assert!(groups(Some(&serde_json::json!(42))).is_empty());
-        assert!(groups(Some(&serde_json::json!([{"id": 1}]))).is_empty());
+        assert_eq!(groups(None), Vec::<String>::new());
+        assert_eq!(groups(Some(&serde_json::json!(42))), Vec::<String>::new());
+        assert_eq!(
+            groups(Some(&serde_json::json!([{"id": 1}]))),
+            Vec::<String>::new()
+        );
     }
 
     /// A claim this struct does not name is still reachable. That is how a

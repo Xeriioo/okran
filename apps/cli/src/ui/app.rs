@@ -1609,8 +1609,7 @@ impl App {
         let title = ended
             .as_ref()
             .and_then(|transfer| transfer.title.split_once(' '))
-            .map(|(_, what)| what.to_owned())
-            .unwrap_or_default();
+            .map_or_default(|(_, what)| what.to_owned());
         let (what, sent_paths) = ended
             .and_then(|transfer| transfer.sending)
             .unwrap_or_default();
@@ -2049,9 +2048,8 @@ impl App {
                 client,
                 started: Ok(started),
             } => {
-                let link = login::approval_url(&client, &started)
-                    .map(|url| url.to_string())
-                    .unwrap_or_default();
+                let link =
+                    login::approval_url(&client, &started).map_or_default(|url| url.to_string());
                 if let Some(Modal::SignIn(sign_in)) = &mut self.modal {
                     sign_in.code.clone_from(&started.user_code);
                     sign_in.link = link;
@@ -2393,8 +2391,7 @@ impl App {
         let text = self
             .screen
             .as_ref()
-            .map(|screen| selection.text(screen))
-            .unwrap_or_default();
+            .map_or_default(|screen| selection.text(screen));
         if !text.is_empty() {
             self.copy(&text);
         }

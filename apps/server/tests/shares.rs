@@ -2091,14 +2091,8 @@ async fn a_text_share_records_no_file() {
     let created = upload(&app, "", b"just a note").await;
     let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
-    assert!(
-        app.state
-            .shares
-            .files_of(id)
-            .await
-            .expect("query")
-            .is_empty()
-    );
+    let files = app.state.shares.files_of(id).await.expect("query");
+    assert!(files.is_empty(), "{files:?}");
 }
 
 /// Deleting a share takes its files with it, by foreign key, so nothing in the
@@ -2110,14 +2104,8 @@ async fn deleting_a_share_takes_its_files() {
     let id = tessera_core::ShareId::parse(created["id"].as_str().expect("an id")).expect("an id");
 
     app.state.shares.delete(id).await.expect("delete");
-    assert!(
-        app.state
-            .shares
-            .files_of(id)
-            .await
-            .expect("query")
-            .is_empty()
-    );
+    let files = app.state.shares.files_of(id).await.expect("query");
+    assert!(files.is_empty(), "{files:?}");
 }
 
 /// A text share writes its content to `text_shares` as well. Same reasoning as

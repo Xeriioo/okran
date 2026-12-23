@@ -460,7 +460,7 @@ fn picked(app: &App) -> Picked {
         detail: if entry.is_dir {
             "Folder".to_owned()
         } else {
-            entry.size.map(bytes).unwrap_or_default()
+            entry.size.map_or_default(bytes)
         },
         button: send,
     }
@@ -809,8 +809,8 @@ fn draw_file_rows(app: &App, frame: &mut Frame<'_>, list: Rect, hits: &mut Hits)
                 } else {
                     Style::new()
                 },
-                entry.size.map(bytes).unwrap_or_default(),
-                entry.modified.map(ago).unwrap_or_default(),
+                entry.size.map_or_default(bytes),
+                entry.modified.map_or_default(ago),
             ),
         };
         let date_width = if width >= 55 { 12 } else { 0 };
@@ -1394,7 +1394,7 @@ fn draw_modal(app: &App, frame: &mut Frame<'_>, area: Rect, hits: &mut Hits) {
                 (
                     &copy,
                     app.choice,
-                    app.sent_at.map(|at| at.elapsed()).unwrap_or_default(),
+                    app.sent_at.map_or_default(|at| at.elapsed()),
                 ),
             );
         }
@@ -1861,9 +1861,7 @@ fn draw_settings(app: &App, row: usize, frame: &mut Frame<'_>, area: Rect, hits:
             "approve this machine in a browser",
         ),
     });
-    let config = crate::config::default_path()
-        .map(|path| tilde(&path))
-        .unwrap_or_default();
+    let config = crate::config::default_path().map_or_default(|path| tilde(&path));
     let inner = dialog(frame, area, 70, cells(rows.len() + 6), "Settings", hits);
     for (index, (label, value, note)) in rows.into_iter().enumerate() {
         let line_area = Rect::new(inner.x, inner.y + cells(index), inner.width, 1);
@@ -1908,7 +1906,7 @@ fn share_lines(app: &App, share: &crate::client::OwnShare) -> (Vec<Line<'static>
             count => format!("{count} files"),
         },
     };
-    let size = share.size_bytes.map(bytes).unwrap_or_default();
+    let size = share.size_bytes.map_or_default(bytes);
     lines.push(row(
         "Kind",
         if size.is_empty() {
@@ -1963,8 +1961,7 @@ fn share_lines(app: &App, share: &crate::client::OwnShare) -> (Vec<Line<'static>
     let link = app
         .client
         .as_ref()
-        .map(|client| crate::link::to_share(client.server(), &share.code, None))
-        .unwrap_or_default();
+        .map_or_default(|client| crate::link::to_share(client.server(), &share.code, None));
     lines.push(Line::default());
     lines.push(Line::styled(
         link.clone(),
@@ -2646,9 +2643,7 @@ fn draw_help(app: &App, scroll: usize, frame: &mut Frame<'_>, area: Rect, hits: 
         ]));
     }
     lines.push(Line::default());
-    let config = crate::config::default_path()
-        .map(|path| tilde(&path))
-        .unwrap_or_default();
+    let config = crate::config::default_path().map_or_default(|path| tilde(&path));
     lines.push(Line::styled(
         "Change keys by the names on the right, under [ui.bindings] in",
         dim(),

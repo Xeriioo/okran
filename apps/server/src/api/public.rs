@@ -1592,8 +1592,7 @@ fn slice(content: &[u8], range: Option<(u64, u64)>) -> Vec<u8> {
         .unwrap_or(usize::MAX);
     content
         .get(start..)
-        .map(|tail| tail.get(..length).unwrap_or(tail).to_vec())
-        .unwrap_or_default()
+        .map_or_default(|tail| tail.get(..length).unwrap_or(tail).to_vec())
 }
 
 fn start_as_u64(value: usize) -> u64 {

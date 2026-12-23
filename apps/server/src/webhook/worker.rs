@@ -204,9 +204,7 @@ async fn send(clients: &Clients, event: &Due) -> Outcome {
     let hook = &event.webhook;
     let client = if hook.owner.is_some() {
         // A name is checked by the resolver; an address never reaches it.
-        let allowed = url::Url::parse(&hook.url)
-            .ok()
-            .is_some_and(|url| address::check(&url).is_ok());
+        let allowed = url::Url::parse(&hook.url).is_ok_and(|url| address::check(&url).is_ok());
         if !allowed {
             return Outcome::Failed {
                 status: None,

@@ -364,7 +364,7 @@ mod tests {
     #[test]
     fn an_empty_file_has_no_lines() {
         let (seen, walk) = lines_of(b"", 0);
-        assert!(seen.is_empty());
+        assert!(seen.is_empty(), "{seen:?}");
         assert_eq!(walk, Walk::Finished);
     }
 
@@ -501,10 +501,6 @@ mod tests {
         let days = super::days(dir.path()).expect("days");
         let dates: Vec<_> = days.iter().map(|day| day.date).collect();
         assert_eq!(dates, [date!(2026 - 10 - 19), date!(2026 - 10 - 18)]);
-        assert!(
-            super::days(&dir.path().join("missing"))
-                .expect("days")
-                .is_empty()
-        );
+        assert_eq!(super::days(&dir.path().join("missing")).expect("days"), []);
     }
 }
