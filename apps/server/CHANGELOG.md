@@ -1,5 +1,19 @@
 # okran-server
 
+## 1.1.0
+
+### Minor Changes
+
+- [#7](https://github.com/Xeriioo/okran/pull/7) [`9eb54e2`](https://github.com/Xeriioo/okran/commit/9eb54e269c93cfcce43cc36b51286178c96bb504) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The browser extension is no longer part of Okran. The site, `okran send` and `curl` do what it did, and one that is already installed keeps working: the API it uses has not changed.
+
+### Patch Changes
+
+- [#5](https://github.com/Xeriioo/okran/pull/5) [`a9fcf9f`](https://github.com/Xeriioo/okran/commit/a9fcf9f948d7f851844d6b4a33f5d510826c5f6c) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A new instance keeps its SQLite database in `okran.db`. The documentation link in the admin panel opens the documentation of Okran.
+
+- [#6](https://github.com/Xeriioo/okran/pull/6) [`dff4e22`](https://github.com/Xeriioo/okran/commit/dff4e225d7e271e46ec16bdec67d84b4f06305c1) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The server starts faster and uses less memory until the first link preview is drawn. People written to at once are listed in the order they were given.
+
+- [#3](https://github.com/Xeriioo/okran/pull/3) [`65c9f23`](https://github.com/Xeriioo/okran/commit/65c9f2343e63f1ab116f9e05e8f44f2c09a99f84) Thanks [@Xeriioo](https://github.com/Xeriioo)! - The server refuses a rate limit of 0 for speed tests and breached password checks, as it already did for every other one. Set to 0, the limit locked everyone out or did nothing.
+
 ## 1.0.0
 
 The first release of Okran.
