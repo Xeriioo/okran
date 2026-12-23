@@ -1,0 +1,157 @@
+<button
+  aria-keyshortcuts="Control+K Meta+K"
+  class="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg border bg-panel px-3 text-muted-foreground text-sm transition-colors hover:text-foreground"
+  id="open-search"
+  type="button"
+>
+  Search
+  <kbd class="font-sans text-xs max-lg:hidden">Ctrl K</kbd>
+</button>
+
+<dialog
+  aria-label="Search the documentation"
+  class="m-auto mt-[12svh] w-[min(38rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-raised-border bg-raised p-0 text-foreground backdrop:bg-black/50"
+  id="search"
+>
+  <input
+    aria-label="Search the documentation"
+    autocomplete="off"
+    class="h-14 w-full bg-transparent px-5 text-base outline-none placeholder:text-muted-foreground"
+    id="query"
+    placeholder="Search the documentation"
+    spellcheck="false"
+    type="search"
+  />
+  <ul
+    aria-live="polite"
+    class="max-h-[55svh] overflow-y-auto overscroll-contain border-t p-2 empty:hidden"
+    id="results"
+  ></ul>
+</dialog>
+
+<style is:global>
+  #results mark {
+    background: none;
+    color: var(--foreground);
+    font-weight: 550;
+  }
+</style>
+
+<script>
+  interface Hit {
+    excerpt: string;
+    meta: { title: string };
+    sub_results: { excerpt: string; title: string; url: string }[];
+    url: string;
+  }
+  interface Pagefind {
+    debouncedSearch: (
+      text: string
+    ) => Promise<{ results: { data: () => Promise<Hit> }[] } | null>;
+    options: (options: Record<string, unknown>) => Promise<void>;
+  }
+  const dialog = document.querySelector<HTMLDialogElement>("#search");
+  const query = document.querySelector<HTMLInputElement>("#query");
+  const results = document.querySelector<HTMLUListElement>("#results");
+  let index: Promise<Pagefind> | null = null;
+
+  const load = () => {
+    // Written after the build, so the address stays out of the bundler's sight
+    const file = new URL("/pagefind/pagefind.js", location.origin).href;
+    index ??= import(file);
+    return index;
+  };
+  const say = (text: string) => {
+    const line = document.createElement("li");
+    line.className = "px-3 py-6 text-center text-muted-foreground text-sm";
+    line.textContent = text;
+    results?.replaceChildren(line);
+  };
+  const open = () => {
+    dialog?.showModal();
+    query?.select();
+    load().catch(() =>
+      say("Search did not load. Reload the page to try again.")
+    );
+  };
+
+  document.querySelector("#open-search")?.addEventListener("click", open);
+  addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      open();
+    }
+  });
+  dialog?.addEventListener("click", (event) => {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+
+  query?.addEventListener("input", async () => {
+    const text = query.value.trim();
+    if (!text) {
+      return results?.replaceChildren();
+    }
+    try {
+      const pagefind = await load();
+      const found = await pagefind.debouncedSearch(text);
+      if (!found || query.value.trim() !== text) {
+        return;
+      }
+      const hits = await Promise.all(
+        found.results.slice(0, 7).map((result) => result.data())
+      );
+      if (hits.length === 0) {
+        return say(`Nothing matches “${text}”`);
+      }
+      results?.replaceChildren(
+        ...hits.map((hit) => {
+          const [best] = hit.sub_results;
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.className =
+            "block rounded-lg px-3 py-2.5 hover:bg-muted focus-visible:bg-muted";
+          link.href = (best?.url ?? hit.url).replace(/\.html(?=$|#)/u, "");
+          const title = document.createElement("span");
+          title.className = "block";
+          title.textContent =
+            best && best.title !== hit.meta.title
+              ? `${hit.meta.title}: ${best.title}`
+              : hit.meta.title;
+          const excerpt = document.createElement("span");
+          excerpt.className =
+            "mt-0.5 line-clamp-2 block text-muted-foreground text-sm";
+          // Pagefind escapes the text itself and only adds <mark>
+          excerpt.innerHTML = best?.excerpt ?? hit.excerpt;
+          link.append(title, excerpt);
+          item.append(link);
+          return item;
+        })
+      );
+    } catch {
+      say("Search did not load. Reload the page to try again.");
+    }
+  });
+
+  // Arrows move through the results, Enter opens the first one
+  dialog?.addEventListener("keydown", (event) => {
+    const links = [...(results?.querySelectorAll("a") ?? [])];
+    const at = links.indexOf(document.activeElement as HTMLAnchorElement);
+    if (event.key === "Enter" && at === -1 && links[0]) {
+      event.preventDefault();
+      links[0].click();
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      links[Math.min(at + 1, links.length - 1)]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (at > 0) {
+        links[at - 1]?.focus();
+      } else {
+        query?.focus();
+      }
+    }
+  });
+  results?.addEventListener("click", () => dialog?.close());
+</script>

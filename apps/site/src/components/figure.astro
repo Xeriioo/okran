@@ -1,0 +1,28 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
+interface Props {
+  alt: string;
+  class?: string;
+  src: ImageMetadata;
+}
+const { alt, class: className, src } = Astro.props;
+---
+
+<div
+  class:list={[
+    "overflow-hidden rounded-2xl border border-raised-border bg-raised",
+    className,
+  ]}
+>
+  <Image
+    alt={alt}
+    class="block h-auto w-full"
+    format="webp"
+    quality={86}
+    sizes="(min-width: 80rem) 60rem, 94vw"
+    src={src}
+    widths={[720, 1200, 1800]}
+  />
+</div>

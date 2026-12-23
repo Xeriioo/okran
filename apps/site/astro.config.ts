@@ -6,10 +6,7 @@ import { defineConfig } from "astro/config";
 export default defineConfig({
   integrations: [react(), sitemap()],
   markdown: {
-    shikiConfig: {
-      defaultColor: false,
-      themes: { dark: "vesper", light: "min-light" },
-    },
+    shikiConfig: { theme: "css-variables" },
   },
   prefetch: { defaultStrategy: "viewport", prefetchAll: true },
   site: "https://okran.app",

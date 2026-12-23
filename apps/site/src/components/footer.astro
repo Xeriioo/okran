@@ -1,0 +1,62 @@
+---
+import { REPOSITORY, version } from "@/lib/site";
+
+import Logo from "./logo.astro";
+
+const columns = [
+  {
+    links: [
+      { href: "/docs/install", name: "Install" },
+      { href: "/docs/share", name: "Share files" },
+      { href: "/docs/terminal", name: "Terminal" },
+      { href: "/docs/settings", name: "Settings" },
+    ],
+    name: "Documentation",
+  },
+  {
+    links: [
+      { href: REPOSITORY, name: "Source" },
+      { href: `${REPOSITORY}/releases`, name: "Releases" },
+      { href: `${REPOSITORY}/issues`, name: "Issues" },
+      { href: `${REPOSITORY}/security`, name: "Security" },
+    ],
+    name: "Project",
+  },
+];
+---
+
+<footer class="border-t">
+  <div class="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-[1fr_auto_auto] sm:gap-20 sm:px-8">
+    <div class="flex flex-col gap-3 text-muted-foreground text-sm">
+      <Logo class="size-7 text-foreground" />
+      <p>Okran {version}, free software under the AGPL.</p>
+      <p>
+        It began as a fork of{" "}
+        <a
+          class="underline underline-offset-4 hover:text-foreground"
+          href="https://github.com/Limatura/tessera"
+        >
+          Limatura/tessera
+        </a>
+        .
+      </p>
+    </div>
+    {columns.map(({ links, name }) => (
+      <nav aria-label={name}>
+        <h2 class="text-sm">{name}</h2>
+        <ul class="mt-3 flex flex-col gap-2 text-muted-foreground text-sm">
+          {links.map((link) => (
+            <li>
+              <a
+                class="transition-colors hover:text-foreground"
+                href={link.href}
+              >
+                {link.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    ))}
+  </div>
+</footer>
