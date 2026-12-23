@@ -3,6 +3,9 @@ contact_links:
   - name: Report a security vulnerability
     url: https://github.com/Xeriioo/okran/security/advisories/new
     about: Please report security problems privately, not in a public issue.
+  - name: Ask a question
+    url: https://github.com/Xeriioo/okran/discussions/categories/q-a
+    about: Help with installing or using Okran.
   - name: Documentation
     url: https://github.com/Xeriioo/okran/tree/main/docs
     about: How the server works and every setting.
