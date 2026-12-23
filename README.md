@@ -67,8 +67,8 @@ tess login https://share.example.com
 On Arch Linux, install the package from the [latest release](https://github.com/Xeriioo/tessera/releases/latest) with `pacman -U`. For Windows, download the zip there.
 
 ```sh
-tess                               # pick files in a full-screen view
-tess send report.pdf --expires 24  # hours
+tess                   # pick files in a full-screen view
+tess send report.pdf --expires 7d
 tess send photos/ --encrypt
 echo "hello" | tess send -
 tess get P8D72PSF
@@ -93,7 +93,7 @@ curl -T report.pdf -H 'X-Share-Expires: 1d' -H 'X-Share-Max-Downloads: 3' https:
 
 `/admin` covers users, roles and quotas, every share on the instance, sign-in with GitHub, Discord or any OpenID Connect provider, storage, email, webhooks, malware scanning and branding. Most settings apply without a restart, and `tessera-server settings` changes the same ones from the command line.
 
-| Storage | |
+| Storage |  |
 | --- | --- |
 | Local disk | The default |
 | S3-compatible | Tested with MinIO, Garage, RustFS, SeaweedFS, VersityGW and s3proxy |
