@@ -57,6 +57,11 @@ pub struct FileRequest {
     /// The largest file it accepts, or `None` when only its owner's ceilings
     /// apply.
     pub max_file_bytes: Option<u64>,
+    /// What it expects, by name: "Passport", "Proof of address". Empty when it
+    /// asks for files in general.
+    pub items: Vec<String>,
+    /// The file extensions it takes, lowercase and without a dot. Empty for any.
+    pub accepts: Vec<String>,
     /// When its owner closed it.
     pub closed_at: Option<OffsetDateTime>,
     /// When it stops accepting anything.
@@ -122,6 +127,8 @@ impl FileRequest {
             max_file_bytes: model
                 .max_file_bytes
                 .map(|bytes| u64::try_from(bytes).unwrap_or(0)),
+            items: listed(model.items.as_deref()),
+            accepts: listed(model.accepts.as_deref()),
             closed_at: model.closed_at,
             expires_at: model.expires_at,
             created_at: model.created_at,
@@ -143,6 +150,10 @@ pub struct RequestChanges {
     pub max_deposits: Change<u32>,
     /// The largest file it accepts.
     pub max_file_bytes: Change<u64>,
+    /// What it expects. Empty to ask for files in general.
+    pub items: Option<Vec<String>>,
+    /// The extensions it takes. Empty for any.
+    pub accepts: Option<Vec<String>>,
     /// Closed, or opened again.
     pub closed: Option<bool>,
     /// When it ends. It always does.
@@ -169,6 +180,18 @@ pub struct RequestRepository {
 
 fn count_column(value: u32) -> i32 {
     i32::try_from(value).unwrap_or(i32::MAX)
+}
+
+/// A list as its column holds it: JSON, and `NULL` for an empty one.
+fn list_column(values: &[String]) -> Option<String> {
+    (!values.is_empty()).then(|| serde_json::Value::from(values).to_string())
+}
+
+/// Reads one back. A column nothing here wrote reads as no list.
+fn listed(column: Option<&str>) -> Vec<String> {
+    column
+        .and_then(|json| serde_json::from_str(json).ok())
+        .unwrap_or_default()
 }
 
 fn bytes_column(value: u64) -> i64 {
@@ -199,6 +222,8 @@ impl RequestRepository {
             max_deposits: Set(request.max_deposits.map(count_column)),
             deposit_count: Set(count_column(request.deposit_count)),
             max_file_bytes: Set(request.max_file_bytes.map(bytes_column)),
+            items: Set(list_column(&request.items)),
+            accepts: Set(list_column(&request.accepts)),
             closed_at: Set(request.closed_at),
             expires_at: Set(request.expires_at),
             created_at: Set(request.created_at),
@@ -344,6 +369,12 @@ impl RequestRepository {
                 bytes.map(bytes_column).into(),
             );
         }
+        if let Some(items) = changes.items {
+            update = update.col_expr(request::Column::Items, list_column(&items).into());
+        }
+        if let Some(accepts) = changes.accepts {
+            update = update.col_expr(request::Column::Accepts, list_column(&accepts).into());
+        }
         if let Some(closed) = changes.closed {
             update = update.col_expr(request::Column::ClosedAt, closed.then_some(now).into());
         }
@@ -407,6 +438,31 @@ impl RequestRepository {
         Ok(())
     }
 
+    /// The requests still open that end between `now` and `until`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RequestRepositoryError`] if the query fails or a row is not
+    /// usable.
+    pub async fn ending_between(
+        &self,
+        now: OffsetDateTime,
+        until: OffsetDateTime,
+        most: u64,
+    ) -> Result<Vec<FileRequest>, RequestRepositoryError> {
+        RequestEntity::find()
+            .filter(request::Column::ClosedAt.is_null())
+            .filter(request::Column::ExpiresAt.gt(now))
+            .filter(request::Column::ExpiresAt.lte(until))
+            .order_by_asc(request::Column::ExpiresAt)
+            .limit(most)
+            .all(&self.connection)
+            .await?
+            .into_iter()
+            .map(|model| FileRequest::from_model(model).map_err(Into::into))
+            .collect()
+    }
+
     /// Deletes a request. What came through it stays, and stays private.
     ///
     /// # Errors
@@ -455,6 +511,8 @@ mod tests {
             max_deposits,
             deposit_count,
             max_file_bytes: None,
+            items: Vec::new(),
+            accepts: Vec::new(),
             closed_at: None,
             expires_at: now.saturating_add(time::Duration::HOUR),
             created_at: now,

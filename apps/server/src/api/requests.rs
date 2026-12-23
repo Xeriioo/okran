@@ -15,6 +15,8 @@
 //! In return a deposit is private (see [`gate`]), so a link asking for files is
 //! not a way to publish some.
 
+use std::collections::{HashMap, HashSet};
+
 use axum::{
     Json,
     extract::State,
@@ -63,6 +65,13 @@ const MAX_DEPOSITS: u32 = i32::MAX.unsigned_abs();
 /// The largest file limit a request may set, for the same reason.
 const MAX_FILE_BYTES: u64 = i64::MAX.unsigned_abs();
 
+/// The most items a request may expect, and the most extensions it may take.
+const MAX_LISTED: usize = 30;
+/// Longest name of an item, in characters.
+const MAX_ITEM_NAME: usize = 80;
+/// Longest extension, `tar.gz` counted whole.
+const MAX_EXTENSION: usize = 16;
+
 /// Longest `sender_name`, in characters. A name, not a second message.
 const MAX_SENDER_NAME: usize = 80;
 
@@ -87,6 +96,15 @@ pub struct CreateRequestRequest {
     /// The largest file it takes. Omit for whatever the account allows.
     #[schema(example = 104_857_600_u64)]
     pub max_file_bytes: Option<u64>,
+    /// What is expected, by name, up to 30 of them. Senders say which one each
+    /// file is. Omit to ask for files in general.
+    #[serde(default)]
+    #[schema(example = json!(["Passport", "Proof of address"]))]
+    pub items: Vec<String>,
+    /// The file extensions it takes, up to 30. Omit for any.
+    #[serde(default)]
+    #[schema(example = json!(["pdf", "jpg"]))]
+    pub accepts: Vec<String>,
 }
 
 /// Body of `PATCH /requests/{code}`. Omitting a field leaves it alone, and
@@ -117,6 +135,13 @@ pub struct PatchRequestRequest {
     #[serde(default, deserialize_with = "patched")]
     #[schema(value_type = Option<u64>, example = 104_857_600_u64)]
     pub max_file_bytes: Patch<u64>,
+    /// What is expected, by name. Replaces the list; empty to ask for files in
+    /// general.
+    #[serde(default)]
+    pub items: Option<Vec<String>>,
+    /// The file extensions it takes. Replaces the list; empty for any.
+    #[serde(default)]
+    pub accepts: Option<Vec<String>>,
     /// Closes it, or opens it again.
     #[serde(default)]
     pub closed: Option<bool>,
@@ -124,6 +149,16 @@ pub struct PatchRequestRequest {
     /// refused.
     #[serde(default)]
     pub remove_password: bool,
+}
+
+/// Something a request expects, as the account that made it sees it.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct RequestItem {
+    /// What it is.
+    #[schema(example = "Passport")]
+    pub name: String,
+    /// Whether a file was sent as this.
+    pub received: bool,
 }
 
 /// A request link, as the account that made it sees it.
@@ -154,6 +189,11 @@ pub struct RequestResponse {
     /// The largest file it takes, or `null` for whatever the account allows.
     #[schema(example = 104_857_600_u64)]
     pub max_file_bytes: Option<u64>,
+    /// What it expects. Empty when it asks for files in general.
+    pub items: Vec<RequestItem>,
+    /// The file extensions it takes. Empty for any.
+    #[schema(example = json!(["pdf", "jpg"]))]
+    pub accepts: Vec<String>,
     /// Whether it was closed by hand. It can be opened again.
     pub closed: bool,
     /// When it was created, RFC 3339.
@@ -161,7 +201,7 @@ pub struct RequestResponse {
 }
 
 impl RequestResponse {
-    fn new(request: &FileRequest, unopened_count: u64) -> Self {
+    fn new(request: &FileRequest, unopened_count: u64, received: &HashSet<String>) -> Self {
         Self {
             code: request.code.as_str().to_owned(),
             path: format!("/r/{}", request.code),
@@ -173,6 +213,15 @@ impl RequestResponse {
             deposit_count: request.deposit_count,
             unopened_count,
             max_file_bytes: request.max_file_bytes,
+            items: request
+                .items
+                .iter()
+                .map(|name| RequestItem {
+                    name: name.clone(),
+                    received: received.contains(name),
+                })
+                .collect(),
+            accepts: request.accepts.clone(),
             closed: request.closed_at.is_some(),
             created_at: format_timestamp(request.created_at),
         }
@@ -218,6 +267,13 @@ pub struct PublicRequestResponse {
     /// How many more times it can be answered, or `null` for no limit.
     #[schema(example = 9)]
     pub deposits_remaining: Option<u32>,
+    /// What is expected, by name. Empty when files in general are, and while
+    /// locked.
+    #[schema(example = json!(["Passport", "Proof of address"]))]
+    pub items: Vec<String>,
+    /// The file extensions it takes. Empty for any.
+    #[schema(example = json!(["pdf", "jpg"]))]
+    pub accepts: Vec<String>,
 }
 
 /// Makes a link other people can send files to.
@@ -267,6 +323,8 @@ pub async fn create(
         max_deposits: body.max_deposits.map(deposits_within).transpose()?,
         deposit_count: 0,
         max_file_bytes: body.max_file_bytes.map(bytes_within).transpose()?,
+        items: expected(body.items)?,
+        accepts: extensions(body.accepts)?,
         closed_at: None,
         expires_at: lasting(body.expires_in_hours.unwrap_or(DEFAULT_HOURS), now)?,
         created_at: now,
@@ -287,7 +345,10 @@ pub async fn create(
         }))
         .record(&state, &origin)
         .await;
-    Ok((StatusCode::CREATED, Json(RequestResponse::new(&request, 0))))
+    Ok((
+        StatusCode::CREATED,
+        Json(RequestResponse::new(&request, 0, &HashSet::new())),
+    ))
 }
 
 /// Inserts the request, trying another code each time one is already taken.
@@ -340,12 +401,18 @@ pub async fn list(
         .list_for_user(current.user.id, limit, offset)
         .await?;
     let unopened = unopened_of(&state, &requests).await?;
+    let received = received_of(&state, &requests).await?;
+    let nothing = HashSet::new();
     Ok(Json(RequestPage {
         data: requests
             .iter()
             .map(|request| {
-                let count = unopened.get(&request.id.to_string()).copied();
-                RequestResponse::new(request, count.unwrap_or(0))
+                let id = request.id.to_string();
+                RequestResponse::new(
+                    request,
+                    unopened.get(&id).copied().unwrap_or(0),
+                    received.get(&id).unwrap_or(&nothing),
+                )
             })
             .collect(),
         meta: PageMeta {
@@ -357,15 +424,26 @@ pub async fn list(
 }
 
 /// How many deposits of each request wait to be opened, by its identifier.
-async fn unopened_of(
-    state: &AppState,
-    requests: &[FileRequest],
-) -> Result<std::collections::HashMap<String, u64>> {
+async fn unopened_of(state: &AppState, requests: &[FileRequest]) -> Result<HashMap<String, u64>> {
     let ids: Vec<_> = requests.iter().map(|request| request.id).collect();
     Ok(state
         .shares
         .unopened_deposits(&ids, OffsetDateTime::now_utc())
         .await?)
+}
+
+/// Which of its items each request has received, by its identifier. Only those
+/// that expect some are looked up.
+async fn received_of(
+    state: &AppState,
+    requests: &[FileRequest],
+) -> Result<HashMap<String, HashSet<String>>> {
+    let ids: Vec<_> = requests
+        .iter()
+        .filter(|request| !request.items.is_empty())
+        .map(|request| request.id)
+        .collect();
+    Ok(state.shares.received_items(&ids).await?)
 }
 
 /// Describes a request link to somebody about to answer it.
@@ -416,6 +494,8 @@ pub async fn describe(
         title: unlocked.then_some(request.title),
         message: request.message.filter(|_| unlocked),
         requester: unlocked.then(|| owner.username.to_string()),
+        items: if unlocked { request.items } else { Vec::new() },
+        accepts: request.accepts,
     }))
 }
 
@@ -479,10 +559,13 @@ pub async fn update(
         }))
         .record(&state, &origin)
         .await;
-    let unopened = unopened_of(&state, std::slice::from_ref(&request)).await?;
+    let one = std::slice::from_ref(&request);
+    let unopened = unopened_of(&state, one).await?;
+    let received = received_of(&state, one).await?;
     Ok(Json(RequestResponse::new(
         &request,
         unopened.values().sum(),
+        &received.into_values().flatten().collect(),
     )))
 }
 
@@ -511,6 +594,8 @@ async fn changes_of(
             None => Change::Keep,
             Some(bytes) => Change::Set(bytes.map(bytes_within).transpose()?),
         },
+        items: body.items.map(expected).transpose()?,
+        accepts: body.accepts.map(extensions).transpose()?,
         closed: body.closed,
         expires_at: body
             .expires_in_hours
@@ -621,7 +706,7 @@ async fn open(state: &AppState, code: &str, visitor: &Visitor) -> Result<(FileRe
     Ok((request, owner))
 }
 
-fn still_open(request: &FileRequest) -> Result<()> {
+pub(crate) fn still_open(request: &FileRequest) -> Result<()> {
     match request.standing_at(OffsetDateTime::now_utc()) {
         Standing::Open => Ok(()),
         Standing::Expired => Err(Error::new(ErrorCode::RequestExpired)),
@@ -656,6 +741,14 @@ async fn largest_file(state: &AppState, request: &FileRequest, owner: &User) -> 
         .map_or(allowed, |asked| asked.min(allowed)))
 }
 
+/// What somebody at a request link says they are sending.
+pub(crate) struct Offer<'a> {
+    pub sender_name: Option<String>,
+    pub filename: Option<&'a str>,
+    /// Which of the request's items it is.
+    pub item: Option<String>,
+}
+
 /// A sender let through a request link, and on whose behalf.
 pub(crate) struct Admission {
     /// Whose account the deposit lands in, and whose ceilings it answers to.
@@ -678,12 +771,13 @@ pub(crate) struct Admission {
 pub(crate) async fn admitted(
     state: &AppState,
     code: &str,
-    sender_name: Option<String>,
+    offer: Offer<'_>,
     visitor: &Visitor,
 ) -> Result<Admission> {
-    let sender_name = shares::checked_label(sender_name, "sender_name", MAX_SENDER_NAME)?;
+    let sender_name = shares::checked_label(offer.sender_name, "sender_name", MAX_SENDER_NAME)?;
     let (request, owner) = open(state, code, visitor).await?;
     unlock(state, &request, visitor).await?;
+    let item = Terms::of(&request).admit(offer.filename, offer.item)?;
     let max_file_bytes = largest_file(state, &request, &owner).await?;
 
     // The database decides, so of two senders after the last place one gets it.
@@ -702,6 +796,7 @@ pub(crate) async fn admitted(
         deposit: DepositSession {
             request_id: Some(request.id),
             sender_name,
+            item,
         },
         max_file_bytes,
         place: Place {
@@ -763,23 +858,55 @@ pub(crate) async fn release(state: &AppState, request: RequestId) {
     }
 }
 
-/// The largest file a deposit's sender may still add to it, or `None` when
-/// only its owner's ceilings apply.
-///
-/// The figure the request has now, so one lowered meanwhile holds. A request
-/// deleted meanwhile has none.
-pub(crate) async fn appended_limit(
-    state: &AppState,
-    request: Option<RequestId>,
-) -> Result<Option<u64>> {
+/// What a request asks of each file sent to it.
+#[derive(Debug, Default)]
+pub(crate) struct Terms {
+    /// The largest file, or `None` when only the owner's ceilings apply.
+    pub max_file_bytes: Option<u64>,
+    /// The extensions taken. Empty for any.
+    accepts: Vec<String>,
+    /// What is expected, by name.
+    items: Vec<String>,
+}
+
+impl Terms {
+    fn of(request: &FileRequest) -> Self {
+        Self {
+            max_file_bytes: request.max_file_bytes,
+            accepts: request.accepts.clone(),
+            items: request.items.clone(),
+        }
+    }
+
+    /// The item a file is recorded as, if it is one the request takes at all.
+    ///
+    /// # Errors
+    ///
+    /// `415` for a file of another type, `400` for an item that is not on the
+    /// list.
+    pub(crate) fn admit(
+        &self,
+        filename: Option<&str>,
+        item: Option<String>,
+    ) -> Result<Option<String>> {
+        takes(&self.accepts, filename)?;
+        let item = shares::checked_label(item, "item", MAX_ITEM_NAME)?;
+        if item.as_ref().is_some_and(|item| !self.items.contains(item)) {
+            return Err(Error::invalid("item", "not_expected")
+                .with_message("the request does not list this `item`"));
+        }
+        Ok(item)
+    }
+}
+
+/// The [`Terms`] of a request as it is now, so what its owner changed since the
+/// first file holds for the next. One deleted meanwhile asks for nothing.
+pub(crate) async fn terms(state: &AppState, request: Option<RequestId>) -> Result<Terms> {
     let Some(request) = request else {
-        return Ok(None);
+        return Ok(Terms::default());
     };
-    Ok(state
-        .requests
-        .find_by_id(request)
-        .await?
-        .and_then(|request| request.max_file_bytes))
+    let request = state.requests.find_by_id(request).await?;
+    Ok(request.as_ref().map(Terms::of).unwrap_or_default())
 }
 
 /// Refuses everything a deposit cannot be, before anything arrives.
@@ -832,6 +959,74 @@ pub(crate) fn only_through_one(field: &'static str, given: bool) -> Result<()> {
 fn titled(value: Option<String>) -> Result<String> {
     shares::checked_label(value, "title", shares::MAX_TEXT_FIELD)?
         .ok_or_else(|| Error::new(ErrorCode::ValueEmpty).with_detail("field", "title"))
+}
+
+/// The names of what a request expects, tidied. Two the same would be one box to
+/// tick twice, so the second goes.
+fn expected(items: Vec<String>) -> Result<Vec<String>> {
+    within_list("items", items.len())?;
+    let mut names: Vec<String> = Vec::with_capacity(items.len());
+    for item in items {
+        let name = shares::checked_label(Some(item), "items", MAX_ITEM_NAME)?;
+        names.extend(name.filter(|name| !names.contains(name)));
+    }
+    Ok(names)
+}
+
+/// The extensions a request takes, lowercase and without their dot.
+fn extensions(accepts: Vec<String>) -> Result<Vec<String>> {
+    within_list("accepts", accepts.len())?;
+    let mut extensions: Vec<String> = Vec::with_capacity(accepts.len());
+    for given in accepts {
+        let extension = given.trim().trim_start_matches('.').to_lowercase();
+        if extension.is_empty() {
+            continue;
+        }
+        // `tar.gz` is one, `../x` and `*` are not.
+        let plain = extension.len() <= MAX_EXTENSION
+            && extension
+                .split('.')
+                .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric()));
+        if !plain {
+            return Err(Error::invalid("accepts", "extension")
+                .with_message("`accepts` lists file extensions, such as `pdf` or `tar.gz`"));
+        }
+        if !extensions.contains(&extension) {
+            extensions.push(extension);
+        }
+    }
+    Ok(extensions)
+}
+
+fn within_list(field: &'static str, length: usize) -> Result<()> {
+    if length > MAX_LISTED {
+        return Err(
+            Error::out_of_range(field, None, u64::try_from(MAX_LISTED).ok())
+                .with_message(format!("`{field}` holds at most {MAX_LISTED} entries")),
+        );
+    }
+    Ok(())
+}
+
+/// Refuses a file whose name does not end in one of the extensions a request
+/// takes.
+///
+/// By its name only. This keeps an honest sender from sending the wrong thing,
+/// and is no guard against one who renames a file: `share.blocked_extensions`
+/// is, and applies here as everywhere.
+fn takes(accepts: &[String], filename: Option<&str>) -> Result<()> {
+    if accepts.is_empty() {
+        return Ok(());
+    }
+    let name = filename.unwrap_or_default().to_lowercase();
+    let taken = accepts.iter().any(|extension| {
+        name.strip_suffix(extension.as_str())
+            .is_some_and(|rest| rest.ends_with('.'))
+    });
+    if taken {
+        return Ok(());
+    }
+    Err(Error::new(ErrorCode::RequestFileType).with_detail("accepts", accepts))
 }
 
 /// When a request of this many hours ends.

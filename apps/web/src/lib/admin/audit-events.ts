@@ -15,7 +15,7 @@ export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 export const CATEGORY_ACTIONS: Record<AuditCategory, string> = {
   admin:
     "settings.*,user.*,role.*,invite.*,api_token.*,audit.*,share.admin_delete",
-  shares: "share.create,share.retrieve,share.download,share.delete",
+  shares: "share.create,share.mail,share.retrieve,share.download,share.delete",
   sign_in: "auth.*",
 };
 
@@ -49,6 +49,7 @@ const ACTION_LABELS: Record<string, () => string> = {
   "share.create": m.audit_action_share_create,
   "share.delete": m.audit_action_share_delete,
   "share.download": m.audit_action_share_download,
+  "share.mail": m.audit_action_share_mail,
   "share.retrieve": m.audit_action_share_retrieve,
   "user.delete": m.audit_action_user_delete,
   "user.disable": m.audit_action_user_disable,

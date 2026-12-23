@@ -192,7 +192,8 @@ function DepositFiles({ live, share }: { live: boolean; share: Share }) {
               <span className="truncate text-sm" title={file.filename ?? ""}>
                 {file.filename ?? share.code}
               </span>
-              <span className="text-muted-foreground text-xs tabular-nums">
+              <span className="truncate text-muted-foreground text-xs tabular-nums">
+                {file.item && `${file.item} · `}
                 {formatBytes(file.size_bytes)}
               </span>
             </span>

@@ -14,6 +14,7 @@ import { LockKeyhole, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { AnimatedQRCode } from "@/components/animated-qr-code";
+import { MailLink } from "@/components/mail-link";
 import { Panel, PanelTop, PanelHeading, PanelBase } from "@/components/panel";
 import { ScanStatus } from "@/components/scan/scan-status";
 import { useManagedShare } from "@/hooks/use-managed-share";
@@ -185,6 +186,10 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
           </p>
         </div>
         <HandOver title={title} url={link} />
+        {/* The server never had the key that is in such a link */}
+        {!link.includes("#") && (
+          <MailLink link={{ code: result.code, kind: "share" }} />
+        )}
         <div className="mt-1.5 border-t pt-5">
           <ShareSettingsPanel
             code={result.code}

@@ -27,7 +27,7 @@ CREATE TABLE uploads (
     created_at     TEXT NOT NULL,
     updated_at     TEXT NOT NULL,
     expires_at     TEXT NOT NULL
-, role_id TEXT REFERENCES roles (id) ON DELETE SET NULL, encryption TEXT, key_salt TEXT, sealed_name TEXT, request_id TEXT REFERENCES requests (id) ON DELETE SET NULL, sender_name TEXT, private INTEGER NOT NULL DEFAULT FALSE)
+, role_id TEXT REFERENCES roles (id) ON DELETE SET NULL, encryption TEXT, key_salt TEXT, sealed_name TEXT, request_id TEXT REFERENCES requests (id) ON DELETE SET NULL, sender_name TEXT, private INTEGER NOT NULL DEFAULT FALSE, item TEXT)
 ```
 
 </details>
@@ -54,6 +54,7 @@ CREATE TABLE uploads (
 | request_id | TEXT |  | true |  | [requests](requests.md) |  |
 | sender_name | TEXT |  | true |  |  |  |
 | private | INTEGER | FALSE | false |  |  |  |
+| item | TEXT |  | true |  |  |  |
 
 ## Constraints
 
@@ -104,6 +105,7 @@ erDiagram
   TEXT request_id FK
   TEXT sender_name
   INTEGER private
+  TEXT item
 }
 "upload_segments" {
   TEXT upload_id PK
@@ -193,6 +195,8 @@ erDiagram
   TEXT expires_at
   TEXT created_at
   TEXT updated_at
+  TEXT items
+  TEXT accepts
 }
 ```
 

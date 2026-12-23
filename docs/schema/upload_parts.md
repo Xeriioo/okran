@@ -75,6 +75,7 @@ erDiagram
   TEXT request_id FK
   TEXT sender_name
   INTEGER private
+  TEXT item
 }
 ```
 

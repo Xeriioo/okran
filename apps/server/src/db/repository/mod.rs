@@ -20,6 +20,7 @@ pub mod pending_registration;
 pub mod preference;
 pub mod preview;
 pub mod quota;
+pub mod recipient;
 pub mod request;
 pub mod role;
 pub mod scan;

@@ -51,7 +51,7 @@ CREATE TABLE shares (
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | TEXT |  | false | [share_tickets](share_tickets.md) [file_shares](file_shares.md) [text_shares](text_shares.md) [uploads](uploads.md) [access_events](access_events.md) [file_previews](file_previews.md) |  |  |
+| id | TEXT |  | false | [share_tickets](share_tickets.md) [file_shares](file_shares.md) [text_shares](text_shares.md) [uploads](uploads.md) [access_events](access_events.md) [file_previews](file_previews.md) [recipients](recipients.md) |  |  |
 | code | TEXT |  | false |  |  |  |
 | user_id | TEXT |  | true |  | [users](users.md) |  |
 | kind | TEXT |  | false |  |  |  |
@@ -116,6 +116,7 @@ erDiagram
 "uploads" }o--o| "shares" : ""
 "access_events" }o--|| "shares" : ""
 "file_previews" }o--|| "shares" : ""
+"recipients" }o--o| "shares" : ""
 "shares" }o--o| "users" : ""
 "shares" }o--o| "roles" : ""
 "shares" }o--o| "requests" : ""
@@ -172,6 +173,7 @@ erDiagram
   TEXT scan_state
   TEXT scan_detail
   TEXT detected_type
+  TEXT item
 }
 "text_shares" {
   TEXT share_id PK
@@ -199,6 +201,7 @@ erDiagram
   TEXT request_id FK
   TEXT sender_name
   INTEGER private
+  TEXT item
 }
 "access_events" {
   TEXT id PK
@@ -213,6 +216,18 @@ erDiagram
   TEXT content_type
   INTEGER size_bytes
   BLOB content
+  TEXT created_at
+}
+"recipients" {
+  TEXT id PK
+  TEXT share_id FK
+  TEXT request_id FK
+  TEXT email
+  TEXT token
+  TEXT sent_at
+  TEXT opened_at
+  TEXT done_at
+  TEXT reminded_at
   TEXT created_at
 }
 "users" {
@@ -254,6 +269,8 @@ erDiagram
   TEXT expires_at
   TEXT created_at
   TEXT updated_at
+  TEXT items
+  TEXT accepts
 }
 ```
 

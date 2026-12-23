@@ -22,7 +22,7 @@ CREATE TABLE file_shares (
     storage       TEXT    NOT NULL,
     object_key    TEXT,
     created_at    TEXT    NOT NULL
-, sealed_name TEXT, scan_state TEXT, scan_detail TEXT, detected_type TEXT)
+, sealed_name TEXT, scan_state TEXT, scan_detail TEXT, detected_type TEXT, item TEXT)
 ```
 
 </details>
@@ -44,6 +44,7 @@ CREATE TABLE file_shares (
 | scan_state | TEXT |  | true |  |  |  |
 | scan_detail | TEXT |  | true |  |  |  |
 | detected_type | TEXT |  | true |  |  |  |
+| item | TEXT |  | true |  |  |  |
 
 ## Constraints
 
@@ -83,6 +84,7 @@ erDiagram
   TEXT scan_state
   TEXT scan_detail
   TEXT detected_type
+  TEXT item
 }
 "file_segments" {
   TEXT file_id PK

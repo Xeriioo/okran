@@ -52,6 +52,7 @@ pub mod preferences;
 pub mod preview;
 pub mod public;
 pub mod pwned;
+pub mod recipients;
 pub mod requests;
 pub mod rights;
 pub mod scanner;
@@ -397,6 +398,8 @@ fn share_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(shares::record_event))
         .routes(routes!(shares::add_file))
         .routes(routes!(shares::put_file_preview))
+        .routes(routes!(recipients::of_share, recipients::mail_share))
+        .routes(routes!(recipients::record_event))
 }
 
 /// Request links. What is sent through one goes to the share and upload routes.
@@ -408,6 +411,7 @@ fn request_routes() -> OpenApiRouter<AppState> {
             requests::update,
             requests::delete
         ))
+        .routes(routes!(recipients::of_request, recipients::mail_request))
 }
 
 /// The storage backends, under `/admin/storage`.

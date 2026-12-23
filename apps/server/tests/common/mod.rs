@@ -18,6 +18,7 @@
 
 pub(crate) mod authenticator;
 pub(crate) mod brimming;
+pub(crate) mod relay;
 pub(crate) mod sharing;
 
 use std::sync::Arc;
@@ -854,6 +855,7 @@ impl<'a> Shares<'a> {
                     // Longer than the plain name column allows, which is why
                     // it is not that column.
                     sealed_name: Some("bmFtZQ".repeat(100)),
+                    item: None,
                     scan: None,
                     size_bytes: 1_048_576,
                     storage: StorageLocation::Object {

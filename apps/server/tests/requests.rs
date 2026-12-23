@@ -657,3 +657,136 @@ async fn a_deposit_counts_as_new_until_it_is_opened() {
     assert_eq!(opened.status(), StatusCode::OK);
     assert_eq!(unopened(&app, &owner, &request).await, 1);
 }
+
+// ── what is expected ────────────────────────────────────────────────
+
+/// Each file says which item it is, on the direct path and the resumable one,
+/// and the owner sees what is still missing.
+#[tokio::test]
+async fn a_request_says_which_of_its_items_arrived() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "owner").await;
+    let request = ask(
+        &app,
+        &owner,
+        &json!({
+            "title": "Papers",
+            "items": ["Passport", " Proof of address ", "Passport", "Photo"],
+            "accepts": [".PDF", "jpg", "pdf"],
+        }),
+    )
+    .await;
+    let described = answer(
+        &app,
+        Method::GET,
+        &format!("/api/v1/requests/{request}"),
+        &[],
+        Body::empty(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(
+        described["items"],
+        json!(["Passport", "Proof of address", "Photo"])
+    );
+    assert_eq!(described["accepts"], json!(["pdf", "jpg"]));
+
+    let sent = answer(
+        &app,
+        Method::POST,
+        &format!("/api/v1/shares?request={request}&filename=me.jpg&item=Passport"),
+        &[],
+        JPEG,
+        StatusCode::CREATED,
+    )
+    .await;
+    let (code, token) = (text(&sent, "code"), text(&sent, "management_token"));
+    let sender = [("x-share-management-token", token.as_str())];
+    let opened = answer(
+        &app,
+        Method::POST,
+        &format!("/api/v1/uploads?code={code}&filename=bill.PDF&item=Proof%20of%20address"),
+        &[sender[0], ("upload-length", "4")],
+        Body::empty(),
+        StatusCode::CREATED,
+    )
+    .await;
+    let finished = call(
+        &app,
+        Method::PATCH,
+        &format!("/api/v1/uploads/{}", text(&opened, "id")),
+        &[
+            ("x-upload-token", text(&opened, "token").as_str()),
+            ("upload-offset", "0"),
+            ("content-type", "application/offset+octet-stream"),
+        ],
+        Bytes::from_static(b"%PDF"),
+    )
+    .await;
+    assert!(finished.status().is_success(), "{}", finished.status());
+
+    let received = answer(
+        &app,
+        Method::GET,
+        "/api/v1/requests",
+        &[("cookie", &owner)],
+        Body::empty(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(
+        received["data"][0]["items"],
+        json!([
+            { "name": "Passport", "received": true },
+            { "name": "Proof of address", "received": true },
+            { "name": "Photo", "received": false },
+        ])
+    );
+}
+
+/// Refused by its name, before it takes a place or sends a byte.
+#[tokio::test]
+async fn a_request_takes_only_what_it_asked_for() {
+    let app = TestApp::ready().await;
+    let owner = register(&app, "owner").await;
+    let request = ask(
+        &app,
+        &owner,
+        &json!({ "title": "Papers", "items": ["Passport"], "accepts": ["pdf"] }),
+    )
+    .await;
+    let through = format!("request={request}&filename=");
+    for route in ["shares", "uploads"] {
+        let send = async |rest: &str| {
+            call(
+                &app,
+                Method::POST,
+                &format!("/api/v1/{route}?{through}{rest}"),
+                &[("upload-length", "4")],
+                JPEG,
+            )
+            .await
+        };
+        for name in ["lake.jpg", "pdf", "a.pdf.exe"] {
+            refused(
+                send(name).await,
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "request_file_type",
+            )
+            .await;
+        }
+        let unknown = send("a.pdf&item=Diploma").await;
+        assert_eq!(unknown.status(), StatusCode::BAD_REQUEST);
+    }
+    assert_taken(&app, &owner, &request, 0, "nothing was let in").await;
+
+    let not_asked = call(
+        &app,
+        Method::POST,
+        "/api/v1/shares?filename=lake.jpg&item=Passport",
+        &[("cookie", owner.as_str())],
+        JPEG,
+    )
+    .await;
+    assert_eq!(not_asked.status(), StatusCode::BAD_REQUEST);
+}

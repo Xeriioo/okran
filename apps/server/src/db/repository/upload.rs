@@ -138,6 +138,8 @@ pub struct DepositSession {
     pub request_id: Option<RequestId>,
     /// Who the sender said they were.
     pub sender_name: Option<String>,
+    /// Which of the request's items this file is.
+    pub item: Option<String>,
 }
 
 impl Upload {
@@ -225,6 +227,7 @@ impl Upload {
                         .transpose()
                         .map_err(fail)?,
                     sender_name: model.sender_name,
+                    item: model.item,
                 })
             } else {
                 None
@@ -343,6 +346,10 @@ impl UploadRepository {
                 .as_ref()
                 .and_then(|deposit| deposit.sender_name.clone())),
             private: Set(new.deposit.is_some()),
+            item: Set(new
+                .deposit
+                .as_ref()
+                .and_then(|deposit| deposit.item.clone())),
         })
         .exec(&transaction)
         .await?;

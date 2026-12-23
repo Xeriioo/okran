@@ -3,6 +3,7 @@ import { Button, buttonVariants } from "@tessera/ui/components/button";
 import { RotateCcw } from "lucide-react";
 
 import { AnimatedQRCode } from "@/components/animated-qr-code";
+import { MailLink } from "@/components/mail-link";
 import { Panel, PanelBase, PanelHeading, PanelTop } from "@/components/panel";
 import type { FileRequest } from "@/hooks/use-requests";
 import { expiryLabel } from "@/lib/expiry-label";
@@ -40,6 +41,7 @@ export function RequestResult({
           {url}
         </p>
         <HandOver title={request.title} url={url} />
+        <MailLink link={{ code: request.code, kind: "request" }} />
       </PanelBase>
       <div
         className="mt-3 flex items-center justify-between gap-2"

@@ -27,6 +27,10 @@ pub struct Model {
     /// The largest file it accepts, or `None` when only the owner's ceilings
     /// apply.
     pub max_file_bytes: Option<i64>,
+    /// What it expects, as a JSON list of names, or `None`.
+    pub items: Option<String>,
+    /// The file extensions it takes, as a JSON list, or `None` for any.
+    pub accepts: Option<String>,
     /// When its owner closed it.
     pub closed_at: Option<TimeDateTimeWithTimeZone>,
     /// When it stops accepting anything.
