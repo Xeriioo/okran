@@ -62,7 +62,7 @@ mod tests {
     /// did, and a later version adding a permission does not change
     /// that. Granting the new ones is the later migration's job; see
     /// `m20260818_000003`. The invariant that matters after every migration has
-    /// run is checked against a real database, in `tests/admin.rs`.
+    /// run is checked against a real database, in `tests/it/admin.rs`.
     const SEEDED: [Permission; 13] = [
         Permission::SharesCreate,
         Permission::SharesRead,

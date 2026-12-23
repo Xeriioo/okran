@@ -18,7 +18,7 @@ Code: `storage/split.rs`, `storage/stitch.rs`, `storage/in_flight.rs`, `upload/s
 | In-flight byte ledger            | `storage::in_flight`                |
 | Tables                           | migrations `m20260903`, `m20260904` |
 | Sweep                            | `maintenance::abandon`              |
-| A store that fills up mid-upload | `tests/common/brimming.rs`          |
+| A store that fills up mid-upload | `tests/it/common/brimming.rs`          |
 | The switch                       | `storage.split_across_backends`     |
 
 ## Upload

@@ -36,7 +36,7 @@ Not hidden: how large each file is (to within the chunking overhead), how many f
 
 **A key from a password.** The client presents the access token as the share's password. It can be set once, for a client that uploaded before it had one to give, and never changed or removed afterwards: either would lock out everyone who knows the real password, or hand the sealed bytes to anyone.
 
-Tested in `tests/encryption.rs`; the columns round-trip on all three databases through `share_repository_round_trip`.
+Tested in `tests/it/encryption.rs`; the columns round-trip on all three databases through `share_repository_round_trip`.
 
 ## The format
 

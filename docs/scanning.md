@@ -48,4 +48,4 @@ So with both switched on, encryption is a way around scanning. That is left to t
 
 ## Tested
 
-`tests/scanning.rs`, against a clamd and an HTTP scanner that listen on real sockets. `a_real_clamd_agrees` runs the same checks against a real ClamAV (`OKRAN_TEST_CLAMD=clamd://127.0.0.1:3310`); it passed against ClamAV 1.5.4, including the EICAR test file and a file past the size limit.
+`tests/it/scanning.rs`, against a clamd and an HTTP scanner that listen on real sockets. `a_real_clamd_agrees` runs the same checks against a real ClamAV (`OKRAN_TEST_CLAMD=clamd://127.0.0.1:3310`); it passed against ClamAV 1.5.4, including the EICAR test file and a file past the size limit.

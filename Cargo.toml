@@ -136,11 +136,11 @@ rest_pat_in_fully_bound_structs = "warn"
 try_err = "warn"
 
 # Test builds still optimise the few crates the tests spend their time in.
-# nextest runs every test in its own process, and each server test builds the
-# app afresh, which decompresses the link-preview fonts
-# (`brotli-decompressor`): 0.6 s a test unoptimised. Signing in and sealing are
-# the rest: one Argon2 hash at the default cost takes a third of a second, and
-# sealing runs at 4 MB/s.
+# nextest runs every test in its own process, and each server test migrates a
+# database of its own, in SQLite's C. Drawing a card decompresses the fonts
+# (`brotli-decompressor`), which takes 0.6 s unoptimised. Hashing a password and
+# sealing are the rest: one Argon2 hash at the default cost takes a third of a
+# second, and sealing runs at 4 MB/s.
 #
 # On `test` and not `dev`, because `wasm` below inherits `dev`, and any
 # per-crate setting it inherits changes the module `wasm-bindgen` writes.
@@ -157,6 +157,8 @@ opt-level = 3
 [profile.test.package.okran-crypto]
 opt-level = 3
 [profile.test.package.brotli-decompressor]
+opt-level = 3
+[profile.test.package.libsqlite3-sys]
 opt-level = 3
 
 [profile.release]

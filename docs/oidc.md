@@ -21,7 +21,7 @@ Code: `auth/oidc/`, `api/oidc.rs`, `db/repository/oidc.rs`. Passwords moved to t
 | Tables | migration `m20260905_000001_oidc` |
 | The provider's signing keys | `auth::oidc::jwks` |
 | Reading a logout token | `auth::oidc::logout` |
-| The flow, end to end | `tests/oidc.rs`, against a provider that runs |
+| The flow, end to end | `tests/it/oidc.rs`, against a provider that runs |
 
 ## Who this is for
 
@@ -272,7 +272,7 @@ The codes are deliberately coarse. "Your provider did not release an address" is
 
 ## How this is tested
 
-`tests/oidc.rs` runs a stand-in provider on a loopback port and drives the real
+`tests/it/oidc.rs` runs a stand-in provider on a loopback port and drives the real
 endpoints against it: the discovery document is fetched over the network, the
 code is exchanged at a real token endpoint, and the browser's `Location` is what
 the assertions read. What that reaches, and the unit tests cannot, is the order
@@ -299,7 +299,7 @@ the two queries separately.
 
 ### GitHub and Discord
 
-`tests/oauth.rs` drives GitHub end to end against a server it runs, which
+`tests/it/oauth.rs` drives GitHub end to end against a server it runs, which
 `auth.github.base_url` makes possible. Covered: the sign-in, a renamed account
 being the same account, two ids being two accounts, a private address found
 through `/user/emails`, an unverified address refused, a verified address that
