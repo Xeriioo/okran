@@ -1,0 +1,77 @@
+---
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+const { headings } = Astro.props;
+---
+
+<nav aria-label="On this page" class="contents">
+  <h2>On this page</h2>
+  <ul>
+    <li aria-hidden="true" class="mark"></li>
+    {headings.map(({ depth, slug, text }) => (
+      <li>
+        <a data-depth={depth} href={`#${slug}`}>
+          {text}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<script>
+  // The mark covers every section on screen, not only the first
+  const list = document.querySelector<HTMLElement>(".contents ul");
+  const mark = list?.querySelector<HTMLElement>(".mark");
+  const links = [...(list?.querySelectorAll("a") ?? [])];
+  const targets = links.map((link) =>
+    document.querySelector(
+      `#${CSS.escape(decodeURIComponent(link.hash.slice(1)))}`
+    )
+  );
+  const place = () => {
+    const tops = targets.map(
+      (target) => target?.getBoundingClientRect().top ?? 0
+    );
+    const shown = links.filter((_, index) => {
+      const top = tops[index] ?? 0;
+      const bottom = tops[index + 1] ?? Number.POSITIVE_INFINITY;
+      return top < innerHeight * 0.75 && bottom > 110;
+    });
+    for (const link of links) {
+      if (link === shown[0]) {
+        link.setAttribute("aria-current", "location");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    }
+    const [first] = shown;
+    const last = shown.at(-1);
+    if (mark && first && last) {
+      const top = first.offsetTop;
+      mark.style.translate = `0 ${top}px`;
+      mark.style.height = `${last.offsetTop + last.offsetHeight - top}px`;
+      const rail = list?.closest<HTMLElement>(".rail");
+      if (rail && rail.scrollHeight > rail.clientHeight) {
+        rail.scrollTop = top - rail.clientHeight / 2;
+      }
+    }
+  };
+  if (links.length > 0) {
+    let waiting = 0;
+    addEventListener(
+      "scroll",
+      () => {
+        waiting ||= requestAnimationFrame(() => {
+          waiting = 0;
+          place();
+        });
+      },
+      { passive: true }
+    );
+    addEventListener("resize", place);
+    place();
+  }
+</script>

@@ -33,6 +33,8 @@ If the share has a password, visitors need it to add files too.
 
 ## Comments and approval
 
+![Two comments, each pointing at a spot on a photo](../../assets/review.png)
+
 Turn on "Comments and approval" and visitors can:
 
 - leave a comment, under a name they give

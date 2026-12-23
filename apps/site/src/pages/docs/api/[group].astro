@@ -1,0 +1,77 @@
+---
+import { getCollection } from "astro:content";
+
+import Fields from "@/components/fields.astro";
+import Docs from "@/layouts/docs.astro";
+
+export async function getStaticPaths() {
+  const groups = await getCollection("api");
+  return groups.map((entry) => ({
+    params: { group: entry.id },
+    props: { entry },
+  }));
+}
+const { description, operations, title } = Astro.props.entry.data;
+const headings = operations.map(({ id, title: text }) => ({
+  depth: 2,
+  slug: id,
+  text,
+}));
+---
+
+<Docs
+  description={description}
+  headings={headings}
+  hosted
+  source="openapi.json"
+  title={title}
+>
+  {operations.map((call) => (
+    <section class="call">
+      <h2 id={call.id}>
+        {call.title}
+        <a
+          aria-label="Link to this section"
+          class="anchor"
+          href={`#${call.id}`}
+        ></a>
+      </h2>
+      <p class="address">
+        <span data-method={call.method}>{call.method}</span>
+        <code>
+          {call.path
+            .split(/(\{\w+\})/u)
+            .map((part) => (part.startsWith("{") ? <var>{part}</var> : part))}
+        </code>
+        <span class="access">{call.access}</span>
+      </p>
+      <p set:html={call.about} />
+      <Fragment set:html={call.description} />
+      <Fields
+        fields={call.parameters.filter(({ place }) => place === "path")}
+        title="In the path"
+      />
+      <Fields
+        fields={call.parameters.filter(({ place }) => place !== "path")}
+        title="Parameters"
+      />
+      <Fields fields={call.body} title="Body" />
+      <Fragment set:html={call.example} />
+      <details class="answers">
+        <summary>
+          Responses
+          <span>{call.responses.map(({ status }) => status).join(" ")}</span>
+        </summary>
+        <dl>
+          {call.responses.map(({ description: about, status }) => (
+            <div>
+              <dt>{`${status} `}</dt>
+              <dd set:html={about} />
+            </div>
+          ))}
+        </dl>
+        {call.answer && <Fragment set:html={call.answer} />}
+      </details>
+    </section>
+  ))}
+</Docs>

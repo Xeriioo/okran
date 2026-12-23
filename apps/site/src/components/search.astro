@@ -1,3 +1,23 @@
+---
+import { getMenu } from "@/lib/docs";
+
+const menu = await getMenu();
+const pages = menu.flatMap(({ name, pages: own }) =>
+  own.map((page) => ({ ...page, group: name }))
+);
+// Shown before anything is typed
+const usual = [
+  "install",
+  "reverse-proxy",
+  "share",
+  "terminal",
+  "settings",
+  "api",
+]
+  .map((id) => pages.find(({ href }) => href === `/docs/${id}`))
+  .filter((page) => page !== undefined);
+---
+
 <button
   aria-keyshortcuts="Control+K Meta+K"
   class="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg border bg-panel px-3 text-muted-foreground text-sm transition-colors hover:text-foreground"
@@ -26,10 +46,88 @@
     aria-live="polite"
     class="max-h-[55svh] overflow-y-auto overscroll-contain border-t p-2 empty:hidden"
     id="results"
-  ></ul>
+  >
+    {usual.map(({ group, href, title }) => (
+      <li>
+        <a href={href}>
+          <span>
+            {title}
+            <small>{group}</small>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
 </dialog>
 
 <style is:global>
+  #search {
+    opacity: 0;
+    scale: 0.98;
+    transition:
+      display 0.15s allow-discrete,
+      opacity 0.15s,
+      overlay 0.15s allow-discrete,
+      scale 0.15s cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  #search[open] {
+    opacity: 1;
+    scale: 1;
+  }
+
+  @starting-style {
+    #search[open] {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #search {
+      transition: none;
+    }
+  }
+
+  #results a {
+    border-radius: 0.625rem;
+    display: block;
+    padding: 0.625rem 0.75rem;
+  }
+
+  #results a:hover,
+  #results a:focus-visible,
+  #results:not(:hover, :focus-within) li:first-child a {
+    background: var(--muted);
+    outline: none;
+  }
+
+  #results span {
+    align-items: baseline;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+  }
+
+  #results small,
+  #results p {
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+
+  #results small {
+    flex: none;
+  }
+
+  #results p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.45;
+    margin-top: 0.15rem;
+    overflow: hidden;
+  }
+
   #results mark {
     background: none;
     color: var(--foreground);
@@ -40,7 +138,7 @@
 <script>
   interface Hit {
     excerpt: string;
-    meta: { title: string };
+    meta: { group?: string; title: string };
     sub_results: { excerpt: string; title: string; url: string }[];
     url: string;
   }
@@ -53,6 +151,7 @@
   const dialog = document.querySelector<HTMLDialogElement>("#search");
   const query = document.querySelector<HTMLInputElement>("#query");
   const results = document.querySelector<HTMLUListElement>("#results");
+  const usual = [...(results?.children ?? [])];
   let index: Promise<Pagefind> | null = null;
 
   const load = () => {
@@ -91,7 +190,7 @@
   query?.addEventListener("input", async () => {
     const text = query.value.trim();
     if (!text) {
-      return results?.replaceChildren();
+      return results?.replaceChildren(...usual);
     }
     try {
       const pagefind = await load();
@@ -110,18 +209,16 @@
           const [best] = hit.sub_results;
           const item = document.createElement("li");
           const link = document.createElement("a");
-          link.className =
-            "block rounded-lg px-3 py-2.5 hover:bg-muted focus-visible:bg-muted";
           link.href = (best?.url ?? hit.url).replace(/\.html(?=$|#)/u, "");
           const title = document.createElement("span");
-          title.className = "block";
           title.textContent =
             best && best.title !== hit.meta.title
               ? `${hit.meta.title}: ${best.title}`
               : hit.meta.title;
-          const excerpt = document.createElement("span");
-          excerpt.className =
-            "mt-0.5 line-clamp-2 block text-muted-foreground text-sm";
+          const group = document.createElement("small");
+          group.textContent = hit.meta.group ?? "";
+          title.append(group);
+          const excerpt = document.createElement("p");
           // Pagefind escapes the text itself and only adds <mark>
           excerpt.innerHTML = best?.excerpt ?? hit.excerpt;
           link.append(title, excerpt);

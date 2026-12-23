@@ -5,6 +5,8 @@ description: Upload, list, fetch and delete shares over HTTP with an API token o
 
 The full description is [`openapi.json`](https://github.com/Xeriioo/okran/blob/main/openapi.json). Your instance serves its own copy at `/openapi.json`, and an interactive browser at `/docs` if `features.docs` is on.
 
+This page covers the usual calls. The reference lists every one, with its parameters and answers, starting with [shares](/docs/api/shares).
+
 ## Authentication
 
 Create a key on your account page under API keys and send it as a bearer token:

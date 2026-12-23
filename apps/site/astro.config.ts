@@ -1,12 +1,32 @@
+import { satteri, satteriHeadingIdsPlugin } from "@astrojs/markdown-satteri";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
+import {
+  codeFrames,
+  exampleHost,
+  fenceDetails,
+  headingLinks,
+  serverCommands,
+  settingRows,
+} from "./src/lib/markdown";
+
 export default defineConfig({
   integrations: [react(), sitemap()],
   markdown: {
-    shikiConfig: { theme: "css-variables" },
+    processor: satteri({
+      mdastPlugins: [serverCommands],
+      hastPlugins: [
+        exampleHost,
+        settingRows,
+        satteriHeadingIdsPlugin(),
+        headingLinks,
+        codeFrames,
+      ],
+    }),
+    shikiConfig: { theme: "css-variables", transformers: [fenceDetails] },
   },
   prefetch: { defaultStrategy: "viewport", prefetchAll: true },
   site: "https://okran.app",

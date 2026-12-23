@@ -1,4 +1,5 @@
 @import "@okran/ui/globals.css";
+@import "./docs.css";
 
 @source "../../../../packages/ui/src/components/dots";
 
@@ -112,8 +113,8 @@
   ol,
   table,
   blockquote,
-  .code-frame,
-  > pre {
+  .code,
+  .tabs {
     margin-block: 1.1rem;
   }
 
@@ -175,42 +176,12 @@
     padding: 0.15em 0.4em;
   }
 
-  .code-frame {
-    position: relative;
-  }
-
-  pre {
+  img {
     border: 1px solid var(--raised-border);
-    border-radius: 0.875rem;
-    font-size: 0.8438rem;
-    line-height: 1.65;
-    overflow-x: auto;
-    padding: 1rem 1.25rem;
-  }
-
-  .copy {
-    background: var(--tile);
-    border-radius: 0.5rem;
-    color: var(--muted-foreground);
-    cursor: pointer;
-    font-size: 0.75rem;
-    opacity: 0;
-    padding: 0.3rem 0.6rem;
-    position: absolute;
-    right: 0.6rem;
-    top: 0.6rem;
-    transition: opacity 0.15s;
-  }
-
-  .code-frame:hover .copy,
-  .copy:focus-visible {
-    opacity: 1;
-  }
-
-  @media (hover: none) {
-    .copy {
-      opacity: 1;
-    }
+    border-radius: 1rem;
+    height: auto;
+    margin-block: 1.75rem;
+    width: 100%;
   }
 
   table {
@@ -236,6 +207,24 @@
 
   th:empty {
     padding: 0;
+  }
+
+  .anchor {
+    color: var(--muted-foreground);
+    font-weight: 400;
+    margin-left: 0.4em;
+    opacity: 0;
+    text-decoration: none;
+    transition: opacity 0.15s;
+  }
+
+  .anchor::before {
+    content: "#";
+  }
+
+  :is(h2, h3, h4):hover .anchor,
+  .anchor:focus-visible {
+    opacity: 1;
   }
 }
 

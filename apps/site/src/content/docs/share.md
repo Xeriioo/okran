@@ -9,6 +9,8 @@ You may need to sign in first: the operator decides whether anonymous uploads ar
 
 To share from a shell, see [terminal](/docs/terminal).
 
+![A share of photos, as its recipient sees it](../../assets/share.png)
+
 ## Files and folders
 
 Drop files on the page, paste them, or choose them. Choose a folder to send everything in it. Several files become one link with a list; the recipient takes one file or downloads all of them as a ZIP.

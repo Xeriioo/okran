@@ -1,0 +1,77 @@
+<div class="settings-filter" data-pagefind-ignore>
+  <input
+    aria-label="Filter the settings"
+    autocomplete="off"
+    id="filter"
+    class="placeholder:text-muted-foreground"
+    placeholder="Filter the settings"
+    spellcheck="false"
+    type="search"
+  />
+  <div aria-label="Write them as" role="radiogroup">
+    <label>
+      <input checked name="spelling" type="radio" value="name" />
+      Name
+    </label>
+    <label>
+      <input name="spelling" type="radio" value="variable" />
+      Variable
+    </label>
+  </div>
+</div>
+<p class="settings-none" hidden>
+  No setting matches.
+</p>
+
+<script>
+  const article = document.querySelector<HTMLElement>(".prose");
+  const filter = document.querySelector<HTMLInputElement>("#filter");
+  const none = document.querySelector<HTMLElement>(".settings-none");
+  const parts = [
+    ...(article?.querySelectorAll<HTMLElement>(
+      ":scope > .settings-filter ~ :not(.settings-none, script)"
+    ) ?? []),
+  ];
+
+  const apply = () => {
+    const words = (filter?.value ?? "").toLowerCase().split(/\s+/u);
+    const looking = words.some(Boolean);
+    let title: HTMLElement | null = null;
+    let any = false;
+    for (const part of parts) {
+      if (!looking) {
+        part.hidden = false;
+        for (const row of part.querySelectorAll("tr")) {
+          row.hidden = false;
+        }
+        continue;
+      }
+      part.hidden = true;
+      if (/^H[23]$/u.test(part.tagName)) {
+        title = part;
+      } else if (part.querySelector(".setting")) {
+        for (const row of part.querySelectorAll<HTMLElement>(".setting")) {
+          const text = row.textContent.toLowerCase();
+          row.hidden = !words.every((word) => text.includes(word));
+          if (!row.hidden) {
+            any = true;
+            part.hidden = false;
+            title?.removeAttribute("hidden");
+          }
+        }
+      }
+    }
+    none?.toggleAttribute("hidden", any || !looking);
+  };
+  filter?.addEventListener("input", apply);
+
+  for (const choice of document.querySelectorAll<HTMLInputElement>(
+    "[name=spelling]"
+  )) {
+    choice.addEventListener("change", () => {
+      if (article) {
+        article.dataset.spelling = choice.value;
+      }
+    });
+  }
+</script>

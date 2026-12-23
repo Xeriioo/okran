@@ -1,4 +1,6 @@
 ---
+import Command from "@/components/command.astro";
+import DotIcon from "@/components/dot-icon.astro";
 import Search from "@/components/search.astro";
 import Base from "@/layouts/base.astro";
 import { getMenu } from "@/lib/docs";
@@ -10,23 +12,46 @@ const menu = await getMenu();
   description="How to install, run and use Okran."
   title="Documentation · Okran"
 >
-  <div class="mx-auto max-w-7xl px-5 pt-32 pb-24 sm:px-8 lg:pt-40">
-    <h1 class="display text-5xl sm:text-7xl">Documentation</h1>
-    <div class="mt-8 max-w-md">
-      <Search />
+  <div class="mx-auto max-w-7xl px-5 pt-28 pb-24 sm:px-8 lg:pt-36">
+    <div class="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
+      <div>
+        <h1 class="display text-5xl sm:text-7xl">Documentation</h1>
+        <div class="mt-8 max-w-md">
+          <Search />
+        </div>
+      </div>
+      <div class="min-w-0">
+        <Command
+          code={
+            "docker run -d -p 12923:12923 \\\n  -v okran-data:/data ghcr.io/xeriioo/okran:latest"
+          }
+          label="Copy the command"
+        />
+        <p class="mt-3 text-muted-foreground text-sm">
+          Then open port 12923.{" "}
+          <a
+            class="text-foreground underline underline-offset-4"
+            href="/docs/install"
+          >
+            Install guide
+          </a>
+        </p>
+      </div>
     </div>
-    <div class="mt-16 grid gap-x-12 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+
+    <div class="docs-index mt-20 lg:mt-28">
       {menu.map((group) => (
         <section>
-          <h2 class="border-b pb-3">{group.name}</h2>
-          <ul class="mt-3">
-            {group.pages.map(({ href, title }) => (
+          <h2>
+            <DotIcon class="w-11" name={group.icon} />
+            {group.name}
+          </h2>
+          <ul data-brief={group.pages[0]?.description ? undefined : ""}>
+            {group.pages.map(({ description, href, title }) => (
               <li>
-                <a
-                  class="block py-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                  href={href}
-                >
-                  {title}
+                <a href={href}>
+                  <span>{title}</span>
+                  {description && <span>{description}</span>}
                 </a>
               </li>
             ))}
