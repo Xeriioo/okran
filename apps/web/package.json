@@ -32,7 +32,7 @@
     "@codemirror/lang-sql": "^6.10.0",
     "@codemirror/lang-yaml": "^6.1.4",
     "@hookform/resolvers": "^5.5.7",
-    "@inlang/paraglide-js": "^2.23.2",
+    "@inlang/paraglide-js": "^3.5.1",
     "@number-flow/react": "^0.6.2",
     "@shikijs/engine-javascript": "4.7.0",
     "@shikijs/langs": "4.7.0",
