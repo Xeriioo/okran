@@ -17,8 +17,7 @@
 
 use sea_orm::{
     ActiveValue::Set, ColumnTrait as _, ConnectionTrait, DatabaseConnection, EntityTrait as _,
-    PaginatorTrait as _, QueryFilter as _, QueryOrder as _, QuerySelect as _,
-    TransactionTrait as _, sea_query,
+    PaginatorTrait as _, QueryFilter as _, QueryOrder as _, QuerySelect as _, sea_query,
 };
 use tessera_core::{AccountState, DomainError, EmailAddress, RoleId, UserId, Username};
 use time::OffsetDateTime;
@@ -560,7 +559,7 @@ impl UserRepository {
         now: OffsetDateTime,
     ) -> Result<bool, UserRepositoryError> {
         let (name, email) = tessera_core::tombstone(id);
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         let result = UserEntity::update_many()
             .col_expr(user::Column::State, AccountState::Deleted.as_str().into())
             .col_expr(user::Column::Username, name.as_str().into())

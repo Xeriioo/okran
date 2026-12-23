@@ -15,7 +15,7 @@ pub mod entity;
 pub mod migration;
 pub mod repository;
 
-use sea_orm::{ConnectOptions, DatabaseConnection, DbBackend};
+use sea_orm::{ConnectOptions, DatabaseConnection, DbBackend, TransactionTrait as _};
 use sea_orm_migration::MigratorTrait as _;
 
 use crate::config::DatabaseConfig;
@@ -120,6 +120,32 @@ pub async fn connect(config: &DatabaseConfig) -> Result<DatabaseConnection, sea_
         Backend::Sqlite => connect_sqlite(config).await,
         Backend::Postgres | Backend::MySql => connect_networked(config).await,
     }
+}
+
+/// Opens a transaction that is going to write.
+///
+/// Every transaction in the repositories does, so none of them calls `begin`
+/// itself. SQLite's own default takes the write lock at the first write, and
+/// one that has read by then is refused at once with "database is locked" when
+/// somebody else wrote in between: `busy_timeout` does not apply, because
+/// waiting cannot make what was read current again. Two people adding files at
+/// the same moment were enough. Asked for up front, the lock is waited for.
+///
+/// Postgres and MySQL ignore the mode.
+///
+/// # Errors
+///
+/// Returns [`sea_orm::DbErr`] if the transaction cannot be opened, on SQLite
+/// also when the lock is still held after `database.acquire_timeout_secs`.
+pub async fn begin_write(
+    connection: &DatabaseConnection,
+) -> Result<sea_orm::DatabaseTransaction, sea_orm::DbErr> {
+    connection
+        .begin_with_options(sea_orm::TransactionOptions {
+            sqlite_transaction_mode: Some(sea_orm::SqliteTransactionMode::Immediate),
+            ..sea_orm::TransactionOptions::default()
+        })
+        .await
 }
 
 /// Postgres and MySQL: SeaORM's own pool is enough, because everything we want

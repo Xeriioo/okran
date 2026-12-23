@@ -15,6 +15,7 @@ use common::{
     sharing::{JPEG, WEBP, answer, answer_json, call, refused, register, text},
 };
 use serde_json::{Value, json};
+use tessera_server::state::ServiceStatus;
 
 const EMPTY: &str = "";
 
@@ -399,6 +400,31 @@ async fn a_large_file_reaches_an_album_only_while_it_is_open() {
     patched(&app, &code, &owner, &json!({ "contributions": false })).await;
     let late = send_chunk(&app, &opened, &[("x-upload-token", &token)], b"film").await;
     expect_status(late, StatusCode::NOT_FOUND).await;
+}
+
+/// What everyone at a party does at once. On a file and not in memory, which
+/// has a single connection and so never two writers.
+#[tokio::test]
+async fn files_added_at_the_same_moment_all_arrive() {
+    let directory = tempfile::tempdir().expect("a directory");
+    let url = format!(
+        "sqlite://{}?mode=rwc",
+        directory.path().join("tessera.db").display()
+    );
+    let app = TestApp::with_database(&url, ServiceStatus::Ready).await;
+    let owner = register(&app, "owner").await;
+    let code = share_of(&app, &owner).await;
+
+    let headers = [("cookie", owner.as_str())];
+    futures_util::future::join_all((0..24).map(|n| {
+        let (app, code, headers) = (&app, &code, &headers);
+        async move { add(app, code, &format!("filename={n}.txt"), headers, "more").await }
+    }))
+    .await;
+
+    let uri = format!("/api/v1/shares/{code}");
+    let share = answer(&app, Method::GET, &uri, &headers, EMPTY, StatusCode::OK).await;
+    assert_eq!(names(&share).len(), 25, "{share}");
 }
 
 #[tokio::test]

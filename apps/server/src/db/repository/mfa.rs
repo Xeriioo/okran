@@ -7,8 +7,7 @@
 
 use sea_orm::{
     ActiveModelTrait as _, ColumnTrait as _, Condition, DatabaseConnection, EntityTrait as _,
-    PaginatorTrait as _, QueryFilter as _, QuerySelect as _, Set, TransactionTrait as _,
-    sea_query::Expr,
+    PaginatorTrait as _, QueryFilter as _, QuerySelect as _, Set, sea_query::Expr,
 };
 use tessera_core::UserId;
 use time::OffsetDateTime;
@@ -143,7 +142,7 @@ impl MfaRepository {
         now: OffsetDateTime,
     ) -> Result<bool, MfaRepositoryError> {
         let sealed = self.sealer.seal(&secret.to_base32())?;
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         let existing = totp_authenticator::Entity::find_by_id(user.to_string())
             .one(&transaction)
             .await?;
@@ -187,7 +186,7 @@ impl MfaRepository {
         recovery_codes: &[String],
         now: OffsetDateTime,
     ) -> Result<bool, MfaRepositoryError> {
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         let result = totp_authenticator::Entity::update_many()
             .col_expr(
                 totp_authenticator::Column::ConfirmedAt,
@@ -247,7 +246,7 @@ impl MfaRepository {
         codes: &[String],
         now: OffsetDateTime,
     ) -> Result<(), MfaRepositoryError> {
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         Self::write_recovery_codes(&transaction, user, codes, now).await?;
         transaction.commit().await?;
         Ok(())
@@ -322,7 +321,7 @@ impl MfaRepository {
     ///
     /// Returns [`MfaRepositoryError`] if a delete fails.
     pub async fn remove(&self, user: UserId) -> Result<bool, MfaRepositoryError> {
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         let removed = totp_authenticator::Entity::delete_by_id(user.to_string())
             .exec(&transaction)
             .await?;

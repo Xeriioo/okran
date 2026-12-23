@@ -273,9 +273,7 @@ impl StorageBackendRepository {
         name: &str,
         now: OffsetDateTime,
     ) -> Result<bool, StorageBackendError> {
-        use sea_orm::TransactionTrait as _;
-
-        let transaction = self.connection.begin().await?;
+        let transaction = crate::db::begin_write(&self.connection).await?;
         StorageBackendEntity::update_many()
             .col_expr(storage_backend::Column::IsDefault, false.into())
             .exec(&transaction)
