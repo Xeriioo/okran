@@ -1058,6 +1058,10 @@ pub struct MailConfig {
     /// creates an account with a password the person who asked already chose,
     /// so a stolen link gains an account its thief cannot sign into.
     pub registration_ttl_hours: u64,
+
+    /// Whether an account is told by mail when files arrive through one of its
+    /// request links. Only at a confirmed address.
+    pub deposit_notices: bool,
 }
 
 /// How the connection to the mail relay is encrypted.
@@ -1117,6 +1121,7 @@ impl Default for MailConfig {
             public_url: String::new(),
             reset_ttl_minutes: 30,
             registration_ttl_hours: 24,
+            deposit_notices: true,
         }
     }
 }

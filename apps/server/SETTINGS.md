@@ -353,6 +353,7 @@ Tessera does not act as a mail server because home connections cannot deliver ma
 - `public_url: string`: the base for links in mail
 - `reset_ttl_minutes: u64`: how many minutes a password-reset link works. Default `30`, at most `1440` (24 hours)
 - `registration_ttl_hours: u64`: how long a sign-up confirmation link works. Default `24`, at most `168` (7 days). Email verification links use it too
+- `deposit_notices: bool`: whether an account gets a mail when files arrive through one of its request links. Default `true`. Only sent to a confirmed address, once per delivery and at most six times an hour per link
 
 `host`, `from` and `public_url` are set all together or not at all; a partial setup is refused.
 

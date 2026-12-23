@@ -452,6 +452,12 @@ pub struct Throttles {
     /// A separate counter, not a share of [`Throttles::source`]: typing a
     /// password must not use up the budget the same address signs in with.
     pub pwned: Throttle,
+
+    /// Mails about files received, keyed on the request link they came
+    /// through. Whoever has the link decides how often files arrive, so the
+    /// owner's inbox needs a limit of its own. Not a setting: past it the files
+    /// still arrive, only quietly.
+    pub notice: Throttle,
 }
 
 impl Default for Throttles {
@@ -500,6 +506,7 @@ impl Throttles {
             share: build(&config.share),
             speed: build(&config.speed),
             pwned: build(&config.pwned),
+            notice: Throttle::new(NOTICE_MAX_MAILS, NOTICE_WINDOW, keys),
         }
     }
 }
@@ -530,6 +537,12 @@ pub const RESET_MAX_REQUESTS: u32 = 3;
 /// How long that limit lasts. Longer than the link itself, so asking again
 /// after being refused means the earlier link has expired anyway.
 pub const RESET_WINDOW: Duration = Duration::from_hours(1);
+
+/// Mails about files received through one request link, in [`NOTICE_WINDOW`].
+pub const NOTICE_MAX_MAILS: u32 = 6;
+
+/// How long that limit lasts.
+pub const NOTICE_WINDOW: Duration = Duration::from_hours(1);
 
 /// Speed tests one source may run in an hour.
 ///

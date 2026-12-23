@@ -1,18 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconShieldLock, IconTicket } from "@tabler/icons-react";
 import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useLogin } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@tessera/ui/components/field";
-import { Input } from "@tessera/ui/components/input";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 import { AuthCard } from "@/components/auth-card";
+import { PanelButton } from "@/components/panel-button";
 import { useCapabilities } from "@/hooks/use-capabilities";
 import { useProviders } from "@/hooks/use-identity-providers";
 import { apiErrorMessage } from "@/lib/api-error";
@@ -20,25 +14,29 @@ import { loginSchema } from "@/lib/api/auth-schema";
 import type { LoginFormValues } from "@/lib/api/auth-schema";
 import { oidcErrorMessage } from "@/lib/api/identity-provider";
 import { safeRedirect } from "@/lib/safe-redirect";
-import { isPasskeySupported } from "@/lib/webauthn";
 import * as m from "@/paraglide/messages";
 
 import { MfaCodeStep } from "./mfa-code-step";
 import { PasskeySignInButton } from "./passkey-sign-in-button";
+import { PasswordForm } from "./password-form";
 import { ProviderButtons } from "./provider-buttons";
+import { signInWays } from "./sign-in-ways";
 
 /** Importing Route directly would create a cycle with index.tsx. */
 const routeApi = getRouteApi("/_site/login/");
 
-export function LoginForm({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function LoginForm() {
   const navigate = useNavigate();
   const search = routeApi.useSearch();
   const login = useLogin();
   const { data: capabilities } = useCapabilities();
-  const providers = useProviders();
+  // A failed query (including the 404 when accounts are off) draws no button:
+  // password sign-in is still there, and an error would make the page look broken.
+  const { data: providerList } = useProviders();
+  const { canRegister, foldsPassword, providers } = signInWays(
+    capabilities,
+    providerList
+  );
   const { control, handleSubmit } = useForm<LoginFormValues>({
     defaultValues: { identifier: "", password: "" },
     resolver: zodResolver(loginSchema),
@@ -46,11 +44,13 @@ export function LoginForm({
 
   // Set when the password was right and the account wants a code as well.
   const [ticket, setTicket] = useState<string | null>(null);
+  const [asksPassword, setAsksPassword] = useState(false);
+
+  const returnTo = safeRedirect(search.redirect, window.location.origin);
 
   const handleSignedIn = () => {
-    const target = safeRedirect(search.redirect, window.location.origin);
-    if (target) {
-      navigate({ href: target });
+    if (returnTo) {
+      navigate({ href: returnTo });
       return;
     }
     navigate({ to: "/" });
@@ -73,18 +73,21 @@ export function LoginForm({
     });
   });
 
-  const formError = login.error ? apiErrorMessage(login.error) : null;
-
-  // With registration closed, do not point at a dead end. If capabilities
-  // cannot be read it shows anyway: a missing link is harder to notice than an
-  // extra one.
-  const canRegister = capabilities?.registration !== "closed";
-  // Without any of these the card has nothing to put in its lower layer
-  const hasOtherWays =
-    canRegister ||
-    isPasskeySupported() ||
-    providers.isPending ||
-    providers.data?.some((provider) => provider.enabled) === true;
+  if (ticket) {
+    return (
+      <AuthCard
+        description={m.auth_mfa_description()}
+        icon={IconShieldLock}
+        title={m.auth_mfa_title()}
+      >
+        <MfaCodeStep
+          onRestart={handleRestart}
+          onSignedIn={handleSignedIn}
+          ticket={ticket}
+        />
+      </AuthCard>
+    );
+  }
 
   /*
    * When a provider sign-in fails the server sends the user back here with a
@@ -95,129 +98,69 @@ export function LoginForm({
     ? (oidcErrorMessage(search.oidc_error) ?? m.oidc_error_generic())
     : null;
 
+  const providersLead = providers.length > 0;
+  // What went wrong with a provider may well ask for the password instead
+  const showsPassword =
+    !foldsPassword || asksPassword || providerError !== null;
+  const passkey = <PasskeySignInButton onSignedIn={handleSignedIn} />;
+  const password = (
+    <PasswordForm
+      autoFocus={asksPassword}
+      control={control}
+      error={login.error ? apiErrorMessage(login.error) : null}
+      main={providers.length !== 1}
+      // Without mail this path cannot work: the server answers 404
+      offersReset={capabilities?.password_reset !== false}
+      onSubmit={onSubmit}
+      pending={login.isPending}
+    />
+  );
+
   return (
     <AuthCard
-      className={className}
-      {...props}
       description={
-        ticket ? m.auth_mfa_description() : m.auth_sign_in_description()
+        providerError && (
+          <span className="text-destructive" role="alert">
+            {providerError}
+          </span>
+        )
       }
-      stub={
-        !ticket &&
-        hasOtherWays && (
+      footer={
+        // With registration closed, do not point at a dead end
+        canRegister && (
           <>
-            <PasskeySignInButton onSignedIn={handleSignedIn} />
-            <ProviderButtons
-              invite={search.invite}
-              returnTo={
-                safeRedirect(search.redirect, window.location.origin) ??
-                undefined
-              }
-            />
-            {canRegister && (
-              <p className="text-center text-muted-foreground text-sm">
-                {m.auth_no_account()}{" "}
-                <Link
-                  className="text-foreground underline underline-offset-4"
-                  to="/register"
-                >
-                  {m.auth_sign_up_link()}
-                </Link>
-              </p>
-            )}
+            {m.auth_no_account()}{" "}
+            <Link to="/register">{m.auth_sign_up_link()}</Link>
           </>
         )
       }
-      title={ticket ? m.auth_mfa_title() : m.auth_welcome_back()}
+      icon={IconTicket}
+      title={m.auth_welcome_back()}
     >
-      {providerError ? (
-        <p
-          className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-destructive text-sm"
-          role="alert"
-        >
-          {providerError}
-        </p>
-      ) : null}
-      {ticket ? (
-        <MfaCodeStep
-          onRestart={handleRestart}
-          onSignedIn={handleSignedIn}
-          ticket={ticket}
-        />
+      {providersLead ? (
+        <>
+          <ProviderButtons
+            invite={search.invite}
+            providers={providers}
+            returnTo={returnTo ?? undefined}
+          />
+          {passkey}
+          {showsPassword ? (
+            <div className="mt-1.5 border-t pt-5">{password}</div>
+          ) : (
+            <PanelButton
+              className="h-10 text-muted-foreground text-sm"
+              label={m.auth_use_password()}
+              onClick={() => setAsksPassword(true)}
+              variant="ghost"
+            />
+          )}
+        </>
       ) : (
-        <form onSubmit={onSubmit}>
-          <FieldGroup>
-            <Controller
-              control={control}
-              name="identifier"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="identifier">
-                    {m.auth_username_or_email()}
-                  </FieldLabel>
-                  <Input
-                    {...field}
-                    aria-invalid={fieldState.invalid}
-                    id="identifier"
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="password"
-              render={({ field, fieldState }) => (
-                <Field className="relative" data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="password">
-                    {m.auth_password()}
-                  </FieldLabel>
-                  <Input
-                    {...field}
-                    aria-invalid={fieldState.invalid}
-                    id="password"
-                    type="password"
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                  {/*
-                    After the input in the DOM so Tab goes
-                    identifier -> password -> this link, but drawn
-                    on the label row. Without mail this path cannot
-                    work (the server answers 404), the same reason
-                    the registration link is hidden. If capabilities
-                    cannot be read it shows anyway: a missing link
-                    is harder to notice than an extra one.
-                  */}
-                  {capabilities?.password_reset === false ? null : (
-                    <Link
-                      className="absolute top-0 right-0 w-auto! text-sm underline-offset-4 hover:underline"
-                      to="/forgot-password"
-                    >
-                      {m.auth_forgot_password()}
-                    </Link>
-                  )}
-                </Field>
-              )}
-            />
-
-            <Field>
-              {formError && <FieldError>{formError}</FieldError>}
-
-              <Button
-                className="w-full"
-                disabled={login.isPending}
-                type="submit"
-              >
-                {login.isPending ? m.auth_signing_in() : m.auth_sign_in()}
-              </Button>
-            </Field>
-          </FieldGroup>
-        </form>
+        <>
+          {password}
+          {passkey}
+        </>
       )}
     </AuthCard>
   );

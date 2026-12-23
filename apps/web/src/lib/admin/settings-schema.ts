@@ -379,6 +379,8 @@ export const mailSettingsSchema = z
       .max(MAX_RESET_TTL_MINUTES, {
         error: () => m.settings_schema_reset_ttl_max(),
       }),
+    // mail.deposit_notices
+    depositNotices: z.boolean(),
     // mail.registration_ttl_hours
     registrationTtlHours: z
       .number()

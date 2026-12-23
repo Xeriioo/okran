@@ -11,6 +11,9 @@ const homeSearchSchema = z.object({
   // An empty string reads as "nothing shared"
   // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
   share: z.string().optional().catch(""),
+  /** Opens on the form for a request link, for the pages that lead to it. */
+  // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
+  tab: z.string().optional().catch(""),
 });
 
 export const Route = createFileRoute("/_site/")({
@@ -21,7 +24,7 @@ export const Route = createFileRoute("/_site/")({
 });
 
 function HomeComponent() {
-  const { share } = Route.useSearch();
+  const { share, tab } = Route.useSearch();
   const [shared, clearShared] = useSharedDraft(share);
 
   // min-w-0: this is an item of __root's grid, and the default min-width:auto
@@ -32,7 +35,11 @@ function HomeComponent() {
   // it from the top, scrollable, when it does not.
   return (
     <div className="relative z-0 flex min-h-svh w-full min-w-0 px-6 py-20">
-      <UploadPanel onSharedDone={clearShared} shared={shared} />
+      <UploadPanel
+        initialTab={tab === "request" ? "request" : "file"}
+        onSharedDone={clearShared}
+        shared={shared}
+      />
     </div>
   );
 }

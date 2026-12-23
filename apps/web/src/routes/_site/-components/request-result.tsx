@@ -59,10 +59,10 @@ export function RequestResult({
             className: "h-10 text-muted-foreground",
             variant: "ghost",
           })}
-          search={{ page: 1 }}
-          to="/shares"
+          search={{ page: 1, request: request.code }}
+          to="/received"
         >
-          {m.shares_page_title()}
+          {m.received_title()}
         </Link>
       </div>
     </Panel>

@@ -29,6 +29,7 @@ import { useEffect, useState } from "react";
 import { InstallAppButton } from "@/components/install-app-button";
 import { Logo } from "@/components/logo";
 import { useCapabilities } from "@/hooks/use-capabilities";
+import { useMyRequests } from "@/hooks/use-requests";
 import { LOCALE_LABELS, getLocale, setLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
 import { locales } from "@/paraglide/runtime.js";
@@ -41,6 +42,12 @@ export function Header() {
   // Hidden whenever this caller may not run one, whichever setting decides it.
   const { data: capabilities } = useCapabilities();
   const showSpeedTest = capabilities?.speed_test === true;
+
+  const requests = useMyRequests({ enabled: Boolean(session) });
+  const unopened = (requests.data?.data ?? []).reduce(
+    (sum, request) => sum + request.unopened_count,
+    0
+  );
 
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -133,7 +140,7 @@ export function Header() {
                 render={
                   <button
                     type="button"
-                    className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <Avatar size="default">
                       <AvatarImage src="" alt={session.username} />
@@ -141,6 +148,13 @@ export function Header() {
                         {getInitials(session.username)}
                       </AvatarFallback>
                     </Avatar>
+                    {unopened > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-primary ring-2 ring-background">
+                        <span className="sr-only">
+                          {m.received_new_count({ count: unopened })}
+                        </span>
+                      </span>
+                    )}
                   </button>
                 }
               />
@@ -159,6 +173,16 @@ export function Header() {
                   render={<Link search={{ page: 1 }} to="/shares" />}
                 >
                   {m.shares_page_title()}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  render={<Link search={{ page: 1 }} to="/received" />}
+                >
+                  {m.received_title()}
+                  {unopened > 0 && (
+                    <span className="ml-auto text-muted-foreground text-xs tabular-nums">
+                      {unopened}
+                    </span>
+                  )}
                 </DropdownMenuItem>
                 {showAdmin && (
                   <DropdownMenuItem render={<Link to="/admin" />}>

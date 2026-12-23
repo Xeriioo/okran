@@ -14,7 +14,7 @@ import * as m from "@/paraglide/messages";
 
 /**
  * "Sign in with a passkey". Hidden where the browser cannot do it: a button
- * that can only fail is worse than none, and the password form is right there.
+ * that can only fail is worse than none, and there are other ways in.
  */
 export function PasskeySignInButton({
   onSignedIn,
@@ -45,7 +45,7 @@ export function PasskeySignInButton({
   return (
     <>
       <Button
-        className="w-full"
+        className="h-10 w-full rounded-xl"
         disabled={prompt.isPending || signIn.isPending}
         onClick={handleClick}
         type="button"

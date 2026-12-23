@@ -27,11 +27,14 @@ export interface UploadFailure {
 export type UploadFlow = ReturnType<typeof useUploadFlow>;
 
 /** What is being shared, how, and where sending it stands. */
-export function useUploadFlow(shared?: SharedDraft | null) {
+export function useUploadFlow(
+  shared?: SharedDraft | null,
+  initialTab?: "file" | "request"
+) {
   const { cancel, progress, reset, result, start, status } = useSubmit();
   const capabilities = useCapabilities();
   const mustSignIn = useMustSignIn();
-  const { sharedKey, setTab, tab } = useSharedTab(shared);
+  const { sharedKey, setTab, tab } = useSharedTab(shared, initialTab);
   const [encryption, setEncryption] = useState<EncryptionState>(NO_ENCRYPTION);
   const [showEncryptionError, setShowEncryptionError] = useState(false);
   const [keepMetadata, setKeepMetadata] = useState(false);
@@ -134,8 +137,8 @@ export function useUploadFlow(shared?: SharedDraft | null) {
 }
 
 /** The open tab, which a share from the system sheet picks. */
-function useSharedTab(shared?: SharedDraft | null) {
-  const [tab, setTab] = useState("file");
+function useSharedTab(shared?: SharedDraft | null, initialTab = "file") {
+  const [tab, setTab] = useState(initialTab);
   // Remounts the tabs on each share, so the link and code prefill applies
   // even when the previous share went to the same tab.
   const [sharedKey, setSharedKey] = useState(0);

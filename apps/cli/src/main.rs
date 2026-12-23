@@ -24,7 +24,7 @@ use url::Url;
 #[derive(Debug, Parser)]
 #[command(
     name = "tess",
-    version,
+    version = tessera_cli::VERSION,
     about,
     after_help = "Run tess on its own, on a terminal, to pick files in a full-screen view."
 )]

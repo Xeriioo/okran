@@ -1,187 +1,132 @@
-<p align="center">
-  <img src="apps/web/public/favicon.svg" alt="" width="88" height="88" />
-</p>
+<h1 align="center">
+  <img src="apps/web/public/favicon.svg" alt="" width="72" height="72" /><br />
+  Tessera
+</h1>
 
-<h1 align="center">Tessera</h1>
-
-<p align="center">Self-hosted file and note sharing that cleans up after itself.</p>
-
-<p align="center">
-  English · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a>
-</p>
+<p align="center">Self-hosted file sharing from the browser or the terminal. Shares delete themselves.</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0" /></a>
+  <img src="docs/images/send.gif" alt="Sending a video from the home page and getting its link and QR code" width="420" />
 </p>
 
-<p align="center">
-  <a href="https://railway.com/deploy/tessera"><img src="https://railway.com/button.svg" alt="Deploy on Railway" /></a>
-  <a href="https://weeny.cloud/deploy/tessera"><img src="https://weeny.cloud/deploy-on-weeny-cloud.svg" alt="Deploy on Weeny Cloud" /></a>
-</p>
+Send files, a folder, a piece of code or a link, and get a short code and a URL. Whoever has it can open the share until it expires or runs out of downloads. Then it is deleted.
 
-https://github.com/user-attachments/assets/f1c95b78-8561-4184-9616-c57e3fa3bc5a
+Tessera is one server binary with the web interface inside. It keeps its data in SQLite, PostgreSQL or MySQL, and files on disk or in object storage.
 
-<p align="center">
-  <img src="docs/images/screenshot-upload.png" alt="The upload page" width="49%" />
-  <img src="docs/images/screenshot-share.png" alt="A shared snippet, as the recipient sees it" width="49%" />
-</p>
+This is a fork of [Limatura/tessera](https://github.com/Limatura/tessera) with its own interface, request links and terminal view.
 
-Upload a file, a folder, a snippet of code or a link, and get back a short code and a URL. Whoever has them can open it until it expires or has been downloaded as many times as you allowed. Then it is deleted.
+## Install
 
-No account is needed to send something, unless you turn that off. Tessera runs as one binary with the web app built in, keeps its data in SQLite, PostgreSQL or MySQL, and stores files on local disk or in object storage.
-
-## Who it is for
-
-**Just you, and people you trust.** Run it on a NAS or a home server, behind your VPN, to move files between your own devices or hand them to friends. The defaults suit this: anonymous uploads on, SQLite and local disk, nothing else to set up. See the [personal example](tessera.personal.env.example).
-
-**A public instance for strangers.** Anyone can upload, so every resource is spent by people you do not know. Cap the file size and the total storage, shorten the default lifetime, keep sign-up closed or invite-only, and point it at a malware scanner. See the [public example](tessera.public.env.example).
-
-**A team or an organization.** Turn anonymous uploads off and let people sign in through your company's OpenID Connect provider. Roles control who may upload, who may see everyone's shares and who may change settings, and each account can have its own quota. PostgreSQL and S3-compatible storage scale past one machine.
-
-## Features
-
-### Under the hood
-
-- **Big files can skip your server.** With S3 or Google Cloud Storage behind it, uploads go straight to the bucket and plain downloads are redirected there. A share with a password or a download limit always comes through the server, so those limits still hold.
-- **Limits that hold under load.** A retrieval is counted in one conditional database update, so two people racing for a one-time share cannot both get it. Expiry is checked on every request, and code lookups are rate-limited.
-- **Streams instead of buffering.** Memory use stays flat however large the file.
-- **Storage you can mix.** Local disk, S3-compatible stores, Azure Blob, Google Cloud Storage and WebDAV, several at once, added or retired from the admin panel without a restart. One large file can even be split across buckets (off by default).
-- **SQLite, PostgreSQL or MySQL**, each with its own hand-written migrations.
-- **An API to build on.** The OpenAPI contract is generated from the server code, checked in CI and fuzz-tested. The CLI and API tokens use the same endpoints as the web app.
-- **Quotas and limits** per role, per account and for anonymous uploads together, plus resumable uploads and optional malware scanning.
-
-### For the people using it
-
-- **Expiry and download limits.** Each share has a lifetime and, optionally, a maximum number of retrievals.
-- **Passwords**, required before anything is shown or downloaded.
-- **Previews.** Code is syntax-highlighted, and images, SVGs and Mermaid diagrams show in the page. Links pasted into chat apps get a preview card.
-- **Folders and many files**, downloaded together as one archive.
-- **Accounts when you want them.** Open, invite-only or closed sign-up; passwords, GitHub, Discord or any OpenID Connect provider.
-- **Interface in English, Traditional Chinese and Japanese.**
-
-## Admin panel
-
-<p align="center">
-  <img src="docs/images/screenshot-admin.png" alt="The admin dashboard" width="80%" />
-</p>
-
-Everything an operator needs is at `/admin`, and nearly every setting takes effect on the next request, without a restart:
-
-- **Dashboard:** storage used and where it lives, traffic, trends, and warnings about risky settings.
-- **Users:** suspend or delete accounts, change roles, set per-account quotas, and end everything one account uploaded.
-- **Shares:** every share on the instance, including anonymous ones, with who uploaded it.
-- **Invite codes, roles and permissions.**
-- **Settings:** sign-in providers, upload limits, expiry defaults, storage backends, email, scanning, link previews and branding.
-
-Without a browser, the same settings are available from the command line: `tessera-server settings list`, `settings set <key> <value>`.
-
-## Quick start
-
-With Docker:
-
-```bash
+```sh
 docker run -d --name tessera --restart unless-stopped \
-  -p 12923:12923 -v tessera-data:/data ghcr.io/limatura/tessera
+  -p 12923:12923 -v tessera-data:/data ghcr.io/xeriioo/tessera:latest
 ```
 
-Then open <http://localhost:12923>. On first start the server creates an administrator account and prints its password in the log, once:
+Open <http://localhost:12923>. The first start creates an administrator and prints the password once:
 
-```bash
+```sh
 docker logs tessera | grep password
 ```
 
-From a clone of this repository, `docker compose up -d` does the same, with the settings kept in `docker-compose.yml`.
+Anonymous uploads are on and there is no storage limit. Before the server is reachable from the internet, set a limit or turn them off; the [public example](tessera.public.env.example) lists what to change.
 
-Before you put it on the internet, read the [public deployment example](tessera.public.env.example). Anonymous uploads are on by default, and without a storage limit anyone who can reach the server can fill its disk.
+Every version is on the [releases page](https://github.com/Xeriioo/tessera/releases) with its notes, `tess`, and the server for running without Docker.
 
-### From source
+## Sharing
 
-You need Rust and pnpm.
+<p align="center">
+  <img src="docs/images/screenshot-share.png" alt="Five photos shared together, shown as a gallery" width="80%" />
+</p>
 
-```bash
+- Photos and videos open as a gallery, PDFs page by page, code with its syntax highlighted.
+- A share can have a lifetime, a number of downloads, a password, a title and a message.
+- End-to-end encryption happens in the browser. The key is the part of the link after `#`, which the server never receives.
+- Large uploads resume after a lost connection. Several files download as one archive.
+
+## Asking for files
+
+<p align="center">
+  <img src="docs/images/screenshot-received.png" alt="The received files page, with request links on the left and deliveries on the right" width="80%" />
+</p>
+
+A request link lets someone send you files without an account. What arrives is listed under that link, with who sent it and what you have not opened yet, and only you can see it. With email set up, you get a message once a delivery is complete.
+
+## In the terminal
+
+<p align="center">
+  <img src="docs/images/tess.gif" alt="Picking files in tess, sending them, and getting a link and a QR code" width="80%" />
+</p>
+
+`tess` sends and fetches shares from Linux and Windows.
+
+```sh
+curl -fsSL https://github.com/Xeriioo/tessera/releases/latest/download/install.sh | sh
+tess login https://share.example.com
+```
+
+On Arch Linux, install the package from the [latest release](https://github.com/Xeriioo/tessera/releases/latest) with `pacman -U`. For Windows, download the zip there.
+
+```sh
+tess                   # pick files in a full-screen view
+tess send report.pdf --expires 7d
+tess send photos/ --encrypt
+echo "hello" | tess send -
+tess get P8D72PSF
+tess ls
+tess rm P8D72PSF
+```
+
+In the full-screen view, Space marks files or folders, Ctrl-S reviews the selection and Enter sends it. F1 lists every key and F3 opens the settings, where the animations can be turned off.
+
+Without `tess`, `curl` works too and prints the link:
+
+```sh
+curl -T report.pdf https://share.example.com/
+curl -T report.pdf -H 'X-Share-Expires: 1d' -H 'X-Share-Max-Downloads: 3' https://share.example.com/
+```
+
+## Administration
+
+<p align="center">
+  <img src="docs/images/screenshot-admin.png" alt="The administration dashboard" width="80%" />
+</p>
+
+`/admin` covers users, roles and quotas, every share on the instance, sign-in with GitHub, Discord or any OpenID Connect provider, storage, email, webhooks, malware scanning and branding. Most settings apply without a restart, and `tessera-server settings` changes the same ones from the command line.
+
+| Storage |  |
+| --- | --- |
+| Local disk | The default |
+| S3-compatible | Tested with MinIO, Garage, RustFS, SeaweedFS, VersityGW and s3proxy |
+| Azure Blob Storage | Tested with Azurite |
+| Google Cloud Storage | Not covered by tests yet |
+| WebDAV | Small files only, 64 KiB by default |
+
+## Configuration
+
+What the server needs before it starts comes from environment variables. The rest is in the admin panel.
+
+```sh
+TESSERA_SERVER__PORT=9000
+TESSERA_SERVER__DATA_DIR=/var/lib/tessera
+TESSERA_DATABASE__URL=postgres://tessera:secret@localhost/tessera
+```
+
+Start from the [personal](tessera.personal.env.example) or the [public](tessera.public.env.example) example. [SETTINGS.md](apps/server/SETTINGS.md) describes every setting, and there is a [systemd unit](contrib/tessera.service).
+
+## Development
+
+You need Rust, Node.js and pnpm.
+
+```sh
 pnpm install
 pnpm --filter web build
 pnpm server:dev
 ```
 
-## Configuration
+The [documentation](docs/README.md) explains how the parts work, and [openapi.json](openapi.json) is the API contract. See [CONTRIBUTING.md](CONTRIBUTING.md) to help, and [SECURITY.md](SECURITY.md) to report a security problem.
 
-Most settings live in the admin panel. The few that must be known before the server starts, such as the port, the database URL and the data directory, are environment variables:
-
-```bash
-TESSERA_SERVER__PORT=9000
-TESSERA_DATABASE__URL=postgres://tessera:secret@localhost/tessera
-TESSERA_SERVER__DATA_DIR=/var/lib/tessera
-```
-
-Two commented starting points: [a personal instance](tessera.personal.env.example) and [a public one](tessera.public.env.example). For systemd there is a [unit file](contrib/tessera.service).
-
-### Storage
-
-Files go to a local directory unless you add another backend in the admin panel.
-
-| Backend | Notes |
-| --- | --- |
-| Local disk | The default |
-| S3-compatible | Tested against MinIO, Garage, RustFS, SeaweedFS, VersityGW and s3proxy. AWS S3, Cloudflare R2 and Backblaze B2 are checked when credentials are available. |
-| Azure Blob Storage | Tested against Azurite |
-| Google Cloud Storage | Built in, not yet covered by tests |
-| WebDAV | Small files only, up to `share.inline_threshold_bytes` (64 KiB by default) |
-
-## Command-line client
-
-Install `tess` for Linux or macOS. Windows builds are on the [releases page](https://github.com/Limatura/tessera/releases), and `cargo install --path apps/cli` builds it from source.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Limatura/tessera/main/scripts/install.sh | sh
-```
-
-Until there is a stable release, add `-s -- --version <version>` with the release you want.
-
-```bash
-tess login https://share.example.com
-tess send report.pdf --expires 24
-tess get https://share.example.com/s/P8D72PSF
-echo "hello" | tess send -
-tess ls
-tess rm P8D72PSF
-tess
-```
-
-`tess` opens a full-screen file browser. With the default keys, press Space to mark files or folders, Ctrl-S to review the selection and Enter to send it. Tab switches between Files and Shares.
-
-While something is sent, its icon breaks up into the percentage and gathers into a tick, then the link and its QR code appear. The background comes to rest when nobody touches the keys, stays still over SSH, and `motion = false` under `[ui]` (or Settings, F3) turns all of it off.
-
-<p align="center">
-  <img src="docs/images/tess.gif" alt="Marking a folder and a file in tess, sending them, and getting the link and a QR code" width="80%" />
-</p>
-
-`--encrypt` seals the content before it leaves your machine; the key is the part of the link after `#`, which the server never sees.
-
-No CLI at hand? `curl` will do, and prints the link:
-
-```bash
-curl -T report.pdf https://share.example.com/
-echo "hello" | curl -T - https://share.example.com/
-```
-
-Options go in headers: `-H 'X-Share-Expires: 1d'`, `-H 'X-Share-Max-Downloads: 3'`, `-H 'X-Share-Password: …'`.
-
-## Documentation
-
-- [User and operator guide](https://github.com/Limatura/tessera-docs)
-- [Server internals](apps/server/README.md), and the design notes in [docs/](docs/README.md)
-- [API contract](openapi.json), generated from the server code
-
-## Privacy and content guidelines
-
-- [Privacy policy](PRIVACY.md)
-- [Content guidelines and reporting](CONTENT_POLICY.md)
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go through [SECURITY.md](SECURITY.md), not the issue tracker.
+A release is a tag: `git tag -m v1.0.1.7 v1.0.1.7 && git push origin v1.0.1.7` builds and publishes the image, `tess`, the packages and the notes.
 
 ## License
 
-[AGPL-3.0](LICENSE). If you run a modified Tessera for other people, you must offer them its source.
+[AGPL-3.0](LICENSE). If you run a modified Tessera for other people, you must offer them its source. See also the [privacy policy](PRIVACY.md) and the [content guidelines](CONTENT_POLICY.md).

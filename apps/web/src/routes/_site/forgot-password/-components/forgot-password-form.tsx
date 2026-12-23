@@ -1,11 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconMail, IconMailForward } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import type { PasswordResetRequestError } from "@tessera/auth/hooks";
 import { useRequestPasswordReset } from "@tessera/auth/hooks";
-import { Button } from "@tessera/ui/components/button";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -14,6 +13,7 @@ import { Input } from "@tessera/ui/components/input";
 import { Controller, useForm } from "react-hook-form";
 
 import { AuthCard } from "@/components/auth-card";
+import { PanelButton } from "@/components/panel-button";
 import { useCapabilities } from "@/hooks/use-capabilities";
 import { apiErrorMessage } from "@/lib/api-error";
 import type { ForgotPasswordFormValues } from "@/lib/api/auth-schema";
@@ -44,10 +44,7 @@ function errorDescription(error: PasswordResetRequestError): string {
   }
 }
 
-export function ForgotPasswordForm({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function ForgotPasswordForm() {
   const { data: capabilities } = useCapabilities();
   const requestReset = useRequestPasswordReset();
   const { control, handleSubmit } = useForm<ForgotPasswordFormValues>({
@@ -65,14 +62,18 @@ export function ForgotPasswordForm({
 
   return (
     <AuthCard
-      className={className}
-      {...props}
       description={
         requestReset.isSuccess
           ? m.auth_reset_link_sent_description()
           : m.auth_forgot_password_description()
       }
-      title={m.auth_forgot_password_title()}
+      footer={<Link to="/login">{m.auth_back_to_login()}</Link>}
+      icon={requestReset.isSuccess ? IconMailForward : IconMail}
+      title={
+        requestReset.isSuccess
+          ? m.auth_reset_link_sent_title()
+          : m.auth_forgot_password_title()
+      }
     >
       {requestReset.isSuccess ? null : (
         <form onSubmit={onSubmit}>
@@ -99,27 +100,18 @@ export function ForgotPasswordForm({
             <Field>
               {formError && <FieldError>{formError}</FieldError>}
 
-              <Button
-                className="w-full"
+              <PanelButton
                 disabled={
                   requestReset.isPending ||
                   capabilities?.password_reset === false
                 }
+                label={
+                  requestReset.isPending
+                    ? m.auth_sending_reset_link()
+                    : m.auth_send_reset_link()
+                }
                 type="submit"
-              >
-                {requestReset.isPending
-                  ? m.auth_sending_reset_link()
-                  : m.auth_send_reset_link()}
-              </Button>
-
-              <FieldDescription className="text-center">
-                <Link
-                  className="underline-offset-4 hover:underline"
-                  to="/login"
-                >
-                  {m.auth_back_to_login()}
-                </Link>
-              </FieldDescription>
+              />
             </Field>
           </FieldGroup>
         </form>

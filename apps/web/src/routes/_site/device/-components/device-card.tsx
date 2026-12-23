@@ -1,12 +1,12 @@
+import { IconBan, IconCheck, IconTerminal2 } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@tessera/ui/components/button";
 import { InputOTP } from "@tessera/ui/components/input-otp";
 import { REGEXP_ONLY_CHARS } from "input-otp";
-import { ShieldAlert } from "lucide-react";
 import { useState } from "react";
 
 import { AuthCard } from "@/components/auth-card";
 import { CodeSlots } from "@/components/code-slots";
+import { PanelButton } from "@/components/panel-button";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import {
   useAnswerDeviceAuthorization,
@@ -51,6 +51,7 @@ function EnterCode() {
   return (
     <AuthCard
       description={m.device_enter_description()}
+      icon={IconTerminal2}
       title={m.device_title()}
     >
       <InputOTP
@@ -84,11 +85,14 @@ function Confirm({ code }: { code: string }) {
     return answer.data ? (
       <AuthCard
         description={m.device_approved_description()}
+        icon={IconCheck}
         title={m.device_approved_title()}
+        tone="success"
       />
     ) : (
       <AuthCard
         description={m.device_denied_description()}
+        icon={IconBan}
         title={m.device_denied_title()}
       />
     );
@@ -96,10 +100,16 @@ function Confirm({ code }: { code: string }) {
 
   if (request.isError) {
     return (
-      <AuthCard description={m.device_not_found()} title={m.device_title()}>
-        <Button className="w-full" onClick={enterAnother} variant="outline">
-          {m.device_try_another()}
-        </Button>
+      <AuthCard
+        description={m.device_not_found()}
+        icon={IconTerminal2}
+        title={m.device_title()}
+      >
+        <PanelButton
+          label={m.device_try_another()}
+          onClick={enterAnother}
+          variant="secondary"
+        />
       </AuthCard>
     );
   }
@@ -111,48 +121,42 @@ function Confirm({ code }: { code: string }) {
     <AuthCard
       aria-busy={request.isPending}
       description={m.device_confirm_description()}
+      icon={IconTerminal2}
       title={m.device_confirm_title()}
     >
-      <div className="flex flex-col gap-5">
-        <p className="rounded-md border bg-muted/40 py-4 text-center font-mono text-2xl tracking-widest">
-          {display}
+      <p className="pt-1 text-center font-medium font-mono text-3xl leading-tight tracking-wide">
+        {display}
+      </p>
+      <div className="text-center text-sm">
+        <p className="truncate">{pending?.client_name ?? "…"}</p>
+        <p className="text-muted-foreground tabular-nums">
+          {pending
+            ? `${pending.requested_from} · ${formatDate(pending.created_at)}`
+            : "…"}
         </p>
-        <div>
-          <p className="truncate font-medium">{pending?.client_name ?? "…"}</p>
-          <p className="mt-0.5 text-muted-foreground text-sm tabular-nums">
-            {pending
-              ? `${pending.requested_from} · ${formatDate(pending.created_at)}`
-              : "…"}
-          </p>
-        </div>
-        <p className="flex items-start gap-2 text-muted-foreground text-sm">
-          <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {m.device_warning()}
+      </div>
+      <p className="mt-1.5 text-balance border-t pt-5 text-center text-muted-foreground text-sm">
+        {m.device_warning()}
+      </p>
+      {answer.isError ? (
+        <p className="text-destructive text-sm" role="alert">
+          {apiErrorMessage(answer.error, m.common_try_again())}
         </p>
-        {answer.isError ? (
-          <p className="text-destructive text-sm" role="alert">
-            {apiErrorMessage(answer.error, m.common_try_again())}
-          </p>
-        ) : null}
-        <div className="flex gap-2">
-          <Button
-            className="flex-1"
-            disabled={!pending || answer.isPending}
-            onClick={() => answer.mutate({ approve: false, code })}
-            size="lg"
-            variant="outline"
-          >
-            {m.device_deny()}
-          </Button>
-          <Button
-            className="flex-1"
-            disabled={!pending || answer.isPending}
-            onClick={() => answer.mutate({ approve: true, code })}
-            size="lg"
-          >
-            {m.device_approve()}
-          </Button>
-        </div>
+      ) : null}
+      <div className="flex gap-2">
+        <PanelButton
+          className="w-auto flex-1"
+          disabled={!pending || answer.isPending}
+          label={m.device_deny()}
+          onClick={() => answer.mutate({ approve: false, code })}
+          variant="outline"
+        />
+        <PanelButton
+          className="w-auto flex-1"
+          disabled={!pending || answer.isPending}
+          label={m.device_approve()}
+          onClick={() => answer.mutate({ approve: true, code })}
+        />
       </div>
     </AuthCard>
   );
