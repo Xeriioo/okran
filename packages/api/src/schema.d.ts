@@ -2104,7 +2104,8 @@ export interface paths {
          *
          *     # Errors
          *
-         *     `401` when nothing was signed in.
+         *     `401` when nothing was signed in, `404` when `request` is not the code of
+         *     one of the caller's request links.
          */
         get: operations["list_shares"];
         put?: never;
@@ -4783,6 +4784,11 @@ export interface components {
              * @example Photos from Saturday
              */
             title: string;
+            /**
+             * Format: int64
+             * @description How many of those have not been opened yet, expired ones aside.
+             */
+            unopened_count: number;
         };
         /** @description Body of `POST /admin/roles` and `PUT /admin/roles/{id}`. */
         RoleRequest: {
@@ -10457,6 +10463,13 @@ export interface operations {
                 limit?: number;
                 /** @description How many to skip. */
                 offset?: number;
+                /**
+                 * @description `true` for what came through the caller's request links only, `false`
+                 *     for everything else. Both when omitted.
+                 */
+                received?: boolean;
+                /** @description Only what came through the request link with this code. */
+                request?: string;
             };
             header?: never;
             path?: never;
@@ -10473,7 +10486,7 @@ export interface operations {
                     "application/json": components["schemas"]["SharePage"];
                 };
             };
-            /** @description `limit` or `offset` is not a number */
+            /** @description A parameter is not what it should be */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10493,6 +10506,15 @@ export interface operations {
             };
             /** @description The credential does not carry `shares:read` */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No request of yours has the code in `request` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

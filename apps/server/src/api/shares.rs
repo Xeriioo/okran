@@ -59,8 +59,8 @@ use crate::{
         preview::{Stored, Subject},
         quota::Scope,
         share::{
-            Change, Content, Encryption, NewContent, NewFile, Share, ShareChanges, ShareEvent,
-            ShareKind, StorageLocation, Updated,
+            Change, Content, Encryption, Listed, NewContent, NewFile, Share, ShareChanges,
+            ShareEvent, ShareKind, StorageLocation, Updated,
         },
         upload::{DepositSession, Upload},
         user::User,
@@ -958,6 +958,29 @@ pub struct SharePageParams {
     pub offset: Option<u64>,
 }
 
+/// Which of the caller's shares to list, and which page of them.
+///
+/// The page is written out again, not flattened in: `serde` cannot refuse
+/// unknown fields through a flattened struct.
+#[derive(Debug, Default, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+#[serde(deny_unknown_fields)]
+pub struct ListSharesParams {
+    /// How many to return. Capped, and defaulted when omitted.
+    #[serde(default)]
+    pub limit: Option<u64>,
+    /// How many to skip.
+    #[serde(default)]
+    pub offset: Option<u64>,
+    /// `true` for what came through the caller's request links only, `false`
+    /// for everything else. Both when omitted.
+    #[serde(default)]
+    pub received: Option<bool>,
+    /// Only what came through the request link with this code.
+    #[serde(default)]
+    pub request: Option<String>,
+}
+
 /// The most shares one request will return.
 const MAX_SHARE_PAGE: u64 = 200;
 /// How many it returns when the caller does not say.
@@ -1045,32 +1068,43 @@ pub struct SharePage {
 ///
 /// # Errors
 ///
-/// `401` when nothing was signed in.
+/// `401` when nothing was signed in, `404` when `request` is not the code of
+/// one of the caller's request links.
 #[utoipa::path(
     get,
     path = "/shares",
     operation_id = "list_shares",
     tag = SHARES_TAG,
-    params(SharePageParams),
+    params(ListSharesParams),
     responses(
         (status = 200, description = "A page of the caller's shares", body = SharePage),
-        (status = 400, description = "`limit` or `offset` is not a number", body = crate::error::ErrorBody),
+        (status = 400, description = "A parameter is not what it should be", body = crate::error::ErrorBody),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
         (status = 403, description = "The credential does not carry `shares:read`", body = crate::error::ErrorBody),
+        (status = 404, description = "No request of yours has the code in `request`", body = crate::error::ErrorBody),
     ),
     security(("session" = []), ("bearer" = [])),
 )]
 pub async fn list(
     State(state): State<AppState>,
     current: CurrentUser,
-    ApiQuery(params): ApiQuery<SharePageParams>,
+    ApiQuery(params): ApiQuery<ListSharesParams>,
 ) -> Result<Json<SharePage>> {
     current.require(Permission::SharesRead)?;
 
-    let (limit, offset) = page_bounds(&params)?;
+    let (limit, offset) = page_bounds(&SharePageParams {
+        limit: params.limit,
+        offset: params.offset,
+    })?;
+    let listed = match (params.request.as_deref(), params.received) {
+        (Some(code), _) => Listed::Through(requests::own(&state, &current, code).await?.id),
+        (None, Some(true)) => Listed::Received,
+        (None, Some(false)) => Listed::Made,
+        (None, None) => Listed::All,
+    };
     let shares = state
         .shares
-        .list_for_user(current.user.id, limit, offset)
+        .list_for_user(current.user.id, listed, limit, offset)
         .await?;
     // One query for the page, not one per share. See `contents_for`.
     let contents = state.shares.contents_for(&shares).await?;
@@ -1085,7 +1119,7 @@ pub async fn list(
             })
             .collect(),
         meta: PageMeta {
-            total: state.shares.count_for_user(current.user.id).await?,
+            total: state.shares.count_for_user(current.user.id, listed).await?,
             limit,
             offset,
         },
