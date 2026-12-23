@@ -369,6 +369,8 @@ rpassword = "7.5.4"
 # would lock on every read of every setting on the request path, for a value
 # that changes once a month.
 arc-swap = "1.9.1"
+mimalloc = "3.7.3"
+brotli-decompressor = "6.4.2"
 
 [dev-dependencies]
 criterion = { version = "0.8", features = ["async_tokio"] }

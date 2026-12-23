@@ -1,19 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { useSharedDraft } from "@/hooks/use-shared-draft";
 import { requireUploadAccess } from "@/lib/route-guard";
+import { orElse } from "@/lib/search-schema";
 
 import { UploadPanel } from "./-components/upload-panel";
 
 const homeSearchSchema = z.object({
   /** Set by `public/sw.js` after the system share sheet posted to the app. */
   // An empty string reads as "nothing shared"
-  // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
-  share: z.string().optional().catch(""),
+  share: orElse(z.optional(z.string()), ""),
   /** Opens on the form for a request link, for the pages that lead to it. */
-  // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
-  tab: z.string().optional().catch(""),
+  tab: orElse(z.optional(z.string()), ""),
 });
 
 export const Route = createFileRoute("/_site/")({

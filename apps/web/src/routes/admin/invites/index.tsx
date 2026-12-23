@@ -5,7 +5,7 @@ import { useSession } from "@tessera/auth/hooks";
 import { Button } from "@tessera/ui/components/button";
 import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { ACTION, ROW_BUTTON } from "@/components/admin/controls";
 import { IconTile } from "@/components/admin/icon-tile";
@@ -16,6 +16,7 @@ import { useInvites } from "@/hooks/admin/use-invites";
 import { useDateTimeFormatter } from "@/hooks/use-date-time-formatter";
 import { hasPermission, PERMISSIONS } from "@/lib/admin/permissions";
 import { requirePermission } from "@/lib/admin/route-guard";
+import { orElse } from "@/lib/search-schema";
 import * as m from "@/paraglide/messages";
 
 import { CreateInviteDialog } from "./-components/create-invite-dialog";
@@ -25,8 +26,7 @@ type Invite = components["schemas"]["InviteResponse"];
 
 /** `?create` opens the create dialog on arrival, for the command menu's "Create invite". */
 const invitesSearchSchema = z.object({
-  // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
-  create: z.boolean().optional().catch(false),
+  create: orElse(z.optional(z.boolean()), false),
 });
 
 export const Route = createFileRoute("/admin/invites/")({

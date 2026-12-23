@@ -180,18 +180,17 @@ jobs:
 
       - name: Build
         run: |
-          packages=(-p tessera-cli)
+          cargo build --release --locked --target "$TARGET" -p tessera-cli
           if [ "$SERVER" = true ]; then
-            packages+=(-p tessera-server --bin tess --bin tessera-server)
+            cargo build --profile server --locked --target "$TARGET" -p tessera-server --bin tessera-server
           fi
-          cargo build --release --locked --target "$TARGET" "${packages[@]}"
 
       - name: Package
         run: |
           mkdir -p dist
-          bin="target/$TARGET/release"
           pack() {
             name=$1
+            bin="target/$TARGET/$2"
             stage=$(mktemp -d)
             cp LICENSE README.md "$stage/"
             if [ "$RUNNER_OS" = Windows ]; then
@@ -202,9 +201,9 @@ jobs:
               tar -czf "dist/$name-$PLATFORM.tar.gz" -C "$stage" "$name" LICENSE README.md
             fi
           }
-          pack tess
+          pack tess release
           if [ "$SERVER" = true ]; then
-            pack tessera-server
+            pack tessera-server server
           fi
           ls -l dist
 
@@ -212,7 +211,7 @@ jobs:
         run: |
           "target/$TARGET/release/tess" --version
           if [ "$SERVER" = true ]; then
-            "target/$TARGET/release/tessera-server" --help > /dev/null
+            "target/$TARGET/server/tessera-server" --help > /dev/null
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

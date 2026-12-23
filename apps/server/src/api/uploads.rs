@@ -67,6 +67,8 @@
     reason = "emitted by utoipa's params(..), not written here"
 )]
 
+use std::time::Duration;
+
 use axum::{
     body::Body,
     extract::State,
@@ -77,6 +79,7 @@ use object_store::ObjectStoreExt as _;
 use serde::{Deserialize, Serialize};
 use tessera_core::{Permission, ShareId, UploadId};
 use time::OffsetDateTime;
+use tokio::time::Instant;
 use utoipa::{IntoParams, ToSchema};
 
 use crate::{
@@ -111,6 +114,11 @@ const UPLOAD_LENGTH: &str = "upload-length";
 const UPLOAD_TOKEN: &str = "x-upload-token";
 /// The only body type a `PATCH` may carry, per the specification.
 const OFFSET_CONTENT_TYPE: &str = "application/offset+octet-stream";
+/// How much of an upload to a local disk is gathered before it is written.
+const LOCAL_BLOCK: usize = 1024 * 1024;
+/// The longest a byte waits for the rest of its block. Whatever a slow line has
+/// sent is recorded this often, and is not sent again after an interruption.
+const LOCAL_WAIT: Duration = Duration::from_millis(250);
 /// The longest a URL for writing one part directly stays valid.
 ///
 /// Long enough for one part on a slow uplink, and never longer than the session:
@@ -689,13 +697,48 @@ pub async fn append(
     let stall = state.config().server.upload_stall();
     let sink = sink_for(&state, &upload)?;
 
+    // What a write waits for. A store wants whole parts, and a file on disk
+    // takes any length but costs a database write each time.
+    let block = if sink.buffers() { part_size } else { LOCAL_BLOCK };
+
     let mut pending: Vec<u8> = Vec::new();
-    let mut offset = upload.offset_bytes;
+    // When the oldest byte in `pending` arrived.
+    let mut waiting_since: Option<Instant> = None;
     let mut taken = state.uploads.parts_of(upload.id).await?.len();
+    let mut offset = upload.offset_bytes;
     let mut body = body;
     let mut throttle = crate::bandwidth::Throttle::new(&state, crate::bandwidth::Direction::Upload);
 
-    while let Some(chunk) = shares::next_chunk(&mut body, stall).await? {
+    loop {
+        let next = shares::next_chunk(&mut body, stall);
+        let arrived = match waiting_since.filter(|_| !sink.buffers()) {
+            None => next.await,
+            Some(since) => match tokio::time::timeout_at(since + LOCAL_WAIT, next).await {
+                Ok(arrived) => arrived,
+                // A slow line: what it has sent so far is written now, so an
+                // interruption does not send it all again.
+                Err(_) => {
+                    record(&state, &sink, &upload, &mut offset, &mut taken, take(&mut pending))
+                        .await?;
+                    waiting_since = None;
+                    continue;
+                }
+            },
+        };
+        let chunk = match arrived {
+            Ok(Some(chunk)) => chunk,
+            // The end of the body, or of the connection: either way the client
+            // is told these bytes arrived. A store's leftovers are too short to
+            // be a part, and the client sends them again.
+            ended => {
+                if !sink.buffers() {
+                    record(&state, &sink, &upload, &mut offset, &mut taken, take(&mut pending))
+                        .await?;
+                }
+                ended?;
+                break;
+            }
+        };
         // Outside the stall timer: our own turn is not the client's silence.
         throttle.pass(chunk.len()).await;
         if offset
@@ -706,55 +749,26 @@ pub async fn append(
             return Err(Error::new(ErrorCode::UploadExceedsLength));
         }
         pending.extend_from_slice(&chunk);
+        waiting_since.get_or_insert_with(Instant::now);
 
         // Flushed as it arrives, not at the end, so the memory an upload holds
         // is one part and not one file.
         let is_final = offset.saturating_add(u64::try_from(pending.len()).unwrap_or(u64::MAX))
             == upload.declared_bytes;
-        // A local file takes whatever arrives; only a multipart store needs
-        // whole blocks. See `Sink::buffers`.
-        let (parts, rest) = if sink.buffers() {
-            split_into_parts(&pending, part_size, is_final)
-        } else if pending.is_empty() {
-            (Vec::new(), Vec::new())
-        } else {
-            (
-                vec![bytes::Bytes::from(std::mem::take(&mut pending))],
-                Vec::new(),
-            )
-        };
-        if !parts.is_empty() {
-            let _turn = if sink.buffers() {
-                None
-            } else {
-                let turn = crate::upload::sink::turn(&upload.id.to_string()).await;
-                if state.uploads.offset_of(upload.id).await? != Some(offset) {
-                    return Err(Error::new(ErrorCode::UploadConflict));
-                }
-                Some(turn)
-            };
-            let written = sink.write(&upload.object_key, taken, offset, parts).await?;
-            let was = offset;
-            offset = offset.saturating_add(written.accepted);
-            taken += written.parts.len();
-            // Conditional on the offset we believed. Another request moving it
-            // first means this one is writing into a file it no longer
-            // understands, and carrying on would interleave the two.
-            if !state
-                .uploads
-                .advance(
-                    upload.id,
-                    was,
-                    offset,
-                    &written.parts,
-                    OffsetDateTime::now_utc(),
-                )
-                .await?
-            {
-                return Err(Error::new(ErrorCode::UploadConflict));
-            }
+        // Splitting copies what is left over, so it waits for a whole block:
+        // done for every chunk, it copied a part hundreds of times over.
+        if pending.len() < block && !is_final {
+            continue;
         }
-        pending = rest;
+        let parts = if sink.buffers() {
+            let (parts, rest) = split_into_parts(&pending, part_size, is_final);
+            pending = rest;
+            parts
+        } else {
+            take(&mut pending)
+        };
+        waiting_since = None;
+        record(&state, &sink, &upload, &mut offset, &mut taken, parts).await?;
     }
 
     // A chunk too short to fill a part advances nothing, so a client sending
@@ -778,6 +792,68 @@ pub async fn append(
     }
 
     finish(&state, upload, offset).await
+}
+
+/// Everything waiting, as the one piece a local file is given.
+fn take(pending: &mut Vec<u8>) -> Vec<bytes::Bytes> {
+    if pending.is_empty() {
+        Vec::new()
+    } else {
+        vec![bytes::Bytes::from(std::mem::take(pending))]
+    }
+}
+
+/// Writes `parts` after what the upload already has, and records where that
+/// leaves it.
+///
+/// # Errors
+///
+/// `upload_conflict` when another request moved the upload in the meantime, or
+/// whatever the store or the database fails with.
+async fn record(
+    state: &AppState,
+    sink: &Sink,
+    upload: &Upload,
+    offset: &mut u64,
+    taken: &mut usize,
+    parts: Vec<bytes::Bytes>,
+) -> Result<()> {
+    if parts.is_empty() {
+        return Ok(());
+    }
+    let _turn = if sink.buffers() {
+        None
+    } else {
+        let turn = crate::upload::sink::turn(&upload.id.to_string()).await;
+        if state.uploads.offset_of(upload.id).await? != Some(*offset) {
+            return Err(Error::new(ErrorCode::UploadConflict));
+        }
+        Some(turn)
+    };
+    let written = sink
+        .write(&upload.object_key, *taken, *offset, parts)
+        .await?;
+    let was = *offset;
+    *offset = offset.saturating_add(written.accepted);
+    *taken += written.parts.len();
+    // Conditional on the offset we believed. Another request moving it
+    // first means this one is writing into a file it no longer
+    // understands, and carrying on would interleave the two.
+    if state
+        .uploads
+        .advance(
+            upload.id,
+            was,
+            *offset,
+            &written.parts,
+            OffsetDateTime::now_utc(),
+        )
+        .await?
+    {
+        Ok(())
+    } else {
+        Err(Error::new(ErrorCode::UploadConflict))
+    }
 }
 
 /// Hands out a URL to write one part straight to the store.

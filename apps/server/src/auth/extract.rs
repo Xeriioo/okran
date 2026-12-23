@@ -252,6 +252,15 @@ fn bearer_token(parts: &Parts) -> Option<Secret> {
         })
 }
 
+/// Whether "last seen" has moved enough to be written down.
+///
+/// It is read by a person looking for a session they do not recognise, to whom
+/// a minute makes no difference. Written every time, it made every request of a
+/// signed-in page a write, and SQLite takes one writer at a time.
+fn is_worth_recording(last: OffsetDateTime, now: OffsetDateTime) -> bool {
+    now - last >= time::Duration::MINUTE
+}
+
 async fn authenticate_session(
     secret: &Secret,
     state: &AppState,
@@ -284,7 +293,9 @@ async fn authenticate_session(
         return Ok(None);
     }
 
-    state.sessions.touch(session.id, now).await?;
+    if is_worth_recording(session.last_seen_at, now) {
+        state.sessions.touch(session.id, now).await?;
+    }
     let permissions = state.roles.permissions_of(user.id).await?;
     Ok(Some(CurrentUser {
         user,
@@ -321,7 +332,12 @@ async fn authenticate_token(
         return Ok(None);
     }
 
-    state.tokens.touch(token.id, now).await?;
+    if token
+        .last_used_at
+        .is_none_or(|last| is_worth_recording(last, now))
+    {
+        state.tokens.touch(token.id, now).await?;
+    }
     // What the token was given, and no more than its owner may do *now*. Both
     // halves matter: a token cannot exceed the account that minted it, and
     // demoting an account narrows every token it holds at that moment, not

@@ -153,9 +153,18 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), Box<dyn Error>> {
         if src.is_dir() {
             fs::create_dir_all(&dst)?;
             copy_dir(&src, &dst)?;
+        } else if with_br(&src).is_file() {
+            // Its compressed copy goes in instead, and `assets.rs` expands it
+            // for the rare caller that cannot.
         } else {
             fs::copy(&src, &dst)?;
         }
     }
     Ok(())
+}
+
+fn with_br(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".br");
+    PathBuf::from(name)
 }

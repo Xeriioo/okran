@@ -17,7 +17,9 @@ import type { Account } from "./permissions";
  * separate auth store.
  *
  * `retry: false`: 401 is the normal "not signed in" state, not a failure to
- * retry.
+ * retry. `retryOnMount: false` for the same reason, and the few seconds of
+ * `staleTime` cover the other case: the guard has just asked, and the header
+ * mounting right after it would ask again.
  */
 export const sessionQueryOptions = queryOptions({
   queryFn: async () => {
@@ -29,10 +31,11 @@ export const sessionQueryOptions = queryOptions({
   },
   queryKey: ["auth", "session"],
   retry: false,
+  staleTime: 10_000,
 });
 
 export function useSession() {
-  return useQuery(sessionQueryOptions);
+  return useQuery({ ...sessionQueryOptions, retryOnMount: false });
 }
 
 /**

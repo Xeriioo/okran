@@ -78,6 +78,29 @@ declare module "@tanstack/react-router" {
   }
 }
 
+/**
+ * Fetches the code of the page being opened right away. Left to itself the
+ * router first waits for the session, which decides whether the page may open,
+ * and only then asks for its code: one round trip more before anything shows.
+ */
+async function loadPageCode() {
+  try {
+    await Promise.all(
+      router
+        .matchRoutes(router.latestLocation)
+        .map(({ routeId }) =>
+          router.loadRouteChunk(
+            router.routesById[routeId as keyof typeof router.routesById]
+          )
+        )
+    );
+  } catch {
+    // The router asks again when it gets there, and deals with the failure
+  }
+}
+
+loadPageCode();
+
 const rootElement = document.querySelector("#app");
 
 if (!rootElement) {

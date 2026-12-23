@@ -193,6 +193,14 @@ opt-level = 3
 [profile.release.package.fancy-regex]
 opt-level = 3
 
+# The server, as published (`apps/server/Dockerfile`, `binaries.yml`). `tess` is
+# downloaded by people and stays at "z"; the server is installed once and then
+# answers everybody, and at 3 it answers a tenth to a third more requests a
+# second, and hashes a password faster, for 15 MB of binary.
+[profile.server]
+inherits = "release"
+opt-level = 3
+
 # The browser's build of `tessera-crypto`, made by `scripts/crypto-wasm.sh`.
 #
 # Speed over size, unlike release: the module is tens of kilobytes either way,

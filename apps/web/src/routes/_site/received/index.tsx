@@ -3,13 +3,14 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { buttonVariants } from "@tessera/ui/components/button";
 import { cn } from "@tessera/ui/lib/utils";
 import { useState } from "react";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { PageHeader, PageShell } from "@/components/page-header";
 import { PanelBase, PanelTop } from "@/components/panel";
 import { useMyRequests } from "@/hooks/use-requests";
 import type { FileRequest } from "@/hooks/use-requests";
 import { requireAuth } from "@/lib/route-guard";
+import { pageNumber } from "@/lib/search-schema";
 import * as m from "@/paraglide/messages";
 
 import { DeleteRequestDialog } from "./-components/delete-request-dialog";
@@ -19,14 +20,13 @@ import { RequestLinks } from "./-components/request-links";
 import { ALL_RECEIVED } from "./-components/request-state";
 
 const searchSchema = z.object({
-  // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
-  page: z.coerce.number().int().min(1).catch(1),
+  page: pageNumber,
   /**
    * The open link's code, or `all`. Without it a wide screen shows everything
    * and a phone shows the list of links, which it has no room to keep beside.
    */
   // Coerced: a code of digits alone is read from the address as a number
-  request: z.coerce.string().optional(),
+  request: z.optional(z.coerce.string()),
 });
 
 export const Route = createFileRoute("/_site/received/")({

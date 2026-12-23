@@ -1,4 +1,6 @@
-import { z } from "zod";
+import * as z from "zod/mini";
+
+import { pageNumber } from "@/lib/search-schema";
 
 /** Rows per admin list page. The server caps it at 200 and returns 50 without `limit`. */
 export const PAGE_SIZE = 20;
@@ -12,6 +14,5 @@ export const PAGE_SIZE = 20;
  * schema in the component file would pull all of Pager into the entry bundle.
  */
 export const pageSearchSchema = z.object({
-  // oxlint-disable-next-line promise/prefer-await-to-then -- zod's catch, not a Promise's
-  page: z.coerce.number().int().min(1).catch(1),
+  page: pageNumber,
 });
