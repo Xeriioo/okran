@@ -33,6 +33,8 @@ On first start the server creates an administrator and prints its password in th
 
 A change people will notice comes with a changeset (`pnpm changeset`), saying in plain words what is different and whether it is a patch, minor or major change. On `main`, CI gathers the pending ones in a "chore: release" pull request with the next version and the changelog. Merging it tags the version and publishes everything under that one number: the image, `okran`, the server, the Arch package and the notes.
 
+The site, okran.app, does not wait for a release: a push to `main` that changes `apps/site` puts it online.
+
 ## Checks
 
 CI runs these, so running them first saves a round trip.
