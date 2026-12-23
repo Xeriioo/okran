@@ -238,7 +238,7 @@
   }
 }
 
-/* Code in the page's own ink: weight and grey tell the parts apart */
+/* Code in the page's own ink: only comments and punctuation step back */
 :root {
   --astro-code-background: var(--raised);
   --astro-code-foreground: var(--foreground);
@@ -249,8 +249,8 @@
   --astro-code-token-link: var(--foreground);
   --astro-code-token-parameter: var(--foreground);
   --astro-code-token-punctuation: var(--muted-foreground);
-  --astro-code-token-string: var(--success);
-  --astro-code-token-string-expression: var(--success);
+  --astro-code-token-string: var(--foreground);
+  --astro-code-token-string-expression: var(--foreground);
 }
 
 @media (prefers-reduced-motion: no-preference) {
