@@ -22,6 +22,7 @@ pub mod preview;
 pub mod quota;
 pub mod recipient;
 pub mod request;
+pub mod review;
 pub mod role;
 pub mod scan;
 pub mod session;

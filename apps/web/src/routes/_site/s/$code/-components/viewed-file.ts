@@ -20,6 +20,11 @@ export interface ViewedFile {
   url: string;
 }
 
+/** Whether a comment can say where on it. */
+export function isPointable({ kind }: ViewedFile): boolean {
+  return kind === "image" || kind === "pdf";
+}
+
 const KINDS: Record<Exclude<ViewedKind, "code">, readonly string[]> = {
   audio: ["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "weba"],
   image: ["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"],

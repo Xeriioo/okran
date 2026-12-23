@@ -44,6 +44,7 @@ const MAX_PORT = 65_535;
 
 const KEYS = {
   depositNotices: "mail.deposit_notices",
+  reviewNotices: "mail.review_notices",
   from: "mail.from",
   host: "mail.host",
   invitations: "mail.invitations",
@@ -99,6 +100,7 @@ export function MailSettingsForm() {
 function initialValues(settings: Settings): MailSettingsValues {
   return {
     depositNotices: asBoolean(readSetting(settings, KEYS.depositNotices), true),
+    reviewNotices: asBoolean(readSetting(settings, KEYS.reviewNotices), true),
     invitations: asBoolean(readSetting(settings, KEYS.invitations), true),
     from: asString(readSetting(settings, KEYS.from), ""),
     host: asString(readSetting(settings, KEYS.host), ""),
@@ -290,6 +292,18 @@ function MailSettingsFields({
                 field={field}
                 id="mail-deposit-notices"
                 label={m.settings_mail_form_deposit_notices_label()}
+              />
+            )}
+          />
+          <Controller
+            control={form.control}
+            name="reviewNotices"
+            render={({ field }) => (
+              <SwitchField
+                description={m.settings_mail_form_review_notices_description()}
+                field={field}
+                id="mail-review-notices"
+                label={m.settings_mail_form_review_notices_label()}
               />
             )}
           />

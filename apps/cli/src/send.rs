@@ -93,6 +93,8 @@ pub struct Options {
     pub space: bool,
     /// Let whoever has the link add files.
     pub album: bool,
+    /// Let whoever has the link comment and approve.
+    pub review: bool,
     /// Who asked for it. What they receive is theirs, so none of the settings
     /// above go with it.
     pub to: Option<Recipient>,
@@ -149,7 +151,7 @@ impl Options {
                  encrypted share",
             );
         }
-        if (self.space || self.album) && !matches!(content, Content::Files(_)) {
+        if (self.space || self.album || self.review) && !matches!(content, Content::Files(_)) {
             return refuse("only a share of files can be kept as a space or opened to others");
         }
         if self.space && (self.expires.is_some() || self.max_uses.is_some()) {
@@ -158,6 +160,11 @@ impl Options {
         if self.album && self.encrypt {
             return refuse(
                 "others cannot add files to an encrypted share: they would need to seal them",
+            );
+        }
+        if self.review && self.encrypt {
+            return refuse(
+                "an encrypted share takes no comments: the instance keeps them in the clear",
             );
         }
         if self.alias.is_some() && self.password.is_none() {
@@ -435,6 +442,9 @@ fn settings(sealing: &Sealing, options: &Options, language: Option<String>) -> R
     }
     if options.album {
         changes = changes.set("contributions", Some(true));
+    }
+    if options.review {
+        changes = changes.set("reviews", Some(true));
     }
     Ok(changes)
 }

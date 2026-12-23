@@ -42,6 +42,7 @@ export function useViewerGestures({
   last,
   onClose,
   onMove,
+  onTap,
   screen,
   stride,
   zoomable,
@@ -52,6 +53,8 @@ export function useViewerGestures({
   last: number;
   onClose: () => void;
   onMove: (index: number) => void;
+  /** Takes a tap that is not the second of two, instead of what it does here. */
+  onTap?: (at: Finger) => void;
   screen: { height: number; width: number };
   /** From one file to the next. */
   stride: number;
@@ -242,6 +245,10 @@ export function useViewerGestures({
       zoomTo(scale.get() > 1.01 ? 1 : TAP_ZOOM, at, false);
       return;
     }
+    if (onTap) {
+      onTap(at);
+      return;
+    }
     const outside =
       box !== null &&
       (at.x < box.left ||
@@ -314,6 +321,12 @@ export function useViewerGestures({
 
   return {
     handlers: {
+      onMouseDown: (event: React.MouseEvent) => {
+        // What was tapped is given the keyboard elsewhere: it must not come back here
+        if (onTap) {
+          event.preventDefault();
+        }
+      },
       onPointerCancel: handleUp,
       onPointerDown: handleDown,
       onPointerMove: handleMove,

@@ -42,7 +42,7 @@ CREATE TABLE shares (
 
     created_at     TEXT    NOT NULL,
     updated_at     TEXT    NOT NULL
-, copy_count INTEGER NOT NULL DEFAULT 0, bytes_served INTEGER NOT NULL DEFAULT 0, role_id TEXT REFERENCES roles (id) ON DELETE SET NULL, bytes_redirected INTEGER NOT NULL DEFAULT 0, encryption TEXT, key_salt TEXT, sealed_details TEXT, end_announced_at TEXT, message TEXT, alias TEXT, request_id TEXT REFERENCES requests (id) ON DELETE SET NULL, sender_name TEXT, private INTEGER NOT NULL DEFAULT FALSE, space BOOLEAN NOT NULL DEFAULT FALSE, contributions BOOLEAN NOT NULL DEFAULT FALSE)
+, copy_count INTEGER NOT NULL DEFAULT 0, bytes_served INTEGER NOT NULL DEFAULT 0, role_id TEXT REFERENCES roles (id) ON DELETE SET NULL, bytes_redirected INTEGER NOT NULL DEFAULT 0, encryption TEXT, key_salt TEXT, sealed_details TEXT, end_announced_at TEXT, message TEXT, alias TEXT, request_id TEXT REFERENCES requests (id) ON DELETE SET NULL, sender_name TEXT, private INTEGER NOT NULL DEFAULT FALSE, space BOOLEAN NOT NULL DEFAULT FALSE, contributions BOOLEAN NOT NULL DEFAULT FALSE, reviews BOOLEAN NOT NULL DEFAULT FALSE)
 ```
 
 </details>
@@ -51,7 +51,7 @@ CREATE TABLE shares (
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | TEXT |  | false | [share_tickets](share_tickets.md) [file_shares](file_shares.md) [text_shares](text_shares.md) [uploads](uploads.md) [access_events](access_events.md) [file_previews](file_previews.md) [recipients](recipients.md) |  |  |
+| id | TEXT |  | false | [share_tickets](share_tickets.md) [file_shares](file_shares.md) [text_shares](text_shares.md) [uploads](uploads.md) [access_events](access_events.md) [file_previews](file_previews.md) [recipients](recipients.md) [share_comments](share_comments.md) [share_verdicts](share_verdicts.md) |  |  |
 | code | TEXT |  | false |  |  |  |
 | user_id | TEXT |  | true |  | [users](users.md) |  |
 | kind | TEXT |  | false |  |  |  |
@@ -82,6 +82,7 @@ CREATE TABLE shares (
 | private | INTEGER | FALSE | false |  |  |  |
 | space | BOOLEAN | FALSE | false |  |  |  |
 | contributions | BOOLEAN | FALSE | false |  |  |  |
+| reviews | BOOLEAN | FALSE | false |  |  |  |
 
 ## Constraints
 
@@ -119,6 +120,8 @@ erDiagram
 "access_events" }o--|| "shares" : ""
 "file_previews" }o--|| "shares" : ""
 "recipients" }o--o| "shares" : ""
+"share_comments" }o--|| "shares" : ""
+"share_verdicts" }o--|| "shares" : ""
 "shares" }o--o| "users" : ""
 "shares" }o--o| "roles" : ""
 "shares" }o--o| "requests" : ""
@@ -155,6 +158,7 @@ erDiagram
   INTEGER private
   BOOLEAN space
   BOOLEAN contributions
+  BOOLEAN reviews
 }
 "share_tickets" {
   TEXT id PK
@@ -237,6 +241,31 @@ erDiagram
   TEXT done_at
   TEXT reminded_at
   TEXT created_at
+}
+"share_comments" {
+  TEXT id PK
+  TEXT share_id FK
+  TEXT parent_id FK
+  TEXT file_id
+  TEXT filename
+  INTEGER page
+  REAL x
+  REAL y
+  TEXT author
+  TEXT user_id FK
+  TEXT author_key
+  TEXT body
+  TEXT resolved_at
+  TEXT created_at
+}
+"share_verdicts" {
+  TEXT id PK
+  TEXT share_id FK
+  TEXT author
+  TEXT user_id FK
+  TEXT author_key
+  BOOLEAN approved
+  TEXT decided_at
 }
 "users" {
   TEXT id PK

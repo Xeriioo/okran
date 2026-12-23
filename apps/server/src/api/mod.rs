@@ -55,6 +55,7 @@ pub mod public;
 pub mod pwned;
 pub mod recipients;
 pub mod requests;
+pub mod reviews;
 pub mod rights;
 pub mod scanner;
 pub mod sealed;
@@ -402,6 +403,10 @@ fn share_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(shares::put_file_preview))
         .routes(routes!(recipients::of_share, recipients::mail_share))
         .routes(routes!(recipients::record_event))
+        .routes(routes!(reviews::read))
+        .routes(routes!(reviews::comment))
+        .routes(routes!(reviews::update, reviews::remove))
+        .routes(routes!(reviews::decide))
 }
 
 /// Request links. What is sent through one goes to the share and upload routes.

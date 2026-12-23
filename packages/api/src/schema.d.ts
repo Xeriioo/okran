@@ -2258,6 +2258,64 @@ export interface paths {
         patch: operations["update_share"];
         trace?: never;
     };
+    "/api/v1/shares/{code}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comments on a share, or answers a comment.
+         * @description # Errors
+         *
+         *     `400` for an empty comment, a visitor without a name or a point outside the
+         *     page, `401` without the share's password, `404` when nothing has that code
+         *     or it takes no comments, `409` when it has as many as it may, `410` when it
+         *     has ended, `429` when this source comments too fast.
+         */
+        post: operations["add_comment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shares/{code}/comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Removes a comment, with its answers.
+         * @description Its author and the share's owner may.
+         *
+         *     # Errors
+         *
+         *     `404` when there is no such comment, or it is somebody else's.
+         */
+        delete: operations["delete_comment"];
+        options?: never;
+        head?: never;
+        /**
+         * Marks a comment as dealt with, or opens it again.
+         * @description Its author and the share's owner may.
+         *
+         *     # Errors
+         *
+         *     `400` for an answer, which goes with the comment it answers. `404` when
+         *     there is no such comment, or it is somebody else's.
+         */
+        patch: operations["update_comment"];
+        trace?: never;
+    };
     "/api/v1/shares/{code}/events": {
         parameters: {
             query?: never;
@@ -2502,6 +2560,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shares/{code}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads what was said about a share.
+         * @description Spends no retrieval: a comment hands out nothing of the content.
+         *
+         *     # Errors
+         *
+         *     `401` without the share's password, `404` when nothing has that code or it
+         *     takes no comments, `410` when it has ended.
+         */
+        get: operations["read_review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shares/{code}/unlock": {
         parameters: {
             query?: never;
@@ -2526,6 +2609,29 @@ export interface paths {
          *     when it has expired or run out.
          */
         post: operations["unlock_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shares/{code}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Approves a share, or asks for a change. Doing it again changes one's mind.
+         * @description # Errors
+         *
+         *     `400` for a visitor without a name, and for the share's own owner. The rest
+         *     as `POST /shares/{code}/comments`.
+         */
+        put: operations["decide_share"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3653,6 +3759,96 @@ export interface components {
             /** @description The replacement. */
             new_password: string;
         };
+        /** @description Body of `POST /shares/{code}/comments`. */
+        CommentRequest: {
+            /**
+             * @description What the visitor calls themselves. Required without an account, ignored
+             *     with one.
+             * @example Camille
+             */
+            author?: string | null;
+            /**
+             * @description What to say, up to 2000 characters. Line breaks are kept.
+             * @example The logo is too close to the edge here.
+             */
+            body: string;
+            /** @description The `id` of the file it is about. Omit for the share as a whole. */
+            file?: string | null;
+            /**
+             * Format: int32
+             * @description The page of that file, from one.
+             */
+            page?: number | null;
+            /**
+             * @description The comment to answer. An answer is about what that one is about, so
+             *     none of the fields below go with it.
+             */
+            parent?: string | null;
+            /**
+             * Format: double
+             * @description How far across the picture or the page, from 0 to 1. With `y`.
+             */
+            x?: number | null;
+            /**
+             * Format: double
+             * @description How far down, from 0 to 1. With `x`.
+             */
+            y?: number | null;
+        };
+        /** @description Something somebody said about a share. */
+        CommentResponse: {
+            /**
+             * @description Who said it, by username or as they called themselves.
+             * @example Camille
+             */
+            author: string;
+            /**
+             * @description What they said. May hold line breaks.
+             * @example The logo is too close to the edge here.
+             */
+            body: string;
+            /** @description Whether that is the share's owner. */
+            by_owner: boolean;
+            /** @description When it was said, RFC 3339. */
+            created_at: string;
+            /**
+             * @description The `id` of the file it is about. `null` when it is about the share, and
+             *     when the share no longer has that file.
+             */
+            file?: string | null;
+            /**
+             * @description What that file was called. Set and with no `file`, it was about an
+             *     earlier version.
+             * @example poster.pdf
+             */
+            filename?: string | null;
+            /**
+             * @description What to call it to answer, resolve or remove it.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
+            id: string;
+            /** @description Whether it is the caller's. */
+            mine: boolean;
+            /**
+             * Format: int32
+             * @description The page it points at, from one.
+             */
+            page?: number | null;
+            /** @description The comment it answers. */
+            parent?: string | null;
+            /** @description Whether it has been dealt with. */
+            resolved: boolean;
+            /**
+             * Format: double
+             * @description How far across the picture or the page it points, from 0 to 1.
+             */
+            x?: number | null;
+            /**
+             * Format: double
+             * @description How far down, from 0 to 1.
+             */
+            y?: number | null;
+        };
         /** @description Body of `POST /uploads/{id}/complete`. */
         CompleteUploadRequest: {
             /**
@@ -3840,7 +4036,7 @@ export interface components {
         CreateWebhookRequest: {
             /**
              * @description What to send: any of `share.created`, `share.downloaded`,
-             *     `share.expired`.
+             *     `share.expired`, `share.commented`, `share.reviewed`.
              * @example [
              *       "share.downloaded"
              *     ]
@@ -4172,7 +4368,7 @@ export interface components {
          *     change, and `details` carries what a translation needs.
          * @enum {string}
          */
-        ErrorCode: "not_found" | "not_signed_in" | "permission_denied" | "session_required" | "password_change_required" | "payload_too_large" | "insufficient_storage" | "range_not_satisfiable" | "too_many_requests" | "scanning" | "unsupported_media_type" | "timeout" | "unavailable" | "internal" | "invalid_body" | "invalid_query" | "invalid_path" | "body_empty" | "body_incomplete" | "body_length_mismatch" | "value_empty" | "value_length" | "value_invalid" | "value_reserved" | "value_out_of_range" | "conflicting_fields" | "invalid_credentials" | "current_password_incorrect" | "reauthentication_required" | "mfa_code_incorrect" | "mfa_challenge_unusable" | "mfa_already_enabled" | "passkey_rejected" | "passkey_invalid" | "passkey_already_registered" | "password_breached" | "registration_closed" | "invite_required" | "invite_unusable" | "registration_link_unusable" | "reset_link_unusable" | "verification_link_unusable" | "device_authorization_pending" | "device_authorization_denied" | "device_code_unusable" | "email_not_verified" | "mail_disabled" | "username_taken" | "email_taken" | "account_exists" | "email_already_verified" | "last_administrator" | "last_sign_in_method" | "unknown_permission" | "role_name_taken" | "builtin_role_immutable" | "share_password_required" | "share_password_incorrect" | "share_expired" | "share_exhausted" | "share_content_removed" | "share_is_file" | "share_encrypted" | "share_password_is_key" | "share_is_text" | "text_too_large" | "code_space_exhausted" | "archive_too_large_for_zip" | "encryption_disabled" | "encryption_invalid" | "alias_taken" | "alias_needs_password" | "share_previews_full" | "share_full" | "share_last_file" | "spaces_disabled" | "request_password_required" | "request_password_incorrect" | "request_expired" | "request_closed" | "request_full" | "request_file_type" | "upload_offset_mismatch" | "upload_exceeds_length" | "upload_conflict" | "upload_chunk_too_small" | "upload_parts_mismatch" | "upload_not_direct" | "upload_direct_unavailable" | "upload_abandoned" | "resumable_unsupported" | "file_type_blocked" | "anonymous_upload_disabled" | "setting_unknown" | "setting_secret" | "setting_fixed_at_boot" | "setting_invalid" | "confirmation_required" | "provider_insecure" | "provider_unreachable" | "backend_unreachable" | "backend_credential_unreadable" | "backend_credentials_required" | "backend_name_taken" | "backend_in_use" | "invalid_hash_prefix" | "invalid_configuration";
+        ErrorCode: "not_found" | "not_signed_in" | "permission_denied" | "session_required" | "password_change_required" | "payload_too_large" | "insufficient_storage" | "range_not_satisfiable" | "too_many_requests" | "scanning" | "unsupported_media_type" | "timeout" | "unavailable" | "internal" | "invalid_body" | "invalid_query" | "invalid_path" | "body_empty" | "body_incomplete" | "body_length_mismatch" | "value_empty" | "value_length" | "value_invalid" | "value_reserved" | "value_out_of_range" | "conflicting_fields" | "invalid_credentials" | "current_password_incorrect" | "reauthentication_required" | "mfa_code_incorrect" | "mfa_challenge_unusable" | "mfa_already_enabled" | "passkey_rejected" | "passkey_invalid" | "passkey_already_registered" | "password_breached" | "registration_closed" | "invite_required" | "invite_unusable" | "registration_link_unusable" | "reset_link_unusable" | "verification_link_unusable" | "device_authorization_pending" | "device_authorization_denied" | "device_code_unusable" | "email_not_verified" | "mail_disabled" | "username_taken" | "email_taken" | "account_exists" | "email_already_verified" | "last_administrator" | "last_sign_in_method" | "unknown_permission" | "role_name_taken" | "builtin_role_immutable" | "share_password_required" | "share_password_incorrect" | "share_expired" | "share_exhausted" | "share_content_removed" | "share_is_file" | "share_encrypted" | "share_password_is_key" | "share_is_text" | "text_too_large" | "code_space_exhausted" | "archive_too_large_for_zip" | "encryption_disabled" | "encryption_invalid" | "alias_taken" | "alias_needs_password" | "share_previews_full" | "share_full" | "review_full" | "share_last_file" | "spaces_disabled" | "request_password_required" | "request_password_incorrect" | "request_expired" | "request_closed" | "request_full" | "request_file_type" | "upload_offset_mismatch" | "upload_exceeds_length" | "upload_conflict" | "upload_chunk_too_small" | "upload_parts_mismatch" | "upload_not_direct" | "upload_direct_unavailable" | "upload_abandoned" | "resumable_unsupported" | "file_type_blocked" | "anonymous_upload_disabled" | "setting_unknown" | "setting_secret" | "setting_fixed_at_boot" | "setting_invalid" | "confirmation_required" | "provider_insecure" | "provider_unreachable" | "backend_unreachable" | "backend_credential_unreadable" | "backend_credentials_required" | "backend_name_taken" | "backend_in_use" | "invalid_hash_prefix" | "invalid_configuration";
         /** @description Body of a successful `GET /health`. */
         HealthResponse: {
             /**
@@ -4442,6 +4638,11 @@ export interface components {
              */
             email: string;
         };
+        /** @description Body of `PATCH /shares/{code}/comments/{id}`. */
+        PatchCommentRequest: {
+            /** @description Whether it has been dealt with. */
+            resolved: boolean;
+        };
         /**
          * @description Body of `PATCH /requests/{code}`. Omitting a field leaves it alone, and
          *     `null` clears it where it can be cleared.
@@ -4566,6 +4767,12 @@ export interface components {
              *     both is refused, not guessed at.
              */
             remove_password?: boolean;
+            /**
+             * @description Whether whoever can open the share may comment on it, and approve it or
+             *     ask for a change. For a file share the server can read, by the account
+             *     it belongs to. Turning it off hides what was said and keeps it.
+             */
+            reviews?: boolean | null;
             /**
              * @description The title and a note's language, sealed, for an encrypted share only.
              *     `null` removes them.
@@ -4774,6 +4981,11 @@ export interface components {
             language?: string | null;
             /** @description A short note from whoever shared it. May hold line breaks. */
             message?: string | null;
+            /**
+             * @description Whether whoever is reading this may comment on it and approve it. See
+             *     `GET /shares/{code}/review`.
+             */
+            reviews: boolean;
             /**
              * @description Whether it is waiting for the malware scanner and so cannot be
              *     downloaded yet. `false` while locked, since a locked share reveals
@@ -5064,6 +5276,48 @@ export interface components {
              * @description How many of those have not been opened yet, expired ones aside.
              */
             unopened_count: number;
+        };
+        /** @description Everything said about a share, as one person sees it. */
+        ReviewResponse: {
+            /** @description The `id` of the comment this request added. */
+            added?: string | null;
+            /** @description Every comment, first come first. An answer names its `parent`. */
+            comments: components["schemas"]["CommentResponse"][];
+            /**
+             * Format: int32
+             * @description How many comments are not resolved, answers not counted.
+             */
+            open_comments: number;
+            /**
+             * @description What a visitor is recognised by from now on, to send as
+             *     `X-Reviewer-Key`. Only in the answer to the first thing they say.
+             */
+            reviewer_key?: string | null;
+            /** @description Everybody's verdict, first come first. */
+            verdicts: components["schemas"]["VerdictResponse"][];
+            /**
+             * @description Whether the caller owns the share, and so may settle and remove what
+             *     anybody wrote.
+             */
+            yours: boolean;
+        };
+        /** @description What people said about a share, in short. */
+        ReviewStanding: {
+            /**
+             * Format: int32
+             * @description How many approve it as it is now.
+             */
+            approvals: number;
+            /**
+             * Format: int32
+             * @description How many ask for a change to it as it is now.
+             */
+            changes_requested: number;
+            /**
+             * Format: int32
+             * @description Comments nobody has dealt with yet.
+             */
+            open_comments: number;
         };
         /** @description Body of `POST /admin/roles` and `PUT /admin/roles/{id}`. */
         RoleRequest: {
@@ -5445,6 +5699,9 @@ export interface components {
              */
             private: boolean;
             request?: components["schemas"]["ShareRequest"] | null;
+            review?: components["schemas"]["ReviewStanding"] | null;
+            /** @description Whether whoever can open it may comment on it and approve it. */
+            reviews: boolean;
             /**
              * @description The threat's name for `infected`; `encrypted` or `too_large` for
              *     `skipped`.
@@ -5944,6 +6201,33 @@ export interface components {
          * @enum {string}
          */
         UserState: "active" | "disabled" | "deleted";
+        /** @description Body of `PUT /shares/{code}/verdict`. */
+        VerdictRequest: {
+            /** @description `true` to approve, `false` to ask for a change. */
+            approved: boolean;
+            /**
+             * @description What the visitor calls themselves. Required without an account, ignored
+             *     with one.
+             * @example Camille
+             */
+            author?: string | null;
+        };
+        /** @description What somebody decided about a share. */
+        VerdictResponse: {
+            /** @description `true` when they approved it, `false` when they asked for a change. */
+            approved: boolean;
+            /**
+             * @description Who, by username or as they called themselves.
+             * @example Camille
+             */
+            author: string;
+            /** @description When they last said so, RFC 3339. */
+            decided_at: string;
+            /** @description Whether it is the caller's. */
+            mine: boolean;
+            /** @description Whether a file was added or replaced since. */
+            outdated: boolean;
+        };
         /** @description Body of `POST /account/email/verification/confirm`. */
         VerificationConfirmRequest: {
             /** @description The token from the link. */
@@ -5954,7 +6238,8 @@ export interface components {
             /** @description When it was added, RFC 3339. */
             created_at: string;
             /**
-             * @description What it is sent: `share.created`, `share.downloaded`, `share.expired`.
+             * @description What it is sent: `share.created`, `share.downloaded`, `share.expired`,
+             *     `share.commented`, `share.reviewed`.
              * @example [
              *       "share.downloaded"
              *     ]
@@ -11425,6 +11710,270 @@ export interface operations {
             };
         };
     };
+    add_comment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The share's password, if it has one */
+                "X-Share-Password"?: string | null;
+                /** @description Instead of the password, the ticket it was exchanged for */
+                "X-Share-Ticket"?: string | null;
+                /** @description The key of a visitor who already said something */
+                "X-Reviewer-Key"?: string | null;
+            };
+            path: {
+                /** @description The share's retrieval code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Everything said so far, this included */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description Nothing said, no name, or a point outside the page */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share needs its password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The credential does not carry `shares:create` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No share that takes comments has that code, or it has no such file or comment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share has as many comments as it may */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share has ended */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many comments from this source */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_comment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The share's password, if it has one */
+                "X-Share-Password"?: string | null;
+                /** @description Instead of the password, the ticket it was exchanged for */
+                "X-Share-Ticket"?: string | null;
+                /** @description The key of the visitor who wrote it */
+                "X-Reviewer-Key"?: string | null;
+            };
+            path: {
+                /** @description The share's retrieval code */
+                code: string;
+                /** @description The comment's `id` */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What is left */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description The share needs its password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The credential does not carry `shares:create` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such comment, or it is somebody else's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share has ended */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many lookups or password attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_comment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The share's password, if it has one */
+                "X-Share-Password"?: string | null;
+                /** @description Instead of the password, the ticket it was exchanged for */
+                "X-Share-Ticket"?: string | null;
+                /** @description The key of the visitor who wrote it */
+                "X-Reviewer-Key"?: string | null;
+            };
+            path: {
+                /** @description The share's retrieval code */
+                code: string;
+                /** @description The comment's `id` */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Everything said so far */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description It is an answer */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share needs its password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The credential does not carry `shares:create` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No such comment, or it is somebody else's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share has ended */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many lookups or password attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     record_share_event: {
         parameters: {
             query?: never;
@@ -11961,6 +12510,81 @@ export interface operations {
             };
         };
     };
+    read_review: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The share's password, if it has one */
+                "X-Share-Password"?: string | null;
+                /** @description Instead of the password, the ticket it was exchanged for */
+                "X-Share-Ticket"?: string | null;
+                /** @description The key of a visitor who already said something */
+                "X-Reviewer-Key"?: string | null;
+            };
+            path: {
+                /** @description The share's retrieval code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every comment and verdict */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description The share needs its password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description It is the caller's own, and the credential does not carry `shares:read` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No share that takes comments has that code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share has ended */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many lookups or password attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     unlock_share: {
         parameters: {
             query?: never;
@@ -12031,6 +12655,103 @@ export interface operations {
                 };
             };
             /** @description Too many lookups or password attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    decide_share: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The share's password, if it has one */
+                "X-Share-Password"?: string | null;
+                /** @description Instead of the password, the ticket it was exchanged for */
+                "X-Share-Ticket"?: string | null;
+                /** @description The key of a visitor who already said something */
+                "X-Reviewer-Key"?: string | null;
+            };
+            path: {
+                /** @description The share's retrieval code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerdictRequest"];
+            };
+        };
+        responses: {
+            /** @description Everything said so far, this included */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description No name, or it is the caller's own share */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share needs its password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The credential does not carry `shares:create` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No share that takes comments has that code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share has as many verdicts as it may */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The share has ended */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many verdicts from this source */
             429: {
                 headers: {
                     [name: string]: unknown;

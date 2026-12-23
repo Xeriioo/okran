@@ -41,6 +41,21 @@ export function anchored(
   return point - ((point - offset) * to) / from;
 }
 
+/** Where on the picture a place of the screen is, in shares of its size. `null` beside it. */
+export function pointIn(
+  box: Box,
+  at: { x: number; y: number },
+  moved: { panX: number; panY: number; scale: number }
+): { x: number; y: number } | null {
+  const middle = {
+    x: box.left + box.width / 2 + moved.panX,
+    y: box.top + box.height / 2 + moved.panY,
+  };
+  const x = (at.x - middle.x) / (box.width * moved.scale) + 0.5;
+  const y = (at.y - middle.y) / (box.height * moved.scale) + 0.5;
+  return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
+}
+
 const SWIPE_SHARE = 0.22;
 /** Pixels per millisecond. */
 const FLICK = 0.45;

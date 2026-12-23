@@ -1053,6 +1053,7 @@ async fn files_are_added_and_replaced_behind_the_same_link() {
     let options = Options {
         space: true,
         album: true,
+        review: true,
         ..Options::default()
     };
     let sent = send::send(

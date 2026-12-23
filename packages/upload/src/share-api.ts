@@ -54,6 +54,8 @@ export interface ShareSettings {
   space?: boolean;
   /** Whether whoever can open the share may add files to it. */
   contributions?: boolean;
+  /** Whether whoever can open the share may comment on it and approve it. */
+  reviews?: boolean;
 }
 
 export interface UploadOptions {
@@ -208,7 +210,7 @@ export async function updateShare(
         ? null
         : settings.expiresInMinutes;
   }
-  for (const key of ["contributions", "publish", "space"] as const) {
+  for (const key of ["contributions", "publish", "reviews", "space"] as const) {
     if (settings[key] !== undefined) {
       body[key] = settings[key];
     }

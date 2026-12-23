@@ -116,6 +116,7 @@ erDiagram
   INTEGER private
   BOOLEAN space
   BOOLEAN contributions
+  BOOLEAN reviews
 }
 "role_permissions" {
   TEXT role_id PK

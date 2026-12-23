@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
-import { anchored, fitted, heldIn, swiped } from "./viewer-geometry";
+import { anchored, fitted, heldIn, pointIn, swiped } from "./viewer-geometry";
 
 const room = { height: 600, left: 0, top: 50, width: 400 };
 
@@ -38,4 +38,14 @@ test("a swipe needs distance or speed, both the same way", () => {
   expect(swiped(-30, -0.8, 400)).toBe(1);
   expect(swiped(-30, 0.8, 400)).toBe(0);
   expect(swiped(-30, 0, 400)).toBe(0);
+});
+
+test("a place on a picture stays the same place once zoomed and moved", () => {
+  const box = { height: 200, left: 100, top: 50, width: 400 };
+  const still = { panX: 0, panY: 0, scale: 1 };
+  expect(pointIn(box, { x: 200, y: 100 }, still)).toEqual({ x: 0.25, y: 0.25 });
+  expect(pointIn(box, { x: 90, y: 100 }, still)).toBeNull();
+  expect(
+    pointIn(box, { x: 110, y: 70 }, { panX: 10, panY: 20, scale: 2 })
+  ).toEqual({ x: 0.25, y: 0.25 });
 });

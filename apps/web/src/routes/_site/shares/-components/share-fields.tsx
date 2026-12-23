@@ -111,6 +111,7 @@ export function ShareNotes({ share }: { share: Share }) {
       {share.contributions && (
         <span className="shrink-0">{m.shares_note_contributions()}</span>
       )}
+      {share.reviews && <ReviewNote share={share} />}
       {share.has_password && (
         <span className="inline-flex shrink-0 items-center gap-1">
           <LockKeyhole aria-hidden="true" className="size-3" />
@@ -122,6 +123,35 @@ export function ShareNotes({ share }: { share: Share }) {
           <ShieldEllipsis aria-hidden="true" className="size-3 animate-pulse" />
           {m.shares_status_scanning()}
         </span>
+      )}
+    </>
+  );
+}
+
+/** How its review stands: what is asked for comes before what is approved. */
+function ReviewNote({ share: { review } }: { share: Share }) {
+  const {
+    approvals,
+    changes_requested: changes,
+    open_comments: open,
+  } = review ?? { approvals: 0, changes_requested: 0, open_comments: 0 };
+  return (
+    <>
+      {changes > 0 && (
+        <span className="shrink-0 text-foreground">
+          {m.shares_note_change()}
+        </span>
+      )}
+      {changes === 0 && approvals > 0 && (
+        <span className="shrink-0">{m.shares_note_approved()}</span>
+      )}
+      {open > 0 && (
+        <span className="shrink-0">
+          {m.shares_note_comments({ count: open })}
+        </span>
+      )}
+      {changes + approvals + open === 0 && (
+        <span className="shrink-0">{m.shares_note_reviews()}</span>
       )}
     </>
   );

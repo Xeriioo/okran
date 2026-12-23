@@ -312,6 +312,23 @@ Table settings {
   Note: '''Settings changed from the panel, one row each. The load order is defaults, then the file, then the environment, then this, and this wins: it is the only layer somebody deliberately changed on this machine. Only what can take effect without a restart is here. A bound socket, a built connection pool and an installed log subscriber cannot, so those live in the environment, and the panel never has to say "saved, now restart". Secrets are excluded too: a stored one is plaintext in a table and comes back out of whatever endpoint reads settings. The column is `name` rather than `key` because `key` is reserved in MySQL.'''
 }
 
+Table share_comments {
+  id text [pk, not null]
+  share_id text [not null]
+  parent_id text
+  file_id text
+  filename text
+  page integer
+  x real
+  y real
+  author text [not null]
+  user_id text
+  author_key text
+  body text [not null]
+  resolved_at text
+  created_at text [not null]
+}
+
 Table share_tickets {
   id text [pk, not null]
   share_id text [not null]
@@ -320,6 +337,16 @@ Table share_tickets {
   expires_at text [not null]
 
   Note: '''The pass handed out after a correct password. It exists so that seeing and fetching stay separate: a preview should not spend one of a share's downloads.'''
+}
+
+Table share_verdicts {
+  id text [pk, not null]
+  share_id text [not null]
+  author text [not null]
+  user_id text
+  author_key text
+  approved boolean [not null]
+  decided_at text [not null]
 }
 
 Table shares {
@@ -354,6 +381,7 @@ Table shares {
   private integer [not null]
   space boolean [not null]
   contributions boolean [not null]
+  reviews boolean [not null]
 
   Note: '''One share, whatever it holds. The code, the password, the counters and the expiry live here because those rules do not depend on the content. The content does not: it is in `file_shares` and `text_shares`, because a share can hold several files and a column cannot hold several. `role_id` is the role at the moment of upload, `guest` for anonymous, so changing somebody's role later does not retroactively change who an old share counted against. `user_id` being empty means either anonymous or an uploader whose account was deleted, and nothing tells the two apart. `bytes_served` counts bytes that left this process, not bytes that arrived: a proxy in front inflates it by whatever it holds, and a request a CDN answered is never seen at all. `bytes_redirected` is what downloads sent to the store asked for: requested, not delivered, and kept apart from `bytes_served`, which counts only what left this process. `private` marks a deposit, something received through a request link: only its owner can read it until they publish it. It is not read off `request_id`, which is emptied when the request is deleted, because deleting a link must not publish what came through it. `alias` is a readable second name, unique, and only ever on a share with a password.'''
 }
@@ -531,7 +559,12 @@ Ref: recovery_codes.user_id > users.id [delete: cascade]
 Ref: requests.user_id > users.id [delete: cascade]
 Ref: role_permissions.role_id > roles.id [delete: cascade]
 Ref: sessions.user_id > users.id [delete: cascade]
+Ref: share_comments.parent_id > share_comments.id [delete: cascade]
+Ref: share_comments.share_id > shares.id [delete: cascade]
+Ref: share_comments.user_id > users.id
 Ref: share_tickets.share_id > shares.id [delete: cascade]
+Ref: share_verdicts.share_id > shares.id [delete: cascade]
+Ref: share_verdicts.user_id > users.id
 Ref: shares.request_id > requests.id
 Ref: shares.role_id > roles.id
 Ref: shares.user_id > users.id

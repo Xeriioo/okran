@@ -1063,6 +1063,10 @@ pub struct MailConfig {
     /// request links. Only at a confirmed address.
     pub deposit_notices: bool,
 
+    /// Whether an account is told by mail when somebody comments on one of its
+    /// shares, approves it or asks for a change. Only at a confirmed address.
+    pub review_notices: bool,
+
     /// Whether an account with a confirmed address may mail its links from
     /// here: a share to fetch, or a request to answer. Whoever they are sent to
     /// is reminded once, the day before the link ends.
@@ -1127,6 +1131,7 @@ impl Default for MailConfig {
             reset_ttl_minutes: 30,
             registration_ttl_hours: 24,
             deposit_notices: true,
+            review_notices: true,
             invitations: true,
         }
     }

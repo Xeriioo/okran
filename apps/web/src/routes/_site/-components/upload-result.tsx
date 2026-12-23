@@ -203,6 +203,7 @@ export function UploadResult({ onReset, result }: UploadResultProps) {
                   ? undefined
                   : {
                       contributions: result.encrypted ? undefined : false,
+                      reviews: result.encrypted ? undefined : false,
                       space: false,
                     },
               passwordIsKey: result.passwordIsKey,

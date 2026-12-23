@@ -125,6 +125,7 @@ erDiagram
   INTEGER private
   BOOLEAN space
   BOOLEAN contributions
+  BOOLEAN reviews
 }
 "uploads" {
   TEXT id PK

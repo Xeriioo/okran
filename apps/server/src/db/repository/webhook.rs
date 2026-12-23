@@ -44,11 +44,21 @@ pub enum Event {
     Downloaded,
     /// It expired, or was retrieved as many times as it allowed.
     Expired,
+    /// Somebody commented on it, or answered a comment.
+    Commented,
+    /// Somebody approved it, or asked for a change.
+    Reviewed,
 }
 
 impl Event {
     /// Every event, in a stable order.
-    pub const ALL: [Self; 3] = [Self::Created, Self::Downloaded, Self::Expired];
+    pub const ALL: [Self; 5] = [
+        Self::Created,
+        Self::Downloaded,
+        Self::Expired,
+        Self::Commented,
+        Self::Reviewed,
+    ];
 
     /// The name a webhook is subscribed with and the body carries.
     #[must_use]
@@ -57,6 +67,8 @@ impl Event {
             Self::Created => "share.created",
             Self::Downloaded => "share.downloaded",
             Self::Expired => "share.expired",
+            Self::Commented => "share.commented",
+            Self::Reviewed => "share.reviewed",
         }
     }
 

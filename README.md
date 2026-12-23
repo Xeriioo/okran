@@ -43,6 +43,17 @@ Every version is on the [releases page](https://github.com/Xeriioo/tessera/relea
 - End-to-end encryption happens in the browser. The key is the part of the link after `#`, which the server never receives.
 - Large uploads resume after a lost connection. Several files download as one archive.
 
+With an account, a share of files can also:
+
+- be mailed to someone, and show whether they downloaded it;
+- stay for good: the link never expires, and files are added, replaced or removed behind it;
+- take files from its visitors, for an album everyone fills;
+- take comments and an approval. A click on a picture or a PDF page says which spot is meant.
+
+<p align="center">
+  <img src="docs/images/screenshot-review.png" alt="A picture with two numbered comments on it and the conversation beside it" width="80%" />
+</p>
+
 ## Asking for files
 
 <p align="center">
@@ -75,6 +86,7 @@ git diff | tess send -            # recognised as a diff
 tess send main.rs --language rust # as a snippet rather than a file
 tess get P8D72PSF                 # a snippet is coloured on a terminal, untouched in a pipe
 tess send photos/ --album         # others can add theirs
+tess send poster.pdf --review     # others can comment and approve
 tess add P8D72PSF report.pdf --replace
 tess ls
 tess rm P8D72PSF

@@ -1,4 +1,5 @@
-//! Webhooks: telling a URL when a share is created, downloaded or expires.
+//! Webhooks: telling a URL when a share is created, downloaded, commented on,
+//! approved or expires.
 //!
 //! An event is written to a queue when it happens, one row per webhook told,
 //! and [`worker`] sends what is queued. So a receiver that is down gets it
@@ -42,6 +43,19 @@ pub struct Retriever<'a> {
     pub user_agent: Option<&'a str>,
 }
 
+/// What somebody said about a share.
+#[derive(Debug, Clone, Copy)]
+pub struct Remark<'a> {
+    /// Who, by username or as they called themselves.
+    pub author: &'a str,
+    /// Their verdict, when it is one.
+    pub approved: Option<bool>,
+    /// Their words, when it is a comment.
+    pub comment: Option<&'a str>,
+    /// The file it is about.
+    pub file: Option<&'a str>,
+}
+
 /// Queues `event` on `share` for every webhook listening, and wakes the
 /// worker.
 ///
@@ -53,6 +67,21 @@ pub async fn announce(
     event: Event,
     share: &Share,
     retriever: Option<Retriever<'_>>,
+) {
+    tell(state, event, share, retriever, None).await;
+}
+
+/// The same for something said about a share.
+pub async fn announce_remark(state: &AppState, event: Event, share: &Share, remark: Remark<'_>) {
+    tell(state, event, share, None, Some(remark)).await;
+}
+
+async fn tell(
+    state: &AppState,
+    event: Event,
+    share: &Share,
+    retriever: Option<Retriever<'_>>,
+    remark: Option<Remark<'_>>,
 ) {
     let hooks = match state.webhooks.listening(event, share.user_id).await {
         Ok(hooks) if hooks.is_empty() => return,
@@ -82,6 +111,7 @@ pub async fn announce(
         content: &content,
         url: url.as_deref(),
         retriever: retriever.filter(|_| recording),
+        remark,
         at: OffsetDateTime::now_utc(),
     };
     queue(state, &hooks, &message).await;
@@ -120,6 +150,7 @@ struct Message<'a> {
     content: &'a Content,
     url: Option<&'a str>,
     retriever: Option<Retriever<'a>>,
+    remark: Option<Remark<'a>>,
     at: OffsetDateTime,
 }
 
@@ -138,6 +169,7 @@ fn json_body(message: &Message<'_>) -> Value {
         content,
         url,
         retriever,
+        remark,
         at,
     } = message;
     let mut data = json!({
@@ -164,6 +196,17 @@ fn json_body(message: &Message<'_>) -> Value {
             json!({ "address": retriever.address, "user_agent": retriever.user_agent }),
         );
     }
+    if let (Some(remark), Some(object)) = (remark, data.as_object_mut()) {
+        object.insert(
+            "review".to_owned(),
+            json!({
+                "author": remark.author,
+                "approved": remark.approved,
+                "comment": remark.comment,
+                "file": remark.file,
+            }),
+        );
+    }
     json!({
         "type": event.as_str(),
         "timestamp": format_timestamp(*at),
@@ -179,12 +222,18 @@ fn discord_body(message: &Message<'_>) -> Value {
         content,
         url,
         retriever,
+        remark,
         at,
     } = message;
     let title = match event {
         Event::Created => "Share created",
         Event::Downloaded => "Share downloaded",
         Event::Expired => "Share expired",
+        Event::Commented => "New comment",
+        Event::Reviewed if remark.is_some_and(|remark| remark.approved == Some(true)) => {
+            "Share approved"
+        }
+        Event::Reviewed => "Change requested",
     };
     let mut fields = vec![json!({
         "name": "Size",
@@ -199,6 +248,12 @@ fn discord_body(message: &Message<'_>) -> Value {
     if let Some(address) = retriever.and_then(|retriever| retriever.address) {
         fields.push(json!({ "name": "From", "value": address, "inline": true }));
     }
+    if let Some(remark) = remark {
+        fields.push(json!({ "name": "By", "value": remark.author, "inline": true }));
+        if let Some(comment) = remark.comment {
+            fields.push(json!({ "name": "Comment", "value": excerpt(comment) }));
+        }
+    }
     json!({
         "username": "Tessera",
         "embeds": [{
@@ -209,6 +264,17 @@ fn discord_body(message: &Message<'_>) -> Value {
             "fields": fields,
         }],
     })
+}
+
+/// A comment cut to what a Discord field may hold.
+fn excerpt(comment: &str) -> String {
+    const MOST: usize = 1000;
+    if comment.chars().count() <= MOST {
+        return comment.to_owned();
+    }
+    let mut cut: String = comment.chars().take(MOST).collect();
+    cut.push('…');
+    cut
 }
 
 /// What to call a share in a message.

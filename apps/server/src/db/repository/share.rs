@@ -262,6 +262,8 @@ pub struct ShareChanges {
     pub space: Option<bool>,
     /// Whether whoever can open it may add files.
     pub contributions: Option<bool>,
+    /// Whether whoever can open it may comment on it and approve it.
+    pub reviews: Option<bool>,
 }
 
 /// How [`ShareRepository::update_settings`] ended.
@@ -810,6 +812,10 @@ impl StorageLocation {
 }
 
 /// A share, in domain terms.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is an independent fact about the share, and a column of its own"
+)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Share {
     /// Stable identifier.
@@ -862,6 +868,8 @@ pub struct Share {
     pub space: bool,
     /// Whether whoever can open it may add files.
     pub contributions: bool,
+    /// Whether whoever can open it may comment on it and approve it.
+    pub reviews: bool,
 
     /// How the content was sealed, or `None` for a share the server can read.
     pub encryption: Option<Encryption>,
@@ -1003,6 +1011,7 @@ impl Share {
             private: model.private,
             space: model.space,
             contributions: model.contributions,
+            reviews: model.reviews,
             encryption: Encryption::from_columns(model.encryption.as_deref(), model.key_salt)
                 .map_err(fail)?,
             sealed_details: model.sealed_details,
@@ -1052,6 +1061,7 @@ impl Share {
             private: Set(self.private),
             space: Set(self.space),
             contributions: Set(self.contributions),
+            reviews: Set(self.reviews),
             encryption: Set(self.encryption.as_ref().map(|e| e.as_str().to_owned())),
             key_salt: Set(self
                 .encryption
@@ -2037,6 +2047,7 @@ impl ShareRepository {
         for (column, change) in [
             (share::Column::Space, changes.space),
             (share::Column::Contributions, changes.contributions),
+            (share::Column::Reviews, changes.reviews),
         ] {
             if let Some(value) = change {
                 update = update.col_expr(column, value.into());

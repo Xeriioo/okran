@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import * as m from "@/paraglide/messages";
 
+import { PagePins } from "./review/pin-layer";
+
 /** A sheet of A4, until the page says otherwise. */
 const A4 = 1 / Math.SQRT2;
 /** Sharp enough to read, without a canvas a phone cannot allocate. */
@@ -63,10 +65,13 @@ export function usePdf(url: string | undefined): PdfState {
  */
 export function PdfPages({
   className,
+  file,
   pdf,
   title,
 }: {
   className?: string;
+  /** Its id in the share, where its pages can be commented on. */
+  file?: string;
   pdf: PDFDocumentProxy;
   title: string;
 }) {
@@ -119,6 +124,7 @@ export function PdfPages({
         {Array.from({ length: pdf.numPages }, (_, index) => (
           <PdfPage
             aspect={aspect}
+            file={file}
             key={index + 1}
             number={index + 1}
             pdf={pdf}
@@ -136,10 +142,12 @@ export function PdfPages({
 
 function PdfPage({
   aspect,
+  file,
   number,
   pdf,
 }: {
   aspect: number;
+  file?: string;
   number: number;
   pdf: PDFDocumentProxy;
 }) {
@@ -214,15 +222,16 @@ function PdfPage({
 
   return (
     <div
-      className="mx-auto w-full max-w-[54rem] shrink-0 overflow-hidden rounded-sm bg-white ring-1 ring-foreground/8"
+      className="relative mx-auto w-full max-w-[54rem] shrink-0 rounded-sm bg-white ring-1 ring-foreground/8"
       data-page={number}
       ref={sheetRef}
       style={{ aspectRatio: own ?? aspect }}
     >
       <canvas
-        className="size-full opacity-0 transition-opacity duration-300 data-painted:opacity-100"
+        className="size-full rounded-sm opacity-0 transition-opacity duration-300 data-painted:opacity-100"
         ref={canvasRef}
       />
+      {file && <PagePins file={file} page={number} />}
     </div>
   );
 }

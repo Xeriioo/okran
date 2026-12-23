@@ -42,7 +42,7 @@ pub fn tell_owner(state: &AppState, share: &Share) {
 
 /// Why a notice was not sent.
 #[derive(Debug, thiserror::Error)]
-enum NoticeError {
+pub(super) enum NoticeError {
     #[error(transparent)]
     Server(#[from] crate::error::Error),
     #[error(transparent)]

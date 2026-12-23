@@ -118,6 +118,22 @@ pub struct Asked<'a> {
     pub again: bool,
 }
 
+/// What people said about a share.
+#[derive(Debug, Clone, Copy)]
+pub struct Remarked<'a> {
+    /// What the share is called.
+    pub share: &'a str,
+    /// Who decided, and whether they approved it.
+    pub verdicts: &'a [(String, bool)],
+    /// Who commented, and what they said.
+    pub comments: &'a [(String, String)],
+    /// Where the share is.
+    pub link: &'a str,
+}
+
+/// Longest part of a comment a letter quotes, in characters.
+const QUOTED: usize = 280;
+
 /// Writes this instance's letters, in its language and under its name.
 #[derive(Debug, Clone)]
 pub struct Writer {
@@ -395,6 +411,70 @@ impl Writer {
         self.letter(to, subject, &page)
     }
 
+    /// The mail that says what people think of a share.
+    #[must_use]
+    pub fn reviewed(&self, to: &str, remarked: Remarked<'_>) -> Letter {
+        let Remarked {
+            share,
+            verdicts,
+            comments,
+            link,
+        } = remarked;
+        // A verdict is what the owner waits for, so it is what the subject
+        // says. One mail rarely holds two; the rest are listed under it.
+        let title = match (self.language, verdicts.last(), comments) {
+            (Language::En, Some((who, true)), _) => format!("{who} approved your share"),
+            (Language::En, Some((who, false)), _) => format!("{who} asks for a change"),
+            (Language::En, None, [(who, _)]) => format!("{who} left a comment"),
+            (Language::En, None, many) => format!("{} new comments", many.len()),
+            (Language::Fr, Some((who, true)), _) => format!("{who} a validé votre partage"),
+            (Language::Fr, Some((who, false)), _) => format!("{who} demande une correction"),
+            (Language::Fr, None, [(who, _)]) => format!("{who} a laissé un commentaire"),
+            (Language::Fr, None, many) => format!("{} nouveaux commentaires", many.len()),
+        };
+        let earlier = verdicts.iter().rev().skip(1).rev();
+        let mut listed: Vec<(String, String)> = earlier
+            .map(|(who, approved)| {
+                let said = match (self.language, approved) {
+                    (Language::En, true) => "approved",
+                    (Language::En, false) => "asks for a change",
+                    (Language::Fr, true) => "a validé",
+                    (Language::Fr, false) => "demande une correction",
+                };
+                (who.clone(), said.to_owned())
+            })
+            .collect();
+        let quoted = comments.iter().take(NAMED_FILES);
+        listed.extend(
+            quoted.map(|(who, body)| (format!("{who}: {}", shortened(body)), String::new())),
+        );
+        let more = comments.len().saturating_sub(NAMED_FILES);
+        if more > 0 {
+            let rest = match self.language {
+                Language::En => format!("{more} more"),
+                Language::Fr => format!("{more} de plus"),
+            };
+            listed.push((rest, String::new()));
+        }
+        let page = Page {
+            title,
+            lead: share.to_owned(),
+            message: String::new(),
+            files: listed,
+            action: match self.language {
+                Language::En => "Open the share",
+                Language::Fr => "Ouvrir le partage",
+            },
+            link,
+            notes: Vec::new(),
+        };
+        let subject = match self.language {
+            Language::En => format!("{}: {share}", page.title),
+            Language::Fr => format!("{} : {share}", page.title),
+        };
+        self.letter(to, subject, &page)
+    }
+
     /// Bytes as the site writes them, with the language's own units.
     fn size(&self, bytes: u64) -> String {
         let units = match self.language {
@@ -661,6 +741,17 @@ fn escaped(text: &str) -> String {
     out
 }
 
+/// A comment on one line, cut where it gets long.
+fn shortened(body: &str) -> String {
+    let line = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.chars().count() <= QUOTED {
+        return line;
+    }
+    let mut cut: String = line.chars().take(QUOTED).collect();
+    cut.push('…');
+    cut
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -764,6 +855,37 @@ mod tests {
         assert!(letter.text.contains("  Proof of address"));
         assert!(letter.text.contains("until 31 December 2026"));
         assert!(!letter.text.contains("password"));
+    }
+
+    #[test]
+    fn a_review_leads_with_the_verdict_and_quotes_the_comments() {
+        let comments = [
+            (
+                "Camille".to_owned(),
+                "Too close\nto the <b>edge</b>".to_owned(),
+            ),
+            ("Sam".to_owned(), "a".repeat(QUOTED + 20)),
+        ];
+        let remarked = Remarked {
+            share: "Poster",
+            verdicts: &[("Sam".to_owned(), true), ("Camille".to_owned(), false)],
+            comments: &comments,
+            link: "https://share.example/s/AB12",
+        };
+        let letter = writer(Language::En).reviewed("a@example.com", remarked);
+        assert_eq!(letter.subject, "Camille asks for a change: Poster");
+        assert!(letter.text.contains("  Sam  approved"), "{}", letter.text);
+        assert!(letter.text.contains("Camille: Too close to the"));
+        assert!(letter.text.contains("a…"), "cut where it gets long");
+        assert!(!letter.html.contains("<b>edge"));
+        assert!(!letter.html.contains("{{"), "{}", letter.html);
+
+        let only_words = Remarked {
+            verdicts: &[],
+            ..remarked
+        };
+        let letter = writer(Language::Fr).reviewed("a@example.com", only_words);
+        assert_eq!(letter.subject, "2 nouveaux commentaires : Poster");
     }
 
     #[test]

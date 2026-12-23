@@ -363,6 +363,9 @@ error_codes! {
     /// A share its visitors add to, with as many files as one may hold.
     /// `details.max`.
     ShareFull => CONFLICT, "this share holds as many files as it may";
+    /// A share with as many comments and verdicts as one may gather.
+    /// `details.max`.
+    ReviewFull => CONFLICT, "this share holds as many comments as it may";
     /// The only file of a share, which cannot be removed on its own.
     ShareLastFile => CONFLICT, "this is the share's only file; delete the share instead";
     /// This instance keeps no share for ever.
