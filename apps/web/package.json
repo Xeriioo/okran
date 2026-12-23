@@ -55,7 +55,7 @@
     "@uiw/react-codemirror": "^4.25.15",
     "input-otp": "catalog:",
     "lucide-react": "catalog:",
-    "motion": "^14.6.0",
+    "motion": "^15.0.3",
     "next-themes": "catalog:",
     "pdfjs-dist": "6.5.438",
     "pele": "^1.13.0",
