@@ -1,0 +1,42 @@
+---
+import { getMenu } from "@/lib/docs";
+
+const here = Astro.url.pathname.replace(/\.html$/u, "");
+const menu = await getMenu();
+// What people come for stays open, the long lists open on their own pages
+const closed = new Set(["API reference", "How it works inside", "Policies"]);
+---
+
+<nav aria-label="All pages" class="docs-menu" id="pages">
+  {menu.map((group) => (
+    <details
+      open={
+        !closed.has(group.name) || group.pages.some(({ href }) => href === here)
+      }
+    >
+      <summary>
+        {group.name}
+        <svg
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+        >
+          <path d="m9 6 6 6-6 6"></path>
+        </svg>
+      </summary>
+      <ul>
+        {group.pages.map(({ href, title }) => (
+          <li>
+            <a aria-current={href === here ? "page" : undefined} href={href}>
+              {title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  ))}
+</nav>

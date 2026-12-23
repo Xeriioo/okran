@@ -1,25 +1,31 @@
 import { getCollection } from "astro:content";
 
+import { rank } from "./api";
+
 export interface Page {
+  description?: string;
   href: string;
   title: string;
 }
 export interface Group {
+  /** The drawing it has in `dot-icon.astro`. */
+  icon: string;
   name: string;
   pages: Page[];
 }
 
 /** Every guide in reading order: the menu and "next" follow it. */
-const GUIDES: [string, string[]][] = [
-  ["Start", ["install", "reverse-proxy", "upgrade", "backup"]],
-  ["Share", ["share", "encryption", "requests", "collaborate"]],
-  ["Tools", ["terminal", "api"]],
-  ["People", ["users", "sign-in", "limits"]],
+const GUIDES: [name: string, icon: string, ids: string[]][] = [
+  ["Start", "start", ["install", "reverse-proxy", "upgrade", "backup"]],
+  ["Share", "share", ["share", "encryption", "requests", "collaborate"]],
+  ["Tools", "tools", ["terminal", "api"]],
+  ["People", "people", ["users", "sign-in", "limits"]],
   [
     "Run the server",
+    "server",
     ["storage", "email", "webhooks", "scanning", "appearance"],
   ],
-  ["Reference", ["settings", "server-cli"]],
+  ["Reference", "reference", ["settings", "server-cli"]],
 ];
 
 /** Where each note from the repository's `docs/` goes. */
@@ -32,12 +38,13 @@ export function titleOf(body = "", id = ""): string {
 }
 
 export async function getMenu(): Promise<Group[]> {
-  const [entries, internals] = await Promise.all([
+  const [entries, internals, api] = await Promise.all([
     getCollection("guides"),
     getCollection("internals"),
+    getCollection("api"),
   ]);
   const guides = new Map(
-    entries.map((entry) => [entry.id, entry.data.title] as const)
+    entries.map((entry) => [entry.id, entry.data] as const)
   );
   const notes = internals
     .filter(({ id }) => id !== "readme")
@@ -46,31 +53,48 @@ export async function getMenu(): Promise<Group[]> {
       id,
       title: titleOf(body, id),
     }));
-  const named = new Set(GUIDES.flatMap(([, ids]) => ids));
+  const named = new Set(GUIDES.flatMap((group) => group[2]));
   for (const id of guides.keys()) {
     if (!named.has(id)) {
       throw new Error(`The guide "${id}" is missing from the menu in docs.ts`);
     }
   }
-  const groups = GUIDES.map(([name, ids]) => ({
+  const groups = GUIDES.map(([name, icon, ids]) => ({
+    icon,
     name,
     pages: ids.map((id) => {
-      const title = guides.get(id);
-      if (!title) {
+      const guide = guides.get(id);
+      if (!guide) {
         throw new Error(
           `docs.ts lists the guide "${id}", which does not exist`
         );
       }
-      return { href: `/docs/${id}`, title };
+      return {
+        description: guide.description,
+        href: `/docs/${id}`,
+        title: guide.title,
+      };
     }),
   }));
   return [
     ...groups,
     {
+      icon: "api",
+      name: "API reference",
+      pages: api
+        .toSorted((a, b) => rank(a.id) - rank(b.id))
+        .map(({ data, id }) => ({
+          href: `/docs/api/${id}`,
+          title: data.title,
+        })),
+    },
+    {
+      icon: "inside",
       name: "How it works inside",
       pages: notes.filter(({ id }) => !POLICIES.has(id)),
     },
     {
+      icon: "policies",
       name: "Policies",
       pages: notes.filter(({ id }) => POLICIES.has(id)),
     },

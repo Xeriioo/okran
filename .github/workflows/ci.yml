@@ -122,7 +122,8 @@ jobs:
               - "!.cargo/**"
               - "!.config/**"
               - "!*.md"
-              - "!docs/**"
+              - "!docs/schema/**"
+              - "!docs/images/**"
             web:
               - "apps/web/**"
               - "packages/**"

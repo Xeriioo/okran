@@ -29,7 +29,7 @@ The file uses the `latest` image. Set `OKRAN_VERSION` in the shell or in a `.env
 
 To change a setting from the environment, add it under `environment`:
 
-```yaml
+```yaml title="docker-compose.yml"
 services:
   okran:
     environment:
@@ -67,7 +67,7 @@ sudo install -d /etc/okran
 sudo install -m 0600 /dev/null /etc/okran/okran.env
 ```
 
-```text
+```text title="/etc/okran/okran.env"
 OKRAN_SERVER__HOST=0.0.0.0
 ```
 
@@ -77,10 +77,16 @@ Restart with `sudo systemctl restart okran` after editing it.
 
 On first start Okran creates an account named `admin` with a random password and writes it once to the log.
 
-```sh
-docker logs okran | grep password          # docker run
-docker compose logs okran | grep password  # Compose
-journalctl -u okran | grep password        # systemd
+```sh tab="Docker"
+docker logs okran | grep password
+```
+
+```sh tab="Compose"
+docker compose logs okran | grep password
+```
+
+```sh tab="Binary"
+journalctl -u okran | grep password
 ```
 
 Sign in as `admin`. You are asked to choose a new password straight away.
@@ -90,10 +96,10 @@ To choose the password yourself instead, set `OKRAN_AUTH__ADMIN_PASSWORD` before
 Lost the password later:
 
 ```sh
-docker exec -it okran okran-server reset-password --username admin
+okran-server reset-password --username admin
 ```
 
-See [server commands](/docs/server-cli) for the systemd form.
+With the binary, [server commands](/docs/server-cli#running-a-command) shows how to run it as the service user.
 
 ## Before going public
 
@@ -108,11 +114,12 @@ The defaults suit a private network. An instance on the internet needs the follo
 For example, to close uploads and sign-ups to strangers and cap storage at 50 GiB:
 
 ```sh
-docker exec okran okran-server settings set features.anonymous_upload false
-docker exec okran okran-server settings set auth.registration closed
-docker exec okran okran-server settings set storage.max_total_bytes 53687091200
-docker restart okran
+okran-server settings set features.anonymous_upload false
+okran-server settings set auth.registration closed
+okran-server settings set storage.max_total_bytes 53687091200
 ```
+
+Restart Okran for these to apply.
 
 The same options are in the admin panel at `/admin/settings`, where they apply without a restart. The repository has a [longer example for a public instance](https://github.com/Xeriioo/okran/blob/main/okran.public.env.example).
 

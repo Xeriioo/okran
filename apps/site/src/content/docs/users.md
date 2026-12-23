@@ -5,6 +5,8 @@ description: Decide who can upload and sign up, what each role may do and how mu
 
 Accounts, roles and invite codes are managed in the admin panel under `/admin`.
 
+![The admin panel, open on its dashboard](../../assets/admin.png)
+
 ## Who can upload and sign up
 
 | Setting | Default | Meaning |

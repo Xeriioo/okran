@@ -1,23 +1,36 @@
 ---
 import type { MarkdownHeading } from "astro";
 
+import Contents from "@/components/contents.astro";
+import DocsMenu from "@/components/docs-menu.astro";
 import Search from "@/components/search.astro";
 import Base from "@/layouts/base.astro";
 import { getMenu } from "@/lib/docs";
+import { EXAMPLE_HOST } from "@/lib/host";
 import { REPOSITORY } from "@/lib/site";
 
 interface Props {
   description: string;
   headings: MarkdownHeading[];
-  source: string;
   /** Shown as the page's heading. Left out when the text opens with its own. */
   heading?: boolean;
+  /** Whether the text has the made-up address in it. */
+  hosted?: boolean;
+  source: string;
   title: string;
 }
-const { description, heading = true, headings, source, title } = Astro.props;
+const {
+  description,
+  heading = true,
+  headings,
+  hosted = false,
+  source,
+  title,
+} = Astro.props;
 const menu = await getMenu();
 const here = Astro.url.pathname.replace(/\.html$/u, "");
 const pages = menu.flatMap((group) => group.pages);
+const group = menu.find((one) => one.pages.some(({ href }) => href === here));
 const at = pages.findIndex(({ href }) => href === here);
 const before = pages[at - 1];
 const after = pages[at + 1];
@@ -25,178 +38,156 @@ const contents = headings.filter(({ depth }) => depth === 2 || depth === 3);
 ---
 
 <Base description={description} title={`${title} · Okran`}>
-  <div class="mx-auto grid max-w-7xl px-5 pt-16 sm:px-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[14rem_minmax(0,1fr)_13rem]">
-    <div
-      class="lg:sticky lg:top-16 lg:h-[calc(100svh-4rem)] lg:overflow-y-auto lg:overscroll-contain lg:py-10"
-      id="menu"
+  <div class="docs-bar lg:hidden">
+    <button
+      aria-controls="menu"
+      aria-expanded="false"
+      class="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-sm"
+      id="open-menu"
+      type="button"
     >
-      <div class="flex gap-2 border-b py-3 lg:border-0 lg:p-0">
-        <Search />
-        <button
-          aria-controls="pages"
-          aria-expanded="false"
-          class="h-10 shrink-0 cursor-pointer rounded-lg border px-4 text-sm lg:hidden"
-          id="open-menu"
-          type="button"
-        >
-          Pages
-        </button>
-      </div>
-      <nav
-        aria-label="All pages"
-        class="hidden pt-6 pb-8 data-open:block lg:block"
-        id="pages"
+      <svg
+        aria-hidden="true"
+        class="size-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-width="1.8"
+        viewBox="0 0 24 24"
       >
-        {menu.map((group) => (
-          <div class="mb-7">
-            <h2 class="mb-2 text-sm">{group.name}</h2>
-            <ul class="border-l">
-              {group.pages.map(({ href, title: name }) => (
-                <li>
-                  <a
-                    aria-current={href === here ? "page" : undefined}
-                    class="-ml-px block border-transparent border-l py-1.5 pl-4 text-muted-foreground text-sm leading-snug transition-colors hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground"
-                    href={href}
-                  >
-                    {name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-    </div>
+        <path d="M4 8h16M4 16h10"></path>
+      </svg>
+      <span class="text-muted-foreground">{group?.name}</span>
+      <span class="truncate">{title}</span>
+    </button>
+  </div>
 
-    <div class="min-w-0 max-w-3xl py-10 lg:pt-9 lg:pb-14">
-      <article class="prose" data-pagefind-body>
+  <div class="docs-grid">
+    <div class="menu" id="menu">
+      <Search />
+      <DocsMenu />
+    </div>
+    <script is:inline>
+      {
+        // Before the first paint, so the menu is where the last page left it
+        const menu = document.querySelector("#menu");
+        const kept = JSON.parse(sessionStorage.getItem("docs-menu") ?? "null");
+        const groups = [...menu.querySelectorAll("details")];
+        const current = menu.querySelector("[aria-current]");
+        if (kept) {
+          for (const [index, open] of kept.open.entries()) {
+            if (groups[index]) {
+              groups[index].open = open || groups[index].contains(current);
+            }
+          }
+          menu.scrollTop = kept.top;
+        }
+        const seen = current?.getBoundingClientRect();
+        if (seen && (seen.top < 130 || seen.bottom > innerHeight - 40)) {
+          menu.scrollTop += seen.top - innerHeight / 2;
+        }
+        addEventListener("pagehide", () => {
+          sessionStorage.setItem(
+            "docs-menu",
+            JSON.stringify({
+              open: groups.map((group) => group.open),
+              top: menu.scrollTop,
+            })
+          );
+        });
+      }
+    </script>
+
+    <div class="min-w-0 py-10 max-lg:pt-8 lg:pb-14" id="page">
+      <div class="mb-5 flex min-h-8 items-center justify-between gap-4 text-sm">
+        <p class="text-muted-foreground max-lg:hidden">{group?.name}</p>
+        <div class="page-actions -mx-2.5 lg:ml-auto">
+          <button data-copy-page={`${here}.md`} type="button">
+            Copy page
+          </button>
+          <a href={`${here}.md`}>Markdown</a>
+          <a href={`${REPOSITORY}/blob/main/${source}`}>Edit</a>
+        </div>
+      </div>
+      <article
+        class="prose"
+        data-pagefind-body
+        data-pagefind-meta={`group:${group?.name}`}
+      >
         {heading && (
           <>
             <h1>{title}</h1>
             <p class="lead">{description}</p>
           </>
         )}
+        {hosted && (
+          <label class="host-field" data-pagefind-ignore>
+            <span>Examples use</span>
+            <input
+              autocapitalize="off"
+              autocomplete="off"
+              id="host"
+              inputmode="url"
+              placeholder={EXAMPLE_HOST}
+              spellcheck="false"
+              type="text"
+            />
+          </label>
+        )}
         <slot />
       </article>
-      <a
-        class="mt-16 inline-block text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
-        href={`${REPOSITORY}/blob/main/${source}`}
-      >
-        Correct this page
-      </a>
-      <nav
-        aria-label="Next pages"
-        class="mt-6 grid gap-3 border-t pt-6 sm:grid-cols-2"
-      >
-        {before ? (
-          <a
-            class="rounded-xl border p-4 transition-colors hover:bg-muted"
-            href={before.href}
-            rel="prev"
-          >
-            <span class="block text-muted-foreground text-sm">Previous</span>
+      <script is:inline>
+        {
+          // Also before the first paint: the address and the tab chosen earlier
+          const host = localStorage.getItem("docs-host");
+          if (host) {
+            for (const place of document.querySelectorAll(".host")) {
+              place.textContent = host;
+            }
+            const field = document.querySelector("#host");
+            if (field) {
+              field.value = host;
+            }
+          }
+          const setup = localStorage.getItem("docs-setup");
+          for (const tabs of document.querySelectorAll(".tabs")) {
+            const known = [...tabs.querySelectorAll("[role=tab]")];
+            if (known.some((tab) => tab.dataset.tab === setup)) {
+              for (const tab of known) {
+                const chosen = tab.dataset.tab === setup;
+                tab.setAttribute("aria-selected", String(chosen));
+                tab.tabIndex = chosen ? 0 : -1;
+              }
+              for (const panel of tabs.querySelectorAll("[role=tabpanel]")) {
+                panel.hidden = panel.dataset.tab !== setup;
+              }
+            }
+          }
+        }
+      </script>
+
+      <nav aria-label="Next pages" class="next-pages">
+        {before && (
+          <a href={before.href} rel="prev">
+            <span>Previous</span>
             {before.title}
           </a>
-        ) : (
-          <span class="max-sm:hidden" />
         )}
         {after && (
-          <a
-            class="rounded-xl border p-4 transition-colors hover:bg-muted sm:text-right"
-            href={after.href}
-            rel="next"
-          >
-            <span class="block text-muted-foreground text-sm">Next</span>
+          <a class="ml-auto text-right" href={after.href} rel="next">
+            <span>Next</span>
             {after.title}
           </a>
         )}
       </nav>
     </div>
 
-    <div class="sticky top-16 h-[calc(100svh-4rem)] overflow-y-auto pt-[3.125rem] pb-14 max-xl:hidden">
-      {contents.length > 1 && (
-        <nav aria-label="On this page">
-          <h2 class="mb-3 text-sm">On this page</h2>
-          <ul
-            class="flex flex-col gap-2 text-muted-foreground text-sm leading-snug"
-            id="contents"
-          >
-            {contents.map(({ depth, slug, text }) => (
-              <li class:list={[depth === 3 && "pl-3"]}>
-                <a
-                  class="transition-colors hover:text-foreground aria-[current]:text-foreground"
-                  href={`#${slug}`}
-                >
-                  {text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+    <div class="rail">
+      {contents.length > 1 && <Contents headings={contents} />}
     </div>
   </div>
 </Base>
 
 <script>
-  const toggle = document.querySelector("#open-menu");
-  const pages = document.querySelector("#pages");
-  toggle?.addEventListener("click", () => {
-    const open = pages?.toggleAttribute("data-open") ?? false;
-    toggle.setAttribute("aria-expanded", String(open));
-  });
-
-  // Keep the current page in view when the menu is longer than the screen
-  const menu = document.querySelector<HTMLElement>("#menu");
-  const current = menu?.querySelector<HTMLElement>("[aria-current]");
-  if (menu && current && menu.scrollHeight > menu.clientHeight) {
-    menu.scrollTop =
-      current.getBoundingClientRect().top - menu.clientHeight / 2;
-  }
-
-  const links = [
-    ...document.querySelectorAll<HTMLAnchorElement>("#contents a"),
-  ];
-  const targets = links.map((link) =>
-    document.querySelector(
-      `#${CSS.escape(decodeURIComponent(link.hash.slice(1)))}`
-    )
-  );
-  const mark = () => {
-    let at = -1;
-    for (const [index, target] of targets.entries()) {
-      if (target && target.getBoundingClientRect().top < 140) {
-        at = index;
-      }
-    }
-    for (const [index, link] of links.entries()) {
-      if (index === at) {
-        link.setAttribute("aria-current", "location");
-      } else {
-        link.removeAttribute("aria-current");
-      }
-    }
-  };
-  if (links.length > 0) {
-    addEventListener("scroll", mark, { passive: true });
-    mark();
-  }
-
-  for (const block of document.querySelectorAll<HTMLElement>(".prose pre")) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "copy";
-    button.textContent = "Copy";
-    button.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(
-        block.querySelector("code")?.textContent.trimEnd() ?? ""
-      );
-      button.textContent = "Copied";
-      setTimeout(() => (button.textContent = "Copy"), 1600);
-    });
-    const frame = document.createElement("div");
-    frame.className = "code-frame";
-    block.replaceWith(frame);
-    frame.append(block, button);
-  }
+  import "@/lib/docs-page";
 </script>

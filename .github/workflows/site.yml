@@ -12,6 +12,8 @@ on:
       - "packages/ui/**"
       - "packages/config/**"
       - "apps/server/package.json"
+      - "docs/*.md"
+      - "openapi.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - ".github/actions/node/**"

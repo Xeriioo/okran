@@ -1,0 +1,28 @@
+---
+import type { Field } from "@/lib/api";
+
+interface Props {
+  fields: (Field & { place?: string })[];
+  title: string;
+}
+const { fields, title } = Astro.props;
+---
+
+{fields.length > 0 && (
+  <div class="fields">
+    <h3 data-plain>{title}</h3>
+    <dl>
+      {fields.map(({ description, name, place, required, type }) => (
+        <div>
+          <dt>
+            <code>{name}</code>
+            <span>{type}</span>
+            {place === "header" && <span>header</span>}
+            {required && <span class="text-foreground">required</span>}
+          </dt>
+          {description && <dd set:html={description} />}
+        </div>
+      ))}
+    </dl>
+  </div>
+)}

@@ -5,6 +5,8 @@ description: Make a link that lets someone send you files, without giving them a
 
 A request link is the reverse of a share: you send the link, the other person sends files, and only you can open what arrives. You need an account. The sender does not, even when anonymous uploads are off.
 
+![The files received through four request links](../../assets/received.png)
+
 ## Create a request link
 
 Signed in, choose "Receive" on the upload page, or "New link" under Received files. Give it a title that says what you need, then optionally:

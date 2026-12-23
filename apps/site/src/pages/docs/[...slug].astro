@@ -1,7 +1,9 @@
 ---
 import { getCollection, render } from "astro:content";
 
+import SettingsFilter from "@/components/settings-filter.astro";
 import Docs from "@/layouts/docs.astro";
+import { EXAMPLE_HOST } from "@/lib/host";
 
 export async function getStaticPaths() {
   const guides = await getCollection("guides");
@@ -17,8 +19,10 @@ const { Content, headings } = await render(entry);
 <Docs
   description={entry.data.description}
   headings={headings}
+  hosted={entry.body?.includes(EXAMPLE_HOST)}
   source={`apps/site/src/content/docs/${entry.id}.md`}
   title={entry.data.title}
 >
+  {entry.id === "settings" && <SettingsFilter />}
   <Content />
 </Docs>
