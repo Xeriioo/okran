@@ -706,6 +706,14 @@ async fn an_encrypted_title_is_sealed_and_can_be_changed_with_the_key() {
     assert_eq!(seen.title.as_deref(), Some("Wages"));
 }
 
+async fn publish(owner: &Client, code: &str) {
+    let open = Changes::default().set("publish", Some(true));
+    owner
+        .update_share(code, None, &open)
+        .await
+        .expect("published");
+}
+
 #[tokio::test]
 async fn a_request_link_receives_files_only_its_owner_can_open() {
     let server = server().await;
@@ -778,14 +786,7 @@ async fn a_request_link_receives_files_only_its_owner_can_open() {
     .expect("fetched");
     assert_eq!(fetched.files.len(), 2);
 
-    owner
-        .update_share(
-            &sent.code,
-            None,
-            &Changes::default().set("publish", Some(true)),
-        )
-        .await
-        .expect("published");
+    publish(&owner, &sent.code).await;
     sender
         .describe(&sent.code, None)
         .await

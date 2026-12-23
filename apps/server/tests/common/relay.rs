@@ -1,8 +1,9 @@
 //! A mail relay that takes everything and keeps it, for tests that read what was
 //! really sent. It speaks just enough SMTP for one message per connection.
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
+use parking_lot::Mutex;
 use tokio::{
     io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader},
     net::{TcpListener, TcpStream},
@@ -55,7 +56,7 @@ impl Relay {
 
     /// What has arrived since the last call, by address.
     pub(crate) fn take(&self) -> Vec<Received> {
-        let mut mails = std::mem::take(&mut *self.received.lock().expect("the inbox"));
+        let mut mails = std::mem::take(&mut *self.received.lock());
         mails.sort_by(|a, b| a.to.cmp(&b.to));
         mails
     }
@@ -95,7 +96,7 @@ async fn take_mail(stream: TcpStream, kept: &Mutex<Vec<Received>>) -> std::io::R
                     }
                 }
                 let text = text.replace("=3D", "=");
-                kept.lock().expect("the inbox").push(Received {
+                kept.lock().push(Received {
                     to: std::mem::take(&mut to),
                     text,
                 });

@@ -80,7 +80,7 @@ async fn confirmed(app: &TestApp, relay: &Relay, username: &str) -> String {
             Method::POST,
             "/api/v1/auth/register/confirm",
             Auth::None,
-            &json!({ "token": mails[0].token("token") }),
+            &json!({ "token": mails.first().expect("one").token("token") }),
         )
         .await;
     session_cookie(&expect_status(response, StatusCode::CREATED).await)
