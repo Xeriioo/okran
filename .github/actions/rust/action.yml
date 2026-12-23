@@ -25,7 +25,7 @@ runs:
     # Saved from main only. A pull request reads main's cache and writes none,
     # so pull requests do not each store a copy and push main's out of the 10 GB
     # the repository gets.
-    - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       with:
         shared-key: ${{ inputs.cache-key }}
         save-if: ${{ github.ref == 'refs/heads/main' && inputs.save-cache == 'true' }}
