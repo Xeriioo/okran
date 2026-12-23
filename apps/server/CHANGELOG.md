@@ -1,5 +1,13 @@
 # tessera-server
 
+## 2.0.1
+
+### Patch Changes
+
+- [#27](https://github.com/Xeriioo/tessera/pull/27) [`5b9eb23`](https://github.com/Xeriioo/tessera/commit/5b9eb2341e9d70b536b14947db521fac56a9df50) Thanks [@Xeriioo](https://github.com/Xeriioo)! - Files added at the same moment all arrive. On SQLite, two people adding to an album or a space together could each be told "an internal error occurred", and had to try again.
+
+- [#27](https://github.com/Xeriioo/tessera/pull/27) [`5b9eb23`](https://github.com/Xeriioo/tessera/commit/5b9eb2341e9d70b536b14947db521fac56a9df50) Thanks [@Xeriioo](https://github.com/Xeriioo)! - An instance with no description of its own is introduced in its language, English or French. Search engines and chat apps were still given a Chinese one.
+
 ## 2.0.0
 
 ### Major Changes
