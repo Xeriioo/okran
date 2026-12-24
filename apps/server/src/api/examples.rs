@@ -10,6 +10,12 @@
 //! server could really send or accept. The tests hold them to their types, and
 //! every refusal to the status it is listed under.
 
+#![expect(
+    clippy::match_same_arms,
+    clippy::too_many_lines,
+    reason = "tables, read and changed one line at a time"
+)]
+
 use serde_json::{Map, Value, json};
 
 use crate::error::{Error, ErrorCode, Tier};
@@ -382,7 +388,7 @@ fn field_example(schema: &str, name: &str) -> Option<Value> {
         ("RequestResponse", "items") => json!(["Passport", "Proof of address"]),
         ("RoleRequest" | "RoleResponse", "name") => json!("Designers"),
         ("RoleRequest" | "RoleResponse", "description") => json!("Sends mock-ups to clients"),
-        ("RoleRequest", "permissions") | ("CreateTokenRequest", "permissions") => {
+        ("RoleRequest" | "CreateTokenRequest", "permissions") => {
             json!(["shares:create", "shares:read"])
         }
         ("RoleResponse", "members") => json!(4),
