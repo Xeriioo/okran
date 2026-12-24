@@ -24,6 +24,7 @@ import type { LastSpeedTest } from "@/lib/speed-test-last";
 import * as m from "@/paraglide/messages";
 
 import { SettingRow, SettingsNotice } from "./form-fields";
+import { LockedSetting, SettingsForm, useLocked } from "./locked-setting";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
 import { SETTINGS_FORM, SettingsCard } from "./settings-page";
@@ -86,75 +87,89 @@ function BandwidthSettingsFields({
     settings ? initialValues(settings) : defaultValues
   ).some((value) => value > 0);
 
+  // A locked limit keeps the server's value: the suggestion passes over it, and with both
+  // locked there is nothing to suggest.
+  const canApply = !form.locked.has("download") || !form.locked.has("upload");
+
   const handleApplySuggestion = (test: LastSpeedTest) => {
     const options = { shouldDirty: true, shouldValidate: true };
-    form.setValue("download", suggestedMbps(test.downloadMbps), options);
-    form.setValue("upload", suggestedMbps(test.uploadMbps), options);
+    if (!form.locked.has("download")) {
+      form.setValue("download", suggestedMbps(test.downloadMbps), options);
+    }
+    if (!form.locked.has("upload")) {
+      form.setValue("upload", suggestedMbps(test.uploadMbps), options);
+    }
   };
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
-      <SettingsCard
-        description={m.settings_bandwidth_suggest_description()}
-        title={m.settings_bandwidth_suggest_title()}
-      >
-        <div className="flex flex-col gap-4">
-          {lastTest ? (
-            <div className="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
-              <p className="text-sm">
-                {m.settings_bandwidth_suggest_measured({
-                  download: lastTest.downloadMbps.toFixed(1),
-                  upload: lastTest.uploadMbps.toFixed(1),
-                })}
-                <br />
-                <span className="text-muted-foreground">
-                  {m.settings_bandwidth_suggest_values({
-                    download: suggestedMbps(lastTest.downloadMbps),
-                    upload: suggestedMbps(lastTest.uploadMbps),
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
+      {canApply && (
+        <SettingsCard
+          description={m.settings_bandwidth_suggest_description()}
+          title={m.settings_bandwidth_suggest_title()}
+        >
+          <div className="flex flex-col gap-4">
+            {lastTest ? (
+              <div className="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
+                <p className="text-sm">
+                  {m.settings_bandwidth_suggest_measured({
+                    download: lastTest.downloadMbps.toFixed(1),
+                    upload: lastTest.uploadMbps.toFixed(1),
                   })}
-                </span>
-              </p>
-              <div className="flex shrink-0 gap-2">
+                  <br />
+                  <span className="text-muted-foreground">
+                    {m.settings_bandwidth_suggest_values({
+                      download: suggestedMbps(lastTest.downloadMbps),
+                      upload: suggestedMbps(lastTest.uploadMbps),
+                    })}
+                  </span>
+                </p>
+                <div className="flex shrink-0 gap-2">
+                  <Button
+                    className={CHIP}
+                    nativeButton={false}
+                    render={<Link to="/admin/speed" />}
+                    variant="ghost"
+                  >
+                    {m.settings_bandwidth_suggest_rerun()}
+                  </Button>
+                  <Button
+                    className={CHIP}
+                    onClick={() => handleApplySuggestion(lastTest)}
+                    type="button"
+                    variant="outline"
+                  >
+                    {m.settings_bandwidth_suggest_apply()}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
+                <p className="text-muted-foreground text-sm">
+                  {m.settings_bandwidth_suggest_none()}
+                </p>
                 <Button
                   className={CHIP}
                   nativeButton={false}
                   render={<Link to="/admin/speed" />}
-                  variant="ghost"
-                >
-                  {m.settings_bandwidth_suggest_rerun()}
-                </Button>
-                <Button
-                  className={CHIP}
-                  onClick={() => handleApplySuggestion(lastTest)}
-                  type="button"
                   variant="outline"
                 >
-                  {m.settings_bandwidth_suggest_apply()}
+                  {m.settings_bandwidth_suggest_run()}
                 </Button>
               </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
-              <p className="text-muted-foreground text-sm">
-                {m.settings_bandwidth_suggest_none()}
-              </p>
-              <Button
-                className={CHIP}
-                nativeButton={false}
-                render={<Link to="/admin/speed" />}
-                variant="outline"
-              >
-                {m.settings_bandwidth_suggest_run()}
-              </Button>
-            </div>
-          )}
-          <SettingsNotice>
-            <p>{m.settings_bandwidth_suggest_headroom()}</p>
-            <p>{m.settings_bandwidth_suggest_caveat()}</p>
-            {limited && <p>{m.settings_bandwidth_suggest_limited()}</p>}
-          </SettingsNotice>
-        </div>
-      </SettingsCard>
+            )}
+            <SettingsNotice>
+              <p>{m.settings_bandwidth_suggest_headroom()}</p>
+              <p>{m.settings_bandwidth_suggest_caveat()}</p>
+              {limited && <p>{m.settings_bandwidth_suggest_limited()}</p>}
+            </SettingsNotice>
+          </div>
+        </SettingsCard>
+      )}
 
       <SettingsCard
         description={m.settings_bandwidth_server_description()}
@@ -195,7 +210,7 @@ function BandwidthSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }
 
@@ -246,6 +261,20 @@ function MbpsField({
   // turning them into numbers on every keystroke eats the point.
   const [typed, setTyped] = useState(() => formatMbps(value));
   const shown = parseMbps(typed) === value ? typed : formatMbps(value);
+  if (useLocked(field.name)) {
+    return (
+      <LockedSetting
+        description={description}
+        error={fieldState.error}
+        label={label}
+        value={
+          value === 0
+            ? m.settings_bandwidth_unlimited()
+            : `${formatMbps(value)} ${m.settings_bandwidth_unit()}`
+        }
+      />
+    );
+  }
   return (
     <SettingRow
       description={description}

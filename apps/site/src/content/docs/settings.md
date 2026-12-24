@@ -24,7 +24,7 @@ Prefix `OKRAN_`, then the setting's name in capitals, with `__` in place of each
 | `server.port`         | `OKRAN_SERVER__PORT`          |
 | `auth.oidc.client_id` | `OKRAN_AUTH__OIDC__CLIENT_ID` |
 
-Lists are written `["a","b"]`. `server.trusted_proxies` and `share.blocked_extensions` also accept `a,b`.
+Lists are written `["a","b"]`. `server.trusted_proxies`, `server.locked_settings` and `share.blocked_extensions` also accept `a,b`.
 
 A misspelled `OKRAN_` variable stops the server at start.
 
@@ -49,6 +49,24 @@ Those marked "Start" below are read once, when the server starts. Neither the pa
 
 Passwords and client secrets can be saved from the panel but are never shown again. They are stored encrypted with `security.secret_key`.
 
+## Locking settings
+
+An administrator can normally override what the environment says. If you give that role to people you do not fully trust, name what they must not change:
+
+```sh
+OKRAN_SERVER__LOCKED_SETTINGS='["mail","scan","auth.oidc","share.blocked_extensions","storage"]'
+```
+
+An entry is a key or a section. `mail` covers `mail.host` and every other `mail.` key. An entry that names nothing stops the server at start.
+
+A locked setting is read-only in the panel and `settings set` refuses it. A value saved earlier is ignored while the lock is there.
+
+Locking a password or secret also locks the address it is sent to. `server.trusted_proxies` and `server.trusted_proxy` lock together.
+
+`storage` or `storage.backends` stops the panel from adding, changing or removing storage backends. `okran-server backends` still works on the server itself.
+
+Webhooks added by an administrator are not settings. The lock does not limit where they point.
+
 ## server
 
 | Name | Default | Meaning |
@@ -56,6 +74,7 @@ Passwords and client secrets can be saved from the panel but are never shown aga
 | `server.host` | `127.0.0.1` | address to listen on; `0.0.0.0` in the image. Start |
 | `server.port` | `12923` | port. Start |
 | `server.public_url` | empty | the address people use |
+| `server.locked_settings` | `[]` | settings the panel cannot change. Start |
 | `server.trusted_proxies` | `[]` | proxies allowed to state the client's address |
 | `server.trusted_proxy` | `false` | deprecated, use `trusted_proxies` |
 | `server.data_dir` | `data` | secret key, logs, default storage; `/data` in the image. Start |

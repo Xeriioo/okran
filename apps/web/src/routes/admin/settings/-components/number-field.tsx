@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@okran/ui/components/select";
+import { formatNumber } from "@okran/ui/lib/format";
 import * as React from "react";
 import type { ControllerRenderProps, FieldValues, Path } from "react-hook-form";
 
@@ -21,6 +22,7 @@ import { getLocale } from "@/lib/locale";
 import * as m from "@/paraglide/messages";
 
 import { SettingRow } from "./form-fields";
+import { LockedSetting, useLocked } from "./locked-setting";
 
 /** The unit after the number, which also decides whether a converted reading is added. */
 export type NumberUnit = StoredUnit | "times";
@@ -59,6 +61,17 @@ export function NumberField<TValues extends FieldValues>({
   max?: number;
   unit?: NumberUnit;
 }) {
+  if (useLocked(field.name)) {
+    return (
+      <LockedSetting
+        description={description}
+        error={fieldState.error}
+        label={label}
+        value={formatAmount(field.value as number, unit)}
+      />
+    );
+  }
+
   return (
     <SettingRow
       description={description}
@@ -105,10 +118,14 @@ export function NumberInput<TValues extends FieldValues>({
   unit?: NumberUnit;
   ariaLabel?: string;
 }) {
+  // For a row holding two inputs; `NumberField` draws a locked one read-only.
+  const locked = useLocked(field.name);
+
   if (unit && unit !== "times") {
     return (
       <UnitNumberInput
         ariaLabel={ariaLabel}
+        disabled={locked}
         field={field}
         id={id}
         invalid={invalid}
@@ -127,6 +144,7 @@ export function NumberInput<TValues extends FieldValues>({
         aria-invalid={invalid}
         aria-label={ariaLabel}
         className={unit ? "pr-12 tabular-nums" : "tabular-nums"}
+        disabled={locked}
         id={id}
         max={max}
         min={min}
@@ -151,6 +169,7 @@ function UnitNumberInput<TValues extends FieldValues>({
   max,
   stored,
   ariaLabel,
+  disabled,
 }: {
   field: ControllerRenderProps<TValues, Path<TValues>>;
   id: string;
@@ -159,6 +178,7 @@ function UnitNumberInput<TValues extends FieldValues>({
   max?: number;
   stored: StoredUnit;
   ariaLabel?: string;
+  disabled: boolean;
 }) {
   const value = field.value as number | undefined;
   const [unit, setUnit] = React.useState<DisplayUnit>(() =>
@@ -198,6 +218,7 @@ function UnitNumberInput<TValues extends FieldValues>({
         aria-invalid={invalid}
         aria-label={ariaLabel}
         className="min-w-0 flex-1 tabular-nums"
+        disabled={disabled}
         id={id}
         max={max === undefined ? undefined : toDisplay(max, stored, unit)}
         min={min === undefined ? undefined : toDisplay(min, stored, unit)}
@@ -211,6 +232,7 @@ function UnitNumberInput<TValues extends FieldValues>({
         value={draft ?? shown}
       />
       <Select
+        disabled={disabled}
         onValueChange={(next) => {
           setDraft(null);
           setUnit(next as DisplayUnit);
@@ -233,6 +255,22 @@ function UnitNumberInput<TValues extends FieldValues>({
       </Select>
     </div>
   );
+}
+
+/** A value as text, in the unit its input would open on. */
+export function formatAmount(value: number, unit?: NumberUnit): string {
+  if (unit === "times") {
+    return `${value} ${m.settings_number_unit_times()}`;
+  }
+  // "0 KB" and "0 hours" say less than the bare 0 the descriptions explain.
+  if (!unit || value === 0) {
+    return String(value);
+  }
+  const shown = pickUnit(value, unit);
+  const amount = toDisplay(value, unit, shown);
+  return isSizeUnit(shown)
+    ? `${formatNumber(amount, getLocale())} ${shown}`
+    : unitName(shown, amount);
 }
 
 /** Seconds in the largest whole unit: 900 → "15 minutes", 3600 → "1 hour". */

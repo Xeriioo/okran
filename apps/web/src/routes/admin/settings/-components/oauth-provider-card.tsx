@@ -27,6 +27,7 @@ import {
   SwitchField,
   TextField,
 } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { ProviderCallbackUrls } from "./provider-callback-urls";
 import {
   ProviderRegistrationNote,
@@ -165,7 +166,11 @@ function OauthProviderFields({
   });
 
   return (
-    <form onSubmit={form.submit}>
+    <SettingsForm
+      className="flex flex-col gap-5"
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <FieldGroup>
         {/*
           GitHub and Discord have no groups to filter on: every account the provider
@@ -183,8 +188,14 @@ function OauthProviderFields({
           }}
         />
 
-        {/* idPrefix is the path segment: `github` / `discord`. */}
-        <ProviderCallbackUrls provider={idPrefix} publicUrl={publicUrl} />
+        {/*
+          idPrefix is the path segment: `github` / `discord`. Off and locked off, there
+          is no app to register the address with.
+        */}
+        {(defaultValues.clientId.trim() !== "" ||
+          !form.locked.has("clientId")) && (
+          <ProviderCallbackUrls provider={idPrefix} publicUrl={publicUrl} />
+        )}
 
         <Controller
           control={form.control}
@@ -291,6 +302,6 @@ function OauthProviderFields({
 
         <SettingsFormFooter form={form} surface="sheet" />
       </FieldGroup>
-    </form>
+    </SettingsForm>
   );
 }

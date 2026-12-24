@@ -27,6 +27,7 @@ import {
   TextAreaField,
   TextField,
 } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -109,7 +110,11 @@ function NetworkSettingsFields({
   });
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <SettingsCard>
         <FieldGroup>
           <Controller
@@ -220,6 +225,6 @@ function NetworkSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }

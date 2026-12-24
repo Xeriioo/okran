@@ -681,7 +681,8 @@ export interface paths {
          *     # Errors
          *
          *     `400` for an unknown key, one that cannot be changed, or a value the
-         *     configuration will not accept. `401`, `403` and `404` as for [`list`].
+         *     configuration will not accept. `403` also for a locked key. `401`, `403`
+         *     and `404` as for [`list`].
          */
         put: operations["update_settings"];
         post?: never;
@@ -716,11 +717,15 @@ export interface paths {
          *     Touch the cache. This is a URL being tried out in a form; caching its
          *     answer would let an unsaved value decide what a real sign-in talks to.
          *
+         *     # When the issuer is locked
+         *
+         *     Then the caller has no address to try out, and this fetches nothing.
+         *
          *     # Errors
          *
          *     `400` for an address this instance would not accept as an issuer, or one
-         *     the provider's document cannot be read from. `401`, `403` and `404` as for
-         *     [`list`].
+         *     the provider's document cannot be read from. `403` also when
+         *     `auth.oidc.issuer` is locked. `401`, `403` and `404` as for [`list`].
          */
         post: operations["probe_oidc_discovery"];
         delete?: never;
@@ -742,9 +747,9 @@ export interface paths {
          * Says what a change would destroy, without making it.
          * @description # Errors
          *
-         *     `400` for a key or value this instance will not accept, the same answers
-         *     [`update`] gives, so a client cannot get a clean preview for a change that
-         *     would then be refused.
+         *     `400` for a key or value this instance will not accept and `403` for a
+         *     locked key, the same answers [`update`] gives, so a client cannot get a
+         *     clean preview for a change that would then be refused.
          */
         post: operations["preview_settings"];
         delete?: never;
@@ -933,8 +938,8 @@ export interface paths {
          *     # Errors
          *
          *     `400` when the URL will not open, `401` when nothing was signed in, `403`
-         *     when the caller may not write settings, `404` when this instance has no
-         *     administration, `409` when the name is taken.
+         *     when the caller may not write settings or storage is locked, `404` when
+         *     this instance has no administration, `409` when the name is taken.
          */
         post: operations["add_storage_backend"];
         delete?: never;
@@ -964,7 +969,8 @@ export interface paths {
          *
          *     `400` when the URL will not open or moved to another store without
          *     credentials, `401` when nothing was signed in, `403`
-         *     when the caller may not write settings, `404` when no backend has that name.
+         *     when the caller may not write settings or storage is locked, `404` when no
+         *     backend has that name.
          */
         put: operations["replace_storage_backend"];
         post?: never;
@@ -981,9 +987,9 @@ export interface paths {
          *     # Errors
          *
          *     `401` when nothing was signed in or the password or code is wrong, `403`
-         *     when the caller may not write settings or used an API token, `404` when no
-         *     backend has that name, `409` when it still holds content, `429` when too
-         *     many codes have been wrong.
+         *     when the caller may not write settings, used an API token or storage is
+         *     locked, `404` when no backend has that name, `409` when it still holds
+         *     content, `429` when too many codes have been wrong.
          */
         delete: operations["remove_storage_backend"];
         options?: never;
@@ -999,7 +1005,7 @@ export interface paths {
          *     # Errors
          *
          *     `401` when nothing was signed in, `403` when the caller may not write
-         *     settings, `404` when no backend has that name.
+         *     settings or storage is locked, `404` when no backend has that name.
          */
         patch: operations["update_storage_backend"];
         trace?: never;
@@ -1020,7 +1026,7 @@ export interface paths {
          *     # Errors
          *
          *     `401` when nothing was signed in, `403` when the caller may not write
-         *     settings, `404` when no backend has that name.
+         *     settings or storage is locked, `404` when no backend has that name.
          */
         put: operations["set_default_storage_backend"];
         post?: never;
@@ -4556,7 +4562,7 @@ export interface components {
          *     change, and `details` carries what a translation needs.
          * @enum {string}
          */
-        ErrorCode: "not_found" | "not_signed_in" | "permission_denied" | "session_required" | "password_change_required" | "payload_too_large" | "insufficient_storage" | "range_not_satisfiable" | "too_many_requests" | "scanning" | "unsupported_media_type" | "timeout" | "unavailable" | "internal" | "invalid_body" | "invalid_query" | "invalid_path" | "body_empty" | "body_incomplete" | "body_length_mismatch" | "value_empty" | "value_length" | "value_invalid" | "value_reserved" | "value_out_of_range" | "conflicting_fields" | "invalid_credentials" | "current_password_incorrect" | "reauthentication_required" | "mfa_code_incorrect" | "mfa_challenge_unusable" | "mfa_already_enabled" | "passkey_rejected" | "passkey_invalid" | "passkey_already_registered" | "password_breached" | "registration_closed" | "invite_required" | "invite_unusable" | "registration_link_unusable" | "reset_link_unusable" | "verification_link_unusable" | "device_authorization_pending" | "device_authorization_denied" | "device_code_unusable" | "email_not_verified" | "mail_disabled" | "username_taken" | "email_taken" | "account_exists" | "email_already_verified" | "last_administrator" | "last_sign_in_method" | "unknown_permission" | "role_name_taken" | "builtin_role_immutable" | "share_password_required" | "share_password_incorrect" | "share_expired" | "share_exhausted" | "share_content_removed" | "share_is_file" | "share_encrypted" | "share_password_is_key" | "share_is_text" | "text_too_large" | "code_space_exhausted" | "archive_too_large_for_zip" | "encryption_disabled" | "encryption_invalid" | "alias_taken" | "alias_needs_password" | "share_previews_full" | "share_full" | "review_full" | "share_last_file" | "spaces_disabled" | "request_password_required" | "request_password_incorrect" | "request_expired" | "request_closed" | "request_full" | "request_file_type" | "upload_offset_mismatch" | "upload_exceeds_length" | "upload_conflict" | "upload_chunk_too_small" | "upload_parts_mismatch" | "upload_not_direct" | "upload_direct_unavailable" | "upload_abandoned" | "resumable_unsupported" | "file_type_blocked" | "anonymous_upload_disabled" | "setting_unknown" | "setting_secret" | "setting_fixed_at_boot" | "setting_invalid" | "confirmation_required" | "provider_insecure" | "provider_unreachable" | "backend_unreachable" | "backend_credential_unreadable" | "backend_credentials_required" | "backend_name_taken" | "backend_in_use" | "invalid_hash_prefix" | "invalid_configuration";
+        ErrorCode: "not_found" | "not_signed_in" | "permission_denied" | "session_required" | "password_change_required" | "payload_too_large" | "insufficient_storage" | "range_not_satisfiable" | "too_many_requests" | "scanning" | "unsupported_media_type" | "timeout" | "unavailable" | "internal" | "invalid_body" | "invalid_query" | "invalid_path" | "body_empty" | "body_incomplete" | "body_length_mismatch" | "value_empty" | "value_length" | "value_invalid" | "value_reserved" | "value_out_of_range" | "conflicting_fields" | "invalid_credentials" | "current_password_incorrect" | "reauthentication_required" | "mfa_code_incorrect" | "mfa_challenge_unusable" | "mfa_already_enabled" | "passkey_rejected" | "passkey_invalid" | "passkey_already_registered" | "password_breached" | "registration_closed" | "invite_required" | "invite_unusable" | "registration_link_unusable" | "reset_link_unusable" | "verification_link_unusable" | "device_authorization_pending" | "device_authorization_denied" | "device_code_unusable" | "email_not_verified" | "mail_disabled" | "username_taken" | "email_taken" | "account_exists" | "email_already_verified" | "last_administrator" | "last_sign_in_method" | "unknown_permission" | "role_name_taken" | "builtin_role_immutable" | "share_password_required" | "share_password_incorrect" | "share_expired" | "share_exhausted" | "share_content_removed" | "share_is_file" | "share_encrypted" | "share_password_is_key" | "share_is_text" | "text_too_large" | "code_space_exhausted" | "archive_too_large_for_zip" | "encryption_disabled" | "encryption_invalid" | "alias_taken" | "alias_needs_password" | "share_previews_full" | "share_full" | "review_full" | "share_last_file" | "spaces_disabled" | "request_password_required" | "request_password_incorrect" | "request_expired" | "request_closed" | "request_full" | "request_file_type" | "upload_offset_mismatch" | "upload_exceeds_length" | "upload_conflict" | "upload_chunk_too_small" | "upload_parts_mismatch" | "upload_not_direct" | "upload_direct_unavailable" | "upload_abandoned" | "resumable_unsupported" | "file_type_blocked" | "anonymous_upload_disabled" | "setting_unknown" | "setting_secret" | "setting_fixed_at_boot" | "setting_locked" | "setting_invalid" | "confirmation_required" | "provider_insecure" | "provider_unreachable" | "backend_unreachable" | "backend_credential_unreadable" | "backend_credentials_required" | "backend_name_taken" | "backends_locked" | "backend_in_use" | "invalid_hash_prefix" | "invalid_configuration";
         /**
          * @description Body of a successful `GET /health`.
          * @example {
@@ -5977,8 +5983,9 @@ export interface components {
              * @description Why it will not, when it will not.
              *
              *     `fixed_at_boot` for something the running process cannot pick up,
-             *     `secret` for something that holds a credential. Present so a screen can
-             *     explain instead of only greying the field out.
+             *     `secret` for something that holds a credential, `locked` for something
+             *     `server.locked_settings` fixes. Present so a screen can explain instead
+             *     of only greying the field out.
              * @example fixed_at_boot
              */
             refusal?: string | null;
@@ -6000,6 +6007,12 @@ export interface components {
         };
         /** @description Everything this instance can be configured with. */
         SettingsResponse: {
+            /**
+             * @description Whether `server.locked_settings` fixes the storage backends, which are
+             *     not settings and so are not in the list. When `true`, the
+             *     `/admin/storage/backends` endpoints only read.
+             */
+            backends_locked: boolean;
             /** @description Every setting, editable or not. */
             settings: components["schemas"]["SettingResponse"][];
         };
@@ -9538,7 +9551,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description May not change settings, or authenticated with an API token */
+            /** @description May not change settings, authenticated with an API token, or a key is locked by the server's configuration */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9642,7 +9655,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description May not change settings, or authenticated with an API token */
+            /** @description May not change settings, authenticated with an API token, or the issuer is locked by the server's configuration */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9732,7 +9745,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description May not change settings, or authenticated with an API token */
+            /** @description May not change settings, authenticated with an API token, or a key is locked by the server's configuration */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10411,7 +10424,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description May not write settings */
+            /** @description May not write settings, or storage is locked by the server's configuration */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10521,7 +10534,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description May not write settings */
+            /** @description May not write settings, or storage is locked by the server's configuration */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10599,7 +10612,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description May not write settings */
+            /** @description May not write settings, or storage is locked by the server's configuration */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10711,7 +10724,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description May not write settings */
+            /** @description May not write settings, or storage is locked by the server's configuration */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10785,7 +10798,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description May not write settings */
+            /** @description May not write settings, or storage is locked by the server's configuration */
             403: {
                 headers: {
                     [name: string]: unknown;

@@ -36,6 +36,9 @@ Changing settings needs the `SettingsWrite` permission (`preview` and `GET` need
 | `server.data_dir` | The key file and the first backend are put here on first start; moving it later leaves both behind |
 | `security.secret_key` | Builds the sealer; changing it makes every encrypted setting unreadable |
 | `features.docs` | Decides at router build whether the route is mounted |
+| `server.locked_settings` | Limits what the panel may change, so the panel cannot change it |
+
+`server.locked_settings` names further keys or sections the panel cannot change. See [Locked settings](../../docs/configuration.md#locked-settings).
 
 ### `SECRET`
 

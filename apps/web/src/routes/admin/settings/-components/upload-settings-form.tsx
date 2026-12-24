@@ -15,6 +15,7 @@ import * as m from "@/paraglide/messages";
 
 import { SwitchField } from "./form-fields";
 import { GuestAnonymousWarning } from "./guest-anonymous-warning";
+import { SettingsForm } from "./locked-setting";
 import { NumberField } from "./number-field";
 import { ReadOnlySetting } from "./read-only-setting";
 import { SettingsFormFooter } from "./settings-form-footer";
@@ -81,7 +82,11 @@ function UploadSettingsFields({
   });
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <GuestAnonymousWarning fixAt="account" />
 
       <SettingsCard>
@@ -180,6 +185,6 @@ function UploadSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }

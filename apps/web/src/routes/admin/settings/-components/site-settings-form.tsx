@@ -17,6 +17,7 @@ import { asEnum, asString } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
 import { SelectField, TextAreaField, TextField } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
 import { SETTINGS_FORM, SettingsCard } from "./settings-page";
@@ -81,7 +82,11 @@ function SiteSettingsFields({
   });
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <SettingsCard>
         <FieldGroup>
           <Controller
@@ -136,6 +141,6 @@ function SiteSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }

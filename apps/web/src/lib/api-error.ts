@@ -374,6 +374,11 @@ const translations: Record<
       ? null
       : m.api_error_setting_fixed_at_boot({ key });
   },
+  setting_locked: (details) => {
+    const key = stringOf(details, "key");
+    return key === undefined ? null : m.api_error_setting_locked({ key });
+  },
+  backends_locked: () => m.api_error_backends_locked(),
   /*
    * For these, the real cause (which value, what is unreachable, how much
    * would be deleted) is only in the server's `message`, not in details.

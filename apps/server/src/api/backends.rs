@@ -15,6 +15,14 @@
 //! sealing worth anything: a surface that echoed them would leave the
 //! encryption protecting the database against everybody except the one request
 //! that asks nicely. See [`crate::storage::location`].
+//!
+//! # When whoever runs the server locks them
+//!
+//! With `storage.backends` in `server.locked_settings`, everything that writes
+//! here is refused, so an administrator cannot send files, or the server's
+//! connections, anywhere else. The listing still answers. The command line is
+//! not held to it: it is run by whoever set the lock, and is then the way to
+//! configure a backend.
 
 use axum::{Json, extract::State, http::StatusCode};
 use serde::{Deserialize, Serialize};
@@ -246,8 +254,8 @@ pub async fn list(
 /// # Errors
 ///
 /// `400` when the URL will not open, `401` when nothing was signed in, `403`
-/// when the caller may not write settings, `404` when this instance has no
-/// administration, `409` when the name is taken.
+/// when the caller may not write settings or storage is locked, `404` when
+/// this instance has no administration, `409` when the name is taken.
 #[utoipa::path(
     post,
     path = "/admin/storage/backends",
@@ -258,7 +266,7 @@ pub async fn list(
         (status = 200, description = "The backend as it now stands", body = BackendResponse),
         (status = 400, description = "The URL will not open", body = crate::error::ErrorBody),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
-        (status = 403, description = "May not write settings", body = crate::error::ErrorBody),
+        (status = 403, description = "May not write settings, or storage is locked by the server's configuration", body = crate::error::ErrorBody),
         (status = 404, description = "This instance has no administration", body = crate::error::ErrorBody),
         (status = 409, description = "A backend with that name already exists", body = crate::error::ErrorBody),
     ),
@@ -271,6 +279,7 @@ pub async fn add(
 ) -> Result<Json<BackendResponse>> {
     require_admin_feature(&state)?;
     admitted(&current, okran_core::Permission::SettingsWrite)?;
+    refuse_if_locked(&state)?;
 
     let backend = StorageBackend {
         name: body.name.clone(),
@@ -311,7 +320,8 @@ pub async fn add(
 ///
 /// `400` when the URL will not open or moved to another store without
 /// credentials, `401` when nothing was signed in, `403`
-/// when the caller may not write settings, `404` when no backend has that name.
+/// when the caller may not write settings or storage is locked, `404` when no
+/// backend has that name.
 #[utoipa::path(
     put,
     path = "/admin/storage/backends/{name}",
@@ -323,7 +333,7 @@ pub async fn add(
         (status = 200, description = "The backend as it now stands", body = BackendResponse),
         (status = 400, description = "The URL will not open, or moved to another store without credentials", body = crate::error::ErrorBody),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
-        (status = 403, description = "May not write settings", body = crate::error::ErrorBody),
+        (status = 403, description = "May not write settings, or storage is locked by the server's configuration", body = crate::error::ErrorBody),
         (status = 404, description = "No such backend", body = crate::error::ErrorBody),
     ),
     security(("session" = [])),
@@ -336,6 +346,7 @@ pub async fn replace(
 ) -> Result<Json<BackendResponse>> {
     require_admin_feature(&state)?;
     admitted(&current, okran_core::Permission::SettingsWrite)?;
+    refuse_if_locked(&state)?;
 
     let pool = state.backends.load();
     let stored = pool.row(&name).ok_or(Error::NotFound)?;
@@ -382,9 +393,9 @@ pub async fn replace(
 /// # Errors
 ///
 /// `401` when nothing was signed in or the password or code is wrong, `403`
-/// when the caller may not write settings or used an API token, `404` when no
-/// backend has that name, `409` when it still holds content, `429` when too
-/// many codes have been wrong.
+/// when the caller may not write settings, used an API token or storage is
+/// locked, `404` when no backend has that name, `409` when it still holds
+/// content, `429` when too many codes have been wrong.
 #[utoipa::path(
     delete,
     path = "/admin/storage/backends/{name}",
@@ -395,7 +406,7 @@ pub async fn replace(
     responses(
         (status = 204, description = "Removed", body = ()),
         (status = 401, description = "Not signed in, or the password or code is wrong", body = crate::error::ErrorBody),
-        (status = 403, description = "May not write settings", body = crate::error::ErrorBody),
+        (status = 403, description = "May not write settings, or storage is locked by the server's configuration", body = crate::error::ErrorBody),
         (status = 404, description = "No such backend", body = crate::error::ErrorBody),
         (status = 409, description = "It still holds content; move it off first", body = crate::error::ErrorBody),
         (status = 429, description = "Too many wrong codes", body = crate::error::ErrorBody),
@@ -411,6 +422,8 @@ pub async fn remove(
 ) -> Result<StatusCode> {
     require_admin_feature(&state)?;
     admitted(&current, okran_core::Permission::SettingsWrite)?;
+    // Before the password is asked for: a code would be spent on nothing.
+    refuse_if_locked(&state)?;
     confirm_owner(&state, &origin, &current, body).await?;
 
     if !state
@@ -436,7 +449,7 @@ pub async fn remove(
 /// # Errors
 ///
 /// `401` when nothing was signed in, `403` when the caller may not write
-/// settings, `404` when no backend has that name.
+/// settings or storage is locked, `404` when no backend has that name.
 #[utoipa::path(
     patch,
     path = "/admin/storage/backends/{name}",
@@ -447,7 +460,7 @@ pub async fn remove(
     responses(
         (status = 200, description = "The backend as it now stands", body = BackendResponse),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
-        (status = 403, description = "May not write settings", body = crate::error::ErrorBody),
+        (status = 403, description = "May not write settings, or storage is locked by the server's configuration", body = crate::error::ErrorBody),
         (status = 404, description = "No such backend", body = crate::error::ErrorBody),
     ),
     security(("session" = [])),
@@ -460,6 +473,7 @@ pub async fn update(
 ) -> Result<Json<BackendResponse>> {
     require_admin_feature(&state)?;
     admitted(&current, okran_core::Permission::SettingsWrite)?;
+    refuse_if_locked(&state)?;
 
     if !state
         .storage_backends
@@ -481,7 +495,7 @@ pub async fn update(
 /// # Errors
 ///
 /// `401` when nothing was signed in, `403` when the caller may not write
-/// settings, `404` when no backend has that name.
+/// settings or storage is locked, `404` when no backend has that name.
 #[utoipa::path(
     put,
     path = "/admin/storage/backends/{name}/default",
@@ -491,7 +505,7 @@ pub async fn update(
     responses(
         (status = 200, description = "The backend as it now stands", body = BackendResponse),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
-        (status = 403, description = "May not write settings", body = crate::error::ErrorBody),
+        (status = 403, description = "May not write settings, or storage is locked by the server's configuration", body = crate::error::ErrorBody),
         (status = 404, description = "No such backend", body = crate::error::ErrorBody),
     ),
     security(("session" = [])),
@@ -503,6 +517,7 @@ pub async fn set_default(
 ) -> Result<Json<BackendResponse>> {
     require_admin_feature(&state)?;
     admitted(&current, okran_core::Permission::SettingsWrite)?;
+    refuse_if_locked(&state)?;
 
     if !state
         .storage_backends
@@ -514,6 +529,15 @@ pub async fn set_default(
     }
     reload(&state).await?;
     one(&state, &name).await
+}
+
+/// Refuses every write once `server.locked_settings` covers the backends.
+fn refuse_if_locked(state: &AppState) -> Result<()> {
+    let locked = &state.config().server.locked_settings;
+    if crate::settings::is_locked(crate::settings::STORAGE_BACKENDS, locked) {
+        return Err(Error::new(ErrorCode::BackendsLocked));
+    }
+    Ok(())
 }
 
 /// Proves the backend opens before it is written down.

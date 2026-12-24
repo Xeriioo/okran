@@ -28,6 +28,7 @@ const SURFACE_CLASS = {
 /** The part of `useSettingsForm`'s return value this footer needs. */
 interface FooterForm {
   canWrite: boolean;
+  lockedWhole: boolean;
   isDirty: boolean;
   isPending: boolean;
   isSaved: boolean;
@@ -54,7 +55,8 @@ interface FooterForm {
  *
  * `surface="sheet"` is for the provider side panel, whose scroll area has no
  * bottom padding so the bar sits flush with the screen's bottom edge. It is always
- * visible there: a panel without its Save button looks unfinished.
+ * visible there: a panel without its Save button looks unfinished. Except when the
+ * server's configuration locks every field: then nothing can ever be saved.
  */
 export function SettingsFormFooter({
   form,
@@ -77,6 +79,10 @@ export function SettingsFormFooter({
     shouldBlockFn: () => isDirty,
     withResolver: true,
   });
+
+  if (form.lockedWhole) {
+    return surface === "sheet" ? <div className="h-6" /> : null;
+  }
 
   return (
     <>

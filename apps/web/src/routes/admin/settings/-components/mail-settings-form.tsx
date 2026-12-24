@@ -30,6 +30,7 @@ import {
   SwitchField,
   TextField,
 } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -141,14 +142,19 @@ function MailSettingsFields({
   const tls = useWatch({ control: form.control, name: "tls" });
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       {host.trim() === "" && (
         <SettingsNotice
           icon={<IconInfoCircle />}
           title={m.settings_mail_form_host_empty_title()}
           tone="info"
         >
-          {m.settings_mail_form_host_empty_warning()}
+          {!form.locked.has("host") &&
+            m.settings_mail_form_host_empty_warning()}
         </SettingsNotice>
       )}
 
@@ -361,6 +367,6 @@ function MailSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }

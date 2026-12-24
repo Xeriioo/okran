@@ -85,6 +85,8 @@ function OgCardFields({
   });
   const layout = useWatch({ control: form.control, name: "layout" });
   const isBuiltIn = layout.trim() === "";
+  const locked = form.locked.has("layout");
+  const canEdit = form.canWrite && !locked;
 
   const editorRef = useRef<ReactCodeMirrorRef>(null);
 
@@ -121,7 +123,7 @@ function OgCardFields({
                   <FieldLabel className="text-[0.9375rem]" id="og-layout-label">
                     {m.settings_og_layout_label()}
                   </FieldLabel>
-                  {!isBuiltIn && form.canWrite && (
+                  {!isBuiltIn && canEdit && (
                     <Button
                       className={CHIP}
                       onClick={handleClear}
@@ -133,7 +135,7 @@ function OgCardFields({
                   )}
                 </div>
                 <CodeEditor
-                  editable={form.canWrite}
+                  editable={canEdit}
                   extensions={EXTENSIONS}
                   height="440px"
                   labelledBy="og-layout-label"
@@ -142,13 +144,11 @@ function OgCardFields({
                   ref={editorRef}
                   value={field.value}
                 />
-                <LayoutStatus canWrite={form.canWrite} layout={layout} />
-                <PlaceholderChips
-                  disabled={!form.canWrite}
-                  onInsert={handleInsert}
-                />
+                <LayoutStatus canWrite={canEdit} layout={layout} />
+                <PlaceholderChips disabled={!canEdit} onInsert={handleInsert} />
                 <FieldDescription>
                   {m.settings_og_layout_description()}
+                  {locked && ` ${m.settings_locked()}`}
                 </FieldDescription>
               </Field>
             </Surface>
@@ -157,7 +157,7 @@ function OgCardFields({
 
         {isBuiltIn ? (
           <OgCardBuiltInNotice
-            canWrite={form.canWrite}
+            canWrite={canEdit}
             onUseStarter={handleUseStarter}
           />
         ) : (

@@ -15,7 +15,7 @@ import { CARD_STATES, SAMPLE_TITLE } from "@/lib/admin/og-card";
 import type { CardState, SiteLanguage } from "@/lib/admin/og-card";
 import * as m from "@/paraglide/messages";
 
-import { ROW_LABEL } from "./form-fields";
+import { ROW_LABEL } from "./row-styles";
 
 interface OgCardPreviewProps {
   layout: string;

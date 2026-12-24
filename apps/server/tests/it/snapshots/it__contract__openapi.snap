@@ -2199,6 +2199,7 @@ expression: document
           "setting_unknown",
           "setting_secret",
           "setting_fixed_at_boot",
+          "setting_locked",
           "setting_invalid",
           "confirmation_required",
           "provider_insecure",
@@ -2207,6 +2208,7 @@ expression: document
           "backend_credential_unreadable",
           "backend_credentials_required",
           "backend_name_taken",
+          "backends_locked",
           "backend_in_use",
           "invalid_hash_prefix",
           "invalid_configuration"
@@ -4164,7 +4166,7 @@ expression: document
             "type": "string"
           },
           "refusal": {
-            "description": "Why it will not, when it will not.\n\n`fixed_at_boot` for something the running process cannot pick up,\n`secret` for something that holds a credential. Present so a screen can\nexplain instead of only greying the field out.",
+            "description": "Why it will not, when it will not.\n\n`fixed_at_boot` for something the running process cannot pick up,\n`secret` for something that holds a credential, `locked` for something\n`server.locked_settings` fixes. Present so a screen can explain instead\nof only greying the field out.",
             "example": "fixed_at_boot",
             "type": [
               "string",
@@ -4198,6 +4200,10 @@ expression: document
       "SettingsResponse": {
         "description": "Everything this instance can be configured with.",
         "properties": {
+          "backends_locked": {
+            "description": "Whether `server.locked_settings` fixes the storage backends, which are\nnot settings and so are not in the list. When `true`, the\n`/admin/storage/backends` endpoints only read.",
+            "type": "boolean"
+          },
           "settings": {
             "description": "Every setting, editable or not.",
             "items": {
@@ -4207,7 +4213,8 @@ expression: document
           }
         },
         "required": [
-          "settings"
+          "settings",
+          "backends_locked"
         ],
         "type": "object"
       },
@@ -8254,7 +8261,7 @@ expression: document
         ]
       },
       "put": {
-        "description": "# Why the change is tried before it is stored\n\nA value this binary will not accept is refused here, with the key named,\ninstead of written and quietly dropped at the next start-up. The start-up\nfallback exists so a bad row cannot make an instance unbootable: a safety\nnet, not the validation path, and letting the panel lean on it would mean a\nsave that reports success and reverts on restart.\n\n# Why one request can carry several\n\nSettings that only make sense together, such as turning the access log on\nand setting its retention, should not have a moment where one is applied and\nthe other is not. They are validated as a set and stored only if the set\nloads.\n\n# Errors\n\n`400` for an unknown key, one that cannot be changed, or a value the\nconfiguration will not accept. `401`, `403` and `404` as for [`list`].",
+        "description": "# Why the change is tried before it is stored\n\nA value this binary will not accept is refused here, with the key named,\ninstead of written and quietly dropped at the next start-up. The start-up\nfallback exists so a bad row cannot make an instance unbootable: a safety\nnet, not the validation path, and letting the panel lean on it would mean a\nsave that reports success and reverts on restart.\n\n# Why one request can carry several\n\nSettings that only make sense together, such as turning the access log on\nand setting its retention, should not have a moment where one is applied and\nthe other is not. They are validated as a set and stored only if the set\nloads.\n\n# Errors\n\n`400` for an unknown key, one that cannot be changed, or a value the\nconfiguration will not accept. `403` also for a locked key. `401`, `403`\nand `404` as for [`list`].",
         "operationId": "update_settings",
         "requestBody": {
           "content": {
@@ -8322,7 +8329,7 @@ expression: document
                 }
               }
             },
-            "description": "May not change settings, or authenticated with an API token"
+            "description": "May not change settings, authenticated with an API token, or a key is locked by the server's configuration"
           },
           "404": {
             "content": {
@@ -8368,7 +8375,7 @@ expression: document
     },
     "/api/v1/admin/settings/oidc/discovery": {
       "post": {
-        "description": "# Why the server and not the panel\n\nDiscovery only says a provider *should* let browsers read its document, and\nmany do not: the panel's own fetch is blocked by CORS on the very providers\nself-hosted instances tend to use. The server has no origin, so the fetch\nworks, and it is the same fetch sign-in will make: a document reachable\nhere is reachable from the sign-in path, which a browser could never\nconfirm.\n\n# What it does not do\n\nTouch the cache. This is a URL being tried out in a form; caching its\nanswer would let an unsaved value decide what a real sign-in talks to.\n\n# Errors\n\n`400` for an address this instance would not accept as an issuer, or one\nthe provider's document cannot be read from. `401`, `403` and `404` as for\n[`list`].",
+        "description": "# Why the server and not the panel\n\nDiscovery only says a provider *should* let browsers read its document, and\nmany do not: the panel's own fetch is blocked by CORS on the very providers\nself-hosted instances tend to use. The server has no origin, so the fetch\nworks, and it is the same fetch sign-in will make: a document reachable\nhere is reachable from the sign-in path, which a browser could never\nconfirm.\n\n# What it does not do\n\nTouch the cache. This is a URL being tried out in a form; caching its\nanswer would let an unsaved value decide what a real sign-in talks to.\n\n# When the issuer is locked\n\nThen the caller has no address to try out, and this fetches nothing.\n\n# Errors\n\n`400` for an address this instance would not accept as an issuer, or one\nthe provider's document cannot be read from. `403` also when\n`auth.oidc.issuer` is locked. `401`, `403` and `404` as for [`list`].",
         "operationId": "probe_oidc_discovery",
         "requestBody": {
           "content": {
@@ -8434,7 +8441,7 @@ expression: document
                 }
               }
             },
-            "description": "May not change settings, or authenticated with an API token"
+            "description": "May not change settings, authenticated with an API token, or the issuer is locked by the server's configuration"
           },
           "404": {
             "content": {
@@ -8465,7 +8472,7 @@ expression: document
     },
     "/api/v1/admin/settings/preview": {
       "post": {
-        "description": "# Errors\n\n`400` for a key or value this instance will not accept, the same answers\n[`update`] gives, so a client cannot get a clean preview for a change that\nwould then be refused.",
+        "description": "# Errors\n\n`400` for a key or value this instance will not accept and `403` for a\nlocked key, the same answers [`update`] gives, so a client cannot get a\nclean preview for a change that would then be refused.",
         "operationId": "preview_settings",
         "requestBody": {
           "content": {
@@ -8533,7 +8540,7 @@ expression: document
                 }
               }
             },
-            "description": "May not change settings, or authenticated with an API token"
+            "description": "May not change settings, authenticated with an API token, or a key is locked by the server's configuration"
           },
           "404": {
             "content": {
@@ -9229,7 +9236,7 @@ expression: document
         ]
       },
       "post": {
-        "description": "The new backend is open and usable from the next request. The pool is\nrebuilt now, not at the next restart, since avoiding \"add a bucket, then\nrestart\" is the point of this feature.\n\nIt is asked whether it answers before the response, which says so in\n`reachable` and `last_error`. One that does not is stored anyway: it may\nnot be up yet. Only a URL that cannot be a store at all is refused.\n\n# Errors\n\n`400` when the URL will not open, `401` when nothing was signed in, `403`\nwhen the caller may not write settings, `404` when this instance has no\nadministration, `409` when the name is taken.",
+        "description": "The new backend is open and usable from the next request. The pool is\nrebuilt now, not at the next restart, since avoiding \"add a bucket, then\nrestart\" is the point of this feature.\n\nIt is asked whether it answers before the response, which says so in\n`reachable` and `last_error`. One that does not is stored anyway: it may\nnot be up yet. Only a URL that cannot be a store at all is refused.\n\n# Errors\n\n`400` when the URL will not open, `401` when nothing was signed in, `403`\nwhen the caller may not write settings or storage is locked, `404` when\nthis instance has no administration, `409` when the name is taken.",
         "operationId": "add_storage_backend",
         "requestBody": {
           "content": {
@@ -9295,7 +9302,7 @@ expression: document
                 }
               }
             },
-            "description": "May not write settings"
+            "description": "May not write settings, or storage is locked by the server's configuration"
           },
           "404": {
             "content": {
@@ -9341,7 +9348,7 @@ expression: document
     },
     "/api/v1/admin/storage/backends/{name}": {
       "delete": {
-        "description": "Only forgets the backend: its row goes and the pool is rebuilt without it.\nNothing is deleted from the bucket or directory behind it, and a backend\nthat still holds a file refuses with `409`, so removal never strands one.\n\nThe caller proves it is the account's owner first, by password or by a\ntwo-step code (see [`ConfirmOwnerRequest`]): a session left open on a desk\nshould not be enough to unplug the place files are kept.\n\n# Errors\n\n`401` when nothing was signed in or the password or code is wrong, `403`\nwhen the caller may not write settings or used an API token, `404` when no\nbackend has that name, `409` when it still holds content, `429` when too\nmany codes have been wrong.",
+        "description": "Only forgets the backend: its row goes and the pool is rebuilt without it.\nNothing is deleted from the bucket or directory behind it, and a backend\nthat still holds a file refuses with `409`, so removal never strands one.\n\nThe caller proves it is the account's owner first, by password or by a\ntwo-step code (see [`ConfirmOwnerRequest`]): a session left open on a desk\nshould not be enough to unplug the place files are kept.\n\n# Errors\n\n`401` when nothing was signed in or the password or code is wrong, `403`\nwhen the caller may not write settings, used an API token or storage is\nlocked, `404` when no backend has that name, `409` when it still holds\ncontent, `429` when too many codes have been wrong.",
         "operationId": "remove_storage_backend",
         "parameters": [
           {
@@ -9404,7 +9411,7 @@ expression: document
                 }
               }
             },
-            "description": "May not write settings"
+            "description": "May not write settings, or storage is locked by the server's configuration"
           },
           "404": {
             "content": {
@@ -9465,7 +9472,7 @@ expression: document
         ]
       },
       "patch": {
-        "description": "# Why not another `POST` of the whole backend\n\nThat works and replaces the row, but it needs the URL and credentials sent\nagain. Those are sealed and never shown, so flipping one switch would mean\ndigging up the bucket's secret key again.\n\n# Errors\n\n`401` when nothing was signed in, `403` when the caller may not write\nsettings, `404` when no backend has that name.",
+        "description": "# Why not another `POST` of the whole backend\n\nThat works and replaces the row, but it needs the URL and credentials sent\nagain. Those are sealed and never shown, so flipping one switch would mean\ndigging up the bucket's secret key again.\n\n# Errors\n\n`401` when nothing was signed in, `403` when the caller may not write\nsettings or storage is locked, `404` when no backend has that name.",
         "operationId": "update_storage_backend",
         "parameters": [
           {
@@ -9528,7 +9535,7 @@ expression: document
                 }
               }
             },
-            "description": "May not write settings"
+            "description": "May not write settings, or storage is locked by the server's configuration"
           },
           "404": {
             "content": {
@@ -9557,7 +9564,7 @@ expression: document
         ]
       },
       "put": {
-        "description": "Credentials left out are kept when the backend stays on the same store (see\n[`ReplaceBackendRequest::url`]). Which backend is the default is left\nalone. Files already written stay where they were: moving the location does\nnot move them, so this is for a store whose contents were copied first.\n\nAsked whether it answers before the response, as when it was added.\n\n# Errors\n\n`400` when the URL will not open or moved to another store without\ncredentials, `401` when nothing was signed in, `403`\nwhen the caller may not write settings, `404` when no backend has that name.",
+        "description": "Credentials left out are kept when the backend stays on the same store (see\n[`ReplaceBackendRequest::url`]). Which backend is the default is left\nalone. Files already written stay where they were: moving the location does\nnot move them, so this is for a store whose contents were copied first.\n\nAsked whether it answers before the response, as when it was added.\n\n# Errors\n\n`400` when the URL will not open or moved to another store without\ncredentials, `401` when nothing was signed in, `403`\nwhen the caller may not write settings or storage is locked, `404` when no\nbackend has that name.",
         "operationId": "replace_storage_backend",
         "parameters": [
           {
@@ -9635,7 +9642,7 @@ expression: document
                 }
               }
             },
-            "description": "May not write settings"
+            "description": "May not write settings, or storage is locked by the server's configuration"
           },
           "404": {
             "content": {
@@ -9666,7 +9673,7 @@ expression: document
     },
     "/api/v1/admin/storage/backends/{name}/default": {
       "put": {
-        "description": "Existing files stay where they are, since each records its own backend, so\nthis changes what happens next and nothing about what already happened.\n\n# Errors\n\n`401` when nothing was signed in, `403` when the caller may not write\nsettings, `404` when no backend has that name.",
+        "description": "Existing files stay where they are, since each records its own backend, so\nthis changes what happens next and nothing about what already happened.\n\n# Errors\n\n`401` when nothing was signed in, `403` when the caller may not write\nsettings or storage is locked, `404` when no backend has that name.",
         "operationId": "set_default_storage_backend",
         "parameters": [
           {
@@ -9719,7 +9726,7 @@ expression: document
                 }
               }
             },
-            "description": "May not write settings"
+            "description": "May not write settings, or storage is locked by the server's configuration"
           },
           "404": {
             "content": {

@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 
 import {
   usePreviewChanges,
+  useSettings,
   useUpdateSettings,
 } from "@/hooks/admin/use-settings";
 import type { Consequence } from "@/lib/admin/consequences";
@@ -57,6 +58,23 @@ export function collectChanges<TValues extends FieldValues>(
   return changes;
 }
 
+/** The form fields whose key the server's configuration fixes. */
+function lockedFields<TValues extends FieldValues>(
+  keys: SettingsKeyMap<TValues>,
+  settings: ReturnType<typeof useSettings>["data"]
+): ReadonlySet<string> {
+  const locked = new Set(
+    settings?.settings
+      .filter((setting) => setting.refusal === "locked")
+      .map((setting) => setting.key)
+  );
+  return new Set(
+    (Object.keys(keys) as (keyof TValues & string)[]).filter((name) =>
+      locked.has(keys[name] ?? "")
+    )
+  );
+}
+
 /** The server's explanation when `PUT /admin/settings` fails. */
 export function settingsErrorMessage(error: unknown): string | null {
   if (!error) {
@@ -85,6 +103,7 @@ export function useSettingsForm<TValues extends FieldValues>({
   const { data: account } = useSession();
   const update = useUpdateSettings();
   const preview = usePreviewChanges();
+  const { data: settings } = useSettings();
   // A save the server refused until confirmed: what it would delete, and what
   // to send again once the admin agrees.
   const [held, setHeld] = useState<{
@@ -165,6 +184,8 @@ export function useSettingsForm<TValues extends FieldValues>({
     ? null
     : settingsErrorMessage(update.error ?? preview.error);
 
+  const locked = lockedFields(keys, settings);
+
   return {
     canWrite: hasPermission(account, PERMISSIONS.settingsWrite),
     control: form.control,
@@ -181,6 +202,12 @@ export function useSettingsForm<TValues extends FieldValues>({
     isDirty,
     isPending: update.isPending || preview.isPending,
     isSaved: update.isSuccess && !isDirty,
+    /** Names of the fields to draw read-only; give it to `SettingsForm`. */
+    locked,
+    /** Every field is locked, so there is nothing to save. */
+    lockedWhole: Object.entries(keys).every(
+      ([name, key]) => key === undefined || locked.has(name)
+    ),
     // For fields derived from another field (currently only the OIDC discovery
     // URL). Callers must pass `shouldDirty`: submit sends only dirty fields, so
     // an unmarked value would show on screen but never be saved, and that is

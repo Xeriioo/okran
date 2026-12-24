@@ -24,7 +24,8 @@ import { asNumber } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
 import { SettingRow } from "./form-fields";
-import { NumberField, NumberInput } from "./number-field";
+import { LockedSetting, SettingsForm, useLocked } from "./locked-setting";
+import { NumberField, NumberInput, formatAmount } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
 import { SETTINGS_FORM, SettingsCard } from "./settings-page";
@@ -201,7 +202,11 @@ function ThrottleSettingsFields({
   });
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       {counterGroups().map((group) => (
         <SettingsCard
           description={group.description}
@@ -241,7 +246,7 @@ function ThrottleSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }
 
@@ -295,11 +300,29 @@ function CounterRowBody({
   windowState: ControllerFieldState;
 }) {
   const copy = counterCopy()[counter];
+  const attemptsLocked = useLocked(attempts.name);
+  const windowLocked = useLocked(window.name);
+
+  if (attemptsLocked && windowLocked) {
+    return (
+      <LockedSetting
+        description={copy.description}
+        error={attemptsState.error ?? windowState.error}
+        label={copy.title}
+        value={`${formatAmount(attempts.value as number, "times")} / ${formatAmount(window.value as number, "seconds")}`}
+      />
+    );
+  }
 
   return (
     <SettingRow
       controlClassName="@md/field-group:w-full @md/field-group:max-w-88"
-      description={copy.description}
+      description={
+        // One of the pair alone: its input is off, and this says why.
+        attemptsLocked || windowLocked
+          ? `${copy.description} ${m.settings_locked()}`
+          : copy.description
+      }
       error={attemptsState.error ?? windowState.error}
       id={`throttle-${counter}-attempts`}
       label={copy.title}

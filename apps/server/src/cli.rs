@@ -868,7 +868,7 @@ pub async fn settings(config: &Config, action: SettingsAction) -> anyhow::Result
         .context("the key for sealed settings is not usable")?;
     let store = SettingRepository::new(db.clone(), sealer);
 
-    let outcome = run_settings(&store, action).await;
+    let outcome = run_settings(&store, &config.server.locked_settings, action).await;
     db::close(db).await;
     outcome
 }
@@ -1096,14 +1096,18 @@ async fn run_quota(
     Ok(())
 }
 
-async fn run_settings(store: &SettingRepository, action: SettingsAction) -> anyhow::Result<()> {
+async fn run_settings(
+    store: &SettingRepository,
+    locked: &[String],
+    action: SettingsAction,
+) -> anyhow::Result<()> {
     match action {
         SettingsAction::List => {
             let stored = store.all().await.context("could not read the settings")?;
-            print_settings(&settings::describe(&stored));
+            print_settings(&settings::describe(&stored, locked));
         }
         SettingsAction::Set { key, value } => {
-            refuse_unless_settable(&key)?;
+            refuse_unless_settable(&key, locked)?;
             let parsed = parse_value(&value);
             let mut candidate = store.all().await.context("could not read the settings")?;
             candidate.insert(key.clone(), parsed.clone());
@@ -1139,8 +1143,8 @@ async fn run_settings(store: &SettingRepository, action: SettingsAction) -> anyh
 ///
 /// The two surfaces have to agree. A setting the panel calls unchangeable and
 /// the command line accepts leaves a value with no explanation.
-fn refuse_unless_settable(key: &str) -> anyhow::Result<()> {
-    match settings::admits(key) {
+fn refuse_unless_settable(key: &str, locked: &[String]) -> anyhow::Result<()> {
+    match settings::admits(key, locked) {
         Ok(()) => Ok(()),
         Err(settings::Refusal::Unknown) => {
             anyhow::bail!("`{key}` is not a setting this version has")
@@ -1151,6 +1155,9 @@ fn refuse_unless_settable(key: &str) -> anyhow::Result<()> {
         Err(settings::Refusal::FixedAtBoot) => {
             anyhow::bail!("`{key}` cannot change while the server runs; set it in the environment")
         }
+        Err(settings::Refusal::Locked) => anyhow::bail!(
+            "`{key}` is locked by `OKRAN_SERVER__LOCKED_SETTINGS`; set it in the environment"
+        ),
     }
 }
 
@@ -1411,6 +1418,20 @@ mod tests {
 
     fn parsed(args: &[&str]) -> Result<Command, String> {
         parse(args.iter().map(|arg| (*arg).to_owned()))
+    }
+
+    #[test]
+    fn a_locked_setting_is_refused_and_the_variable_named() {
+        let locked = ["mail".to_owned()];
+        let refused = refuse_unless_settable("mail.host", &locked)
+            .expect_err("locked")
+            .to_string();
+        assert!(
+            refused.contains("OKRAN_SERVER__LOCKED_SETTINGS"),
+            "{refused}"
+        );
+        assert!(refuse_unless_settable("share.code_length", &locked).is_ok());
+        assert!(refuse_unless_settable("mail.host", &[]).is_ok());
     }
 
     #[test]

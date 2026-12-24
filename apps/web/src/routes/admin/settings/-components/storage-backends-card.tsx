@@ -24,6 +24,7 @@ import { RowList } from "@/components/admin/item-row";
 import { ListError, ListSkeleton } from "@/components/admin/list-state";
 import { StorageRow, storageKind } from "@/components/admin/storage-row";
 import { usagePercent } from "@/components/admin/usage-bar";
+import { useSettings } from "@/hooks/admin/use-settings";
 import {
   useSetDefaultStorageBackend,
   useStorageBackends,
@@ -59,9 +60,20 @@ export function StorageBackendsCard() {
   const [deleting, setDeleting] = useState<Backend | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const canWrite = hasPermission(account, PERMISSIONS.settingsWrite);
+  const { data: settings } = useSettings();
+  const locked = settings?.backends_locked === true;
+  // Also false until the answer is in, so no action shows and then goes away.
+  const canWrite =
+    settings?.backends_locked === false &&
+    hasPermission(account, PERMISSIONS.settingsWrite);
   const list = sortDefaultFirst(backends.data ?? []);
   const total = list.reduce((sum, backend) => sum + backend.used_bytes, 0);
+  const description = [
+    list.length > 1 ? m.settings_storage_backends_card_description() : null,
+    locked ? m.settings_locked() : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const openEditor = (backend: Backend | null) => {
     setEditing(backend);
@@ -88,11 +100,7 @@ export function StorageBackendsCard() {
           </Button>
         )
       }
-      description={
-        list.length > 1
-          ? m.settings_storage_backends_card_description()
-          : undefined
-      }
+      description={description || undefined}
       title={m.settings_storage_backends_card_title()}
     >
       {backends.isPending && <ListSkeleton rows={2} />}

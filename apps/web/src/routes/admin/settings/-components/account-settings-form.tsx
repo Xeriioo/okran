@@ -26,6 +26,7 @@ import * as m from "@/paraglide/messages";
 
 import { SelectField, SettingRow } from "./form-fields";
 import { GuestAnonymousWarning } from "./guest-anonymous-warning";
+import { LockedSetting, SettingsForm, useLocked } from "./locked-setting";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -98,7 +99,11 @@ function AccountSettingsFields({
   const defaultRole = useWatch({ control: form.control, name: "defaultRole" });
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <GuestAnonymousWarning defaultRole={defaultRole} fixAt="upload" />
 
       <SettingsCard
@@ -173,7 +178,7 @@ function AccountSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }
 
@@ -196,6 +201,17 @@ function DefaultRoleField({
   const roles = useRoles();
   const names = roles.data?.map((role) => role.name) ?? [];
   const options = names.includes(value) ? names : [value, ...names];
+
+  if (useLocked("defaultRole")) {
+    return (
+      <LockedSetting
+        description={m.settings_account_form_default_role_description()}
+        error={error}
+        label={m.settings_account_form_default_role_label()}
+        value={roleLabel(value)}
+      />
+    );
+  }
 
   return (
     <SettingRow

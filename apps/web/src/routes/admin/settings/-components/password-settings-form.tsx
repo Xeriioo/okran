@@ -19,6 +19,7 @@ import {
 import * as m from "@/paraglide/messages";
 
 import { SwitchField, TextField } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -103,7 +104,11 @@ function PasswordSettingsFields({
   });
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <SettingsCard
         description={m.settings_password_length_description()}
         title={m.settings_password_length_title()}
@@ -278,6 +283,6 @@ function PasswordSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }

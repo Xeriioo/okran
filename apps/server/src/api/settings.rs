@@ -6,6 +6,9 @@
 //! "saved, now restart": a setting that would need one is listed read-only with
 //! the reason and cannot be written. See [`crate::settings`] for how that line
 //! is drawn.
+//!
+//! What `server.locked_settings` names is listed the same way, and nothing here
+//! changes it or connects somewhere else on its behalf.
 
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -49,8 +52,9 @@ pub struct SettingResponse {
     /// Why it will not, when it will not.
     ///
     /// `fixed_at_boot` for something the running process cannot pick up,
-    /// `secret` for something that holds a credential. Present so a screen can
-    /// explain instead of only greying the field out.
+    /// `secret` for something that holds a credential, `locked` for something
+    /// `server.locked_settings` fixes. Present so a screen can explain instead
+    /// of only greying the field out.
     #[schema(example = "fixed_at_boot")]
     pub refusal: Option<String>,
     /// Whether this holds a credential this endpoint writes but never returns.
@@ -66,6 +70,10 @@ pub struct SettingResponse {
 pub struct SettingsResponse {
     /// Every setting, editable or not.
     pub settings: Vec<SettingResponse>,
+    /// Whether `server.locked_settings` fixes the storage backends, which are
+    /// not settings and so are not in the list. When `true`, the
+    /// `/admin/storage/backends` endpoints only read.
+    pub backends_locked: bool,
 }
 
 /// Body of `PUT /admin/settings`.
@@ -102,12 +110,21 @@ const fn refusal_name(refusal: Refusal) -> &'static str {
         Refusal::FixedAtBoot => "fixed_at_boot",
         Refusal::Secret => "secret",
         Refusal::Unknown => "unknown",
+        Refusal::Locked => "locked",
     }
 }
 
-fn describe(stored: &BTreeMap<String, serde_json::Value>) -> SettingsResponse {
+/// The answer to anything that would change `key` when it is locked.
+fn refused(code: ErrorCode, key: &str) -> Error {
+    Error::new(code)
+        .with_detail("key", key)
+        .with_message(format!("`{key}`: {}", code.message()))
+}
+
+fn describe(stored: &BTreeMap<String, serde_json::Value>, locked: &[String]) -> SettingsResponse {
     SettingsResponse {
-        settings: settings::describe(stored)
+        backends_locked: settings::is_locked(settings::STORAGE_BACKENDS, locked),
+        settings: settings::describe(stored, locked)
             .into_iter()
             .map(|view| SettingResponse {
                 key: view.key,
@@ -337,7 +354,10 @@ pub async fn list(
     admitted(&current, okran_core::Permission::SettingsRead)?;
 
     let stored = state.settings.all().await?;
-    Ok(Json(describe(&stored)))
+    Ok(Json(describe(
+        &stored,
+        &state.config().server.locked_settings,
+    )))
 }
 
 /// Applies the changes to what is stored and proves the result loads.
@@ -349,20 +369,21 @@ async fn resolve(
     state: &AppState,
     changes: &BTreeMap<String, serde_json::Value>,
 ) -> Result<(BTreeMap<String, serde_json::Value>, Config)> {
+    let locked = state.config().server.locked_settings.clone();
     for key in changes.keys() {
-        if let Err(refusal) = settings::admits(key) {
+        if let Err(refusal) = settings::admits(key, &locked) {
             let code = match refusal {
                 Refusal::Unknown => ErrorCode::SettingUnknown,
                 Refusal::Secret => ErrorCode::SettingSecret,
                 Refusal::FixedAtBoot => ErrorCode::SettingFixedAtBoot,
+                Refusal::Locked => ErrorCode::SettingLocked,
             };
-            return Err(Error::new(code)
-                .with_detail("key", key.as_str())
-                .with_message(format!("`{key}`: {}", code.message())));
+            return Err(refused(code, key));
         }
     }
 
-    let mut candidate = state.settings.all().await?;
+    // Without what was stored before its key was locked.
+    let mut candidate = settings::admitted_only(state.settings.all().await?, &locked);
     for (key, value) in changes {
         if value.is_null() {
             candidate.remove(key);
@@ -373,8 +394,10 @@ async fn resolve(
 
     // The proof that it works, before anything is written. A value that will
     // not load is refused here, not dropped at the next start-up.
-    let (config, rejected) = Config::load_with_overrides(&candidate)
+    let (mut config, rejected) = Config::load_with_overrides(&candidate)
         .map_err(|error| Error::new(ErrorCode::SettingInvalid).with_message(error.to_string()))?;
+    // Fixed at boot: the list in force stays the one the process started with.
+    config.server.locked_settings = locked;
     if let Some(bad) = rejected
         .into_iter()
         .find(|bad| changes.contains_key(&bad.key))
@@ -393,9 +416,9 @@ async fn resolve(
 ///
 /// # Errors
 ///
-/// `400` for a key or value this instance will not accept, the same answers
-/// [`update`] gives, so a client cannot get a clean preview for a change that
-/// would then be refused.
+/// `400` for a key or value this instance will not accept and `403` for a
+/// locked key, the same answers [`update`] gives, so a client cannot get a
+/// clean preview for a change that would then be refused.
 #[utoipa::path(
     post,
     path = "/admin/settings/preview",
@@ -406,7 +429,7 @@ async fn resolve(
         (status = 200, description = "What the change would destroy", body = PreviewResponse),
         (status = 400, description = "A key or value this instance will not accept", body = crate::error::ErrorBody),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
-        (status = 403, description = "May not change settings, or authenticated with an API token", body = crate::error::ErrorBody),
+        (status = 403, description = "May not change settings, authenticated with an API token, or a key is locked by the server's configuration", body = crate::error::ErrorBody),
         (status = 404, description = "This instance has no administration", body = crate::error::ErrorBody),
     ),
     security(("session" = [])),
@@ -472,11 +495,15 @@ pub struct DiscoveryProbeResponse {
 /// Touch the cache. This is a URL being tried out in a form; caching its
 /// answer would let an unsaved value decide what a real sign-in talks to.
 ///
+/// # When the issuer is locked
+///
+/// Then the caller has no address to try out, and this fetches nothing.
+///
 /// # Errors
 ///
 /// `400` for an address this instance would not accept as an issuer, or one
-/// the provider's document cannot be read from. `401`, `403` and `404` as for
-/// [`list`].
+/// the provider's document cannot be read from. `403` also when
+/// `auth.oidc.issuer` is locked. `401`, `403` and `404` as for [`list`].
 #[utoipa::path(
     post,
     path = "/admin/settings/oidc/discovery",
@@ -487,7 +514,7 @@ pub struct DiscoveryProbeResponse {
         (status = 200, description = "What the provider says about itself", body = DiscoveryProbeResponse),
         (status = 400, description = "Not an address this accepts, or the document could not be read", body = crate::error::ErrorBody),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
-        (status = 403, description = "May not change settings, or authenticated with an API token", body = crate::error::ErrorBody),
+        (status = 403, description = "May not change settings, authenticated with an API token, or the issuer is locked by the server's configuration", body = crate::error::ErrorBody),
         (status = 404, description = "This instance has no administration", body = crate::error::ErrorBody),
     ),
     security(("session" = [])),
@@ -502,6 +529,11 @@ pub async fn probe_oidc_discovery(
     // who could make the change. It also stops anyone else using this to make
     // the server fetch arbitrary URLs.
     admitted(&current, okran_core::Permission::SettingsWrite)?;
+
+    let key = "auth.oidc.issuer";
+    if settings::is_locked(key, &state.config().server.locked_settings) {
+        return Err(refused(ErrorCode::SettingLocked, key));
+    }
 
     let issuer = issuer_of(&body.url);
     if issuer.is_empty() {
@@ -562,7 +594,8 @@ fn issuer_of(url: &str) -> String {
 /// # Errors
 ///
 /// `400` for an unknown key, one that cannot be changed, or a value the
-/// configuration will not accept. `401`, `403` and `404` as for [`list`].
+/// configuration will not accept. `403` also for a locked key. `401`, `403`
+/// and `404` as for [`list`].
 #[utoipa::path(
     put,
     path = "/admin/settings",
@@ -573,7 +606,7 @@ fn issuer_of(url: &str) -> String {
         (status = 200, description = "Every setting, as it now stands", body = SettingsResponse),
         (status = 400, description = "A key or value this instance will not accept", body = crate::error::ErrorBody),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
-        (status = 403, description = "May not change settings, or authenticated with an API token", body = crate::error::ErrorBody),
+        (status = 403, description = "May not change settings, authenticated with an API token, or a key is locked by the server's configuration", body = crate::error::ErrorBody),
         (status = 404, description = "This instance has no administration", body = crate::error::ErrorBody),
         (status = 409, description = "The change destroys something; the message says what, and `confirm` goes ahead", body = crate::error::ErrorBody),
     ),
@@ -602,7 +635,8 @@ pub async fn update(
         );
     }
 
-    let before = effective_values(&state.settings.all().await?);
+    let locked = config.server.locked_settings.clone();
+    let before = effective_values(&state.settings.all().await?, &locked);
     let now = OffsetDateTime::now_utc();
     for (key, value) in &body.changes {
         if value.is_null() {
@@ -620,7 +654,7 @@ pub async fn update(
     );
 
     let stored = state.settings.all().await?;
-    let after = effective_values(&stored);
+    let after = effective_values(&stored, &locked);
     for key in body.changes.keys() {
         // A sealed value is never read back, so the log cannot hold it either:
         // it says that it changed and nothing else.
@@ -639,14 +673,15 @@ pub async fn update(
             .record(&state, &request)
             .await;
     }
-    Ok(Json(describe(&stored)))
+    Ok(Json(describe(&stored, &locked)))
 }
 
 /// Every setting's value in force, masked as the listing masks it.
 fn effective_values(
     stored: &BTreeMap<String, serde_json::Value>,
+    locked: &[String],
 ) -> BTreeMap<String, serde_json::Value> {
-    settings::describe(stored)
+    settings::describe(stored, locked)
         .into_iter()
         .map(|view| (view.key, view.value))
         .collect()

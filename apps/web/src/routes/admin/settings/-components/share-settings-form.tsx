@@ -21,6 +21,7 @@ import {
 import * as m from "@/paraglide/messages";
 
 import { SettingsNotice, SwitchField, TextAreaField } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -133,7 +134,11 @@ function ShareSettingsFields({
   });
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <SettingsCard title={m.settings_share_privacy_title()}>
         <FieldGroup>
           <Controller
@@ -365,6 +370,6 @@ function ShareSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }

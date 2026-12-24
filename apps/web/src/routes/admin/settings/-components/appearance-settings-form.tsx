@@ -24,7 +24,9 @@ import { asEnum } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
 import { AppearancePreview } from "./appearance-preview";
-import { ROW_LABEL, SelectField } from "./form-fields";
+import { SelectField } from "./form-fields";
+import { LockedSetting, SettingsForm } from "./locked-setting";
+import { ROW_LABEL } from "./row-styles";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
 import { SETTINGS_FORM, SettingsCard } from "./settings-page";
@@ -159,7 +161,11 @@ function AppearanceSettingsFields({
   const preview = { ...defaultValues, ...watched };
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <SettingsCard
         description={m.settings_appearance_card_description()}
         title={m.settings_appearance_card_title()}
@@ -191,46 +197,70 @@ function AppearanceSettingsFields({
           <Controller
             control={form.control}
             name="theme"
-            render={({ field }) => (
-              <Field>
-                <FieldContent>
-                  <FieldLabel className={ROW_LABEL}>
-                    {m.settings_appearance_form_theme_label()}
-                  </FieldLabel>
-                  <FieldDescription>
-                    {m.settings_appearance_form_theme_description()}
-                  </FieldDescription>
-                </FieldContent>
-                <ThemePicker
-                  className="grid-cols-2 *:rounded-[0.8125rem]"
-                  onSelect={field.onChange}
-                  options={themeOptions()}
-                  value={field.value}
+            render={({ field }) =>
+              form.locked.has("theme") ? (
+                <LockedSetting
+                  description={m.settings_appearance_form_theme_description()}
+                  label={m.settings_appearance_form_theme_label()}
+                  value={
+                    themeOptions().find(
+                      (option) => option.value === field.value
+                    )?.name ?? field.value
+                  }
                 />
-              </Field>
-            )}
+              ) : (
+                <Field>
+                  <FieldContent>
+                    <FieldLabel className={ROW_LABEL}>
+                      {m.settings_appearance_form_theme_label()}
+                    </FieldLabel>
+                    <FieldDescription>
+                      {m.settings_appearance_form_theme_description()}
+                    </FieldDescription>
+                  </FieldContent>
+                  <ThemePicker
+                    className="grid-cols-2 *:rounded-[0.8125rem]"
+                    onSelect={field.onChange}
+                    options={themeOptions()}
+                    value={field.value}
+                  />
+                </Field>
+              )
+            }
           />
 
           <Controller
             control={form.control}
             name="accent"
-            render={({ field }) => (
-              <Field>
-                <FieldContent>
-                  <FieldLabel className={ROW_LABEL}>
-                    {m.settings_appearance_form_accent_label()}
-                  </FieldLabel>
-                  <FieldDescription>
-                    {m.settings_appearance_form_accent_description()}
-                  </FieldDescription>
-                </FieldContent>
-                <AccentPicker
-                  onSelect={field.onChange}
-                  options={accentOptions()}
-                  value={field.value}
+            render={({ field }) =>
+              form.locked.has("accent") ? (
+                <LockedSetting
+                  description={m.settings_appearance_form_accent_description()}
+                  label={m.settings_appearance_form_accent_label()}
+                  value={
+                    accentOptions().find(
+                      (option) => option.value === field.value
+                    )?.label ?? field.value
+                  }
                 />
-              </Field>
-            )}
+              ) : (
+                <Field>
+                  <FieldContent>
+                    <FieldLabel className={ROW_LABEL}>
+                      {m.settings_appearance_form_accent_label()}
+                    </FieldLabel>
+                    <FieldDescription>
+                      {m.settings_appearance_form_accent_description()}
+                    </FieldDescription>
+                  </FieldContent>
+                  <AccentPicker
+                    onSelect={field.onChange}
+                    options={accentOptions()}
+                    value={field.value}
+                  />
+                </Field>
+              )
+            }
           />
 
           <AppearancePreview values={preview} />
@@ -238,6 +268,6 @@ function AppearanceSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }

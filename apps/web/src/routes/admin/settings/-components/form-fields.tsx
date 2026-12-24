@@ -24,6 +24,9 @@ import type { NoticeTone } from "@/components/admin/notice";
 import { Notice } from "@/components/admin/notice";
 import * as m from "@/paraglide/messages";
 
+import { LockedSetting, useLocked } from "./locked-setting";
+import { COLUMNS, ROW_LABEL } from "./row-styles";
+
 interface FieldStateLike {
   invalid: boolean;
   error?: { message?: string };
@@ -31,16 +34,6 @@ interface FieldStateLike {
 
 /** An invalid row keeps its label in ink: the message and the input's edge are enough. */
 const ROW = "gap-x-8 data-[invalid=true]:text-foreground";
-
-/**
- * With room, every row has the same two columns, so the controls share one left edge
- * down the page whatever their own width is.
- */
-export const COLUMNS =
-  "@2xl/field-group:grid @2xl/field-group:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]";
-
-/** A setting's name, in the type of a list row's name. */
-export const ROW_LABEL = "font-normal text-[0.9375rem] leading-5.5";
 
 /** The left side of a row: what the setting is, what it does, what is wrong with it. */
 function RowText({
@@ -167,6 +160,17 @@ export function TextField<TValues extends FieldValues>({
   description?: ReactNode;
   placeholder?: string;
 }) {
+  if (useLocked(field.name)) {
+    return (
+      <LockedSetting
+        description={description}
+        error={fieldState.error}
+        label={label}
+        value={field.value ?? ""}
+      />
+    );
+  }
+
   return (
     <WideRow
       description={description}
@@ -205,6 +209,17 @@ export function TextAreaField<TValues extends FieldValues>({
   rows: number;
   mono?: boolean;
 }) {
+  if (useLocked(field.name)) {
+    return (
+      <LockedSetting
+        description={description}
+        error={fieldState.error}
+        label={label}
+        value={field.value ?? ""}
+      />
+    );
+  }
+
   return (
     <WideRow
       align="start"
@@ -248,6 +263,17 @@ export function SealedField<TValues extends FieldValues>({
   isSet: boolean;
   description?: ReactNode;
 }) {
+  if (useLocked(field.name)) {
+    return (
+      <LockedSetting
+        description={description}
+        error={fieldState.error}
+        label={label}
+        value={isSet ? m.settings_locked_set() : ""}
+      />
+    );
+  }
+
   return (
     <WideRow
       description={
@@ -290,6 +316,20 @@ export function SwitchField<TValues extends FieldValues>({
   label: string;
   description?: ReactNode;
 }) {
+  if (useLocked(field.name)) {
+    return (
+      <LockedSetting
+        description={description}
+        label={label}
+        value={
+          field.value === true
+            ? m.settings_locked_on()
+            : m.settings_locked_off()
+        }
+      />
+    );
+  }
+
   return (
     <Field
       className={cn(
@@ -327,6 +367,20 @@ export function SelectField<TValues extends FieldValues>({
   options: readonly { value: string; label: string }[];
   placeholder?: string;
 }) {
+  if (useLocked(field.name)) {
+    return (
+      <LockedSetting
+        description={description}
+        error={fieldState.error}
+        label={label}
+        value={
+          options.find((option) => option.value === field.value)?.label ??
+          String(field.value)
+        }
+      />
+    );
+  }
+
   return (
     <SettingRow
       description={description}
