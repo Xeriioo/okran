@@ -12,6 +12,7 @@ import { asBoolean, asString, isSecretSet } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
 import { SealedField, SettingsNotice, TextField } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { ScannerStatusCard } from "./scanner-status-card";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -79,7 +80,11 @@ function ScanSettingsFields({
   const enabled = url.trim() !== "";
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       {!enabled && (
         <SettingsNotice title={m.settings_scan_form_off_title()}>
           {m.settings_scan_form_off_body()}
@@ -136,6 +141,6 @@ function ScanSettingsFields({
       <ScannerStatusCard />
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }

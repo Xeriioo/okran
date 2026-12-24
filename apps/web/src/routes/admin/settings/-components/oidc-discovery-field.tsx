@@ -12,7 +12,8 @@ import type { ReadResult } from "@/lib/admin/oidc-discovery";
 import { readDiscovery } from "@/lib/admin/oidc-discovery";
 import * as m from "@/paraglide/messages";
 
-import { ROW_LABEL, SettingsNotice } from "./form-fields";
+import { SettingsNotice } from "./form-fields";
+import { ROW_LABEL } from "./row-styles";
 
 /**
  * Paste a discovery URL, have the server read the document once, and fill the fields

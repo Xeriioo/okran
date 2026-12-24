@@ -17,6 +17,7 @@ import { asBoolean, asEnum, asNumber } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
 import { SelectField, SwitchField } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -85,7 +86,11 @@ function LogsSettingsFields({
   });
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <SettingsCard
         description={m.settings_logs_card_description()}
         title={m.settings_logs_card_title()}
@@ -161,6 +166,6 @@ function LogsSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }

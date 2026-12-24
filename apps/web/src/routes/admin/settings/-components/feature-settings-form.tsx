@@ -25,6 +25,7 @@ import { asBoolean, asNumber } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
 import { SettingsNotice, SwitchField } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { NumberField } from "./number-field";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -131,7 +132,11 @@ function FeatureSettingsFields({
   };
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={onSubmit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={onSubmit}
+    >
       <LockoutConfirmDialog
         keys={lockingOut}
         onConfirm={() => {
@@ -267,7 +272,7 @@ function FeatureSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }
 

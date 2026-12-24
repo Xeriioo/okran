@@ -24,6 +24,7 @@ import type { LastSpeedTest } from "@/lib/speed-test-last";
 import * as m from "@/paraglide/messages";
 
 import { SettingRow, SettingsNotice } from "./form-fields";
+import { LockedSetting, SettingsForm, useLocked } from "./locked-setting";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
 import { SETTINGS_FORM, SettingsCard } from "./settings-page";
@@ -86,14 +87,25 @@ function BandwidthSettingsFields({
     settings ? initialValues(settings) : defaultValues
   ).some((value) => value > 0);
 
+  // A locked limit keeps the server's value, so the suggestion passes over it.
+  const canApply = !form.locked.has("download") || !form.locked.has("upload");
+
   const handleApplySuggestion = (test: LastSpeedTest) => {
     const options = { shouldDirty: true, shouldValidate: true };
-    form.setValue("download", suggestedMbps(test.downloadMbps), options);
-    form.setValue("upload", suggestedMbps(test.uploadMbps), options);
+    if (!form.locked.has("download")) {
+      form.setValue("download", suggestedMbps(test.downloadMbps), options);
+    }
+    if (!form.locked.has("upload")) {
+      form.setValue("upload", suggestedMbps(test.uploadMbps), options);
+    }
   };
 
   return (
-    <form className={SETTINGS_FORM} onSubmit={form.submit}>
+    <SettingsForm
+      className={SETTINGS_FORM}
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <SettingsCard
         description={m.settings_bandwidth_suggest_description()}
         title={m.settings_bandwidth_suggest_title()}
@@ -123,14 +135,16 @@ function BandwidthSettingsFields({
                 >
                   {m.settings_bandwidth_suggest_rerun()}
                 </Button>
-                <Button
-                  className={CHIP}
-                  onClick={() => handleApplySuggestion(lastTest)}
-                  type="button"
-                  variant="outline"
-                >
-                  {m.settings_bandwidth_suggest_apply()}
-                </Button>
+                {canApply && (
+                  <Button
+                    className={CHIP}
+                    onClick={() => handleApplySuggestion(lastTest)}
+                    type="button"
+                    variant="outline"
+                  >
+                    {m.settings_bandwidth_suggest_apply()}
+                  </Button>
+                )}
               </div>
             </div>
           ) : (
@@ -195,7 +209,7 @@ function BandwidthSettingsFields({
       </SettingsCard>
 
       <SettingsFormFooter form={form} />
-    </form>
+    </SettingsForm>
   );
 }
 
@@ -246,6 +260,20 @@ function MbpsField({
   // turning them into numbers on every keystroke eats the point.
   const [typed, setTyped] = useState(() => formatMbps(value));
   const shown = parseMbps(typed) === value ? typed : formatMbps(value);
+  if (useLocked(field.name)) {
+    return (
+      <LockedSetting
+        description={description}
+        error={fieldState.error}
+        label={label}
+        value={
+          value === 0
+            ? m.settings_bandwidth_unlimited()
+            : `${formatMbps(value)} ${m.settings_bandwidth_unit()}`
+        }
+      />
+    );
+  }
   return (
     <SettingRow
       description={description}

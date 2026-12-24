@@ -29,6 +29,7 @@ import {
   SettingsNotice,
   TextField,
 } from "./form-fields";
+import { SettingsForm } from "./locked-setting";
 import { OidcDiscoveryField } from "./oidc-discovery-field";
 import { ProviderCallbackUrls } from "./provider-callback-urls";
 import {
@@ -169,7 +170,7 @@ function OidcProviderFields({
       shouldDirty: true,
       shouldValidate: true,
     });
-    if (values.scopes !== undefined) {
+    if (values.scopes !== undefined && !form.locked.has("scopes")) {
       form.setValue("scopes", values.scopes, {
         shouldDirty: true,
         shouldValidate: true,
@@ -178,7 +179,7 @@ function OidcProviderFields({
   };
 
   return (
-    <form onSubmit={form.submit}>
+    <SettingsForm locked={form.locked} onSubmit={form.submit}>
       <FieldGroup>
         {/*
           `always` with no group gets the strongest warning from ProviderRegistrationNote,
@@ -203,11 +204,14 @@ function OidcProviderFields({
           />
         )}
 
-        <OidcDiscoveryField
-          issuer={issuer}
-          onApply={handleApplyDiscovery}
-          scopes={scopes}
-        />
+        {/* The server refuses to probe an address once the issuer is locked. */}
+        {!form.locked.has("issuer") && (
+          <OidcDiscoveryField
+            issuer={issuer}
+            onApply={handleApplyDiscovery}
+            scopes={scopes}
+          />
+        )}
 
         <ProviderCallbackUrls
           provider="oidc"
@@ -371,7 +375,7 @@ function OidcProviderFields({
 
         <SettingsFormFooter form={form} surface="sheet" />
       </FieldGroup>
-    </form>
+    </SettingsForm>
   );
 }
 

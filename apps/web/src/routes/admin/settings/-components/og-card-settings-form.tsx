@@ -34,6 +34,7 @@ import type { OgCardSettingsValues } from "@/lib/admin/settings-schema";
 import { asString } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
+import { SettingsForm } from "./locked-setting";
 import { OgCardBuiltInNotice, OgCardPreview } from "./og-card-preview";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -85,6 +86,8 @@ function OgCardFields({
   });
   const layout = useWatch({ control: form.control, name: "layout" });
   const isBuiltIn = layout.trim() === "";
+  const locked = form.locked.has("layout");
+  const canEdit = form.canWrite && !locked;
 
   const editorRef = useRef<ReactCodeMirrorRef>(null);
 
@@ -104,7 +107,7 @@ function OgCardFields({
   };
 
   return (
-    <form onSubmit={form.submit}>
+    <SettingsForm locked={form.locked} onSubmit={form.submit}>
       <FieldGroup className="gap-4">
         {/*
           Editor on top, preview below. The settings content column is width-limited, and
@@ -121,7 +124,7 @@ function OgCardFields({
                   <FieldLabel className="text-[0.9375rem]" id="og-layout-label">
                     {m.settings_og_layout_label()}
                   </FieldLabel>
-                  {!isBuiltIn && form.canWrite && (
+                  {!isBuiltIn && canEdit && (
                     <Button
                       className={CHIP}
                       onClick={handleClear}
@@ -133,7 +136,7 @@ function OgCardFields({
                   )}
                 </div>
                 <CodeEditor
-                  editable={form.canWrite}
+                  editable={canEdit}
                   extensions={EXTENSIONS}
                   height="440px"
                   labelledBy="og-layout-label"
@@ -142,13 +145,11 @@ function OgCardFields({
                   ref={editorRef}
                   value={field.value}
                 />
-                <LayoutStatus canWrite={form.canWrite} layout={layout} />
-                <PlaceholderChips
-                  disabled={!form.canWrite}
-                  onInsert={handleInsert}
-                />
+                <LayoutStatus canWrite={canEdit} layout={layout} />
+                <PlaceholderChips disabled={!canEdit} onInsert={handleInsert} />
                 <FieldDescription>
                   {m.settings_og_layout_description()}
+                  {locked && ` ${m.settings_locked()}`}
                 </FieldDescription>
               </Field>
             </Surface>
@@ -157,7 +158,7 @@ function OgCardFields({
 
         {isBuiltIn ? (
           <OgCardBuiltInNotice
-            canWrite={form.canWrite}
+            canWrite={canEdit}
             onUseStarter={handleUseStarter}
           />
         ) : (
@@ -166,7 +167,7 @@ function OgCardFields({
 
         <SettingsFormFooter form={form} />
       </FieldGroup>
-    </form>
+    </SettingsForm>
   );
 }
 

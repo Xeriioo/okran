@@ -2,12 +2,13 @@ import {
   Field,
   FieldContent,
   FieldDescription,
+  FieldError,
   FieldTitle,
 } from "@okran/ui/components/field";
 import { cn } from "@okran/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { COLUMNS, ROW_LABEL } from "./form-fields";
+import { COLUMNS, ROW_LABEL } from "./row-styles";
 
 /**
  * A setting the panel cannot change.
@@ -21,12 +22,15 @@ export function ReadOnlySetting({
   label,
   value,
   description,
+  error,
 }: {
   label: string;
   /** The value in effect on the server. SECRET keys cannot be read; pass `null` to omit it. */
   value: string | null;
   /** Why it is fixed, and where it is changed instead. */
   description: ReactNode;
+  /** What the form refuses about the value, when a rule spans another field. */
+  error?: { message?: string };
 }) {
   return (
     <Field
@@ -41,9 +45,13 @@ export function ReadOnlySetting({
         <FieldDescription className="max-w-[62ch] text-pretty [&_code]:wrap-anywhere [&_code]:font-mono [&_code]:text-xs">
           {description}
         </FieldDescription>
+        {error && <FieldError errors={[error]} />}
       </FieldContent>
       {value !== null && (
-        <output className="shrink-0 text-sm tabular-nums">{value}</output>
+        // A URL or a list is longer than the column: it wraps, one entry a line.
+        <output className="wrap-anywhere min-w-0 max-w-1/2 whitespace-pre-line text-sm tabular-nums @2xl/field-group:max-w-none">
+          {value}
+        </output>
       )}
     </Field>
   );
