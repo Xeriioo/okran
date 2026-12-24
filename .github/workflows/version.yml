@@ -1,9 +1,7 @@
 name: Release
 # The title of the merged pull request says which of the two this run is.
 run-name: >-
-  ${{ startsWith(github.event.head_commit.message, 'chore: release')
-  && format('Publish the new version ({0})', github.event.head_commit.message)
-  || format('Prepare the next version ({0})', github.event.head_commit.message) }}
+  ${{ startsWith(github.event.head_commit.message, 'chore: release') && format('Publish the new version ({0})', github.event.head_commit.message) || format('Prepare the next version ({0})', github.event.head_commit.message) }}
 
 # Changesets drives the version; this workflow turns it into a release.
 #
