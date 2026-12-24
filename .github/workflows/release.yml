@@ -1,4 +1,5 @@
-name: release
+name: Release by hand
+run-name: Publish ${{ inputs.version }} again
 
 # Publishes one version: the image on GHCR, and a GitHub Release carrying the
 # server out of that image, the binaries from `binaries.yml` and an Arch package.

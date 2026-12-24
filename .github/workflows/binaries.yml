@@ -1,4 +1,4 @@
-name: binaries
+name: Release binaries
 
 # Builds `okran` for the platforms people run it on, as the archives
 # `release.yml` attaches to a GitHub Release:

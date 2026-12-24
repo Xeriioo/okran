@@ -1,4 +1,4 @@
-name: rust (on demand)
+name: Slow checks by hand
 
 # Mutation testing and benchmarks are too slow, and too noisy, to gate a PR.
 #
