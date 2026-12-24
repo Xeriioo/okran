@@ -1,0 +1,166 @@
+---
+import { getCollection } from "astro:content";
+
+import Fields from "@/components/fields.astro";
+import TryIt from "@/components/try-it.astro";
+import Docs from "@/layouts/docs.astro";
+
+export async function getStaticPaths() {
+  const groups = await getCollection("api");
+  return groups.flatMap(({ data, id }) =>
+    data.operations.map((call) => ({
+      params: { call: call.id, group: id },
+      props: { call },
+    }))
+  );
+}
+const { call } = Astro.props;
+const { group } = Astro.params;
+const plain = call.about.replaceAll(/<[^>]+>/gu, "");
+/** Words for who may call, longer than the name of the credential. */
+const access = {
+  "API key": "Needs an API key",
+  "API key optional": "Works with or without an API key",
+  "Browser session": "Only from a signed-in browser",
+  Open: "Open to anyone",
+}[call.access];
+const places = [
+  { place: "path", title: "In the address" },
+  { place: "query", title: "Query" },
+  { place: "header", title: "Headers" },
+];
+const chosen = call.answers.find(({ status }) => status.startsWith("2"));
+---
+
+<Docs
+  about={call.about}
+  description={plain}
+  headings={[]}
+  hosted
+  source="openapi.json"
+  title={call.title}
+  wide
+>
+  <div class="call-bar">
+    <span data-method={call.method}>{call.method}</span>
+    <code>
+      {call.path
+        .split(/(\{\w+\})/u)
+        .map((part) => (part.startsWith("{") ? <var>{part}</var> : part))}
+    </code>
+    <span class="access" data-pagefind-ignore>
+      {access}
+    </span>
+    {call.tryable && (
+      <button data-pagefind-ignore id="open-try" type="button">
+        Try it
+      </button>
+    )}
+  </div>
+
+  <div class="call">
+    <div class="call-text">
+      {places.map(({ place, title }) => (
+        <Fields
+          examples
+          fields={call.parameters.filter((field) => field.place === place)}
+          title={title}
+        />
+      ))}
+      <Fields examples fields={call.body} title="Body" />
+      {call.content && call.body.length === 0 && (
+        <div class="fields">
+          <h2>Body</h2>
+          <p>
+            The content itself, sent as
+            <code>{call.content.type}</code>
+          </p>
+        </div>
+      )}
+      <div class="fields">
+        <h2>Answers</h2>
+        <div class="tabs answers" data-choice="status">
+          <div
+            aria-label="Answers by status"
+            data-pagefind-ignore
+            role="tablist"
+          >
+            {call.answers.map(({ status }) => (
+              <button
+                aria-selected={status === chosen?.status ? "true" : "false"}
+                data-tab={status}
+                role="tab"
+                tabindex={status === chosen?.status ? 0 : -1}
+                type="button"
+              >
+                {status}
+              </button>
+            ))}
+          </div>
+          {call.answers.map(({ description, fields, status, type }) => (
+            <div
+              aria-label={status}
+              data-tab={status}
+              hidden={status !== chosen?.status}
+              role="tabpanel"
+            >
+              <p>
+                <Fragment set:html={description} />
+                {type && (
+                  <>
+                    , as <code>{type}</code>
+                  </>
+                )}
+              </p>
+              <Fields fields={fields} />
+              {!status.startsWith("2") && !type && call.method !== "HEAD" && (
+                <p>
+                  <a href="/docs/api#errors">What an error holds</a>
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      {call.description && (
+        <div class="notes">
+          <h2>Notes</h2>
+          <Fragment set:html={call.description} />
+        </div>
+      )}
+    </div>
+    <div class="call-code" data-pagefind-ignore>
+      <Fragment set:html={call.example} />
+      <div class="tabs" data-choice="status">
+        <div aria-label="Sample answers" role="tablist">
+          {call.answers.map(({ status }) => (
+            <button
+              aria-selected={status === chosen?.status ? "true" : "false"}
+              data-tab={status}
+              role="tab"
+              tabindex={status === chosen?.status ? 0 : -1}
+              type="button"
+            >
+              {status}
+            </button>
+          ))}
+        </div>
+        {call.answers.map(({ sample, status, type }) => (
+          <div
+            aria-label={`Sample ${status}`}
+            data-tab={status}
+            hidden={status !== chosen?.status}
+            role="tabpanel"
+          >
+            {sample ? (
+              <Fragment set:html={sample} />
+            ) : (
+              <p class="no-body">{type ?? "No body"}</p>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+  {call.tryable && <TryIt call={call} group={group} slot="after" />}
+</Docs>

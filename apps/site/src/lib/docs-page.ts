@@ -70,7 +70,10 @@ const choose = (name: string, from: HTMLElement) => {
     }
   }
   const choice = from.closest<HTMLElement>(".tabs")?.dataset.choice;
-  localStorage.setItem(`docs-${choice}`, name);
+  // Which answer is read is a question of this page only
+  if (choice !== "status") {
+    localStorage.setItem(`docs-${choice}`, name);
+  }
   // The tabs above may have changed height: what was pressed stays put
   scrollBy({
     behavior: "instant",
@@ -122,43 +125,6 @@ more?.addEventListener("keydown", (event) => {
     more.querySelector("summary")?.focus();
   }
 });
-
-// On a page of the API, the menu follows the call being read
-const calls = all<HTMLAnchorElement>(".menu-calls a");
-const sections = calls.map((link) =>
-  document.querySelector(`#${CSS.escape(link.hash.slice(1))}`)
-);
-if (calls.length > 0 && menu) {
-  let waiting = 0;
-  const follow = () => {
-    waiting = 0;
-    const past = sections.filter(
-      (section) => (section?.getBoundingClientRect().top ?? 0) < 180
-    ).length;
-    const now = calls[Math.max(past - 1, 0)];
-    if (!now || now.ariaCurrent) {
-      return;
-    }
-    for (const link of calls) {
-      link.ariaCurrent = link === now ? "location" : null;
-    }
-    const { bottom, top } = now.getBoundingClientRect();
-    if (menu.offsetParent && (top < 140 || bottom > innerHeight - 60)) {
-      menu.scrollTop += top - innerHeight / 2;
-    }
-  };
-  addEventListener(
-    "scroll",
-    () => {
-      waiting ||= requestAnimationFrame(follow);
-    },
-    { passive: true }
-  );
-  for (const link of calls) {
-    link.addEventListener("click", () => show(false));
-  }
-  follow();
-}
 
 // A picture opens at its full size
 const pictures = all<HTMLImageElement>(".prose img");

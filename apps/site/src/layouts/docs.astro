@@ -10,6 +10,8 @@ import { EXAMPLE_HOST } from "@/lib/host";
 import { REPOSITORY } from "@/lib/site";
 
 interface Props {
+  /** Words between the title and the tools, in HTML. */
+  about?: string;
   description: string;
   headings: MarkdownHeading[];
   /** Whether the description opens the page, or is only for search engines. */
@@ -22,6 +24,7 @@ interface Props {
   wide?: boolean;
 }
 const {
+  about,
   description,
   headings,
   hosted = false,
@@ -33,9 +36,18 @@ const {
 const menu = await getMenu();
 const here = Astro.url.pathname.replace(/\.html$/u, "");
 const part = tabOf(here);
-const group = menu.find((one) => one.pages.some(({ href }) => href === here));
+const group = menu.find((one) =>
+  one.pages.some(
+    ({ calls, href }) =>
+      href === here || calls?.some((call) => call.href === here)
+  )
+);
+// A call of the API is a page of its own, under the one of its group
+const parent = group?.pages.find(({ calls }) =>
+  calls?.some((call) => call.href === here)
+);
 const pages = menu
-  .flatMap((one) => one.pages)
+  .flatMap((one) => one.pages.flatMap((page) => [page, ...(page.calls ?? [])]))
   .filter(({ href }) => tabOf(href) === part);
 const at = pages.findIndex(({ href }) => href === here);
 const around = [
@@ -49,24 +61,40 @@ const question = encodeURIComponent(
 );
 ---
 
-<Shell crumb={group?.name} description={description} title={title}>
+<Shell
+  crumb={parent?.title ?? group?.name}
+  description={description}
+  title={title}
+>
   <div class="docs-page" data-wide={wide ? "" : undefined}>
     <div class="min-w-0" id="page">
       <div class="page-head">
         <div class="min-w-0">
           <p class="crumbs">
             {part}
-            {group && group.name !== part && (
+            {parent ? (
               <>
                 <span aria-hidden="true">/</span>
-                {group.name}
+                <a href={parent.href}>{parent.title}</a>
               </>
+            ) : (
+              group &&
+              group.name !== part && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  {group.name}
+                </>
+              )
             )}
           </p>
           <h1 class="page-title" data-pagefind-meta="title">
             {title}
           </h1>
-          {lead && <p class="lead">{description}</p>}
+          {about ? (
+            <p class="lead" set:html={about} />
+          ) : (
+            lead && <p class="lead">{description}</p>
+          )}
           <div class="page-tools">
             <div class="page-actions">
               <button data-copy-page={`${here}.md`} type="button">
@@ -124,15 +152,16 @@ const question = encodeURIComponent(
             )}
           </div>
         </div>
-        {group && <DotIcon class="page-art" name={group.icon} />}
+        {group && !parent && <DotIcon class="page-art" name={group.icon} />}
       </div>
       <article
         class="prose"
         data-pagefind-body
-        data-pagefind-meta={`group:${group?.name}`}
+        data-pagefind-meta={`group:${parent?.title ?? group?.name}`}
       >
         <slot />
       </article>
+      <slot name="after" />
       <script is:inline>
         {
           // Also before the first paint: the address and the tabs chosen earlier

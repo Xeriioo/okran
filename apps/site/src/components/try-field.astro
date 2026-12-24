@@ -1,0 +1,35 @@
+---
+import type { Operation } from "@/lib/api";
+
+type Props = Operation["parameters"][number];
+const { choices, example, name, place, required, type } = Astro.props;
+const id = `try-${name}`;
+const options = type === "boolean" ? ["true", "false"] : choices;
+const given = {
+  "data-name": name,
+  "data-place": place,
+  id,
+  required,
+};
+---
+
+<div class="try-field">
+  <label for={id}>{name}</label>
+  {options ? (
+    <select {...given}>
+      <option value="">Not sent</option>
+      {options.map((option) => (
+        <option>{option}</option>
+      ))}
+    </select>
+  ) : (
+    <input
+      {...given}
+      autocapitalize="off"
+      autocomplete="off"
+      placeholder={example}
+      spellcheck="false"
+      type="text"
+    />
+  )}
+</div>

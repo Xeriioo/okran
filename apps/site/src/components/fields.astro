@@ -2,27 +2,67 @@
 import type { Field } from "@/lib/api";
 
 interface Props {
-  fields: (Field & { place?: string })[];
-  title: string;
+  /** Shows an example under each field, where there is no sample beside them. */
+  examples?: boolean;
+  fields: Field[];
+  /** How deep in the body these are. */
+  level?: number;
+  title?: string;
 }
-const { fields, title } = Astro.props;
+const { examples = false, fields, level = 0, title } = Astro.props;
 ---
 
 {fields.length > 0 && (
   <div class="fields">
-    <h3 data-plain>{title}</h3>
+    {title && <h2>{title}</h2>}
     <dl>
-      {fields.map(({ description, name, place, required, type }) => (
-        <div>
-          <dt>
-            <code>{name}</code>
-            <span>{type}</span>
-            {place === "header" && <span>header</span>}
-            {required && <span class="text-foreground">required</span>}
-          </dt>
-          {description && <dd set:html={description} />}
-        </div>
-      ))}
+      {fields.map(
+        ({ children, choices, description, example, name, required, type }) => (
+          <div>
+            <dt>
+              <code>{name}</code>
+              <span data-pagefind-ignore>{type}</span>
+              {required && examples && (
+                <span class="needed" data-pagefind-ignore>
+                  required
+                </span>
+              )}
+            </dt>{" "}
+            {description && <dd set:html={description} />}
+            {choices && (
+              <dd class="choices">
+                One of
+                {choices.map((choice) => (
+                  <code>{choice}</code>
+                ))}
+              </dd>
+            )}
+            {examples && example && example.length < 50 && !choices && (
+              <dd class="choices" data-pagefind-ignore>
+                Example
+                <code>{example}</code>
+              </dd>
+            )}
+            {children && (
+              <dd>
+                <details open={level === 0 && fields.length < 4}>
+                  <summary data-pagefind-ignore>
+                    {children.length === 1
+                      ? "1 field"
+                      : `${children.length} fields`}
+                    <span class="sr-only">of {name}</span>
+                  </summary>
+                  <Astro.self
+                    examples={examples}
+                    fields={children}
+                    level={level + 1}
+                  />
+                </details>
+              </dd>
+            )}
+          </div>
+        )
+      )}
     </dl>
   </div>
 )}

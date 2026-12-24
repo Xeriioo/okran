@@ -39,6 +39,7 @@ pub mod backends;
 pub mod capabilities;
 pub mod curl;
 pub mod device;
+mod examples;
 pub mod extract;
 pub mod gate;
 pub mod health;
@@ -301,6 +302,7 @@ pub fn openapi_json() -> serde_json::Value {
         }
     }
 
+    examples::fill(&mut document);
     document
 }
 
@@ -799,12 +801,36 @@ fn cors(config: &Config) -> CorsLayer {
         // standard refuses credentials alongside `*`, and a browser drops the
         // whole response instead of saying why.
         .allow_credentials(!wildcard)
-        .allow_methods([Method::GET, Method::POST, Method::DELETE, Method::OPTIONS])
+        .allow_methods([
+            Method::GET,
+            Method::HEAD,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        // Every header a call of the contract takes: one that is missing here
+        // makes the browser refuse to send the request at all.
         .allow_headers([
+            header::AUTHORIZATION,
             header::CONTENT_TYPE,
             header::ACCEPT,
             HeaderName::from_static(REQUEST_ID_HEADER),
+            HeaderName::from_static("upload-length"),
+            HeaderName::from_static("upload-offset"),
+            HeaderName::from_static("x-request-password"),
+            HeaderName::from_static("x-reviewer-key"),
+            HeaderName::from_static("x-share-management-token"),
+            HeaderName::from_static("x-share-password"),
+            HeaderName::from_static("x-share-ticket"),
+            HeaderName::from_static("x-upload-token"),
         ])
-        .expose_headers([HeaderName::from_static(REQUEST_ID_HEADER)])
+        .expose_headers([
+            header::LOCATION,
+            header::RETRY_AFTER,
+            HeaderName::from_static(REQUEST_ID_HEADER),
+            HeaderName::from_static("upload-offset"),
+        ])
         .max_age(Duration::from_hours(1))
 }

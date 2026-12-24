@@ -241,6 +241,7 @@ pub struct CompleteUploadRequest {
     tag = UPLOADS_TAG,
     params(
         CreateUploadParams,
+        ("Upload-Length" = u64, Header, description = "How many bytes will be sent in all"),
         ("X-Request-Password" = Option<String>, Header, description = "The request's password, if it has one"),
         ("X-Share-Management-Token" = Option<String>, Header, description = "With `code`: the token the share's uploader was given"),
     ),
@@ -615,7 +616,10 @@ fn named(
     path = "/uploads/{id}",
     operation_id = "upload_offset",
     tag = UPLOADS_TAG,
-    params(("id" = String, Path, description = "The session")),
+    params(
+        ("id" = String, Path, description = "The session"),
+        ("X-Upload-Token" = Option<String>, Header, description = "The `token` from the start of an upload made without an account"),
+    ),
     // No bodies declared: a `HEAD` response never has one, so promising an
     // error body here would put something in the contract the protocol
     // forbids, and a contract test is right to fail on it.
@@ -660,13 +664,19 @@ pub async fn offset(
     path = "/uploads/{id}",
     operation_id = "append_to_upload",
     tag = UPLOADS_TAG,
-    params(("id" = String, Path, description = "The session")),
+    params(
+        ("id" = String, Path, description = "The session"),
+        ("Upload-Offset" = u64, Header, description = "Where these bytes start, which is how much has arrived"),
+        ("X-Upload-Token" = Option<String>, Header, description = "The `token` from the start of an upload made without an account"),
+    ),
     request_body(content = Vec<u8>, description = "The next bytes", content_type = "application/offset+octet-stream"),
     responses(
         (status = 204, description = "Accepted; `Upload-Offset` says the new total"),
         (status = 201, description = "That was the last of it", body = ShareResponse),
+        (status = 400, description = "Not the last chunk, and shorter than a part", body = crate::error::ErrorBody),
         (status = 404, description = "No such session", body = crate::error::ErrorBody),
         (status = 409, description = "The offset does not match", body = crate::error::ErrorBody),
+        (status = 410, description = "That session was abandoned", body = crate::error::ErrorBody),
         (status = 415, description = "Wrong content type", body = crate::error::ErrorBody),
     ),
     security((), ("session" = []), ("bearer" = [])),
@@ -912,13 +922,16 @@ pub async fn part_url(
     headers: HeaderMap,
 ) -> Result<axum::Json<PartUrlResponse>> {
     let upload = continuable(&state, &id, current.as_ref(), &headers).await?;
-    let signer = direct_signer(&state, &upload).ok_or_else(not_direct)?;
-    let multipart_id = upload.multipart_id.clone().ok_or_else(not_direct)?;
 
+    // Before the rest, so a part that cannot exist gets the same answer
+    // whether or not this upload takes parts directly
     let parts = part_count(upload.declared_bytes, part_size(&state));
     if number == 0 || number > parts {
         return Err(Error::NotFound);
     }
+
+    let signer = direct_signer(&state, &upload).ok_or_else(not_direct)?;
+    let multipart_id = upload.multipart_id.clone().ok_or_else(not_direct)?;
 
     let now = OffsetDateTime::now_utc();
     let remaining = std::time::Duration::try_from(upload.expires_at - now).unwrap_or_default();
@@ -956,7 +969,10 @@ pub async fn part_url(
     path = "/uploads/{id}/complete",
     operation_id = "complete_upload",
     tag = UPLOADS_TAG,
-    params(("id" = String, Path, description = "The session")),
+    params(
+        ("id" = String, Path, description = "The session"),
+        ("X-Upload-Token" = Option<String>, Header, description = "The `token` from the start of an upload made without an account"),
+    ),
     request_body = CompleteUploadRequest,
     responses(
         (status = 201, description = "The upload is a file now", body = ShareResponse),

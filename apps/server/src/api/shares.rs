@@ -221,8 +221,8 @@ pub struct ShareResponse {
     /// A short note from whoever shared it, shown under the title. May hold line
     /// breaks.
     pub message: Option<String>,
-    /// The readable name it also answers to, as in `/s/vacances`.
-    #[schema(example = "vacances")]
+    /// The readable name it also answers to, as in `/s/holidays`.
+    #[schema(example = "holidays")]
     pub alias: Option<String>,
     /// Who sent it, as they called themselves, on a share received through a
     /// request link. Nobody checked it.
@@ -543,6 +543,7 @@ fn format_timestamp(value: OffsetDateTime) -> String {
     tag = SHARES_TAG,
     params(
         CreateShareParams,
+        ("X-Share-Password" = Option<String>, Header, description = "A password whoever opens the share must present"),
         ("X-Request-Password" = Option<String>, Header, description = "The request's password, if it has one"),
     ),
     request_body(
@@ -1282,7 +1283,10 @@ pub async fn list(
     path = "/shares/{code}",
     operation_id = "delete_share",
     tag = SHARES_TAG,
-    params(("code" = String, Path, description = "The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share.")),
+    params(
+        ("code" = String, Path, description = "The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share."),
+        ("X-Share-Management-Token" = Option<String>, Header, description = "The token from its creation, for a share made without an account"),
+    ),
     responses(
         (status = 204, description = "Deleted"),
         (status = 401, description = "Not signed in", body = crate::error::ErrorBody),
@@ -1698,7 +1702,7 @@ pub struct PatchShareRequest {
     /// set in the same request. A share that has ended gives its name up to the
     /// next one that asks. `null` removes it.
     #[serde(default, deserialize_with = "patched")]
-    #[schema(value_type = Option<String>, example = "vacances")]
+    #[schema(value_type = Option<String>, example = "holidays")]
     pub alias: Patch<String>,
 
     /// The title and a note's language, sealed, for an encrypted share only.
@@ -3988,6 +3992,7 @@ pub async fn record_event(
         AddFileParams,
         ("X-Share-Ticket" = Option<String>, Header, description = "For a visitor of a share with a password: what unlocking it returned"),
         ("X-Share-Password" = Option<String>, Header, description = "Or the password itself"),
+        ("X-Share-Management-Token" = Option<String>, Header, description = "Or the token from its creation, to add to one made without an account"),
     ),
     request_body(content = Vec<u8>, description = "The file", content_type = "application/octet-stream"),
     responses(

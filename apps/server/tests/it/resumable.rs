@@ -783,6 +783,21 @@ async fn an_upload_to_a_local_directory_cannot_take_parts_directly() {
         StatusCode::CONFLICT,
     )
     .await;
+    // A part the file cannot have is missing, whatever the upload takes
+    for number in ["0", "9223372036854775808"] {
+        expect_status(
+            app.send(
+                Request::builder()
+                    .method(Method::GET)
+                    .uri(format!("/api/v1/uploads/{id}/parts/{number}"))
+                    .header("x-upload-token", token),
+                Body::empty(),
+            )
+            .await,
+            StatusCode::NOT_FOUND,
+        )
+        .await;
+    }
     expect_status(
         app.send(
             Request::builder()

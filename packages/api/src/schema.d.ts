@@ -3030,16 +3030,19 @@ export interface components {
             /**
              * Format: int64
              * @description The page size used.
+             * @example 20
              */
             limit: number;
             /**
              * Format: int64
              * @description How many were skipped.
+             * @example 0
              */
             offset: number;
             /**
              * Format: int64
              * @description How many events this share has, not how many are on this page.
+             * @example 42
              */
             total: number;
         };
@@ -3154,6 +3157,7 @@ export interface components {
              * Format: int64
              * @description Bytes requested by its downloads redirected straight to a store.
              *     Requested, not delivered.
+             * @example 10485760
              */
             bytes_redirected: number;
             /**
@@ -3167,6 +3171,7 @@ export interface components {
              *
              *     Not `size_bytes` times `use_count`: a range request, a resumed download
              *     and an abandoned one all send some other amount.
+             * @example 52428800
              */
             bytes_served: number;
             /**
@@ -3178,19 +3183,27 @@ export interface components {
              *     row goes.
              */
             content_removed: boolean;
-            /** @description When it was uploaded, RFC 3339. */
+            /**
+             * @description When it was uploaded, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
-            /** @description When it stops being served, RFC 3339, or `null` if it never does. */
+            /**
+             * @description When it stops being served, RFC 3339, or `null` if it never does.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at?: string | null;
             /**
              * Format: int32
              * @description How many files it holds. Zero for text.
+             * @example 3
              */
             file_count: number;
             /**
              * @description What the uploader called it, when the share holds exactly one file.
              *
              *     `null` for text and for a share with several. See `file_count`.
+             * @example holiday.jpg
              */
             filename?: string | null;
             /**
@@ -3209,6 +3222,7 @@ export interface components {
              *     An account deleted since still appears here, because the row it left
              *     keeps this answerable. `null` means the upload was anonymous, a
              *     different fact worth telling apart.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
              */
             owner_id?: string | null;
             /**
@@ -3248,6 +3262,7 @@ export interface components {
             /**
              * Format: int64
              * @description How many bytes it holds.
+             * @example 1048576
              */
             size_bytes: number;
             /**
@@ -3298,29 +3313,56 @@ export interface components {
         };
         /** @description The `response` of a sign-in, as `toJSON()` writes it. */
         AssertionResponse: {
-            /** @description Base64url. */
+            /**
+             * @description Base64url.
+             * @example SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAQ
+             */
             authenticatorData: string;
-            /** @description Base64url. */
+            /**
+             * @description Base64url.
+             * @example eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0
+             */
             clientDataJSON: string;
-            /** @description Base64url. */
+            /**
+             * @description Base64url.
+             * @example MEUCIQDx3vJ8p1n5m0Zk7Qd2
+             */
             signature: string;
-            /** @description The account handle the passkey was registered with, base64url. */
+            /**
+             * @description The account handle the passkey was registered with, base64url.
+             * @example AZfv9ub3fbzxDmo7kL2cHg
+             */
             userHandle?: string | null;
         };
         /** @description The `response` of a registration, as `toJSON()` writes it. */
         AttestationResponse: {
-            /** @description Base64url. */
+            /**
+             * @description Base64url.
+             * @example o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0
+             */
             attestationObject: string;
-            /** @description Base64url. */
+            /**
+             * @description Base64url.
+             * @example eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0
+             */
             clientDataJSON: string;
         };
         /** @description Who did it, with enough to show without another request. */
         AuditActor: {
-            /** @description What to call them: the username. */
+            /**
+             * @description What to call them: the username.
+             * @example Camille Martin
+             */
             display_name: string;
-            /** @description Their address. Empty once the account has been removed and scrubbed. */
+            /**
+             * @description Their address. Empty once the account has been removed and scrubbed.
+             * @example camille@example.com
+             */
             email: string;
-            /** @description The account's id. */
+            /**
+             * @description The account's id.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             id: string;
         };
         /** @description A page of `GET /admin/audit-events`, newest first. */
@@ -3343,33 +3385,65 @@ export interface components {
              * @example user
              */
             actor_kind: string;
-            /** @description The account's id, kept even when the account can no longer be read. */
+            /**
+             * @description The account's id, kept even when the account can no longer be read.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             actor_user_id?: string | null;
-            /** @description The token it was done with. */
+            /**
+             * @description The token it was done with.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             api_token_id?: string | null;
-            /** @description Identifier, sortable by when it was written. */
+            /**
+             * @description Identifier, sortable by when it was written.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             id: string;
-            /** @description Where it came from, when there is an honest answer and it was kept. */
+            /**
+             * @description Where it came from, when there is an honest answer and it was kept.
+             * @example 203.0.113.7
+             */
             ip_address?: string | null;
-            /** @description Whatever this action recorded. */
+            /**
+             * @description Whatever this action recorded.
+             * @example {
+             *       "code": "4GSVV6QT"
+             *     }
+             */
             metadata?: Record<string, never> | null;
-            /** @description When it happened, RFC 3339. */
+            /**
+             * @description When it happened, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             occurred_at: string;
             /**
              * @description `success` or `failure`.
              * @example success
              */
             outcome: string;
-            /** @description Which one. */
+            /**
+             * @description Which one.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             target_id?: string | null;
-            /** @description What kind of thing it was done to. */
+            /**
+             * @description What kind of thing it was done to.
+             * @example share
+             */
             target_type?: string | null;
-            /** @description What the client called itself. */
+            /**
+             * @description What the client called itself.
+             * @example okran/1.1.1
+             */
             user_agent?: string | null;
         };
         /** @description A sign-in answer, as `PublicKeyCredential.toJSON()` writes it. */
         AuthenticationCredential: {
-            /** @description The credential id, base64url. */
+            /**
+             * @description The credential id, base64url.
+             * @example pH3dVx9sQm2nK7tB
+             */
             id: string;
             /** @description The authenticator's answer. */
             response: components["schemas"]["AssertionResponse"];
@@ -3381,9 +3455,13 @@ export interface components {
             /**
              * @description `required`: the credential must be findable without typing a name,
              *     which is what makes it a passkey.
+             * @example required
              */
             residentKey: string;
-            /** @description `required`: a fingerprint, a face or a PIN. */
+            /**
+             * @description `required`: a fingerprint, a face or a PIN.
+             * @example required
+             */
             userVerification: string;
         };
         /** @description Body of `POST /admin/storage/backends`. */
@@ -3409,6 +3487,9 @@ export interface components {
              * @description Backend-specific options, passed to `object_store` unchanged:
              *     `aws_endpoint`, `aws_region`, `aws_access_key_id`,
              *     `aws_secret_access_key` and the like.
+             * @example {
+             *       "aws_region": "us-east-1"
+             *     }
              */
             options?: {
                 [key: string]: string;
@@ -3517,6 +3598,7 @@ export interface components {
             /**
              * @description The current password. Omitted by an account without one, which confirms
              *     by a recent sign-in instead.
+             * @example correct horse battery staple
              */
             current_password?: string | null;
         };
@@ -3525,6 +3607,7 @@ export interface components {
             /**
              * @description The current password. Omitted by an account without one, which confirms
              *     by a recent sign-in instead.
+             * @example correct horse battery staple
              */
             current_password?: string | null;
         };
@@ -3615,6 +3698,11 @@ export interface components {
              * @description The look a visitor gets before choosing one: `mode`, `theme` and
              *     `accent`, named as in `GET /me/preferences`, always all three. For a
              *     client that draws its own screen, such as `okran ui`, to match the site.
+             * @example {
+             *       "accent": "rose",
+             *       "mode": "dark",
+             *       "theme": "sepia"
+             *     }
              */
             appearance: Record<string, never>;
             /**
@@ -3742,7 +3830,7 @@ export interface components {
             /**
              * @description Version of the running server, for a client that wants to warn about a
              *     mismatch with the contract it was generated from.
-             * @example 0.1.0
+             * @example 1.1.1
              */
             version: string;
         };
@@ -3754,12 +3842,22 @@ export interface components {
              *
              *     Omitted by an account without one (`has_password: false`), which is
              *     setting its first and confirms by a recent sign-in instead.
+             * @example correct horse battery staple
              */
             current_password?: string | null;
-            /** @description The replacement. */
+            /**
+             * @description The replacement.
+             * @example a longer passphrase than before
+             */
             new_password: string;
         };
-        /** @description Body of `POST /shares/{code}/comments`. */
+        /**
+         * @description Body of `POST /shares/{code}/comments`.
+         * @example {
+         *       "author": "Camille",
+         *       "body": "The logo is too close to the edge here."
+         *     }
+         */
         CommentRequest: {
             /**
              * @description What the visitor calls themselves. Required without an account, ignored
@@ -3772,11 +3870,15 @@ export interface components {
              * @example The logo is too close to the edge here.
              */
             body: string;
-            /** @description The `id` of the file it is about. Omit for the share as a whole. */
+            /**
+             * @description The `id` of the file it is about. Omit for the share as a whole.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             file?: string | null;
             /**
              * Format: int32
              * @description The page of that file, from one.
+             * @example 1
              */
             page?: number | null;
             /**
@@ -3787,11 +3889,13 @@ export interface components {
             /**
              * Format: double
              * @description How far across the picture or the page, from 0 to 1. With `y`.
+             * @example 0.42
              */
             x?: number | null;
             /**
              * Format: double
              * @description How far down, from 0 to 1. With `x`.
+             * @example 0.18
              */
             y?: number | null;
         };
@@ -3809,11 +3913,15 @@ export interface components {
             body: string;
             /** @description Whether that is the share's owner. */
             by_owner: boolean;
-            /** @description When it was said, RFC 3339. */
+            /**
+             * @description When it was said, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
             /**
              * @description The `id` of the file it is about. `null` when it is about the share, and
              *     when the share no longer has that file.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
              */
             file?: string | null;
             /**
@@ -3832,6 +3940,7 @@ export interface components {
             /**
              * Format: int32
              * @description The page it points at, from one.
+             * @example 1
              */
             page?: number | null;
             /** @description The comment it answers. */
@@ -3841,11 +3950,13 @@ export interface components {
             /**
              * Format: double
              * @description How far across the picture or the page it points, from 0 to 1.
+             * @example 0.42
              */
             x?: number | null;
             /**
              * Format: double
              * @description How far down, from 0 to 1.
+             * @example 0.18
              */
             y?: number | null;
         };
@@ -3876,6 +3987,7 @@ export interface components {
             /**
              * @description The current password. Omitted by an account without one, which confirms
              *     by a recent sign-in instead, or when `code` is given.
+             * @example correct horse battery staple
              */
             current_password?: string | null;
         };
@@ -4029,6 +4141,10 @@ export interface components {
              *
              *     A permission the caller does not hold is refused: a token cannot be a
              *     way to exceed the account that minted it.
+             * @example [
+             *       "shares:create",
+             *       "shares:read"
+             *     ]
              */
             permissions?: string[] | null;
         };
@@ -4089,11 +4205,17 @@ export interface components {
         };
         /** @description `PublicKeyCredentialCreationOptionsJSON`. */
         CreationOptions: {
-            /** @description Always `none`; see `auth::webauthn`. */
+            /**
+             * @description Always `none`; see `auth::webauthn`.
+             * @example none
+             */
             attestation: string;
             /** @description See [`AuthenticatorSelection`]. */
             authenticatorSelection: components["schemas"]["AuthenticatorSelection"];
-            /** @description Base64url; answered once, within `timeout`. */
+            /**
+             * @description Base64url; answered once, within `timeout`.
+             * @example q8d7mD0l3sQx1XbC2k5o0Vj9Tt4uYw6z
+             */
             challenge: string;
             /**
              * @description The account's existing passkeys, so the same authenticator is not added
@@ -4107,6 +4229,7 @@ export interface components {
             /**
              * Format: int64
              * @description Milliseconds.
+             * @example 300000
              */
             timeout: number;
             /** @description The account. */
@@ -4114,9 +4237,15 @@ export interface components {
         };
         /** @description `{ type, id }`: a credential the browser should not register again. */
         CredentialDescriptor: {
-            /** @description The credential id, base64url. */
+            /**
+             * @description The credential id, base64url.
+             * @example pH3dVx9sQm2nK7tB
+             */
             id: string;
-            /** @description Always `public-key`. */
+            /**
+             * @description Always `public-key`.
+             * @example public-key
+             */
             type: string;
         };
         /** @description `{ type, alg }` in the creation options. */
@@ -4124,9 +4253,13 @@ export interface components {
             /**
              * Format: int64
              * @description A COSE algorithm identifier.
+             * @example -7
              */
             alg: number;
-            /** @description Always `public-key`. */
+            /**
+             * @description Always `public-key`.
+             * @example public-key
+             */
             type: string;
         };
         /** @description Body of `DELETE /account`. */
@@ -4134,6 +4267,7 @@ export interface components {
             /**
              * @description The current password, for the same reason as above, and omitted the same
              *     way by an account without one.
+             * @example correct horse battery staple
              */
             current_password?: string | null;
             /**
@@ -4157,7 +4291,10 @@ export interface components {
         DeleteAnyShareFailure: {
             /** @description Why: `not_found` when no share has it. */
             error: components["schemas"]["ErrorCode"];
-            /** @description The identifier, as it was sent. */
+            /**
+             * @description The identifier, as it was sent.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             id: string;
         };
         /** @description Body of `DELETE /admin/shares`. */
@@ -4172,14 +4309,22 @@ export interface components {
         };
         /** @description What an administrative batch delete did, share by share. */
         DeleteAnySharesResponse: {
-            /** @description The identifiers that were deleted, as they were sent. */
+            /**
+             * @description The identifiers that were deleted, as they were sent.
+             * @example [
+             *       "4GSVV6QT"
+             *     ]
+             */
             deleted: string[];
             /** @description The identifiers that were not, and why. */
             failed: components["schemas"]["DeleteAnyShareFailure"][];
         };
         /** @description One share a batch delete could not remove. */
         DeleteShareFailure: {
-            /** @description The code, as it was sent. */
+            /**
+             * @description The code, as it was sent.
+             * @example 4GSVV6QT
+             */
             code: string;
             /**
              * @description Why: `not_found` for a code that is not one of the caller's shares,
@@ -4205,7 +4350,12 @@ export interface components {
          *     only the codes listed in `deleted` are gone.
          */
         DeleteSharesResponse: {
-            /** @description The codes that were deleted, as they were sent. */
+            /**
+             * @description The codes that were deleted, as they were sent.
+             * @example [
+             *       "4GSVV6QT"
+             *     ]
+             */
             deleted: string[];
             /** @description The codes that were not, and why. */
             failed: components["schemas"]["DeleteShareFailure"][];
@@ -4215,24 +4365,35 @@ export interface components {
             /**
              * Format: int32
              * @description How many times it has been sent.
+             * @example 1
              */
             attempts: number;
-            /** @description When the event happened. */
+            /**
+             * @description When the event happened.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
-            /** @description When the receiver accepted it. */
+            /**
+             * @description When the receiver accepted it.
+             * @example 2026-12-23T10:30:00Z
+             */
             delivered_at?: string | null;
             /**
              * @description Which event.
              * @example share.downloaded
              */
             event: string;
-            /** @description Stable identifier, sent as the `webhook-id` header. */
+            /**
+             * @description Stable identifier, sent as the `webhook-id` header.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             id: string;
             /** @description Why the last attempt failed. */
             last_error?: string | null;
             /**
              * Format: int32
              * @description The status the receiver last answered with.
+             * @example 200
              */
             last_status?: number | null;
             /** @description When it is tried next, while it is pending. */
@@ -4254,7 +4415,10 @@ export interface components {
         };
         /** @description A started request, as the program needs it. */
         DeviceAuthorizationResponse: {
-            /** @description The program keeps this and polls with it. Never shown to the person. */
+            /**
+             * @description The program keeps this and polls with it. Never shown to the person.
+             * @example 318b45f40de0d5ec01f6ab5eb9ac673c7b360e08517e3779d3e05bbff5ea925a
+             */
             device_code: string;
             /**
              * Format: int64
@@ -4276,7 +4440,10 @@ export interface components {
         };
         /** @description Body of `POST /auth/device/token`. */
         DeviceTokenRequest: {
-            /** @description The device code from `POST /auth/device`. */
+            /**
+             * @description The device code from `POST /auth/device`.
+             * @example 318b45f40de0d5ec01f6ab5eb9ac673c7b360e08517e3779d3e05bbff5ea925a
+             */
             device_code: string;
         };
         /** @description Body of `POST /admin/settings/oidc/discovery`. */
@@ -4297,6 +4464,12 @@ export interface components {
              * @description The claims it advertises. Without `email_verified`,
              *     `link_by_email = when_verified` will never link anyone through this
              *     provider; the options left are `always`, or signing in and linking it.
+             * @example [
+             *       "sub",
+             *       "email",
+             *       "email_verified",
+             *       "name"
+             *     ]
              */
             claims_supported: string[];
             /**
@@ -4308,6 +4481,11 @@ export interface components {
             /**
              * @description The scopes it advertises, so a form can offer them instead of having the
              *     operator type them.
+             * @example [
+             *       "openid",
+             *       "email",
+             *       "profile"
+             *     ]
              */
             scopes_supported: string[];
         };
@@ -4316,6 +4494,11 @@ export interface components {
             /**
              * @description The line's own fields, and those of the spans it was logged inside,
              *     such as the request's `method`, `path` and `request_id`.
+             * @example {
+             *       "method": "POST",
+             *       "path": "/api/v1/shares",
+             *       "status": 201
+             *     }
              */
             fields: Record<string, never>;
             /**
@@ -4326,7 +4509,10 @@ export interface components {
             id: string;
             /** @description How severe it is. */
             level: components["schemas"]["LogLevel"];
-            /** @description What happened. */
+            /**
+             * @description What happened.
+             * @example request finished
+             */
             message: string;
             /**
              * @description The module that logged it.
@@ -4346,11 +4532,13 @@ export interface components {
             /**
              * @description What a translated message needs: the field, the limit, how long to
              *     wait. Always an object, empty when the code says everything.
+             * @example {}
              */
             details: Record<string, never>;
             /**
              * @description English explanation, for logs and for a client with no translation of
              *     `code`. Never contains internal details.
+             * @example the requested resource does not exist
              */
             message: string;
             /**
@@ -4369,7 +4557,16 @@ export interface components {
          * @enum {string}
          */
         ErrorCode: "not_found" | "not_signed_in" | "permission_denied" | "session_required" | "password_change_required" | "payload_too_large" | "insufficient_storage" | "range_not_satisfiable" | "too_many_requests" | "scanning" | "unsupported_media_type" | "timeout" | "unavailable" | "internal" | "invalid_body" | "invalid_query" | "invalid_path" | "body_empty" | "body_incomplete" | "body_length_mismatch" | "value_empty" | "value_length" | "value_invalid" | "value_reserved" | "value_out_of_range" | "conflicting_fields" | "invalid_credentials" | "current_password_incorrect" | "reauthentication_required" | "mfa_code_incorrect" | "mfa_challenge_unusable" | "mfa_already_enabled" | "passkey_rejected" | "passkey_invalid" | "passkey_already_registered" | "password_breached" | "registration_closed" | "invite_required" | "invite_unusable" | "registration_link_unusable" | "reset_link_unusable" | "verification_link_unusable" | "device_authorization_pending" | "device_authorization_denied" | "device_code_unusable" | "email_not_verified" | "mail_disabled" | "username_taken" | "email_taken" | "account_exists" | "email_already_verified" | "last_administrator" | "last_sign_in_method" | "unknown_permission" | "role_name_taken" | "builtin_role_immutable" | "share_password_required" | "share_password_incorrect" | "share_expired" | "share_exhausted" | "share_content_removed" | "share_is_file" | "share_encrypted" | "share_password_is_key" | "share_is_text" | "text_too_large" | "code_space_exhausted" | "archive_too_large_for_zip" | "encryption_disabled" | "encryption_invalid" | "alias_taken" | "alias_needs_password" | "share_previews_full" | "share_full" | "review_full" | "share_last_file" | "spaces_disabled" | "request_password_required" | "request_password_incorrect" | "request_expired" | "request_closed" | "request_full" | "request_file_type" | "upload_offset_mismatch" | "upload_exceeds_length" | "upload_conflict" | "upload_chunk_too_small" | "upload_parts_mismatch" | "upload_not_direct" | "upload_direct_unavailable" | "upload_abandoned" | "resumable_unsupported" | "file_type_blocked" | "anonymous_upload_disabled" | "setting_unknown" | "setting_secret" | "setting_fixed_at_boot" | "setting_invalid" | "confirmation_required" | "provider_insecure" | "provider_unreachable" | "backend_unreachable" | "backend_credential_unreadable" | "backend_credentials_required" | "backend_name_taken" | "backend_in_use" | "invalid_hash_prefix" | "invalid_configuration";
-        /** @description Body of a successful `GET /health`. */
+        /**
+         * @description Body of a successful `GET /health`.
+         * @example {
+         *       "build_rev": "ab12cd34ef56",
+         *       "database": "sqlite",
+         *       "status": "ready",
+         *       "uptime_seconds": 3600,
+         *       "version": "1.1.1"
+         *     }
+         */
         HealthResponse: {
             /**
              * @description Commit the running binary was built from, or `unknown` outside a git
@@ -4392,7 +4589,7 @@ export interface components {
             uptime_seconds: number;
             /**
              * @description Version of the running binary.
-             * @example 0.1.0
+             * @example 1.1.1
              */
             version: string;
         };
@@ -4401,6 +4598,7 @@ export interface components {
             /**
              * Format: date-time
              * @description When it was attached.
+             * @example 2026-12-23T09:00:00Z
              */
             created_at: string;
             /**
@@ -4409,7 +4607,10 @@ export interface components {
              *     Computed here because the client cannot tell whether a password exists.
              */
             is_last_way_in: boolean;
-            /** @description The provider that vouched for this. */
+            /**
+             * @description The provider that vouched for this.
+             * @example github
+             */
             provider: string;
         };
         /**
@@ -4427,9 +4628,15 @@ export interface components {
              *     whether it is active.
              */
             active: boolean;
-            /** @description When it was made. */
+            /**
+             * @description When it was made.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
-            /** @description When it stops working, or `null` for one that does not. */
+            /**
+             * @description When it stops working, or `null` for one that does not.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at?: string | null;
             /**
              * @description Stable identifier, for revoking it.
@@ -4439,13 +4646,18 @@ export interface components {
             /**
              * Format: int64
              * @description How many accounts it may create.
+             * @example 5
              */
             max_uses: number;
-            /** @description What the operator called it. */
+            /**
+             * @description What the operator called it.
+             * @example For the design team
+             */
             note?: string | null;
             /**
              * Format: int64
              * @description How many it has created.
+             * @example 1
              */
             used: number;
         };
@@ -4459,6 +4671,7 @@ export interface components {
             /**
              * Format: int64
              * @description How large it is.
+             * @example 1048576
              */
             size_bytes: number;
         };
@@ -4487,7 +4700,10 @@ export interface components {
              * @example 123456
              */
             code: string;
-            /** @description The ticket `POST /auth/login` returned. */
+            /**
+             * @description The ticket `POST /auth/login` returned.
+             * @example 8d1a93c78804919dfdeff16b9a6097eaad26f8050a239eec658b030cfec25736
+             */
             ticket: string;
         };
         /** @description Body of `POST /auth/login`. */
@@ -4523,7 +4739,10 @@ export interface components {
          *     describes it. Never built: the handler writes the event itself.
          */
         ManagedShareEvent: {
-            /** @description A [`ShareResponse`], as JSON. */
+            /**
+             * @description A [`ShareResponse`], as JSON.
+             * @example {"code":"4GSVV6QT","scan_state":"clean"}
+             */
             data: string;
             /**
              * @description Always `share`.
@@ -4536,7 +4755,10 @@ export interface components {
          *     still needed.
          */
         MfaChallengeResponse: {
-            /** @description When the ticket stops working, and the password has to be entered again. */
+            /**
+             * @description When the ticket stops working, and the password has to be entered again.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at: string;
             /**
              * @description Sent back with the code to `POST /auth/login/mfa`. Works once.
@@ -4549,6 +4771,7 @@ export interface components {
             /**
              * Format: int64
              * @description How many recovery codes are left unused.
+             * @example 8
              */
             recovery_codes_left: number;
             /** @description Whether signing in with the password asks for a code. */
@@ -4588,11 +4811,15 @@ export interface components {
         };
         /** @description A URL to write one part of an upload to the store directly. */
         PartUrlResponse: {
-            /** @description When the URL stops working, RFC 3339. */
+            /**
+             * @description When the URL stops working, RFC 3339.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at: string;
             /**
              * @description Where to `PUT` the part's bytes. The response carries an `ETag` header,
              *     which `complete` needs back.
+             * @example https://s3.example.com/okran/01K1ZQK9V8QF5S3T4M2N6P7R8S?partNumber=1&X-Amz-Signature=…
              */
             url: string;
         };
@@ -4603,14 +4830,20 @@ export interface components {
              *     password manager's does; a hardware key does not.
              */
             backed_up: boolean;
-            /** @description When it was added. */
+            /**
+             * @description When it was added.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
             /**
              * @description Stable identifier, for renaming or removing it.
              * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
              */
             id: string;
-            /** @description When it last signed in, or `null` if it never has. */
+            /**
+             * @description When it last signed in, or `null` if it never has.
+             * @example 2026-12-23T10:30:00Z
+             */
             last_used_at?: string | null;
             /**
              * @description What the owner calls it.
@@ -4625,9 +4858,15 @@ export interface components {
         };
         /** @description Body of `POST /auth/password-reset/confirm`. */
         PasswordResetConfirmRequest: {
-            /** @description What to set the password to. */
+            /**
+             * @description What to set the password to.
+             * @example a longer passphrase than before
+             */
             password: string;
-            /** @description The token from the link. */
+            /**
+             * @description The token from the link.
+             * @example 979735de8ef9dcb8e3628ad8df7c0d5beee32e9f056ccc2da77efa942cefc273
+             */
             token: string;
         };
         /** @description Body of `POST /auth/password-reset`. */
@@ -4638,7 +4877,12 @@ export interface components {
              */
             email: string;
         };
-        /** @description Body of `PATCH /shares/{code}/comments/{id}`. */
+        /**
+         * @description Body of `PATCH /shares/{code}/comments/{id}`.
+         * @example {
+         *       "resolved": true
+         *     }
+         */
         PatchCommentRequest: {
             /** @description Whether it has been dealt with. */
             resolved: boolean;
@@ -4646,6 +4890,9 @@ export interface components {
         /**
          * @description Body of `PATCH /requests/{code}`. Omitting a field leaves it alone, and
          *     `null` clears it where it can be cleared.
+         * @example {
+         *       "closed": true
+         *     }
          */
         PatchRequestRequest: {
             /** @description The file extensions it takes. Replaces the list; empty for any. */
@@ -4704,6 +4951,11 @@ export interface components {
          *     because a header stays out of the query string, the access log and the
          *     `Referer`. Only the instruction to remove it lives here, and that is not a
          *     secret.
+         * @example {
+         *       "expires_in_hours": 24,
+         *       "max_uses": 5,
+         *       "title": "Q3 report, final"
+         *     }
          */
         PatchShareRequest: {
             /**
@@ -4713,7 +4965,7 @@ export interface components {
              *     A name can be guessed, so the share must have a password, which may be
              *     set in the same request. A share that has ended gives its name up to the
              *     next one that asks. `null` removes it.
-             * @example vacances
+             * @example holidays
              */
             alias?: string | null;
             /**
@@ -4776,6 +5028,7 @@ export interface components {
             /**
              * @description The title and a note's language, sealed, for an encrypted share only.
              *     `null` removes them.
+             * @example AbQ2x9Jm5tVw8LrC0kZsYy3hNf7Pd1Ue6GoXi4Ra
              */
             sealed_details?: string | null;
             /**
@@ -4802,11 +5055,20 @@ export interface components {
              * @example okran CLI on laptop
              */
             client_name: string;
-            /** @description When it was started, RFC 3339. */
+            /**
+             * @description When it was started, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
-            /** @description When it stops working, RFC 3339. */
+            /**
+             * @description When it stops working, RFC 3339.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at: string;
-            /** @description The address the request came from. */
+            /**
+             * @description The address the request came from.
+             * @example 203.0.113.7
+             */
             requested_from: string;
             /**
              * @description The code, as it was shown to the person.
@@ -4848,6 +5110,11 @@ export interface components {
              *     `graphite`, `sepia`; `accent` one of `ink`, `violet`, `rose`, `orange`,
              *     `amber`, `green`, `teal`, `blue`. Any of the three may be absent,
              *     meaning the user has no opinion and follows the instance.
+             * @example {
+             *       "accent": "rose",
+             *       "mode": "dark",
+             *       "theme": "sepia"
+             *     }
              */
             appearance: Record<string, never>;
         };
@@ -4864,7 +5131,10 @@ export interface components {
         };
         /** @description One provider a sign-in page may offer. */
         ProviderResponse: {
-            /** @description What to write on the button. */
+            /**
+             * @description What to write on the button.
+             * @example GitHub
+             */
             display_name: string;
             /** @description Whether it is configured and usable. */
             enabled: boolean;
@@ -4900,7 +5170,10 @@ export interface components {
              * @example 9
              */
             deposits_remaining?: number | null;
-            /** @description When it stops taking files, RFC 3339. */
+            /**
+             * @description When it stops taking files, RFC 3339.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at: string;
             /**
              * @description What is expected, by name. Empty when files in general are, and while
@@ -4918,7 +5191,10 @@ export interface components {
              * @example 104857600
              */
             max_file_bytes: number;
-            /** @description A longer explanation. May hold line breaks. `null` while locked. */
+            /**
+             * @description A longer explanation. May hold line breaks. `null` while locked.
+             * @example See you on Saturday!
+             */
             message?: string | null;
             /** @description Whether a password must be presented to answer it. */
             needs_password: boolean;
@@ -4942,6 +5218,41 @@ export interface components {
          *     is unlocked. A file name and a size describe the content, and a
          *     password-protected share should not describe itself before the password is
          *     presented. Its link preview is withheld for the same reason.
+         * @example {
+         *       "code": "4GSVV6QT",
+         *       "contributions": false,
+         *       "created_at": "2026-12-23T09:00:00Z",
+         *       "encryption": null,
+         *       "expires_at": "2026-12-30T09:00:00Z",
+         *       "files": [
+         *         {
+         *           "added_at": "2026-12-23T09:00:00Z",
+         *           "added_by": null,
+         *           "contributed": false,
+         *           "filename": "holiday.jpg",
+         *           "has_preview": true,
+         *           "id": "01K1ZQK9V8QF5S3T4M2N6P7R8S",
+         *           "item": null,
+         *           "position": 0,
+         *           "sealed_name": null,
+         *           "size_bytes": 1048576
+         *         }
+         *       ],
+         *       "has_password": false,
+         *       "key_salt": null,
+         *       "kind": "file",
+         *       "language": null,
+         *       "message": null,
+         *       "reviews": false,
+         *       "scanning": false,
+         *       "sealed_details": null,
+         *       "size_bytes": 1048576,
+         *       "space": false,
+         *       "title": "Q3 report",
+         *       "unlocked": true,
+         *       "uses_remaining": 3,
+         *       "yours": false
+         *     }
          */
         PublicShareResponse: {
             /**
@@ -4954,7 +5265,10 @@ export interface components {
              *     `POST /shares/{code}/files`.
              */
             contributions: boolean;
-            /** @description When it was created, RFC 3339. */
+            /**
+             * @description When it was created, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at?: string | null;
             /**
              * @description `link` or `password` for an end-to-end encrypted share, `null` otherwise.
@@ -4964,22 +5278,34 @@ export interface components {
              * @example password
              */
             encryption?: string | null;
-            /** @description When it stops being served, RFC 3339. */
+            /**
+             * @description When it stops being served, RFC 3339.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at?: string | null;
             /** @description Every file this share holds. Empty for text and for a locked share. */
             files: components["schemas"]["SharedFile"][];
             /** @description Whether a password must be presented before anything else is revealed. */
             has_password: boolean;
-            /** @description The salt a password-derived key is stretched with, for `password`. */
+            /**
+             * @description The salt a password-derived key is stretched with, for `password`.
+             * @example null
+             */
             key_salt?: string | null;
             /**
              * @description `text` or `file`.
              * @example file
              */
             kind: string;
-            /** @description Syntax-highlighting hint. */
+            /**
+             * @description Syntax-highlighting hint.
+             * @example null
+             */
             language?: string | null;
-            /** @description A short note from whoever shared it. May hold line breaks. */
+            /**
+             * @description A short note from whoever shared it. May hold line breaks.
+             * @example See you on Saturday!
+             */
             message?: string | null;
             /**
              * @description Whether whoever is reading this may comment on it and approve it. See
@@ -4992,22 +5318,30 @@ export interface components {
              *     nothing about its content.
              */
             scanning: boolean;
-            /** @description The title and a note's language, sealed, on an encrypted share. */
+            /**
+             * @description The title and a note's language, sealed, on an encrypted share.
+             * @example null
+             */
             sealed_details?: string | null;
             /**
              * Format: int64
              * @description Size of the content in bytes.
+             * @example 1048576
              */
             size_bytes?: number | null;
             /** @description Whether its owner keeps it with no end date, adding to it over time. */
             space: boolean;
-            /** @description Display name. */
+            /**
+             * @description Display name.
+             * @example Q3 report
+             */
             title?: string | null;
             /** @description Whether the fields below are filled in. */
             unlocked: boolean;
             /**
              * Format: int32
              * @description How many retrievals remain, or `null` for unlimited.
+             * @example 3
              */
             uses_remaining?: number | null;
             /**
@@ -5068,7 +5402,10 @@ export interface components {
         };
         /** @description Body of `POST /auth/register/confirm`. */
         RegisterConfirmRequest: {
-            /** @description The token from the link. */
+            /**
+             * @description The token from the link.
+             * @example 979735de8ef9dcb8e3628ad8df7c0d5beee32e9f056ccc2da77efa942cefc273
+             */
             token: string;
         };
         /** @description Body of `POST /account/passkeys`. */
@@ -5112,7 +5449,10 @@ export interface components {
         };
         /** @description A new passkey, as `PublicKeyCredential.toJSON()` writes it. */
         RegistrationCredential: {
-            /** @description The credential id, base64url. */
+            /**
+             * @description The credential id, base64url.
+             * @example pH3dVx9sQm2nK7tB
+             */
             id: string;
             /** @description The authenticator's answer. */
             response: components["schemas"]["AttestationResponse"];
@@ -5124,9 +5464,15 @@ export interface components {
         RegistrationPolicy: "open" | "invite" | "closed";
         /** @description The site, as the creation options name it. */
         RelyingPartyEntity: {
-            /** @description The host name the passkey is scoped to. */
+            /**
+             * @description The host name the passkey is scoped to.
+             * @example share.example.com
+             */
             id: string;
-            /** @description What the browser shows as the site's name. */
+            /**
+             * @description What the browser shows as the site's name.
+             * @example Okran
+             */
             name: string;
         };
         /** @description How many shares an operation ended. */
@@ -5137,6 +5483,7 @@ export interface components {
              *
              *     The bytes go as the reaper reaches them, so this is not how much space
              *     has come back.
+             * @example 12
              */
             removed: number;
         };
@@ -5164,6 +5511,9 @@ export interface components {
             /**
              * @description Backend-specific options, passed to `object_store` unchanged. Omit to
              *     keep the stored ones; `{}` clears them.
+             * @example {
+             *       "aws_region": "us-east-1"
+             *     }
              */
             options?: {
                 [key: string]: string;
@@ -5196,18 +5546,29 @@ export interface components {
             /**
              * @description Always empty: the browser offers whichever passkeys it holds for the
              *     site, and the answer says which account.
+             * @example []
              */
             allowCredentials: components["schemas"]["CredentialDescriptor"][];
-            /** @description Base64url; answered once, within `timeout`. */
+            /**
+             * @description Base64url; answered once, within `timeout`.
+             * @example q8d7mD0l3sQx1XbC2k5o0Vj9Tt4uYw6z
+             */
             challenge: string;
-            /** @description The host name the passkey must be scoped to. */
+            /**
+             * @description The host name the passkey must be scoped to.
+             * @example share.example.com
+             */
             rpId: string;
             /**
              * Format: int64
              * @description Milliseconds.
+             * @example 300000
              */
             timeout: number;
-            /** @description Always `required`. */
+            /**
+             * @description Always `required`.
+             * @example required
+             */
             userVerification: string;
         };
         /** @description A page of the caller's request links. */
@@ -5234,18 +5595,31 @@ export interface components {
              * @example 7RT2W9HD
              */
             code: string;
-            /** @description When it was created, RFC 3339. */
+            /**
+             * @description When it was created, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
             /**
              * Format: int32
              * @description How many times it has been answered, uploads still arriving included.
+             * @example 1
              */
             deposit_count: number;
-            /** @description When it stops taking files, RFC 3339. */
+            /**
+             * @description When it stops taking files, RFC 3339.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at: string;
             /** @description Whether a sender must present a password. */
             has_password: boolean;
-            /** @description What it expects. Empty when it asks for files in general. */
+            /**
+             * @description What it expects. Empty when it asks for files in general.
+             * @example [
+             *       "Passport",
+             *       "Proof of address"
+             *     ]
+             */
             items: components["schemas"]["RequestItem"][];
             /**
              * Format: int32
@@ -5259,7 +5633,10 @@ export interface components {
              * @example 104857600
              */
             max_file_bytes?: number | null;
-            /** @description A longer explanation, shown under the title. May hold line breaks. */
+            /**
+             * @description A longer explanation, shown under the title. May hold line breaks.
+             * @example See you on Saturday!
+             */
             message?: string | null;
             /**
              * @description Where it lives, relative to this instance's origin.
@@ -5274,23 +5651,29 @@ export interface components {
             /**
              * Format: int64
              * @description How many of those have not been opened yet, expired ones aside.
+             * @example 1
              */
             unopened_count: number;
         };
         /** @description Everything said about a share, as one person sees it. */
         ReviewResponse: {
-            /** @description The `id` of the comment this request added. */
+            /**
+             * @description The `id` of the comment this request added.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             added?: string | null;
             /** @description Every comment, first come first. An answer names its `parent`. */
             comments: components["schemas"]["CommentResponse"][];
             /**
              * Format: int32
              * @description How many comments are not resolved, answers not counted.
+             * @example 1
              */
             open_comments: number;
             /**
              * @description What a visitor is recognised by from now on, to send as
              *     `X-Reviewer-Key`. Only in the answer to the first thing they say.
+             * @example 3386bae9644e85f4d477dd47be6e304e0650c00e66331f73d5b52f2fc7499e0f
              */
             reviewer_key?: string | null;
             /** @description Everybody's verdict, first come first. */
@@ -5306,22 +5689,28 @@ export interface components {
             /**
              * Format: int32
              * @description How many approve it as it is now.
+             * @example 1
              */
             approvals: number;
             /**
              * Format: int32
              * @description How many ask for a change to it as it is now.
+             * @example 1
              */
             changes_requested: number;
             /**
              * Format: int32
              * @description Comments nobody has dealt with yet.
+             * @example 1
              */
             open_comments: number;
         };
         /** @description Body of `POST /admin/roles` and `PUT /admin/roles/{id}`. */
         RoleRequest: {
-            /** @description What it is for. */
+            /**
+             * @description What it is for.
+             * @example Sends mock-ups to clients
+             */
             description?: string | null;
             /**
              * Format: int64
@@ -5333,7 +5722,10 @@ export interface components {
              * @example 5368709120
              */
             max_file_bytes?: number | null;
-            /** @description What to call it. */
+            /**
+             * @description What to call it.
+             * @example Designers
+             */
             name: string;
             /**
              * @description Everything it should allow, as `resource:verb` strings.
@@ -5341,6 +5733,10 @@ export interface components {
              *     The whole set, not a change to it, so two operators editing the same
              *     role cannot interleave their edits into a set neither chose. The last
              *     one to press save wins, visibly.
+             * @example [
+             *       "shares:create",
+             *       "shares:read"
+             *     ]
              */
             permissions: string[];
             /**
@@ -5356,9 +5752,15 @@ export interface components {
         };
         /** @description One role, as the API describes it. */
         RoleResponse: {
-            /** @description When it was created, RFC 3339. */
+            /**
+             * @description When it was created, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
-            /** @description What it is for, in the operator's own words. */
+            /**
+             * @description What it is for, in the operator's own words.
+             * @example Sends mock-ups to clients
+             */
             description?: string | null;
             /**
              * @description Stable identifier.
@@ -5386,6 +5788,7 @@ export interface components {
              *
              *     What an operator wants before editing. Changing an empty role is free;
              *     changing one held by forty accounts is not.
+             * @example 4
              */
             members: number;
             /**
@@ -5408,15 +5811,29 @@ export interface components {
              * @example 10737418240
              */
             quota_bytes?: number | null;
-            /** @description When its permissions last changed, RFC 3339. */
+            /**
+             * @description When its permissions last changed, RFC 3339.
+             * @example 2026-12-23T10:30:00Z
+             */
             updated_at: string;
         };
-        /** @description Body of `GET /admin/scanner`. */
+        /**
+         * @description Body of `GET /admin/scanner`.
+         * @example {
+         *       "deferred": 0,
+         *       "enabled": true,
+         *       "last_checked_at": "2026-12-23T09:00:00Z",
+         *       "last_error": null,
+         *       "pending": 2,
+         *       "reachable": true
+         *     }
+         */
         ScannerResponse: {
             /**
              * Format: int64
              * @description Files and notes the scanner could not be reached for, served unscanned
              *     and retried until it answers.
+             * @example 0
              */
             deferred: number;
             /**
@@ -5439,6 +5856,7 @@ export interface components {
             /**
              * Format: int64
              * @description Files and notes waiting on their first verdict, held until it comes.
+             * @example 2
              */
             pending: number;
             /**
@@ -5476,7 +5894,10 @@ export interface components {
              *     session that should have been revoked survives.
              */
             active: boolean;
-            /** @description When the sign-in happened. */
+            /**
+             * @description When the sign-in happened.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
             /**
              * @description Where the sign-in came from, when there was an answer worth recording.
@@ -5509,17 +5930,34 @@ export interface components {
              * @example revoked
              */
             ended_reason?: string | null;
-            /** @description When it stops, or stopped, working. */
+            /**
+             * @description When it stops, or stopped, working.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at: string;
             /**
              * @description Stable identifier, for [`revoke`].
              * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
              */
             id: string;
-            /** @description When this session was last used. */
+            /**
+             * @description When this session was last used.
+             * @example 2026-12-23T10:30:00Z
+             */
             last_seen_at: string;
         };
-        /** @description One setting, as the panel draws it. */
+        /**
+         * @description One setting, as the panel draws it.
+         * @example {
+         *       "editable": true,
+         *       "fallback": 8,
+         *       "key": "share.code_length",
+         *       "refusal": null,
+         *       "secret": false,
+         *       "source": "panel",
+         *       "value": 10
+         *     }
+         */
         SettingResponse: {
             /** @description Whether this endpoint will change it. */
             editable: boolean;
@@ -5527,6 +5965,7 @@ export interface components {
              * @description What it would be without the panel's override: the environment's value,
              *     or the default. Sending `null` for the key goes back to this. Masked like
              *     `value`.
+             * @example 8
              */
             fallback: Record<string, never>;
             /**
@@ -5553,7 +5992,10 @@ export interface components {
             secret: boolean;
             /** @description Which layer supplied it. */
             source: components["schemas"]["Source"];
-            /** @description The value in force. */
+            /**
+             * @description The value in force.
+             * @example 10
+             */
             value: Record<string, never>;
         };
         /** @description Everything this instance can be configured with. */
@@ -5606,16 +6048,68 @@ export interface components {
              */
             title: string;
         };
-        /** @description A share as the API describes it. Never carries the content. */
+        /**
+         * @description A share as the API describes it. Never carries the content.
+         * @example {
+         *       "added": null,
+         *       "alias": null,
+         *       "code": "4GSVV6QT",
+         *       "contributions": false,
+         *       "copy_count": 0,
+         *       "created_at": "2026-12-23T09:00:00Z",
+         *       "disabled": false,
+         *       "encryption": null,
+         *       "expires_at": "2026-12-30T09:00:00Z",
+         *       "files": [
+         *         {
+         *           "added_at": "2026-12-23T09:00:00Z",
+         *           "added_by": null,
+         *           "contributed": false,
+         *           "filename": "holiday.jpg",
+         *           "has_preview": true,
+         *           "id": "01K1ZQK9V8QF5S3T4M2N6P7R8S",
+         *           "item": null,
+         *           "position": 0,
+         *           "sealed_name": null,
+         *           "size_bytes": 1048576
+         *         }
+         *       ],
+         *       "has_password": false,
+         *       "id": "01K1ZQK9V8QF5S3T4M2N6P7R8S",
+         *       "key_salt": null,
+         *       "kind": "file",
+         *       "language": null,
+         *       "last_accessed_at": null,
+         *       "management_token": "79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67",
+         *       "message": null,
+         *       "path": "/s/4GSVV6QT",
+         *       "private": false,
+         *       "request": null,
+         *       "review": null,
+         *       "reviews": false,
+         *       "scan_detail": null,
+         *       "scan_state": null,
+         *       "scanning": false,
+         *       "sealed_details": null,
+         *       "sender_name": null,
+         *       "size_bytes": 1048576,
+         *       "space": false,
+         *       "title": "Q3 report",
+         *       "use_count": 0,
+         *       "uses_remaining": 3,
+         *       "view_count": 0
+         *     }
+         */
         ShareResponse: {
             /**
              * @description The `id` of the file this request added. Only in the answer to one that
              *     added a file to an existing share.
+             * @example null
              */
             added?: string | null;
             /**
-             * @description The readable name it also answers to, as in `/s/vacances`.
-             * @example vacances
+             * @description The readable name it also answers to, as in `/s/holidays`.
+             * @example holidays
              */
             alias?: string | null;
             /**
@@ -5628,9 +6122,13 @@ export interface components {
             /**
              * Format: int32
              * @description How many times a client reported it being copied.
+             * @example 1
              */
             copy_count: number;
-            /** @description When it was created, RFC 3339. */
+            /**
+             * @description When it was created, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
             /**
              * @description Whether it has been switched off, by an operator or because the scanner
@@ -5643,7 +6141,10 @@ export interface components {
              * @example link
              */
             encryption?: string | null;
-            /** @description When it stops being served, RFC 3339, or `null` to live until deleted. */
+            /**
+             * @description When it stops being served, RFC 3339, or `null` to live until deleted.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at?: string | null;
             /** @description Every file this share holds. Empty for text and for a locked share. */
             files: components["schemas"]["SharedFile"][];
@@ -5654,20 +6155,27 @@ export interface components {
              * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
              */
             id: string;
-            /** @description The salt a password-derived key was stretched with, for `password`. */
+            /**
+             * @description The salt a password-derived key was stretched with, for `password`.
+             * @example null
+             */
             key_salt?: string | null;
             /**
              * @description `text`, `file` or `link`.
              * @example file
              */
             kind: string;
-            /** @description Syntax-highlighting hint. */
+            /**
+             * @description Syntax-highlighting hint.
+             * @example null
+             */
             language?: string | null;
             /**
              * @description When it was last retrieved, RFC 3339.
              *
              *     Answers the question people ask of their own share: has it been picked
              *     up yet?
+             * @example 2026-12-23T10:30:00Z
              */
             last_accessed_at?: string | null;
             /**
@@ -5676,11 +6184,13 @@ export interface components {
              *     **Shown once, at creation, and only for an anonymous upload.** Only its
              *     digest is stored. Without it, a mistaken anonymous upload could never be
              *     taken back.
+             * @example 79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67
              */
             management_token?: string | null;
             /**
              * @description A short note from whoever shared it, shown under the title. May hold line
              *     breaks.
+             * @example See you on Saturday!
              */
             message?: string | null;
             /**
@@ -5719,7 +6229,10 @@ export interface components {
              *     downloads answer `423` with `Retry-After`.
              */
             scanning: boolean;
-            /** @description The title and a note's language, sealed, on an encrypted share. */
+            /**
+             * @description The title and a note's language, sealed, on an encrypted share.
+             * @example null
+             */
             sealed_details?: string | null;
             /**
              * @description Who sent it, as they called themselves, on a share received through a
@@ -5735,7 +6248,10 @@ export interface components {
             size_bytes: number;
             /** @description Whether its owner keeps it with no end date. See `PATCH /shares/{code}`. */
             space: boolean;
-            /** @description Display name. */
+            /**
+             * @description Display name.
+             * @example Q3 report
+             */
             title?: string | null;
             /**
              * Format: int32
@@ -5743,22 +6259,42 @@ export interface components {
              *
              *     Counted by the server on the transfer path, so this is the number to
              *     trust. The two below are what a client reported.
+             * @example 2
              */
             use_count: number;
             /**
              * Format: int32
              * @description How many retrievals remain, or `null` for unlimited.
+             * @example 3
              */
             uses_remaining?: number | null;
             /**
              * Format: int32
              * @description How many times a client reported showing it.
+             * @example 5
              */
             view_count: number;
         };
-        /** @description One file in a share, as the API describes it. */
+        /**
+         * @description One file in a share, as the API describes it.
+         * @example {
+         *       "added_at": "2026-12-23T09:00:00Z",
+         *       "added_by": null,
+         *       "contributed": false,
+         *       "filename": "holiday.jpg",
+         *       "has_preview": true,
+         *       "id": "01K1ZQK9V8QF5S3T4M2N6P7R8S",
+         *       "item": null,
+         *       "position": 0,
+         *       "sealed_name": null,
+         *       "size_bytes": 1048576
+         *     }
+         */
         SharedFile: {
-            /** @description When it was added, RFC 3339. */
+            /**
+             * @description When it was added, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             added_at: string;
             /**
              * @description What that visitor called themselves. Nobody checked it.
@@ -5791,15 +6327,20 @@ export interface components {
              *
              *     Sent explicitly, so a client that sorts or filters the list can still
              *     restore the uploader's order.
+             * @example 0
              */
             position: number;
-            /** @description Its name and media type, sealed, in an encrypted share. */
+            /**
+             * @description Its name and media type, sealed, in an encrypted share.
+             * @example null
+             */
             sealed_name?: string | null;
             /**
              * Format: int64
              * @description Its size in bytes.
              *
              *     For an encrypted share, the sealed size, which is what a download sends.
+             * @example 1048576
              */
             size_bytes: number;
         };
@@ -5822,7 +6363,10 @@ export interface components {
              * @example 0
              */
             remaining_bytes: number;
-            /** @description Names this test, for the next part. */
+            /**
+             * @description Names this test, for the next part.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             run: string;
         };
         /** @description One day of what the instance held. */
@@ -5830,6 +6374,7 @@ export interface components {
             /**
              * Format: int64
              * @description As `StatsResponse::bytes_served`, so it falls when a share is swept.
+             * @example 52428800
              */
             bytes_served: number;
             /**
@@ -5840,16 +6385,19 @@ export interface components {
             /**
              * Format: int64
              * @description As `StatsResponse::live_shares`.
+             * @example 3
              */
             live_shares: number;
             /**
              * Format: int64
              * @description As `StatsResponse::shares`.
+             * @example 12
              */
             shares: number;
             /**
              * Format: int64
              * @description As `StatsResponse::stored_bytes`, at the day's last sweep.
+             * @example 3145728
              */
             stored_bytes: number;
         };
@@ -5874,11 +6422,13 @@ export interface components {
             /**
              * Format: int64
              * @description How many accounts exist.
+             * @example 8
              */
             accounts: number;
             /**
              * Format: int64
              * @description How many of those administer the instance.
+             * @example 1
              */
             administrators: number;
             /**
@@ -5888,6 +6438,7 @@ export interface components {
              *     Requested, not delivered: the store does not report what it sent, so an
              *     abandoned download counts in full. Kept separate so `bytes_served` still
              *     means what left this machine.
+             * @example 10485760
              */
             bytes_redirected: number;
             /**
@@ -5900,11 +6451,13 @@ export interface components {
              *
              *     Counted over the shares still here, so a swept share takes its tally
              *     with it and this falls when one goes.
+             * @example 52428800
              */
             bytes_served: number;
             /**
              * Format: int64
              * @description How many invites could still admit an account.
+             * @example 2
              */
             live_invites: number;
             /**
@@ -5914,6 +6467,7 @@ export interface components {
              *     The gap between this and `shares` is what the sweep has not reached. A
              *     large one means retention is longer than expected, or the sweep is not
              *     running.
+             * @example 3
              */
             live_shares: number;
             /**
@@ -5922,16 +6476,19 @@ export interface components {
              *
              *     `null` means unset, not unlimited. On an instance taking anonymous
              *     uploads, that combination is what the start-up warning is about.
+             * @example 10737418240
              */
             quota_bytes?: number | null;
             /**
              * Format: int64
              * @description How many shares exist, including ones that can no longer be opened.
+             * @example 12
              */
             shares: number;
             /**
              * Format: int64
              * @description Bytes of uploaded content still on the store.
+             * @example 3145728
              */
             stored_bytes: number;
         };
@@ -5960,7 +6517,10 @@ export interface components {
         };
         /** @description What `POST /shares/{code}/unlock` hands back. */
         TicketResponse: {
-            /** @description When the authorisation stops being honoured, RFC 3339. */
+            /**
+             * @description When the authorisation stops being honoured, RFC 3339.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at: string;
             /**
              * @description Present it as `X-Share-Ticket`, or as `?t=` on a download link.
@@ -5970,12 +6530,16 @@ export interface components {
             /**
              * Format: int32
              * @description How many retrievals remain after this one.
+             * @example 3
              */
             uses_remaining?: number | null;
         };
         /** @description An issued token, as a listing describes it. Never carries the secret. */
         TokenResponse: {
-            /** @description When it was issued, RFC 3339. */
+            /**
+             * @description When it was issued, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
             /**
              * @description Leading characters of the secret, so a person can tell two tokens apart
@@ -5983,14 +6547,20 @@ export interface components {
              * @example tsk_a1b2
              */
             display_prefix: string;
-            /** @description When it stops being accepted, or `null` to live until revoked. */
+            /**
+             * @description When it stops being accepted, or `null` to live until revoked.
+             * @example 2026-12-30T09:00:00Z
+             */
             expires_at?: string | null;
             /**
              * @description Stable identifier; what `DELETE /tokens/{id}` takes.
              * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
              */
             id: string;
-            /** @description When it was last accepted, if ever. */
+            /**
+             * @description When it was last accepted, if ever.
+             * @example 2026-12-23T10:30:00Z
+             */
             last_used_at?: string | null;
             /**
              * @description What the owner called it.
@@ -6036,6 +6606,7 @@ export interface components {
              *
              *     Omitted by an account without one (`has_password: false`); see
              *     `reauthentication_required`.
+             * @example correct horse battery staple
              */
             current_password?: string | null;
             /**
@@ -6067,6 +6638,11 @@ export interface components {
              *     Omit a field, or send `{}`, to have no opinion and follow the
              *     instance's default. The accepted names are the ones
              *     [`PreferencesResponse`] lists; anything else is a `400`.
+             * @example {
+             *       "accent": "rose",
+             *       "mode": "dark",
+             *       "theme": "sepia"
+             *     }
              */
             appearance?: Record<string, never>;
         };
@@ -6079,6 +6655,9 @@ export interface components {
              *     the environment, or the default. That is the only way back to a value
              *     the panel did not choose, and why clearing is a value and not a second
              *     endpoint.
+             * @example {
+             *       "share.code_length": 10
+             *     }
              */
             changes: Record<string, never>;
             /**
@@ -6090,7 +6669,12 @@ export interface components {
              */
             confirm?: boolean;
         };
-        /** @description Body of `PATCH /admin/users/{id}`. */
+        /**
+         * @description Body of `PATCH /admin/users/{id}`.
+         * @example {
+         *       "state": "disabled"
+         *     }
+         */
         UpdateUserRequest: {
             /**
              * @description Whether this account administers the instance.
@@ -6126,6 +6710,7 @@ export interface components {
              *
              *     Omitted leaves it as it is. `deleted` is refused here: removing an
              *     account scrubs it: `DELETE`, not a field on a patch.
+             * @example disabled
              */
             state?: string | null;
         };
@@ -6144,16 +6729,21 @@ export interface components {
              *     answers differently per upload.
              */
             direct: boolean;
-            /** @description Identifier, and the last segment of the URL to continue at. */
+            /**
+             * @description Identifier, and the last segment of the URL to continue at.
+             * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+             */
             id: string;
             /**
              * Format: int64
              * @description How much was declared.
+             * @example 26214400
              */
             length: number;
             /**
              * Format: int64
              * @description How much has arrived. Zero, here.
+             * @example 0
              */
             offset: number;
             /**
@@ -6163,6 +6753,7 @@ export interface components {
              *     A chunk that is not the last is accepted only up to a multiple of this;
              *     the rest comes back as a lower offset and has to be re-sent. Sending
              *     exact multiples avoids that entirely.
+             * @example 8388608
              */
             part_size: number;
             /**
@@ -6174,19 +6765,34 @@ export interface components {
              *     when the uploader is signed in, since their credential already answers.
              *     Always given for an upload through a request link, signed in or not: the
              *     upload is the request owner's, so no other credential answers for it.
+             * @example 05f2020ca6fe6113736380381e941ab2fb78ac0f6a1c9583e1bc2bfaac589158
              */
             token?: string | null;
         };
         /** @description The account, as the creation options name it. */
         UserEntity: {
-            /** @description Shown by the browser beside it. */
+            /**
+             * @description Shown by the browser beside it.
+             * @example Camille Martin
+             */
             displayName: string;
-            /** @description An opaque handle for the account, base64url. Echoed back at sign-in. */
+            /**
+             * @description An opaque handle for the account, base64url. Echoed back at sign-in.
+             * @example AZfv9ub3fbzxDmo7kL2cHg
+             */
             id: string;
-            /** @description The account name. */
+            /**
+             * @description The account name.
+             * @example camille
+             */
             name: string;
         };
-        /** @description Body of `PUT /admin/users/{id}/roles`. */
+        /**
+         * @description Body of `PUT /admin/users/{id}/roles`.
+         * @example {
+         *       "role": "01K1ZQK9V8QF5S3T4M2N6P7R8S"
+         *     }
+         */
         UserRolesRequest: {
             /**
              * @description The role this account should be in, or `null` for none.
@@ -6201,7 +6807,13 @@ export interface components {
          * @enum {string}
          */
         UserState: "active" | "disabled" | "deleted";
-        /** @description Body of `PUT /shares/{code}/verdict`. */
+        /**
+         * @description Body of `PUT /shares/{code}/verdict`.
+         * @example {
+         *       "approved": true,
+         *       "author": "Camille"
+         *     }
+         */
         VerdictRequest: {
             /** @description `true` to approve, `false` to ask for a change. */
             approved: boolean;
@@ -6221,7 +6833,10 @@ export interface components {
              * @example Camille
              */
             author: string;
-            /** @description When they last said so, RFC 3339. */
+            /**
+             * @description When they last said so, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             decided_at: string;
             /** @description Whether it is the caller's. */
             mine: boolean;
@@ -6230,12 +6845,18 @@ export interface components {
         };
         /** @description Body of `POST /account/email/verification/confirm`. */
         VerificationConfirmRequest: {
-            /** @description The token from the link. */
+            /**
+             * @description The token from the link.
+             * @example 979735de8ef9dcb8e3628ad8df7c0d5beee32e9f056ccc2da77efa942cefc273
+             */
             token: string;
         };
         /** @description A webhook, as a listing describes it. Never carries the secret. */
         WebhookResponse: {
-            /** @description When it was added, RFC 3339. */
+            /**
+             * @description When it was added, RFC 3339.
+             * @example 2026-12-23T09:00:00Z
+             */
             created_at: string;
             /**
              * @description What it is sent: `share.created`, `share.downloaded`, `share.expired`,
@@ -6296,6 +6917,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "current_password_incorrect",
+                     *       "details": {},
+                     *       "message": "the current password is wrong"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6305,6 +6933,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6314,6 +6949,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "last_administrator",
+                     *       "details": {},
+                     *       "message": "that would leave nobody able to administer this instance"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6347,6 +6989,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6356,6 +7005,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "current_password_incorrect",
+                     *       "details": {},
+                     *       "message": "the current password is wrong"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6365,6 +7021,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6374,6 +7037,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "email_taken",
+                     *       "details": {},
+                     *       "message": "that address is taken"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6401,6 +7071,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6410,6 +7087,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6419,6 +7103,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6428,6 +7119,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "email_already_verified",
+                     *       "details": {},
+                     *       "message": "this address is already confirmed"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6437,6 +7135,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6446,6 +7153,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unavailable",
+                     *       "details": {},
+                     *       "message": "the service is not accepting requests right now"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6477,6 +7191,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "verification_link_unusable",
+                     *       "details": {},
+                     *       "message": "this confirmation link is not usable; ask for a new one"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6486,6 +7207,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6515,6 +7243,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6524,6 +7259,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6557,6 +7299,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6566,6 +7315,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6575,6 +7331,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6584,6 +7347,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6593,6 +7363,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6626,6 +7405,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6635,6 +7421,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "current_password_incorrect",
+                     *       "details": {},
+                     *       "message": "the current password is wrong"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6644,6 +7437,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6653,6 +7453,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "mfa_already_enabled",
+                     *       "details": {},
+                     *       "message": "two-step sign-in is already on; turn it off before setting it up again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6684,6 +7491,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6693,6 +7507,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6702,6 +7523,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6711,6 +7539,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6720,6 +7555,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6753,6 +7597,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6762,6 +7613,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "mfa_code_incorrect",
+                     *       "details": {},
+                     *       "message": "that code is not right"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6771,6 +7629,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6780,6 +7645,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6789,6 +7661,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "mfa_already_enabled",
+                     *       "details": {},
+                     *       "message": "two-step sign-in is already on; turn it off before setting it up again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6798,6 +7677,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6827,6 +7715,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6836,6 +7731,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6869,6 +7771,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "passkey_invalid",
+                     *       "details": {},
+                     *       "message": "that passkey could not be added; try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6878,6 +7787,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6887,6 +7803,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6896,6 +7819,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "passkey_already_registered",
+                     *       "details": {},
+                     *       "message": "that passkey is already registered"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6905,6 +7835,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unavailable",
+                     *       "details": {},
+                     *       "message": "the service is not accepting requests right now"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6938,6 +7875,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6947,6 +7891,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6956,6 +7907,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6965,6 +7923,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unavailable",
+                     *       "details": {},
+                     *       "message": "the service is not accepting requests right now"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -6975,7 +7940,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which passkey */
+                /**
+                 * @description Which passkey
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -6995,6 +7963,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7004,6 +7979,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7013,6 +7995,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7022,6 +8011,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "last_sign_in_method",
+                     *       "details": {},
+                     *       "message": "that is the only way left into this account; set a password first"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7032,7 +8028,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which passkey */
+                /**
+                 * @description Which passkey
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -7056,6 +8055,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_length",
+                     *       "details": {
+                     *         "field": "name",
+                     *         "max": 64
+                     *       },
+                     *       "message": "a value is not an accepted length"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7065,6 +8074,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7074,6 +8090,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7083,6 +8106,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7096,24 +8126,46 @@ export interface operations {
                  * @example share.create,auth.*
                  */
                 action?: string;
-                /** @description `success` or `failure`. */
+                /**
+                 * @description `success` or `failure`.
+                 * @example failure
+                 */
                 outcome?: string;
-                /** @description Only what this account did, by id. */
+                /**
+                 * @description Only what this account did, by id.
+                 * @example camille
+                 */
                 actor?: string;
                 /**
                  * @description Only what was done to this kind of thing: `share`, `user`, `role`,
                  *     `invite`, `setting` or `api_token`.
+                 * @example share
                  */
                 target_type?: string;
-                /** @description Only what was done to this one. */
+                /**
+                 * @description Only what was done to this one.
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 target_id?: string;
-                /** @description Nothing before this, RFC 3339. */
+                /**
+                 * @description Nothing before this, RFC 3339.
+                 * @example 2026-12-01T00:00:00Z
+                 */
                 from?: string;
-                /** @description Nothing after this, RFC 3339. */
+                /**
+                 * @description Nothing after this, RFC 3339.
+                 * @example 2026-12-23T23:59:59Z
+                 */
                 to?: string;
-                /** @description `next_cursor` from the previous page. */
+                /**
+                 * @description `next_cursor` from the previous page.
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 cursor?: string;
-                /** @description How many, 50 when omitted, at most 200. */
+                /**
+                 * @description How many, 50 when omitted, at most 200.
+                 * @example 20
+                 */
                 limit?: number;
             };
             header?: never;
@@ -7137,6 +8189,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7146,6 +8205,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7155,6 +8221,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7164,6 +8237,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7172,19 +8252,40 @@ export interface operations {
     export_audit_events: {
         parameters: {
             query?: {
-                /** @description Comma-separated actions. `auth.*` matches every action under `auth.`. */
+                /**
+                 * @description Comma-separated actions. `auth.*` matches every action under `auth.`.
+                 * @example share.create
+                 */
                 action?: string;
-                /** @description `success` or `failure`. */
+                /**
+                 * @description `success` or `failure`.
+                 * @example failure
+                 */
                 outcome?: string;
-                /** @description Only what this account did, by id. */
+                /**
+                 * @description Only what this account did, by id.
+                 * @example camille
+                 */
                 actor?: string;
-                /** @description Only what was done to this kind of thing. */
+                /**
+                 * @description Only what was done to this kind of thing.
+                 * @example share
+                 */
                 target_type?: string;
-                /** @description Only what was done to this one. */
+                /**
+                 * @description Only what was done to this one.
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 target_id?: string;
-                /** @description Nothing before this, RFC 3339. */
+                /**
+                 * @description Nothing before this, RFC 3339.
+                 * @example 2026-12-01T00:00:00Z
+                 */
                 from?: string;
-                /** @description Nothing after this, RFC 3339. */
+                /**
+                 * @description Nothing after this, RFC 3339.
+                 * @example 2026-12-23T23:59:59Z
+                 */
                 to?: string;
             };
             header?: never;
@@ -7208,6 +8309,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7217,6 +8325,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7226,6 +8341,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7235,6 +8357,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7264,6 +8393,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7273,6 +8409,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7282,6 +8425,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7315,6 +8465,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_out_of_range",
+                     *       "details": {
+                     *         "field": "uses",
+                     *         "min": 1
+                     *       },
+                     *       "message": "a number is outside the range this accepts"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7324,6 +8484,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7333,6 +8500,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7342,6 +8516,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7352,7 +8533,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which invite to revoke */
+                /**
+                 * @description Which invite to revoke
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -7372,6 +8556,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7381,6 +8572,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7390,6 +8588,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7398,17 +8603,35 @@ export interface operations {
     read_logs: {
         parameters: {
             query?: {
-                /** @description Nothing logged before this, RFC 3339. */
+                /**
+                 * @description Nothing logged before this, RFC 3339.
+                 * @example 2026-12-01T00:00:00Z
+                 */
                 since?: string;
-                /** @description Nothing logged after this, RFC 3339. */
+                /**
+                 * @description Nothing logged after this, RFC 3339.
+                 * @example 2026-12-23T23:59:59Z
+                 */
                 until?: string;
-                /** @description The least severe level wanted: `warn` is warnings and errors. */
+                /**
+                 * @description The least severe level wanted: `warn` is warnings and errors.
+                 * @example warn
+                 */
                 level?: components["schemas"]["LogLevel"];
-                /** @description Text the message or a field value contains, ignoring case. */
+                /**
+                 * @description Text the message or a field value contains, ignoring case.
+                 * @example timeout
+                 */
                 q?: string;
-                /** @description How many lines, 200 when omitted, at most 1000. */
+                /**
+                 * @description How many lines, 200 when omitted, at most 1000.
+                 * @example 20
+                 */
                 limit?: number;
-                /** @description `next_cursor` from the previous page. */
+                /**
+                 * @description `next_cursor` from the previous page.
+                 * @example 2026-12-23:48213
+                 */
                 cursor?: string;
             };
             header?: never;
@@ -7432,6 +8655,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7441,6 +8671,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7450,6 +8687,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7479,6 +8723,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7488,6 +8739,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7498,7 +8756,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The day, `YYYY-MM-DD` in UTC */
+                /**
+                 * @description The day, `YYYY-MM-DD` in UTC
+                 * @example 2026-12-23
+                 */
                 date: string;
             };
             cookie?: never;
@@ -7520,6 +8781,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7529,6 +8797,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7538,6 +8813,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7546,9 +8828,15 @@ export interface operations {
     stream_logs: {
         parameters: {
             query?: {
-                /** @description The least severe level wanted. */
+                /**
+                 * @description The least severe level wanted.
+                 * @example warn
+                 */
                 level?: components["schemas"]["LogLevel"];
-                /** @description Text the message or a field value contains, ignoring case. */
+                /**
+                 * @description Text the message or a field value contains, ignoring case.
+                 * @example timeout
+                 */
                 q?: string;
             };
             header?: never;
@@ -7572,6 +8860,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7581,6 +8876,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7590,6 +8892,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7619,6 +8928,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7628,6 +8944,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7637,6 +8960,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7666,6 +8996,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7675,6 +9012,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7684,6 +9028,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7717,6 +9068,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unknown_permission",
+                     *       "details": {
+                     *         "permission": "shares:fly"
+                     *       },
+                     *       "message": "that is not a permission this version has"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7726,6 +9086,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7735,6 +9102,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7744,6 +9118,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7753,6 +9134,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "role_name_taken",
+                     *       "details": {},
+                     *       "message": "a role already has that name"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7763,7 +9151,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which role */
+                /**
+                 * @description Which role
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -7789,6 +9180,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unknown_permission",
+                     *       "details": {
+                     *         "permission": "shares:fly"
+                     *       },
+                     *       "message": "that is not a permission this version has"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7798,6 +9198,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7807,6 +9214,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7816,6 +9230,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7825,6 +9246,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "role_name_taken",
+                     *       "details": {},
+                     *       "message": "a role already has that name"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7835,7 +9263,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which role */
+                /**
+                 * @description Which role
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -7855,6 +9286,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7864,6 +9302,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7873,6 +9318,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7882,6 +9334,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "builtin_role_immutable",
+                     *       "details": {},
+                     *       "message": "the roles this instance was seeded with cannot be changed or removed"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7911,6 +9370,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7920,6 +9386,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7929,6 +9402,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7958,6 +9438,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7967,6 +9454,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -7976,6 +9470,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8009,6 +9510,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "setting_unknown",
+                     *       "details": {
+                     *         "key": "share.colour"
+                     *       },
+                     *       "message": "that is not a setting this version has"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8018,6 +9528,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8027,6 +9544,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8036,6 +9560,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8045,6 +9576,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "confirmation_required",
+                     *       "details": {},
+                     *       "message": "this change removes data; send it again with `confirm: true`"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8078,6 +9616,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "provider_unreachable",
+                     *       "details": {},
+                     *       "message": "the identity provider could not be reached"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8087,6 +9632,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8096,6 +9648,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8105,6 +9664,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8138,6 +9704,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "setting_unknown",
+                     *       "details": {
+                     *         "key": "share.colour"
+                     *       },
+                     *       "message": "that is not a setting this version has"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8147,6 +9722,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8156,6 +9738,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8165,6 +9754,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8173,9 +9769,15 @@ export interface operations {
     list_all_shares: {
         parameters: {
             query?: {
-                /** @description How many to return. Capped, and defaulted when omitted. */
+                /**
+                 * @description How many to return. Capped, and defaulted when omitted.
+                 * @example 20
+                 */
                 limit?: number;
-                /** @description How many to skip. */
+                /**
+                 * @description How many to skip.
+                 * @example 0
+                 */
                 offset?: number;
             };
             header?: never;
@@ -8199,6 +9801,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8208,6 +9817,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8217,6 +9833,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8226,6 +9849,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8259,6 +9889,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8268,6 +9905,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8277,6 +9921,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8286,6 +9937,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8296,7 +9954,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which share */
+                /**
+                 * @description Which share
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -8316,6 +9977,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8325,6 +9993,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8334,6 +10009,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8342,14 +10024,23 @@ export interface operations {
     read_share_access_log: {
         parameters: {
             query?: {
-                /** @description How many to return. Capped, and defaulted when omitted. */
+                /**
+                 * @description How many to return. Capped, and defaulted when omitted.
+                 * @example 20
+                 */
                 limit?: number;
-                /** @description How many to skip. */
+                /**
+                 * @description How many to skip.
+                 * @example 0
+                 */
                 offset?: number;
             };
             header?: never;
             path: {
-                /** @description Which share */
+                /**
+                 * @description Which share
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -8371,6 +10062,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8380,6 +10078,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8389,6 +10094,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8398,6 +10110,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8427,6 +10146,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8436,6 +10162,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8445,6 +10178,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8486,6 +10226,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_invalid",
+                     *       "details": {
+                     *         "field": "from",
+                     *         "rule": "not_after_to"
+                     *       },
+                     *       "message": "`from` must not be after `to`"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8495,6 +10245,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8504,6 +10261,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8513,6 +10277,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8542,6 +10313,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8551,6 +10329,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8560,6 +10345,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8593,6 +10385,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "backend_unreachable",
+                     *       "details": {},
+                     *       "message": "that storage backend will not open"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8602,6 +10401,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8611,6 +10417,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8620,6 +10433,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8629,6 +10449,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "backend_name_taken",
+                     *       "details": {},
+                     *       "message": "a storage backend with that name already exists"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8639,7 +10466,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which backend */
+                /**
+                 * @description Which backend
+                 * @example cold
+                 */
                 name: string;
             };
             cookie?: never;
@@ -8665,6 +10495,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "backend_unreachable",
+                     *       "details": {},
+                     *       "message": "that storage backend will not open"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8674,6 +10511,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8683,6 +10527,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8692,6 +10543,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8702,7 +10560,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which backend */
+                /**
+                 * @description Which backend
+                 * @example cold
+                 */
                 name: string;
             };
             cookie?: never;
@@ -8728,6 +10589,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8737,6 +10605,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8746,6 +10621,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8755,6 +10637,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "backend_in_use",
+                     *       "details": {},
+                     *       "message": "that backend still holds files; move them off first"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8764,6 +10653,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8774,7 +10672,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which backend */
+                /**
+                 * @description Which backend
+                 * @example cold
+                 */
                 name: string;
             };
             cookie?: never;
@@ -8800,6 +10701,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8809,6 +10717,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8818,6 +10733,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8828,7 +10750,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which backend */
+                /**
+                 * @description Which backend
+                 * @example cold
+                 */
                 name: string;
             };
             cookie?: never;
@@ -8850,6 +10775,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8859,6 +10791,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8868,6 +10807,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8881,11 +10827,18 @@ export interface operations {
                  *
                  *     Off by default. What is left of one identifies no person and cannot be
                  *     acted on, so it belongs only in an answer that asked for it.
+                 * @example true
                  */
                 include_deleted?: boolean;
-                /** @description How many to return. Capped, and defaulted when omitted. */
+                /**
+                 * @description How many to return. Capped, and defaulted when omitted.
+                 * @example 20
+                 */
                 limit?: number;
-                /** @description How many to skip. */
+                /**
+                 * @description How many to skip.
+                 * @example 0
+                 */
                 offset?: number;
             };
             header?: never;
@@ -8909,6 +10862,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8918,6 +10878,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8927,6 +10894,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8937,7 +10911,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which account to remove */
+                /**
+                 * @description Which account to remove
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -8957,6 +10934,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8966,6 +10950,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8975,6 +10966,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8984,6 +10982,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "last_administrator",
+                     *       "details": {},
+                     *       "message": "that would leave nobody able to administer this instance"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -8994,7 +10999,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which account to change */
+                /**
+                 * @description Which account to change
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -9020,6 +11028,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9029,6 +11044,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9038,6 +11060,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9047,6 +11076,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "last_administrator",
+                     *       "details": {},
+                     *       "message": "that would leave nobody able to administer this instance"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9057,7 +11093,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Whose two-step sign-in to turn off */
+                /**
+                 * @description Whose two-step sign-in to turn off
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -9077,6 +11116,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9086,6 +11132,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9095,6 +11148,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9105,7 +11165,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which account */
+                /**
+                 * @description Which account
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -9131,6 +11194,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9140,6 +11210,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9149,6 +11226,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9158,6 +11242,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "last_administrator",
+                     *       "details": {},
+                     *       "message": "that would leave nobody able to administer this instance"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9168,7 +11259,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Whose shares to end */
+                /**
+                 * @description Whose shares to end
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -9190,6 +11284,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9199,6 +11300,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9208,6 +11316,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9237,6 +11352,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9246,6 +11368,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9279,6 +11408,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_invalid",
+                     *       "details": {
+                     *         "field": "url",
+                     *         "rule": "not_a_url"
+                     *       },
+                     *       "message": "`url` must be an http or https URL"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9288,6 +11427,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9297,6 +11443,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9307,7 +11460,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The webhook's identifier */
+                /**
+                 * @description The webhook's identifier
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -9327,6 +11483,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9336,6 +11499,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9345,6 +11515,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9355,7 +11532,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The webhook's identifier */
+                /**
+                 * @description The webhook's identifier
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -9377,6 +11557,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9386,6 +11573,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9395,6 +11589,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9428,6 +11629,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_empty",
+                     *       "details": {
+                     *         "field": "client_name"
+                     *       },
+                     *       "message": "a required value is empty"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9437,6 +11647,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9446,6 +11663,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9479,6 +11705,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "device_authorization_pending",
+                     *       "details": {
+                     *         "interval": 5
+                     *       },
+                     *       "message": "waiting for the sign-in to be approved in a browser"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9488,6 +11723,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "device_authorization_denied",
+                     *       "details": {},
+                     *       "message": "the sign-in was denied"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9497,6 +11739,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9507,7 +11756,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The code the program showed, with or without its dash */
+                /**
+                 * @description The code the program showed, with or without its dash
+                 * @example WDJB-MJHT
+                 */
                 user_code: string;
             };
             cookie?: never;
@@ -9529,6 +11781,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9538,6 +11797,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9547,6 +11813,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9556,6 +11829,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9566,7 +11848,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The code the program showed, with or without its dash */
+                /**
+                 * @description The code the program showed, with or without its dash
+                 * @example WDJB-MJHT
+                 */
                 user_code: string;
             };
             cookie?: never;
@@ -9586,6 +11871,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9595,6 +11887,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9604,6 +11903,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9613,6 +11919,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9623,7 +11938,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The code the program showed, with or without its dash */
+                /**
+                 * @description The code the program showed, with or without its dash
+                 * @example WDJB-MJHT
+                 */
                 user_code: string;
             };
             cookie?: never;
@@ -9643,6 +11961,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9652,6 +11977,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9661,6 +11993,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9670,6 +12009,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9712,6 +12060,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9721,6 +12076,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_credentials",
+                     *       "details": {},
+                     *       "message": "wrong username or password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9730,6 +12092,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9763,6 +12134,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9772,6 +12150,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "mfa_code_incorrect",
+                     *       "details": {},
+                     *       "message": "that code is not right"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9781,6 +12166,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9808,6 +12202,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9846,6 +12247,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9875,6 +12283,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9885,7 +12300,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which provider to detach */
+                /**
+                 * @description Which provider to detach
+                 * @example github
+                 */
                 provider: string;
             };
             cookie?: never;
@@ -9905,6 +12323,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9914,6 +12339,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9923,6 +12355,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9932,6 +12371,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "last_sign_in_method",
+                     *       "details": {},
+                     *       "message": "that is the only way left into this account; set a password first"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9965,6 +12411,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9974,6 +12427,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "passkey_rejected",
+                     *       "details": {},
+                     *       "message": "that passkey could not sign you in; try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9983,6 +12443,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -9992,6 +12459,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10001,6 +12477,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unavailable",
+                     *       "details": {},
+                     *       "message": "the service is not accepting requests right now"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10030,6 +12513,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10039,6 +12529,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unavailable",
+                     *       "details": {},
+                     *       "message": "the service is not accepting requests right now"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10072,6 +12569,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_length",
+                     *       "details": {
+                     *         "actual": 7,
+                     *         "field": "password",
+                     *         "max": 1024,
+                     *         "min": 12
+                     *       },
+                     *       "message": "a value is not an accepted length"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10081,6 +12590,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "current_password_incorrect",
+                     *       "details": {},
+                     *       "message": "the current password is wrong"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10090,6 +12606,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10121,6 +12644,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10130,6 +12660,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10139,6 +12676,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10170,6 +12716,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "reset_link_unusable",
+                     *       "details": {},
+                     *       "message": "this reset link is not usable; ask for a new one"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10179,6 +12732,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10208,6 +12768,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10218,7 +12785,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The first five characters of the password's SHA-1, in hex, either case */
+                /**
+                 * @description The first five characters of the password's SHA-1, in hex, either case
+                 * @example 21BD1
+                 */
                 prefix: string;
             };
             cookie?: never;
@@ -10240,6 +12810,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_hash_prefix",
+                     *       "details": {},
+                     *       "message": "give the first five characters of the password's SHA-1, in hex"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10249,6 +12826,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10258,6 +12842,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10267,6 +12860,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unavailable",
+                     *       "details": {},
+                     *       "message": "the service is not accepting requests right now"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10309,6 +12909,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_length",
+                     *       "details": {
+                     *         "actual": 7,
+                     *         "field": "password",
+                     *         "max": 1024,
+                     *         "min": 12
+                     *       },
+                     *       "message": "a value is not an accepted length"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10318,6 +12930,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "registration_closed",
+                     *       "details": {},
+                     *       "message": "this instance is not accepting new accounts"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10327,6 +12946,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "username_taken",
+                     *       "details": {},
+                     *       "message": "that username is taken"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10336,6 +12962,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10369,6 +13004,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "registration_link_unusable",
+                     *       "details": {},
+                     *       "message": "this confirmation link is not usable; register again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10378,6 +13020,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "registration_closed",
+                     *       "details": {},
+                     *       "message": "this instance is not accepting new accounts"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10387,6 +13036,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10396,6 +13052,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "username_taken",
+                     *       "details": {},
+                     *       "message": "that username is taken"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10425,6 +13088,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10433,16 +13103,28 @@ export interface operations {
     callback: {
         parameters: {
             query?: {
-                /** @description The authorisation code */
+                /**
+                 * @description The authorisation code
+                 * @example SplxlOBeZQQYbYS6WxSbIA
+                 */
                 code?: string;
-                /** @description The value that ties this to a redirect we sent */
+                /**
+                 * @description The value that ties this to a redirect we sent
+                 * @example af0ifjsldkj
+                 */
                 state?: string;
-                /** @description Set instead of `code` when the provider refused */
+                /**
+                 * @description Set instead of `code` when the provider refused
+                 * @example access_denied
+                 */
                 error?: string;
             };
             header?: never;
             path: {
-                /** @description `oidc`, `github` or `discord` */
+                /**
+                 * @description `oidc`, `github` or `discord`
+                 * @example github
+                 */
                 provider: string;
             };
             cookie?: never;
@@ -10462,6 +13144,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10472,7 +13161,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description `oidc`, `github` or `discord` */
+                /**
+                 * @description `oidc`, `github` or `discord`
+                 * @example github
+                 */
                 provider: string;
             };
             cookie?: never;
@@ -10492,6 +13184,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10501,6 +13200,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10509,14 +13215,23 @@ export interface operations {
     start: {
         parameters: {
             query?: {
-                /** @description An invitation to spend on success */
+                /**
+                 * @description An invitation to spend on success
+                 * @example K7MNX4QP
+                 */
                 invite?: string;
-                /** @description A path on this site to land on once signed in, such as `/user`; anything else lands on `/` */
+                /**
+                 * @description A path on this site to land on once signed in, such as `/user`; anything else lands on `/`
+                 * @example /account
+                 */
                 return_to?: string;
             };
             header?: never;
             path: {
-                /** @description `oidc`, `github` or `discord` */
+                /**
+                 * @description `oidc`, `github` or `discord`
+                 * @example github
+                 */
                 provider: string;
             };
             cookie?: never;
@@ -10536,6 +13251,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10585,6 +13307,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10618,6 +13347,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10627,6 +13363,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10637,7 +13380,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description What the link carries as `to` */
+                /**
+                 * @description What the link carries as `to`
+                 * @example 9f3kX2mQ7vT1
+                 */
                 token: string;
             };
             cookie?: never;
@@ -10661,6 +13407,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_invalid",
+                     *       "details": {
+                     *         "field": "kind",
+                     *         "rule": "one_of"
+                     *       },
+                     *       "message": "`kind` must be `opened` or `done`"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10670,6 +13426,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10678,9 +13443,15 @@ export interface operations {
     list_requests: {
         parameters: {
             query?: {
-                /** @description How many to return. Capped, and defaulted when omitted. */
+                /**
+                 * @description How many to return. Capped, and defaulted when omitted.
+                 * @example 20
+                 */
                 limit?: number;
-                /** @description How many to skip. */
+                /**
+                 * @description How many to skip.
+                 * @example 0
+                 */
                 offset?: number;
             };
             header?: never;
@@ -10704,6 +13475,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10713,6 +13491,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10722,6 +13507,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10731,7 +13523,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description A password senders must present */
+                /**
+                 * @description A password senders must present
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
             };
             path?: never;
@@ -10758,6 +13553,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_empty",
+                     *       "details": {
+                     *         "field": "title"
+                     *       },
+                     *       "message": "a required value is empty"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10767,6 +13571,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10776,6 +13587,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10785,6 +13603,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "code_space_exhausted",
+                     *       "details": {},
+                     *       "message": "could not find an unused retrieval code; the operator should raise share.code_length"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10794,11 +13619,17 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The request's password, if it has one */
+                /**
+                 * @description The request's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Request-Password"?: string | null;
             };
             path: {
-                /** @description The request's code, normalised as a share's is */
+                /**
+                 * @description The request's code, normalised as a share's is
+                 * @example 7RT2W9HD
+                 */
                 code: string;
             };
             cookie?: never;
@@ -10820,6 +13651,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "request_password_incorrect",
+                     *       "details": {},
+                     *       "message": "that is not this request's password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10829,6 +13667,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10838,6 +13683,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "request_expired",
+                     *       "details": {},
+                     *       "message": "this request has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10847,6 +13699,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10857,7 +13718,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The request's code, normalised as a share's is */
+                /**
+                 * @description The request's code, normalised as a share's is
+                 * @example 7RT2W9HD
+                 */
                 code: string;
             };
             cookie?: never;
@@ -10877,6 +13741,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10886,6 +13757,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10895,6 +13773,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10904,11 +13789,17 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description A new password for the request */
+                /**
+                 * @description A new password for the request
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
             };
             path: {
-                /** @description The request's code, normalised as a share's is */
+                /**
+                 * @description The request's code, normalised as a share's is
+                 * @example 7RT2W9HD
+                 */
                 code: string;
             };
             cookie?: never;
@@ -10934,6 +13825,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10943,6 +13841,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10952,6 +13857,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10961,6 +13873,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -10971,7 +13890,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The request's code */
+                /**
+                 * @description The request's code
+                 * @example 7RT2W9HD
+                 */
                 code: string;
             };
             cookie?: never;
@@ -10993,6 +13915,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11002,6 +13931,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11011,6 +13947,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11021,7 +13964,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The request's code */
+                /**
+                 * @description The request's code
+                 * @example 7RT2W9HD
+                 */
                 code: string;
             };
             cookie?: never;
@@ -11047,6 +13993,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_empty",
+                     *       "details": {
+                     *         "field": "emails"
+                     *       },
+                     *       "message": "a required value is empty"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11056,6 +14011,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11065,6 +14027,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "email_not_verified",
+                     *       "details": {},
+                     *       "message": "confirm your address first"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11074,6 +14043,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11083,6 +14059,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "mail_disabled",
+                     *       "details": {},
+                     *       "message": "this instance does not send links by mail"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11092,6 +14075,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "request_expired",
+                     *       "details": {},
+                     *       "message": "this request has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11101,6 +14091,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11130,6 +14129,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11139,6 +14145,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11166,6 +14179,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11175,6 +14195,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11185,7 +14212,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Which session to end */
+                /**
+                 * @description Which session to end
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -11205,6 +14235,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11214,6 +14251,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11223,6 +14267,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11231,21 +14282,32 @@ export interface operations {
     list_shares: {
         parameters: {
             query?: {
-                /** @description How many to return. Capped, and defaulted when omitted. */
+                /**
+                 * @description How many to return. Capped, and defaulted when omitted.
+                 * @example 20
+                 */
                 limit?: number;
-                /** @description How many to skip. */
+                /**
+                 * @description How many to skip.
+                 * @example 0
+                 */
                 offset?: number;
                 /**
                  * @description `true` for what came through the caller's request links only, `false`
                  *     for everything else. Both when omitted.
+                 * @example true
                  */
                 received?: boolean;
                 /**
                  * @description `true` for the shares kept with no end date only. Not with the two
                  *     others, since nothing received is one.
+                 * @example true
                  */
                 space?: boolean;
-                /** @description Only what came through the request link with this code. */
+                /**
+                 * @description Only what came through the request link with this code.
+                 * @example 7RT2W9HD
+                 */
                 request?: string;
             };
             header?: never;
@@ -11269,6 +14331,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11278,6 +14347,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11287,6 +14363,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11296,6 +14379,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11354,16 +14444,19 @@ export interface operations {
                 /**
                  * @description For `encryption=password`: the salt the password was stretched with, as
                  *     16 bytes of unpadded URL-safe base64. Handed to anyone who asks.
+                 * @example xLb0mV9sT3yQ8nR2cK7wZg
                  */
                 key_salt?: string;
                 /**
                  * @description For an encrypted file: its name and media type, sealed. Replaces
                  *     `filename` and, like it, makes this a file share.
+                 * @example AbQ2x9Jm5tVw8LrC0kZsYy3hNf7Pd1Ue6GoXi4Ra
                  */
                 sealed_name?: string;
                 /**
                  * @description For an encrypted share: its title and a note's language, sealed.
                  *     Replaces `title` and `language`.
+                 * @example AbQ2x9Jm5tVw8LrC0kZsYy3hNf7Pd1Ue6GoXi4Ra
                  */
                 sealed_details?: string;
                 /**
@@ -11385,7 +14478,15 @@ export interface operations {
                 item?: string;
             };
             header?: {
-                /** @description The request's password, if it has one */
+                /**
+                 * @description A password whoever opens the share must present
+                 * @example swordfish
+                 */
+                "X-Share-Password"?: string | null;
+                /**
+                 * @description The request's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Request-Password"?: string | null;
             };
             path?: never;
@@ -11413,6 +14514,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_out_of_range",
+                     *       "details": {
+                     *         "field": "max_uses",
+                     *         "min": 1
+                     *       },
+                     *       "message": "a number is outside the range this accepts"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11422,6 +14533,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "anonymous_upload_disabled",
+                     *       "details": {},
+                     *       "message": "this instance only accepts uploads from signed-in accounts"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11431,6 +14549,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11440,6 +14565,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11449,6 +14581,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "request_expired",
+                     *       "details": {},
+                     *       "message": "this request has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11458,6 +14597,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "payload_too_large",
+                     *       "details": {
+                     *         "limit_bytes": 104857600
+                     *       },
+                     *       "message": "the request body exceeds the configured limit"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11467,6 +14615,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11476,6 +14633,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "insufficient_storage",
+                     *       "details": {
+                     *         "tier": "account"
+                     *       },
+                     *       "message": "your storage quota is full"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11509,6 +14675,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11518,6 +14691,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11527,6 +14707,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11536,11 +14723,17 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The share's password, if it has one */
+                /**
+                 * @description The share's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
             };
             path: {
-                /** @description The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share. */
+                /**
+                 * @description The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share.
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -11562,6 +14755,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_password_incorrect",
+                     *       "details": {},
+                     *       "message": "that is not this share's password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11571,6 +14771,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11580,6 +14787,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11589,6 +14803,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11597,9 +14820,18 @@ export interface operations {
     delete_share: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The token from its creation, for a share made without an account
+                 * @example 79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67
+                 */
+                "X-Share-Management-Token"?: string | null;
+            };
             path: {
-                /** @description The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share. */
+                /**
+                 * @description The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share.
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -11619,6 +14851,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11628,6 +14867,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11637,13 +14883,22 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The token an anonymous upload was given */
+                /**
+                 * @description The token an anonymous upload was given
+                 * @example 79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67
+                 */
                 "X-Share-Management-Token"?: string | null;
-                /** @description A new password for the share */
+                /**
+                 * @description A new password for the share
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
             };
             path: {
-                /** @description The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share. */
+                /**
+                 * @description The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share.
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -11669,6 +14924,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_out_of_range",
+                     *       "details": {
+                     *         "field": "max_uses",
+                     *         "min": 1
+                     *       },
+                     *       "message": "a number is outside the range this accepts"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11678,6 +14943,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11687,6 +14959,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11696,6 +14975,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "alias_taken",
+                     *       "details": {},
+                     *       "message": "that alias is taken"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11705,6 +14991,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_content_removed",
+                     *       "details": {},
+                     *       "message": "this share's content has been removed and cannot be restored"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11714,15 +15007,27 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The share's password, if it has one */
+                /**
+                 * @description The share's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
-                /** @description Instead of the password, the ticket it was exchanged for */
+                /**
+                 * @description Instead of the password, the ticket it was exchanged for
+                 * @example 889f1387d692465440e43db616969256c27399091536d2804476fec13a41a094
+                 */
                 "X-Share-Ticket"?: string | null;
-                /** @description The key of a visitor who already said something */
+                /**
+                 * @description The key of a visitor who already said something
+                 * @example 3386bae9644e85f4d477dd47be6e304e0650c00e66331f73d5b52f2fc7499e0f
+                 */
                 "X-Reviewer-Key"?: string | null;
             };
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -11748,6 +15053,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_empty",
+                     *       "details": {
+                     *         "field": "body"
+                     *       },
+                     *       "message": "a required value is empty"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11757,6 +15071,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_password_required",
+                     *       "details": {},
+                     *       "message": "this share needs its password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11766,6 +15087,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11775,6 +15103,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11784,6 +15119,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "review_full",
+                     *       "details": {
+                     *         "max": 1000
+                     *       },
+                     *       "message": "this share holds as many comments as it may"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11793,6 +15137,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11802,6 +15153,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11811,17 +15171,32 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The share's password, if it has one */
+                /**
+                 * @description The share's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
-                /** @description Instead of the password, the ticket it was exchanged for */
+                /**
+                 * @description Instead of the password, the ticket it was exchanged for
+                 * @example 889f1387d692465440e43db616969256c27399091536d2804476fec13a41a094
+                 */
                 "X-Share-Ticket"?: string | null;
-                /** @description The key of the visitor who wrote it */
+                /**
+                 * @description The key of the visitor who wrote it
+                 * @example 3386bae9644e85f4d477dd47be6e304e0650c00e66331f73d5b52f2fc7499e0f
+                 */
                 "X-Reviewer-Key"?: string | null;
             };
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
-                /** @description The comment's `id` */
+                /**
+                 * @description The comment's `id`
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -11843,6 +15218,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_password_required",
+                     *       "details": {},
+                     *       "message": "this share needs its password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11852,6 +15234,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11861,6 +15250,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11870,6 +15266,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11879,6 +15282,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11888,17 +15300,32 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The share's password, if it has one */
+                /**
+                 * @description The share's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
-                /** @description Instead of the password, the ticket it was exchanged for */
+                /**
+                 * @description Instead of the password, the ticket it was exchanged for
+                 * @example 889f1387d692465440e43db616969256c27399091536d2804476fec13a41a094
+                 */
                 "X-Share-Ticket"?: string | null;
-                /** @description The key of the visitor who wrote it */
+                /**
+                 * @description The key of the visitor who wrote it
+                 * @example 3386bae9644e85f4d477dd47be6e304e0650c00e66331f73d5b52f2fc7499e0f
+                 */
                 "X-Reviewer-Key"?: string | null;
             };
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
-                /** @description The comment's `id` */
+                /**
+                 * @description The comment's `id`
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -11924,6 +15351,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_body",
+                     *       "details": {},
+                     *       "message": "the request body is not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11933,6 +15367,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_password_required",
+                     *       "details": {},
+                     *       "message": "this share needs its password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11942,6 +15383,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11951,6 +15399,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11960,6 +15415,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11969,6 +15431,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -11979,7 +15450,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -12003,6 +15477,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_invalid",
+                     *       "details": {
+                     *         "field": "kind",
+                     *         "rule": "one_of"
+                     *       },
+                     *       "message": "`kind` must be `view` or `copy`"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12012,6 +15496,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12028,6 +15521,7 @@ export interface operations {
                 /**
                  * @description Its name and media type, sealed, when the share is encrypted. Replaces
                  *     `filename` there.
+                 * @example AbQ2x9Jm5tVw8LrC0kZsYy3hNf7Pd1Ue6GoXi4Ra
                  */
                 sealed_name?: string;
                 /**
@@ -12050,13 +15544,27 @@ export interface operations {
                 replaces?: string;
             };
             header?: {
-                /** @description For a visitor of a share with a password: what unlocking it returned */
+                /**
+                 * @description For a visitor of a share with a password: what unlocking it returned
+                 * @example 889f1387d692465440e43db616969256c27399091536d2804476fec13a41a094
+                 */
                 "X-Share-Ticket"?: string | null;
-                /** @description Or the password itself */
+                /**
+                 * @description Or the password itself
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
+                /**
+                 * @description Or the token from its creation, to add to one made without an account
+                 * @example 79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67
+                 */
+                "X-Share-Management-Token"?: string | null;
             };
             path: {
-                /** @description The share to add to */
+                /**
+                 * @description The share to add to
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -12083,6 +15591,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_empty",
+                     *       "details": {
+                     *         "field": "filename"
+                     *       },
+                     *       "message": "a required value is empty"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12092,6 +15609,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_password_required",
+                     *       "details": {},
+                     *       "message": "this share needs its password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12101,6 +15625,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12110,6 +15641,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_is_text",
+                     *       "details": {},
+                     *       "message": "that share holds text; a text share holds one thing"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12119,6 +15657,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12128,6 +15673,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "payload_too_large",
+                     *       "details": {
+                     *         "limit_bytes": 104857600
+                     *       },
+                     *       "message": "the request body exceeds the configured limit"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12137,6 +15691,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12146,6 +15709,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "insufficient_storage",
+                     *       "details": {
+                     *         "tier": "account"
+                     *       },
+                     *       "message": "your storage quota is full"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12155,13 +15727,22 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description For a share made without an account, the token handed out at creation */
+                /**
+                 * @description For a share made without an account, the token handed out at creation
+                 * @example 79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67
+                 */
                 "X-Share-Management-Token"?: string | null;
             };
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
-                /** @description The file's `id` */
+                /**
+                 * @description The file's `id`
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 file: string;
             };
             cookie?: never;
@@ -12183,6 +15764,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12192,6 +15780,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_last_file",
+                     *       "details": {},
+                     *       "message": "this is the share's only file; delete the share instead"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12201,13 +15796,22 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description For a share made without an account, the token handed out at creation */
+                /**
+                 * @description For a share made without an account, the token handed out at creation
+                 * @example 79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67
+                 */
                 "X-Share-Management-Token"?: string | null;
             };
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
-                /** @description The file's `id`, or its position in the share, from zero */
+                /**
+                 * @description The file's `id`, or its position in the share, from zero
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 file: string;
             };
             cookie?: never;
@@ -12232,6 +15836,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "body_empty",
+                     *       "details": {},
+                     *       "message": "the request body is empty"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12241,6 +15852,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_password_required",
+                     *       "details": {},
+                     *       "message": "this share needs its password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12250,6 +15868,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12259,6 +15884,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_is_text",
+                     *       "details": {},
+                     *       "message": "that share holds text; a text share holds one thing"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12268,6 +15900,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12277,6 +15916,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "payload_too_large",
+                     *       "details": {
+                     *         "limit_bytes": 131072
+                     *       },
+                     *       "message": "the request body exceeds the configured limit"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12286,6 +15934,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unsupported_media_type",
+                     *       "details": {},
+                     *       "message": "that content type is not accepted here"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12295,6 +15950,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12304,6 +15968,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "insufficient_storage",
+                     *       "details": {
+                     *         "tier": "account"
+                     *       },
+                     *       "message": "your storage quota is full"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12313,11 +15986,17 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description For an anonymous share, the token handed out at creation */
+                /**
+                 * @description For an anonymous share, the token handed out at creation
+                 * @example 79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67
+                 */
                 "X-Share-Management-Token"?: string | null;
             };
             path: {
-                /** @description The retrieval code, normalised as for `GET /shares/{code}`. */
+                /**
+                 * @description The retrieval code, normalised as for `GET /shares/{code}`.
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -12339,6 +16018,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12348,11 +16034,17 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description For an anonymous share, the token handed out at creation */
+                /**
+                 * @description For an anonymous share, the token handed out at creation
+                 * @example 79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67
+                 */
                 "X-Share-Management-Token"?: string | null;
             };
             path: {
-                /** @description The retrieval code, normalised as for `GET /shares/{code}`. */
+                /**
+                 * @description The retrieval code, normalised as for `GET /shares/{code}`.
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -12374,6 +16066,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12384,7 +16083,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -12406,6 +16108,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12415,6 +16124,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12425,7 +16141,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -12451,6 +16170,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_empty",
+                     *       "details": {
+                     *         "field": "emails"
+                     *       },
+                     *       "message": "a required value is empty"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12460,6 +16188,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12469,6 +16204,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "email_not_verified",
+                     *       "details": {},
+                     *       "message": "confirm your address first"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12478,6 +16220,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12487,6 +16236,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "mail_disabled",
+                     *       "details": {},
+                     *       "message": "this instance does not send links by mail"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12496,6 +16252,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12505,6 +16268,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12514,15 +16286,27 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The share's password, if it has one */
+                /**
+                 * @description The share's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
-                /** @description Instead of the password, the ticket it was exchanged for */
+                /**
+                 * @description Instead of the password, the ticket it was exchanged for
+                 * @example 889f1387d692465440e43db616969256c27399091536d2804476fec13a41a094
+                 */
                 "X-Share-Ticket"?: string | null;
-                /** @description The key of a visitor who already said something */
+                /**
+                 * @description The key of a visitor who already said something
+                 * @example 3386bae9644e85f4d477dd47be6e304e0650c00e66331f73d5b52f2fc7499e0f
+                 */
                 "X-Reviewer-Key"?: string | null;
             };
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -12544,6 +16328,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_password_required",
+                     *       "details": {},
+                     *       "message": "this share needs its password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12553,6 +16344,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12562,6 +16360,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12571,6 +16376,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12580,6 +16392,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12589,11 +16410,17 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The share's password, if it has one */
+                /**
+                 * @description The share's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
             };
             path: {
-                /** @description The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share. */
+                /**
+                 * @description The retrieval code. Normalised before lookup: O reads as 0, I and L read as 1, case is folded, spaces and hyphens are dropped, so `0ZPQ4M7K`, `ozpq-4m7k` and `OZPQ4M7K` are the same share.
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -12615,6 +16442,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_password_incorrect",
+                     *       "details": {},
+                     *       "message": "that is not this share's password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12624,6 +16458,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "file_type_blocked",
+                     *       "details": {
+                     *         "extension": "exe"
+                     *       },
+                     *       "message": "this instance does not share files of this type"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12633,6 +16476,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12642,6 +16492,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12651,6 +16508,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "scanning",
+                     *       "details": {
+                     *         "retry_after_secs": 5
+                     *       },
+                     *       "message": "this is still being checked for malware; try again in a moment"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12660,6 +16526,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12669,15 +16544,27 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The share's password, if it has one */
+                /**
+                 * @description The share's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Share-Password"?: string | null;
-                /** @description Instead of the password, the ticket it was exchanged for */
+                /**
+                 * @description Instead of the password, the ticket it was exchanged for
+                 * @example 889f1387d692465440e43db616969256c27399091536d2804476fec13a41a094
+                 */
                 "X-Share-Ticket"?: string | null;
-                /** @description The key of a visitor who already said something */
+                /**
+                 * @description The key of a visitor who already said something
+                 * @example 3386bae9644e85f4d477dd47be6e304e0650c00e66331f73d5b52f2fc7499e0f
+                 */
                 "X-Reviewer-Key"?: string | null;
             };
             path: {
-                /** @description The share's retrieval code */
+                /**
+                 * @description The share's retrieval code
+                 * @example 4GSVV6QT
+                 */
                 code: string;
             };
             cookie?: never;
@@ -12703,6 +16590,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_empty",
+                     *       "details": {
+                     *         "field": "author"
+                     *       },
+                     *       "message": "a required value is empty"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12712,6 +16608,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_password_required",
+                     *       "details": {},
+                     *       "message": "this share needs its password"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12721,6 +16624,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12730,6 +16640,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12739,6 +16656,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "review_full",
+                     *       "details": {
+                     *         "max": 1000
+                     *       },
+                     *       "message": "this share holds as many comments as it may"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12748,6 +16674,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_expired",
+                     *       "details": {},
+                     *       "message": "this share has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12757,6 +16690,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12794,6 +16736,17 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_out_of_range",
+                     *       "details": {
+                     *         "field": "bytes",
+                     *         "max": 1073741824,
+                     *         "min": 1
+                     *       },
+                     *       "message": "a number is outside the range this accepts"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12803,6 +16756,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12812,6 +16772,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12824,6 +16793,7 @@ export interface operations {
                  * @description The `run` from an earlier part of the same test. Omit to start a test,
                  *     which spends one against `auth.throttle.speed`. One that has expired,
                  *     or belongs to another source, starts a new test the same way.
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
                  */
                 run?: string;
             };
@@ -12853,6 +16823,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12862,6 +16839,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12871,6 +16855,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "payload_too_large",
+                     *       "details": {
+                     *         "limit_bytes": 104857600
+                     *       },
+                     *       "message": "the request body exceeds the configured limit"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12880,6 +16873,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12909,6 +16911,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12918,6 +16927,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "password_change_required",
+                     *       "details": {},
+                     *       "message": "set a new password before doing anything else"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12951,6 +16967,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_empty",
+                     *       "details": {
+                     *         "field": "name"
+                     *       },
+                     *       "message": "a required value is empty"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12960,6 +16985,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12969,6 +17001,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -12979,7 +17018,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The token's identifier */
+                /**
+                 * @description The token's identifier
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -12999,6 +17041,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13008,6 +17057,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13017,6 +17073,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13041,13 +17104,18 @@ export interface operations {
                  * @description `link` or `password` for a new end-to-end encrypted share. An upload
                  *     into an existing share is sealed the way that share is, so this is
                  *     refused alongside `code`. See `POST /shares`.
+                 * @example link
                  */
                 encryption?: string;
-                /** @description For `encryption=password`: the salt, as for `POST /shares`. */
+                /**
+                 * @description For `encryption=password`: the salt, as for `POST /shares`.
+                 * @example xLb0mV9sT3yQ8nR2cK7wZg
+                 */
                 key_salt?: string;
                 /**
                  * @description For a file in an encrypted share: its name and media type, sealed.
                  *     Replaces `filename`.
+                 * @example AbQ2x9Jm5tVw8LrC0kZsYy3hNf7Pd1Ue6GoXi4Ra
                  */
                 sealed_name?: string;
                 /**
@@ -13079,10 +17147,21 @@ export interface operations {
                  */
                 replaces?: string;
             };
-            header?: {
-                /** @description The request's password, if it has one */
+            header: {
+                /**
+                 * @description How many bytes will be sent in all
+                 * @example 26214400
+                 */
+                "Upload-Length": number;
+                /**
+                 * @description The request's password, if it has one
+                 * @example swordfish
+                 */
                 "X-Request-Password"?: string | null;
-                /** @description With `code`: the token the share's uploader was given */
+                /**
+                 * @description With `code`: the token the share's uploader was given
+                 * @example 79df06e47dfe3e777bc9612eb97124c2e28b0759e7b49e35b05bf56376045f67
+                 */
                 "X-Share-Management-Token"?: string | null;
             };
             path?: never;
@@ -13105,6 +17184,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_invalid",
+                     *       "details": {
+                     *         "field": "Upload-Length",
+                     *         "rule": "number"
+                     *       },
+                     *       "message": "`Upload-Length` must be a number of bytes"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13114,6 +17203,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "anonymous_upload_disabled",
+                     *       "details": {},
+                     *       "message": "this instance only accepts uploads from signed-in accounts"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13123,6 +17219,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13132,6 +17235,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13141,6 +17251,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "share_is_text",
+                     *       "details": {},
+                     *       "message": "that share holds text; a text share holds one thing"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13150,6 +17267,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "request_expired",
+                     *       "details": {},
+                     *       "message": "this request has expired"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13159,6 +17283,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "payload_too_large",
+                     *       "details": {
+                     *         "limit_bytes": 104857600
+                     *       },
+                     *       "message": "the request body exceeds the configured limit"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13168,6 +17301,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "too_many_requests",
+                     *       "details": {
+                     *         "retry_after_secs": 60
+                     *       },
+                     *       "message": "too many attempts; wait a little and try again"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13177,6 +17319,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "insufficient_storage",
+                     *       "details": {
+                     *         "tier": "account"
+                     *       },
+                     *       "message": "your storage quota is full"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13185,9 +17336,18 @@ export interface operations {
     upload_offset: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The `token` from the start of an upload made without an account
+                 * @example 05f2020ca6fe6113736380381e941ab2fb78ac0f6a1c9583e1bc2bfaac589158
+                 */
+                "X-Upload-Token"?: string | null;
+            };
             path: {
-                /** @description The session */
+                /**
+                 * @description The session
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -13220,9 +17380,23 @@ export interface operations {
     append_to_upload: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description Where these bytes start, which is how much has arrived
+                 * @example 8388608
+                 */
+                "Upload-Offset": number;
+                /**
+                 * @description The `token` from the start of an upload made without an account
+                 * @example 05f2020ca6fe6113736380381e941ab2fb78ac0f6a1c9583e1bc2bfaac589158
+                 */
+                "X-Upload-Token"?: string | null;
+            };
             path: {
-                /** @description The session */
+                /**
+                 * @description The session
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -13250,12 +17424,37 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Not the last chunk, and shorter than a part */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "upload_chunk_too_small",
+                     *       "details": {
+                     *         "min_bytes": 8388608
+                     *       },
+                     *       "message": "a chunk that is not the last is too small"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description No such session */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13265,6 +17464,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "upload_offset_mismatch",
+                     *       "details": {
+                     *         "offset": 8388608
+                     *       },
+                     *       "message": "this chunk does not start where the upload is"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description That session was abandoned */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "upload_abandoned",
+                     *       "details": {},
+                     *       "message": "that upload was abandoned"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13274,6 +17498,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unsupported_media_type",
+                     *       "details": {},
+                     *       "message": "that content type is not accepted here"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13282,9 +17513,18 @@ export interface operations {
     complete_upload: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The `token` from the start of an upload made without an account
+                 * @example 05f2020ca6fe6113736380381e941ab2fb78ac0f6a1c9583e1bc2bfaac589158
+                 */
+                "X-Upload-Token"?: string | null;
+            };
             path: {
-                /** @description The session */
+                /**
+                 * @description The session
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -13310,6 +17550,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "upload_parts_mismatch",
+                     *       "details": {
+                     *         "expected": 4
+                     *       },
+                     *       "message": "the parts sent do not match this upload"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13319,6 +17568,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13328,6 +17584,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "upload_not_direct",
+                     *       "details": {},
+                     *       "message": "parts of this upload came through this server; finish it with PATCH"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13337,6 +17600,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "upload_abandoned",
+                     *       "details": {},
+                     *       "message": "that upload was abandoned"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13347,9 +17617,15 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The session */
+                /**
+                 * @description The session
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
-                /** @description Which part, from one */
+                /**
+                 * @description Which part, from one
+                 * @example 1
+                 */
                 number: number;
             };
             cookie?: never;
@@ -13371,6 +17647,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_query",
+                     *       "details": {},
+                     *       "message": "the query parameters are not what this expects"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13380,6 +17663,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13389,6 +17679,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "upload_direct_unavailable",
+                     *       "details": {},
+                     *       "message": "this upload cannot take parts directly; send them with PATCH"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13398,6 +17695,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "upload_abandoned",
+                     *       "details": {},
+                     *       "message": "that upload was abandoned"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13427,6 +17731,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13436,6 +17747,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13469,6 +17787,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "value_invalid",
+                     *       "details": {
+                     *         "field": "url",
+                     *         "rule": "not_a_url"
+                     *       },
+                     *       "message": "`url` must be an http or https URL"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13478,6 +17806,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13487,6 +17822,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13497,7 +17839,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The webhook's identifier */
+                /**
+                 * @description The webhook's identifier
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -13517,6 +17862,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13526,6 +17878,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "session_required",
+                     *       "details": {},
+                     *       "message": "this needs a signed-in browser session, not an API token"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13535,6 +17894,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13545,7 +17911,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The webhook's identifier */
+                /**
+                 * @description The webhook's identifier
+                 * @example 01K1ZQK9V8QF5S3T4M2N6P7R8S
+                 */
                 id: string;
             };
             cookie?: never;
@@ -13567,6 +17936,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_signed_in",
+                     *       "details": {},
+                     *       "message": "sign in to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13576,6 +17952,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "permission_denied",
+                     *       "details": {},
+                     *       "message": "your account is not allowed to do that"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13585,6 +17968,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "not_found",
+                     *       "details": {},
+                     *       "message": "the requested resource does not exist"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
@@ -13614,6 +18004,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "code": "unavailable",
+                     *       "details": {},
+                     *       "message": "the service is not accepting requests right now"
+                     *     }
+                     */
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
