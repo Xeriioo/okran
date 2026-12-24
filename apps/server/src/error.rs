@@ -418,6 +418,9 @@ error_codes! {
     SettingSecret => BAD_REQUEST, "that setting holds a credential and is set through the environment";
     /// Fixed at start-up; set in the environment. `details.key`.
     SettingFixedAtBoot => BAD_REQUEST, "that setting cannot change while the server runs; set it through the environment";
+    /// Fixed by whoever runs the server, in `server.locked_settings`.
+    /// `details.key`.
+    SettingLocked => FORBIDDEN, "that setting is locked by the server's configuration";
     /// The value will not load. `details.key` where one is to blame.
     SettingInvalid => BAD_REQUEST, "that value is not accepted";
     /// The change destroys something; send it again with `confirm: true`. `details.removes`.
@@ -434,6 +437,9 @@ error_codes! {
     BackendCredentialsRequired => BAD_REQUEST, "the backend moved to another store; send its credentials again";
     /// A backend name that is already taken.
     BackendNameTaken => CONFLICT, "a storage backend with that name already exists";
+    /// Storage backends are fixed by whoever runs the server, in
+    /// `server.locked_settings`.
+    BackendsLocked => FORBIDDEN, "storage backends are locked by the server's configuration";
     /// A backend that still holds files.
     BackendInUse => CONFLICT, "that backend still holds files; move them off first";
     /// A breach lookup prefix that is not five hex characters.

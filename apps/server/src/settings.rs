@@ -21,6 +21,13 @@
 //! A stored secret is plaintext in a table and comes back out of whatever
 //! endpoint reads settings. Neither is worth it for values a deployment already
 //! has a better place for.
+//!
+//! # What the person running the server fixes
+//!
+//! The panel wins over the environment, so whoever administers the instance can
+//! undo what whoever runs it set. `server.locked_settings`, read from the
+//! environment only, names what stays as the environment has it. See
+//! [`is_locked`].
 
 use std::collections::BTreeMap;
 
@@ -63,7 +70,72 @@ const FIXED_AT_BOOT: &[&str] = &[
     // Whether the browsable docs are mounted is decided while building the
     // router. The contract at `/openapi.json` is served either way.
     "features.docs",
+    // Not about restarts: a list of what the panel may not change means
+    // nothing if the panel can change the list.
+    "server.locked_settings",
 ];
+
+/// What stands for the storage backends in `server.locked_settings`.
+///
+/// They are rows and not settings, so no key names them. `storage` covers this
+/// too, by the ordinary prefix rule.
+pub const STORAGE_BACKENDS: &str = "storage.backends";
+
+/// Keys that are locked whenever one of the keys beside them is.
+///
+/// Locking a credential without the address it is sent to would let the panel
+/// point that address at a server of its own and be handed the credential. And
+/// the two proxy settings are one setting under its old and new names: with the
+/// list locked and empty, the boolean would still believe any caller.
+const LOCKED_WITH: &[(&str, &[&str])] = &[
+    ("mail.host", &["mail.username", "mail.password"]),
+    ("scan.url", &["scan.authorization"]),
+    ("auth.oidc.issuer", &["auth.oidc.client_secret"]),
+    ("auth.github.base_url", &["auth.github.client_secret"]),
+    ("server.trusted_proxy", &["server.trusted_proxies"]),
+    ("server.trusted_proxies", &["server.trusted_proxy"]),
+];
+
+/// Whether `entry` names `key`: exactly, or as one of the sections above it.
+///
+/// `mail` covers `mail.host` and not `mailbox.host`.
+fn covers(entry: &str, key: &str) -> bool {
+    key.strip_prefix(entry)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+}
+
+/// Whether `server.locked_settings`, given here as `locked`, fixes `key`.
+///
+/// `key` is a setting, or [`STORAGE_BACKENDS`].
+#[must_use]
+pub fn is_locked(key: &str, locked: &[String]) -> bool {
+    let named = |key: &str| locked.iter().any(|entry| covers(entry, key));
+    named(key)
+        || LOCKED_WITH
+            .iter()
+            .any(|(also, with)| *also == key && with.iter().any(|one| named(one)))
+}
+
+/// Checks that every entry of `server.locked_settings` names something.
+///
+/// A mistyped entry would leave open what it was meant to close, and nothing
+/// would say so.
+///
+/// # Errors
+///
+/// Returns what is wrong with the first entry that names nothing.
+pub fn check_locks(locked: &[String]) -> Result<(), String> {
+    let known = keys();
+    let unknown = locked.iter().find(|entry| {
+        !covers(entry, STORAGE_BACKENDS) && !known.iter().any(|key| covers(entry, key))
+    });
+    match unknown {
+        None => Ok(()),
+        Some(entry) => Err(format!(
+            "`{entry}` is not a setting or a section of settings this version has"
+        )),
+    }
+}
 
 /// Keys that hold a credential, and so are never stored here.
 ///
@@ -131,25 +203,30 @@ pub enum Refusal {
     Secret,
     /// There is no such setting.
     Unknown,
+    /// Whoever runs the server fixed it in `server.locked_settings`.
+    Locked,
 }
 
-/// Whether `key` may be stored, and why not when it may not.
+/// Whether `key` may be stored, and why not when it may not. `locked` is
+/// `server.locked_settings`.
+///
+/// A key that is never stored keeps its own reason when it is locked too.
 ///
 /// # Errors
 ///
 /// Returns the [`Refusal`] that applies.
-pub fn admits(key: &str) -> Result<(), Refusal> {
+pub fn admits(key: &str, locked: &[String]) -> Result<(), Refusal> {
     if !keys().iter().any(|known| known == key) {
         return Err(Refusal::Unknown);
     }
     if SECRETS.contains(&key) {
         return Err(Refusal::Secret);
     }
-    if FIXED_AT_BOOT
-        .iter()
-        .any(|fixed| key == *fixed || key.starts_with(&format!("{fixed}.")))
-    {
+    if FIXED_AT_BOOT.iter().any(|fixed| covers(fixed, key)) {
         return Err(Refusal::FixedAtBoot);
+    }
+    if is_locked(key, locked) {
+        return Err(Refusal::Locked);
     }
     Ok(())
 }
@@ -173,10 +250,10 @@ pub fn keys() -> Vec<String> {
 
 /// The keys the panel may change.
 #[must_use]
-pub fn changeable() -> Vec<String> {
+pub fn changeable(locked: &[String]) -> Vec<String> {
     keys()
         .into_iter()
-        .filter(|key| admits(key).is_ok())
+        .filter(|key| admits(key, locked).is_ok())
         .collect()
 }
 
@@ -202,16 +279,17 @@ fn walk(prefix: &str, value: &serde_json::Value, out: &mut Vec<String>) {
 /// Drops anything the panel is not allowed to have changed.
 ///
 /// Applied to what comes *out* of the database as well as what goes in. A row
-/// can predate a key moving onto one of the lists above, or arrive by hand
-/// through `sqlite3`, and neither may reintroduce a value this binary has
-/// decided not to honour.
+/// can predate a key moving onto one of the lists above or being locked, or
+/// arrive by hand through `sqlite3`, and none of those may reintroduce a value
+/// this binary has decided not to honour.
 #[must_use]
 pub fn admitted_only(
     stored: BTreeMap<String, serde_json::Value>,
+    locked: &[String],
 ) -> BTreeMap<String, serde_json::Value> {
     stored
         .into_iter()
-        .filter(|(key, _)| match admits(key) {
+        .filter(|(key, _)| match admits(key, locked) {
             Ok(()) => true,
             Err(refusal) => {
                 tracing::warn!(setting = %key, ?refusal, "ignoring a stored setting");
@@ -225,7 +303,20 @@ pub fn admitted_only(
 mod tests {
     use std::collections::BTreeMap;
 
-    use super::{Refusal, admits, changeable, describe, is_sealed, keys};
+    use super::{Refusal, is_sealed, keys};
+
+    /// With nothing locked, as these cases are about everything else.
+    fn admits(key: &str) -> Result<(), Refusal> {
+        super::admits(key, &[])
+    }
+
+    fn describe(overrides: &BTreeMap<String, serde_json::Value>) -> Vec<super::View> {
+        super::describe(overrides, &[])
+    }
+
+    fn changeable() -> Vec<String> {
+        super::changeable(&[])
+    }
 
     /// The list is derived, so this is really asking whether `Config` still
     /// serialises the way the walk expects.
@@ -359,6 +450,180 @@ mod tests {
     }
 }
 
+#[cfg(test)]
+mod lock_tests {
+    use std::collections::BTreeMap;
+
+    use super::{
+        Refusal, STORAGE_BACKENDS, Source, admits, changeable, check_locks, covers, describe,
+        is_locked, keys,
+    };
+
+    fn locked(entries: &[&str]) -> Vec<String> {
+        entries.iter().map(|entry| (*entry).to_owned()).collect()
+    }
+
+    #[test]
+    fn an_entry_covers_its_key_and_what_is_under_it_and_nothing_else() {
+        assert!(covers("mail", "mail"));
+        assert!(covers("mail", "mail.host"));
+        assert!(covers("auth.oidc", "auth.oidc.issuer"));
+        assert!(!covers("mail", "mailbox.x"));
+        assert!(!covers("mail.host", "mail"));
+        assert!(!covers("mail.", "mail.host"));
+        assert!(!covers("", "mail.host"));
+    }
+
+    #[test]
+    fn nothing_listed_locks_nothing() {
+        for key in keys() {
+            assert!(!is_locked(&key, &[]), "{key}");
+        }
+        assert!(!is_locked(STORAGE_BACKENDS, &[]));
+    }
+
+    #[test]
+    fn a_locked_key_is_refused_and_is_not_offered() {
+        let list = locked(&["mail", "share.blocked_extensions"]);
+        assert_eq!(admits("mail.host", &list), Err(Refusal::Locked));
+        assert_eq!(admits("mail.password", &list), Err(Refusal::Locked));
+        assert_eq!(
+            admits("share.blocked_extensions", &list),
+            Err(Refusal::Locked)
+        );
+        assert_eq!(admits("share.code_length", &list), Ok(()));
+
+        let offered = changeable(&list);
+        assert!(!offered.iter().any(|key| key.starts_with("mail.")));
+        assert!(offered.contains(&"share.code_length".to_owned()));
+    }
+
+    /// A key that could never be stored says why it never could.
+    #[test]
+    fn a_locked_key_keeps_a_stronger_reason() {
+        let list = locked(&["database", "server", "auth"]);
+        assert_eq!(admits("database.url", &list), Err(Refusal::Secret));
+        assert_eq!(admits("server.port", &list), Err(Refusal::FixedAtBoot));
+        assert_eq!(admits("auth.admin_password", &list), Err(Refusal::Secret));
+    }
+
+    #[test]
+    fn the_list_itself_cannot_be_changed() {
+        assert_eq!(
+            admits("server.locked_settings", &[]),
+            Err(Refusal::FixedAtBoot)
+        );
+    }
+
+    /// Or the panel sends the credential to a server of its choosing.
+    #[test]
+    fn a_locked_credential_locks_where_it_is_sent() {
+        for (credential, address) in [
+            ("mail.password", "mail.host"),
+            ("mail.username", "mail.host"),
+            ("scan.authorization", "scan.url"),
+            ("auth.oidc.client_secret", "auth.oidc.issuer"),
+            ("auth.github.client_secret", "auth.github.base_url"),
+        ] {
+            assert!(
+                is_locked(address, &locked(&[credential])),
+                "`{credential}` locked must lock `{address}`"
+            );
+            assert!(
+                !is_locked(credential, &locked(&[address])),
+                "and not the other way round"
+            );
+        }
+    }
+
+    #[test]
+    fn the_two_spellings_of_the_proxy_setting_lock_together() {
+        for entry in ["server.trusted_proxies", "server.trusted_proxy"] {
+            let list = locked(&[entry]);
+            assert!(is_locked("server.trusted_proxies", &list), "{entry}");
+            assert!(is_locked("server.trusted_proxy", &list), "{entry}");
+        }
+    }
+
+    #[test]
+    fn storage_covers_the_backends_and_the_backends_alone_cover_no_setting() {
+        assert!(is_locked(STORAGE_BACKENDS, &locked(&["storage"])));
+        assert!(is_locked(STORAGE_BACKENDS, &locked(&[STORAGE_BACKENDS])));
+        assert!(!is_locked(
+            "storage.max_total_bytes",
+            &locked(&[STORAGE_BACKENDS])
+        ));
+        assert!(!is_locked(
+            STORAGE_BACKENDS,
+            &locked(&["storage.max_total_bytes"])
+        ));
+    }
+
+    #[test]
+    fn every_entry_has_to_name_something() {
+        let fine = [
+            "mail",
+            "scan",
+            "auth",
+            "auth.oidc",
+            "share.blocked_extensions",
+            "storage",
+            "storage.backends",
+            "server.port",
+        ];
+        assert_eq!(check_locks(&locked(&fine)), Ok(()));
+        for wrong in [
+            "mial",
+            "mai",
+            "mail.",
+            "mail.hos",
+            "",
+            " mail",
+            "backends",
+            "storage.backends.cold",
+            "webhooks",
+        ] {
+            let refused = check_locks(&locked(&["mail", wrong]));
+            assert!(
+                refused.is_err_and(|reason| reason.contains(&format!("`{wrong}`"))),
+                "`{wrong}` names nothing"
+            );
+        }
+    }
+
+    /// What was stored before the lock no longer shows as the panel's.
+    #[test]
+    fn a_stored_value_of_a_locked_key_is_not_described() {
+        figment::Jail::expect_with(|jail| {
+            jail.set_env("OKRAN_SHARE__CODE_LENGTH", "10");
+            let stored = BTreeMap::from([("share.code_length".to_owned(), 12.into())]);
+
+            let described = describe(&stored, &locked(&["share"]));
+            let view = described
+                .iter()
+                .find(|view| view.key == "share.code_length")
+                .expect("listed");
+
+            assert_eq!(view.value, serde_json::json!(10));
+            assert_eq!(view.source, Source::Environment);
+            assert!(!view.editable);
+            assert_eq!(view.refusal, Some(Refusal::Locked));
+            Ok(())
+        });
+    }
+
+    /// A locked credential is still only ever "set" or "not set".
+    #[test]
+    fn a_locked_credential_is_still_masked() {
+        figment::Jail::expect_with(|jail| {
+            jail.set_env("OKRAN_MAIL__PASSWORD", "from-the-environment");
+            let described = describe(&BTreeMap::new(), &locked(&["mail"]));
+            assert!(!format!("{described:?}").contains("from-the-environment"));
+            Ok(())
+        });
+    }
+}
+
 /// Which layer a setting's value came from.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, utoipa::ToSchema,
@@ -410,15 +675,15 @@ pub struct View {
 /// An environment variable set to the value the default already had reports as
 /// the default, the honest answer: nothing observable distinguishes them.
 #[must_use]
-pub fn describe(overrides: &BTreeMap<String, serde_json::Value>) -> Vec<View> {
+pub fn describe(overrides: &BTreeMap<String, serde_json::Value>, locked: &[String]) -> Vec<View> {
     let defaults = Config::defaults();
     let with_env = Config::defaults().merge(Config::env_provider());
-    let stored = admitted_only(overrides.clone());
+    let stored = admitted_only(overrides.clone(), locked);
 
     keys()
         .into_iter()
         .map(|key| {
-            let refusal = admits(&key).err();
+            let refusal = admits(&key, locked).err();
             let at = |figment: &figment::Figment| figment.find_value(&key).ok();
 
             let base = at(&defaults);
@@ -480,7 +745,11 @@ pub fn describe(overrides: &BTreeMap<String, serde_json::Value>) -> Vec<View> {
 mod describe_tests {
     use std::collections::BTreeMap;
 
-    use super::{Source, describe};
+    use super::Source;
+
+    fn describe(overrides: &BTreeMap<String, serde_json::Value>) -> Vec<super::View> {
+        super::describe(overrides, &[])
+    }
 
     /// The panel shows where a value came from so that "I set this and it did
     /// not change" has an answer on the screen instead of in a support thread.
@@ -605,7 +874,11 @@ mod describe_tests {
 mod secrecy_tests {
     use std::collections::BTreeMap;
 
-    use super::{Refusal, describe};
+    use super::Refusal;
+
+    fn describe(overrides: &BTreeMap<String, serde_json::Value>) -> Vec<super::View> {
+        super::describe(overrides, &[])
+    }
 
     /// A credential must not come back out of the description. Both readers,
     /// the admin endpoint and the `settings list` command, produce output that

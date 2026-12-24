@@ -23,6 +23,7 @@ mod curl;
 mod device;
 mod encryption;
 mod llms;
+mod locked_settings;
 mod logs;
 mod mfa;
 mod oauth;

@@ -1498,6 +1498,19 @@ pub struct ServerConfig {
     /// start-up warns about it.
     #[serde(default)]
     pub trusted_proxy: bool,
+
+    /// What the admin panel may not change: settings by their key, whole
+    /// sections by their prefix, and `storage.backends` for the storage
+    /// locations.
+    ///
+    /// For an instance whose administrators are not the people who run it. A
+    /// locked setting comes from the environment or the default, and a value
+    /// the panel stored earlier is ignored. Read from the environment only:
+    /// `["mail", "scan", "storage"]`. Empty, the default, locks nothing. An
+    /// entry that names nothing stops the server. See
+    /// [`settings::is_locked`](crate::settings::is_locked).
+    #[serde(default, deserialize_with = "list_or_commas")]
+    pub locked_settings: Vec<String>,
 }
 
 /// Relational store settings.
@@ -1623,6 +1636,7 @@ impl Default for ServerConfig {
             cors_allowed_origins: Vec::new(),
             trusted_proxies: Vec::new(),
             trusted_proxy: false,
+            locked_settings: Vec::new(),
         }
     }
 }
@@ -2225,8 +2239,9 @@ impl Config {
         overrides: &BTreeMap<String, serde_json::Value>,
     ) -> Result<(Self, Vec<RejectedSetting>), ConfigError> {
         // Only what this binary would accept from the panel in the first place.
-        // A row can outlive the rule that admitted it.
-        let mut candidates = crate::settings::admitted_only(overrides.clone());
+        // A row can outlive the rule that admitted it, or be locked since.
+        let locked = Self::locked_settings_from_env()?;
+        let mut candidates = crate::settings::admitted_only(overrides.clone(), &locked);
         let mut rejected = Vec::new();
 
         loop {
@@ -2260,6 +2275,21 @@ impl Config {
                 }
             }
         }
+    }
+
+    /// `server.locked_settings`, which the stored settings have to be filtered
+    /// by before they are layered on. So it is read ahead of them, and from
+    /// below them: nothing stored has a say in it.
+    fn locked_settings_from_env() -> Result<Vec<String>, ConfigError> {
+        #[derive(Deserialize)]
+        #[serde(transparent)]
+        struct Listed(#[serde(deserialize_with = "list_or_commas")] Vec<String>);
+
+        let listed: Listed = Self::defaults()
+            .merge(Self::env_provider())
+            .extract_inner("server.locked_settings")
+            .map_err(Box::new)?;
+        Ok(listed.0)
     }
 
     /// The environment layer, on its own, so callers can build the same stack.
@@ -2373,6 +2403,13 @@ impl Config {
     /// [`ConfigError::MissingFeature`] when a backend was not compiled in.
     pub fn validate(&self) -> Result<(), ConfigError> {
         self.server.validate()?;
+        // Here and not in `ServerConfig`: an entry names any section.
+        crate::settings::check_locks(&self.server.locked_settings).map_err(|reason| {
+            ConfigError::Invalid {
+                field: "server.locked_settings",
+                reason,
+            }
+        })?;
         self.database.validate()?;
         self.features.validate()?;
         self.auth.validate()?;
@@ -2943,6 +2980,67 @@ mod tests {
     /// A row can outlive the rule that admitted it. A key can move onto the
     /// secret list, or be written straight into the table by hand. Neither may
     /// set something the panel would refuse.
+    #[test]
+    fn a_stored_value_is_ignored_once_its_key_is_locked() {
+        figment::Jail::expect_with(|jail| {
+            jail.set_env(
+                "OKRAN_SERVER__LOCKED_SETTINGS",
+                r#"["share.code_length", "auth.oidc"]"#,
+            );
+            jail.set_env("OKRAN_SHARE__CODE_LENGTH", "10");
+
+            let (config, rejected) = Config::load_with_overrides(&overrides(&[
+                ("share.code_length", 12.into()),
+                ("auth.oidc.issuer", "https://elsewhere.example.com".into()),
+                ("share.ticket_ttl_hours", 3.into()),
+                // The list cannot be rewritten from the table.
+                ("server.locked_settings", serde_json::json!([])),
+            ]))
+            .expect("must load");
+
+            assert_eq!(config.share.code_length, 10, "the environment wins");
+            assert!(config.auth.oidc.issuer.is_empty(), "or the default does");
+            assert_eq!(config.share.ticket_ttl_hours, 3, "an open key still does");
+            assert_eq!(
+                config.server.locked_settings,
+                ["share.code_length", "auth.oidc"]
+            );
+            assert!(rejected.is_empty(), "{rejected:?}");
+            Ok(())
+        });
+    }
+
+    #[rstest]
+    #[case::json(r#"["mail","storage.backends"]"#)]
+    #[case::commas("mail, storage.backends")]
+    fn the_locked_list_takes_either_spelling(#[case] written: &str) {
+        figment::Jail::expect_with(|jail| {
+            jail.set_env("OKRAN_SERVER__LOCKED_SETTINGS", written);
+            let config = Config::load().expect("must load");
+            assert_eq!(config.server.locked_settings, ["mail", "storage.backends"]);
+            Ok(())
+        });
+    }
+
+    #[rstest]
+    #[case::typo(r#"["mial"]"#)]
+    #[case::not_a_dot_boundary(r#"["mai"]"#)]
+    #[case::trailing_dot(r#"["mail."]"#)]
+    #[case::empty_entry(r#"[""]"#)]
+    #[case::under_the_backends(r#"["storage.backends.cold"]"#)]
+    #[case::unfinished_json(r#"["mail""#)]
+    fn a_locked_entry_that_names_nothing_stops_the_server(#[case] written: &str) {
+        figment::Jail::expect_with(|jail| {
+            jail.set_env("OKRAN_SERVER__LOCKED_SETTINGS", written);
+            let error = Config::load().expect_err("must not start");
+            assert!(
+                error.to_string().contains("server.locked_settings"),
+                "{error}"
+            );
+            Ok(())
+        });
+    }
+
     #[test]
     fn a_stored_setting_the_panel_would_refuse_is_ignored() {
         figment::Jail::expect_with(|_jail| {
