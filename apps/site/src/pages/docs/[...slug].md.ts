@@ -1,7 +1,7 @@
 import type { APIRoute, InferGetStaticPropsType } from "astro";
 import { getCollection } from "astro:content";
 
-import type { Operation } from "@/lib/api";
+import type { Field, Operation } from "@/lib/api";
 
 /** Each page as it was written, for a reader that is a program. */
 export async function getStaticPaths() {
@@ -21,6 +21,12 @@ export async function getStaticPaths() {
       params: { slug: `internals/${id}` },
       props: { text: body },
     })),
+    ...api.flatMap(({ data, id }) =>
+      data.operations.map((call) => ({
+        params: { slug: `api/${id}/${call.id}` },
+        props: { text: write(call).replace(/^## /u, "# ") },
+      }))
+    ),
     ...api.map(({ data, id }) => ({
       params: { slug: `api/${id}` },
       props: {
@@ -43,9 +49,18 @@ const plain = (html: string) =>
     .replaceAll("&amp;", "&");
 
 function write(call: Operation): string {
-  const list = (fields: Operation["body"]) =>
-    fields.map(({ description, name, required, type }) =>
-      `- \`${name}\` (${type}${required ? ", required" : ""}) ${plain(description)}`.trimEnd()
+  const list = (fields: Field[], by = ""): string[] =>
+    fields.flatMap(
+      ({ children, choices, description, name, required, type }) => [
+        [
+          `${by}- \`${name}\` (${type}${required ? ", required" : ""})`,
+          plain(description),
+          choices && `One of: ${choices.join(", ")}.`,
+        ]
+          .filter(Boolean)
+          .join(" "),
+        ...list(children ?? [], `${by}  `),
+      ]
     );
   return [
     `## ${call.title}`,
@@ -55,8 +70,11 @@ function write(call: Operation): string {
       ? [`Parameters:\n\n${list(call.parameters).join("\n")}`]
       : []),
     ...(call.body.length > 0 ? [`Body:\n\n${list(call.body).join("\n")}`] : []),
-    `Responses:\n\n${call.responses
-      .map(({ description, status }) => `- ${status}: ${plain(description)}`)
+    `Responses:\n\n${call.answers
+      .flatMap(({ description, fields, status }) => [
+        `- ${status}: ${plain(description)}`,
+        ...list(fields, "  "),
+      ])
       .join("\n")}`,
   ].join("\n\n");
 }

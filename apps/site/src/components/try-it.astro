@@ -1,0 +1,153 @@
+---
+import TryField from "@/components/try-field.astro";
+import type { Operation } from "@/lib/api";
+import { DEMO } from "@/lib/site";
+
+interface Props {
+  call: Operation;
+  group: string;
+}
+const { call, group } = Astro.props;
+const { content } = call;
+const isJson = content?.type === "application/json";
+const needsKey = call.access === "API key";
+const required = call.parameters.filter((field) => field.required);
+const optional = call.parameters.filter((field) => !field.required);
+---
+
+<dialog aria-labelledby="try-title" class="try" id="try">
+  <form
+    data-content={content?.type}
+    data-group={group}
+    data-verb={call.method}
+    data-path={call.path}
+    id="try-form"
+    novalidate
+  >
+    <header>
+      <span data-method={call.method}>{call.method}</span>
+      <code id="try-address"></code>
+      <h2 class="sr-only" id="try-title">
+        Try: {call.title}
+      </h2>
+      <button class="send" type="submit">
+        <span>Send</span>
+      </button>
+      <button aria-label="Close" class="close" id="close-try" type="button">
+        <svg
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+        >
+          <path d="m6 6 12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </header>
+
+    <div class="try-request">
+      <fieldset class="try-server">
+        <legend>Server</legend>
+        <label>
+          <input checked={!needsKey} name="server" type="radio" value="demo" />
+          Demo
+        </label>
+        <label>
+          <input checked={needsKey} name="server" type="radio" value="own" />
+          Yours
+        </label>
+      </fieldset>
+      <div class="try-field" data-only="own">
+        <label for="try-host">Address</label>
+        <input
+          autocapitalize="off"
+          autocomplete="off"
+          id="try-host"
+          inputmode="url"
+          placeholder="share.example.com"
+          spellcheck="false"
+          type="text"
+        />
+      </div>
+      {needsKey && (
+        <p class="try-note" data-only="demo">
+          This call needs an account, and the demo has none. Use your own
+          server.
+        </p>
+      )}
+      <p class="try-note" data-only="demo" hidden={needsKey}>
+        {new URL(DEMO).host} is public. What you send there is deleted within
+        the hour.
+      </p>
+      {call.access !== "Open" && (
+        <div class="try-field" data-only="own">
+          <label for="try-key">
+            API key
+            <small>{needsKey ? "" : "optional"}</small>
+          </label>
+          <input
+            autocomplete="off"
+            id="try-key"
+            placeholder="tsk_..."
+            spellcheck="false"
+            type="password"
+          />
+        </div>
+      )}
+      {required.map((field) => (
+        <TryField {...field} />
+      ))}
+      {content && (
+        <div class="try-body">
+          <label for="try-body">{isJson ? "Body, in JSON" : "Body"}</label>
+          <textarea
+            id="try-body"
+            rows={isJson ? Math.min(content.sample.split("\n").length, 14) : 3}
+            spellcheck="false"
+            set:text={isJson ? content.sample : "Hello from the documentation"}
+          />
+          {!isJson && (
+            <label class="try-file">
+              <input id="try-file" type="file" />
+              <span>Send a file instead</span>
+            </label>
+          )}
+        </div>
+      )}
+      {optional.length > 0 && (
+        <>
+          <h3>Optional</h3>
+          {optional.map((field) => (
+            <TryField {...field} />
+          ))}
+        </>
+      )}
+      <p aria-live="assertive" class="try-wrong" id="try-wrong"></p>
+    </div>
+
+    <section aria-label="Answer" aria-live="polite" class="try-answer">
+      <div class="try-status" hidden id="try-status">
+        <strong></strong>
+        <span></span>
+        <a hidden rel="noreferrer" target="_blank">
+          Open the share
+        </a>
+      </div>
+      <pre
+        id="try-output"
+        set:html={'<span class="try-empty">The answer shows here.</span>'}
+        tabindex="0"
+      />
+      <details hidden id="try-headers">
+        <summary>Headers</summary>
+        <pre></pre>
+      </details>
+    </section>
+  </form>
+</dialog>
+
+<script>
+  import "@/lib/try-it";
+</script>

@@ -4,30 +4,63 @@ import { fileURLToPath } from "node:url";
 import type { Loader } from "astro/loaders";
 import { z } from "astro/zod";
 
+import { LANGUAGES } from "./api-examples";
+import type { Request } from "./api-examples";
+
 /**
  * The API reference, read from the `openapi.json` CI keeps in step with the
  * server. One entry per group of calls, everything already in HTML.
  */
 
-const field = z.object({
+export interface Field {
+  /** The fields of the object, or of each object in the list. */
+  children?: Field[];
+  /** The only values it takes. */
+  choices?: string[];
+  description: string;
+  example?: string;
+  name: string;
+  required: boolean;
+  type: string;
+}
+const field: z.ZodType<Field> = z.lazy(() =>
+  z.object({
+    children: z.array(field).optional(),
+    choices: z.array(z.string()).optional(),
+    description: z.string(),
+    example: z.string().optional(),
+    name: z.string(),
+    required: z.boolean(),
+    type: z.string(),
+  })
+);
+const answer = z.object({
   description: z.string(),
-  name: z.string(),
-  required: z.boolean(),
-  type: z.string(),
+  fields: z.array(field),
+  /** The body, in HTML. Absent when there is none to show. */
+  sample: z.string().optional(),
+  status: z.string(),
+  /** The media type, where it is not JSON. */
+  type: z.string().optional(),
 });
 const operation = z.object({
   about: z.string(),
   access: z.string(),
-  answer: z.string().optional(),
+  answers: z.array(answer),
   body: z.array(field),
+  /** What the body is sent as, and an example of it for the console. */
+  content: z.object({ sample: z.string(), type: z.string() }).optional(),
   description: z.string(),
   example: z.string(),
   id: z.string(),
   method: z.string(),
-  parameters: z.array(field.extend({ place: z.string() })),
+  parameters: z.array(z.intersection(field, z.object({ place: z.string() }))),
   path: z.string(),
-  responses: z.array(z.object({ description: z.string(), status: z.string() })),
+  /** The part of its group it belongs to, in the groups that are long. */
+  section: z.string().optional(),
   title: z.string(),
+  /** Whether a page can make the call by itself, without a signed-in browser. */
+  tryable: z.boolean(),
 });
 export const apiSchema = z.object({
   description: z.string(),
@@ -35,7 +68,6 @@ export const apiSchema = z.object({
   title: z.string(),
 });
 export type Operation = z.infer<typeof operation>;
-export type Field = z.infer<typeof field>;
 
 interface Schema {
   $ref?: string;
@@ -46,6 +78,8 @@ interface Schema {
   example?: unknown;
   format?: string;
   items?: Schema;
+  maxLength?: number;
+  minLength?: number;
   oneOf?: Schema[];
   properties?: Record<string, Schema>;
   required?: string[];
@@ -128,18 +162,51 @@ const nameOf = (id: string) => {
       .replace(" any ", " ")
   );
 };
+/** The parts of the long groups, by what the address looks like. */
+const SECTIONS: Record<string, [name: string, path: RegExp][]> = {
+  admin: [
+    ["Accounts", /\/users/u],
+    ["Invites", /\/invites/u],
+    ["Roles", /\/(?:roles|permissions)/u],
+    ["Shares", /\/shares/u],
+    ["Settings", /\/settings/u],
+    ["Storage", /\/storage/u],
+    ["Statistics", /\/stats/u],
+    ["Audit log", /\/audit-events/u],
+    ["Server log", /\/logs/u],
+    ["Webhooks", /\/webhooks/u],
+    ["Malware scanner", /\/scanner/u],
+  ],
+  auth: [
+    ["Signing in", /\/auth\/(?:login|logout|session)/u],
+    ["Registration", /\/auth\/register/u],
+    ["Your account", /\/account(?:$|\/email)/u],
+    ["Passwords", /\/auth\/(?:password|pwned)/u],
+    ["Two-step sign-in", /\/account\/mfa/u],
+    ["Passkeys", /passkey/u],
+    ["Signing in a program", /\/auth\/device/u],
+    ["Identity providers", /\/auth\/(?:oidc|providers|\{provider\})/u],
+  ],
+  shares: [
+    ["Reviews", /\/(?:comments|review|verdict)/u],
+    ["Files", /\/files/u],
+    ["Sending by mail", /recipients/u],
+    ["Shares", /./u],
+  ],
+};
+/** The order they are shown in, where it is not the one they are tried in. */
+const SHOWN = ["Shares", "Files", "Reviews", "Sending by mail"];
+const sectionOf = (group: string, path: string) =>
+  SECTIONS[group]?.find(([, pattern]) => pattern.test(path))?.[0];
+const placeOf = (group: string, section = "") =>
+  group === "shares"
+    ? SHOWN.indexOf(section)
+    : (SECTIONS[group]?.findIndex(([name]) => name === section) ?? 0);
+
 const VERBS = ["POST", "GET", "HEAD", "PUT", "PATCH", "DELETE"];
 const ORDER = Object.keys(GROUPS);
 export const rank = (id: string) =>
   ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length;
-
-/** A plausible text for a field whose schema gives no example. */
-const textFor = (name: string) => {
-  if (name.endsWith("_at")) {
-    return "2026-12-23T09:00:00Z";
-  }
-  return name === "id" ? "01K1ZQK9V8QF5S3T4M2N6P7R8S" : "...";
-};
 
 const escape = (value: string) =>
   value
@@ -162,11 +229,36 @@ const prose = (value = "") =>
 
 function reader(schemas: Record<string, Schema>) {
   const resolve = (schema: Schema): Schema => {
-    const [only] = schema.allOf ?? [];
-    const target = schema.$ref ?? only?.$ref;
-    const found = target && schemas[target.split("/").at(-1) ?? ""];
-    return found
-      ? { ...found, description: schema.description ?? found.description }
+    const target = schema.$ref && schemas[schema.$ref.split("/").at(-1) ?? ""];
+    const found = target
+      ? { ...target, description: schema.description ?? target.description }
+      : schema;
+    if (!found.allOf) {
+      return found;
+    }
+    // A struct flattened into another: their fields are one body
+    const { allOf, ...own } = found;
+    const parts = allOf.map(resolve);
+    return {
+      ...own,
+      properties: Object.assign(
+        {},
+        ...parts.map(({ properties }) => properties),
+        own.properties
+      ) as Record<string, Schema>,
+      required: [own, ...parts].flatMap(({ required = [] }) => required),
+      type: "object",
+    };
+  };
+  /** What a schema that may be absent is when it is there. */
+  const present = (from: Schema): Schema => {
+    const schema = resolve(from);
+    const option = schema.oneOf?.find(({ type }) => type !== "null");
+    return option
+      ? {
+          ...present(option),
+          description: schema.description ?? option.description,
+        }
       : schema;
   };
   const typeOf = (from: Schema | undefined): string => {
@@ -175,33 +267,31 @@ function reader(schemas: Record<string, Schema>) {
     }
     const schema = resolve(from);
     if (schema.enum) {
-      return schema.enum.map((value) => JSON.stringify(value)).join(" | ");
+      return "string";
     }
     if (schema.oneOf) {
-      return [...new Set(schema.oneOf.map(typeOf))].join(" | ");
+      return [...new Set(schema.oneOf.map(typeOf))].join(" or ");
     }
-    const names = [schema.type ?? "object"].flat();
-    return names
-      .map((name) => (name === "array" ? `${typeOf(schema.items)}[]` : name))
-      .join(" | ");
+    return [schema.type ?? "object"]
+      .flat()
+      .map((name) =>
+        name === "array" ? `list of ${typeOf(schema.items)}s` : name
+      )
+      .join(" or ");
   };
   const sample = (from: Schema | undefined, depth = 0, name = ""): unknown => {
     if (!from) {
       return null;
     }
-    const schema = resolve(from);
-    if (from.example !== undefined || schema.example !== undefined) {
-      return from.example ?? schema.example;
+    if (from.example !== undefined) {
+      return from.example;
+    }
+    const schema = present(from);
+    if (schema.example !== undefined) {
+      return schema.example;
     }
     if (schema.enum) {
       return schema.enum[0];
-    }
-    if (schema.oneOf?.[0]) {
-      return sample(
-        schema.oneOf.find((option) => option.type !== "null"),
-        depth,
-        name
-      );
     }
     const types = new Set([schema.type ?? "object"].flat());
     // An optional value without an example is most often absent
@@ -209,11 +299,11 @@ function reader(schemas: Record<string, Schema>) {
       return null;
     }
     if (types.has("array")) {
-      return depth > 3 ? [] : [sample(schema.items, depth + 1, name)];
+      return depth > 4 ? [] : [sample(schema.items, depth + 1, name)];
     }
     if (types.has("object")) {
       return Object.fromEntries(
-        depth > 3
+        depth > 4
           ? []
           : Object.entries(schema.properties ?? {}).map(([key, value]) => [
               key,
@@ -221,21 +311,48 @@ function reader(schemas: Record<string, Schema>) {
             ])
       );
     }
-    if (types.has("boolean")) {
-      return false;
-    }
-    return types.has("string") ? textFor(name) : 0;
+    return types.has("boolean") ? false : name;
   };
-  const fields = (from: Schema | undefined): Field[] => {
-    const schema = from ? resolve(from) : {};
-    return Object.entries(schema.properties ?? {}).map(([name, value]) => ({
-      description: inline(value.description ?? resolve(value).description),
+  const describeField = (
+    name: string,
+    from: Schema,
+    required: boolean,
+    depth = 0
+  ): Field => {
+    const schema = present(from);
+    const inner = schema.items ? present(schema.items) : schema;
+    const example = from.example ?? schema.example;
+    const children = depth < 4 ? fields(inner, depth + 1) : [];
+    const choices = (schema.enum ?? inner.enum)?.map(String);
+    return {
+      ...(children.length > 0 && { children }),
+      ...(choices && { choices }),
+      ...(["number", "string"].includes(typeof example) && {
+        example: String(example),
+      }),
+      description: inline(from.description ?? schema.description),
       name,
-      required: schema.required?.includes(name) ?? false,
-      type: typeOf(value),
-    }));
+      required,
+      type: typeOf(from),
+    };
   };
-  return { fields, sample, typeOf };
+  const fields = (from: Schema | undefined, depth = 0): Field[] => {
+    const schema = from ? present(from) : {};
+    return Object.entries(schema.properties ?? {}).map(([name, value]) =>
+      describeField(
+        name,
+        value,
+        schema.required?.includes(name) ?? false,
+        depth
+      )
+    );
+  };
+  /** The fields of a body, or of each thing in it when it is a list. */
+  const bodyOf = (from: Schema | undefined): Field[] => {
+    const schema = from ? present(from) : {};
+    return fields(schema.items ?? schema);
+  };
+  return { bodyOf, describeField, sample, typeOf };
 }
 
 function accessOf(security: Call["security"]): string {
@@ -247,115 +364,6 @@ function accessOf(security: Call["security"]): string {
   return ways.has("session") ? "Browser session" : "Open";
 }
 
-/** How curl is told of the method, where it is not by name. */
-const FLAGS: Record<string, string> = { GET: "", HEAD: " -I" };
-
-function curlOf(
-  method: string,
-  path: string,
-  call: Call,
-  body: unknown
-): string {
-  const [type] = Object.keys(call.requestBody?.content ?? {});
-  const lines = [
-    `curl${FLAGS[method] ?? ` -X ${method}`} https://share.example.com${path.replaceAll(/\{(?<name>\w+)\}/gu, (_, name: string) => name.toUpperCase())}`,
-  ];
-  if (accessOf(call.security).startsWith("API key")) {
-    lines.push('-H "Authorization: Bearer $OKRAN_TOKEN"');
-  }
-  if (type === "application/json") {
-    lines.push(
-      '-H "Content-Type: application/json"',
-      `-d '${JSON.stringify(body, null, 2).replaceAll("'", String.raw`'\''`)}'`
-    );
-  } else if (type === "application/x-www-form-urlencoded") {
-    lines.push('-d "logout_token=TOKEN"');
-  } else if (type) {
-    lines.push(`-H "Content-Type: ${type}"`, "--data-binary @FILE");
-  }
-  return lines.join(" \\\n  ");
-}
-
-/** What the examples in code have in common. */
-function requestOf(path: string, call: Call) {
-  const [type] = Object.keys(call.requestBody?.content ?? {});
-  return {
-    address: `https://share.example.com${path.replaceAll(/\{(?<name>\w+)\}/gu, (_, name: string) => name.toUpperCase())}`,
-    signed: accessOf(call.security).startsWith("API key"),
-    type,
-  };
-}
-const indent = (code: string, by: number) =>
-  code.replaceAll("\n", `\n${" ".repeat(by)}`);
-
-function scriptOf(
-  method: string,
-  path: string,
-  call: Call,
-  body: unknown
-): string {
-  const { address, signed, type } = requestOf(path, call);
-  const headers = [
-    ...(signed
-      ? [`Authorization: \`Bearer \${process.env.OKRAN_TOKEN}\`,`]
-      : []),
-    ...(type ? [`"Content-Type": "${type}",`] : []),
-  ];
-  const lines = [
-    ...(method === "GET" ? [] : [`method: "${method}",`]),
-    ...(headers.length > 0
-      ? [`headers: {\n    ${headers.join("\n    ")}\n  },`]
-      : []),
-  ];
-  if (type === "application/json") {
-    lines.push(
-      `body: JSON.stringify(${indent(JSON.stringify(body, null, 2), 2)}),`
-    );
-  } else if (type === "application/x-www-form-urlencoded") {
-    lines.push('body: "logout_token=TOKEN",');
-  } else if (type) {
-    lines.push("body: file,");
-  }
-  return `const response = await fetch(\n  "${address}"${lines.length > 0 ? `,\n  {\n    ${lines.map((line) => indent(line, 2)).join("\n    ")}\n  }` : ""}\n);`;
-}
-
-/** JSON as Python writes it. */
-const literal = (value: unknown) =>
-  JSON.stringify(value, null, 4).replaceAll(
-    /(?<before>^|[[:,]\s*|\n\s*)(?<word>true|false|null)(?=\s*(?:[,\]}]|$))/gu,
-    (_, before: string, word: string) =>
-      before + { false: "False", null: "None", true: "True" }[word]
-  );
-
-function pythonOf(
-  method: string,
-  path: string,
-  call: Call,
-  body: unknown
-): string {
-  const { address, signed, type } = requestOf(path, call);
-  const lines = [`"${address}",`];
-  const headers = [
-    ...(signed
-      ? [`"Authorization": f"Bearer {os.environ['OKRAN_TOKEN']}",`]
-      : []),
-    ...(type && type !== "application/json"
-      ? [`"Content-Type": "${type}",`]
-      : []),
-  ];
-  if (headers.length > 0) {
-    lines.push(`headers={\n        ${headers.join("\n        ")}\n    },`);
-  }
-  if (type === "application/json") {
-    lines.push(`json=${indent(literal(body), 4)},`);
-  } else if (type === "application/x-www-form-urlencoded") {
-    lines.push('data="logout_token=TOKEN",');
-  } else if (type) {
-    lines.push('data=open("FILE", "rb"),');
-  }
-  return `${signed ? "import os\n" : ""}import requests\n\nresponse = requests.${method.toLowerCase()}(\n    ${lines.join("\n    ")}\n)`;
-}
-
 const fence = (language: string, code: string) =>
   `\`\`\`${language}\n${code}\n\`\`\``;
 
@@ -363,57 +371,92 @@ type Render = (markdown: string) => Promise<string>;
 
 async function describe(
   render: Render,
-  { sample, fields, typeOf }: ReturnType<typeof reader>,
+  { bodyOf, describeField, sample, typeOf }: ReturnType<typeof reader>,
   [path, verb, call]: [path: string, verb: string, call: Call]
 ): Promise<Operation> {
   const method = verb.toUpperCase();
-  const body = call.requestBody?.content?.["application/json"]?.schema;
-  const [successful, success] =
-    Object.entries(call.responses).find(([code]) => code.startsWith("2")) ?? [];
-  const schema = success?.content?.["application/json"]?.schema;
-  const good = schema && JSON.stringify(sample(schema), null, 2);
-  const [description, example, answer] = await Promise.all([
+  const access = accessOf(call.security);
+  const [type] = Object.keys(call.requestBody?.content ?? {});
+  const body = type ? call.requestBody?.content?.[type] : undefined;
+  const isJson = type === "application/json";
+  const example = isJson ? (body?.example ?? sample(body?.schema)) : undefined;
+  const parameters = (call.parameters ?? []).map((parameter) => ({
+    ...describeField(
+      parameter.name,
+      {
+        ...parameter.schema,
+        description: parameter.description,
+        example: parameter.example ?? parameter.schema?.example,
+      },
+      parameter.required ?? false
+    ),
+    place: parameter.in,
+    // Left out is how an optional one is absent
+    type: typeOf(parameter.schema).replace(" or null", ""),
+  }));
+  const request: Request = {
+    body: example,
+    headers: parameters
+      .filter(({ place, required }) => place === "header" && required)
+      .map(({ example: value = "", name }) => [name, value]),
+    method,
+    path,
+    query: parameters
+      .filter(
+        ({ name, place, required }) =>
+          place === "query" && (required || name === "filename")
+      )
+      .map(({ example: value = "", name }) => [name, value]),
+    signed: access.startsWith("API key"),
+    type,
+  };
+  const [description, code, answers] = await Promise.all([
     render(prose(call.description)),
     render(
-      [
-        ["sh", "curl", curlOf],
-        ["js", "JavaScript", scriptOf],
-        ["python", "Python", pythonOf],
-      ]
-        .map(([language, name, write]) =>
-          fence(
-            `${language as string} tab="${name as string}"`,
-            (write as typeof curlOf)(method, path, call, sample(body))
-          )
-        )
-        .join("\n\n")
+      LANGUAGES.map(({ id, name, write }) =>
+        fence(`${id} tab="${name}"`, write(request))
+      ).join("\n\n")
     ),
-    good && good !== "{}"
-      ? render(fence(`json title="Response ${successful}"`, good))
-      : undefined,
+    Promise.all(
+      Object.entries(call.responses).map(async ([status, response]) => {
+        const [media, content] =
+          Object.entries(response.content ?? {})[0] ?? [];
+        const text =
+          media === "application/json" &&
+          JSON.stringify(content?.example ?? sample(content?.schema), null, 2);
+        return {
+          description: inline(response.description),
+          // Every refusal has the same four, told on the page about errors
+          fields: status.startsWith("2") ? bodyOf(content?.schema) : [],
+          sample: text ? await render(fence("json", text)) : undefined,
+          status,
+          type: media === "application/json" ? undefined : media,
+        };
+      })
+    ),
   ]);
   return {
     about: inline(call.summary),
-    access: accessOf(call.security),
-    answer,
-    body: fields(body),
+    access,
+    answers,
+    body: isJson ? bodyOf(body?.schema) : [],
+    content: type
+      ? {
+          sample: isJson ? JSON.stringify(example, null, 2) : "",
+          type,
+        }
+      : undefined,
     description,
-    example,
+    example: code,
     id: call.operationId.replaceAll("_", "-"),
     method,
-    parameters: (call.parameters ?? []).map((parameter) => ({
-      description: inline(parameter.description),
-      name: parameter.name,
-      place: parameter.in,
-      required: parameter.required ?? false,
-      type: typeOf(parameter.schema),
-    })),
+    parameters,
     path,
-    responses: Object.entries(call.responses).map(([status, response]) => ({
-      description: inline(response.description),
-      status,
-    })),
+    section: sectionOf(call.tags[0] ?? "", path),
     title: nameOf(call.operationId),
+    tryable:
+      access !== "Browser session" &&
+      !Object.keys(call.responses).some((status) => status.startsWith("3")),
   };
 }
 
@@ -423,6 +466,7 @@ function arrange(id: string, operations: Operation[]): Operation[] {
     path.startsWith(`/api/v1/${id}`) ? 0 : 1;
   return operations.toSorted(
     (a, b) =>
+      placeOf(id, a.section) - placeOf(id, b.section) ||
       own(a) - own(b) ||
       (a.path === b.path
         ? VERBS.indexOf(a.method) - VERBS.indexOf(b.method)

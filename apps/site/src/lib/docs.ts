@@ -2,9 +2,15 @@ import { getCollection } from "astro:content";
 
 import { rank } from "./api";
 
+export interface CallLink {
+  href: string;
+  method: string;
+  section?: string;
+  title: string;
+}
 export interface Page {
-  /** The calls of a page of the API, listed under it in the menu. */
-  calls?: { id: string; method: string; title: string }[];
+  /** The calls of a group of the API, each on its own page. */
+  calls?: CallLink[];
   description?: string;
   href: string;
   title: string;
@@ -20,7 +26,7 @@ export interface Group {
 const GUIDES: [name: string, icon: string, ids: string[]][] = [
   ["Start", "start", ["install", "reverse-proxy", "upgrade", "backup"]],
   ["Share", "share", ["share", "encryption", "requests", "collaborate"]],
-  ["Tools", "tools", ["terminal", "api"]],
+  ["Tools", "tools", ["terminal"]],
   ["People", "people", ["users", "sign-in", "limits"]],
   [
     "Run the server",
@@ -28,6 +34,7 @@ const GUIDES: [name: string, icon: string, ids: string[]][] = [
     ["storage", "email", "webhooks", "scanning", "appearance"],
   ],
   ["Reference", "reference", ["settings", "server-cli"]],
+  ["Use the API", "api", ["first-call", "api"]],
 ];
 
 /** Where each note from the repository's `docs/` goes. */
@@ -82,15 +89,18 @@ export async function getMenu(): Promise<Group[]> {
     ...groups,
     {
       icon: "api",
-      name: "API reference",
+      name: "Every call",
       pages: api
         .toSorted((a, b) => rank(a.id) - rank(b.id))
         .map(({ data, id }) => ({
-          calls: data.operations.map(({ id: call, method, title }) => ({
-            id: call,
-            method,
-            title,
-          })),
+          calls: data.operations.map(
+            ({ id: call, method, section, title }) => ({
+              href: `/docs/api/${id}/${call}`,
+              method,
+              section,
+              title,
+            })
+          ),
           description: data.description,
           href: `/docs/api/${id}`,
           title: data.title,
@@ -117,7 +127,7 @@ export interface Tab {
 
 /** The part of the documentation an address belongs to. */
 export function tabOf(path: string): string {
-  if (path.startsWith("/docs/api/")) {
+  if (/^\/docs\/(?:api|first-call)(?:[/.]|$)/u.test(path)) {
     return "API reference";
   }
   return path.startsWith("/docs/internals/") ? "How it works" : "Guides";

@@ -22,6 +22,7 @@ import {
   IconMessages,
   IconPhoto,
   IconRefresh,
+  IconRocket,
   IconRoute,
   IconScale,
   IconServer,
@@ -70,6 +71,7 @@ const ICONS = {
   backup: IconArchive,
   collaborate: IconMessages,
   email: IconMail,
+  "first-call": IconRocket,
   encryption: IconLock,
   install: IconBrandDocker,
   limits: IconGauge,
@@ -92,8 +94,10 @@ interface Props {
   href: string;
 }
 const { class: className, href } = Astro.props;
-const Icon =
-  ICONS[href.replace("/docs/", "") as keyof typeof ICONS] ?? IconGitMerge;
+// A call has the drawing of its group
+const [first = "", second] = href.replace("/docs/", "").split("/");
+const name = second ? `${first}/${second}` : first;
+const Icon = ICONS[name as keyof typeof ICONS] ?? IconGitMerge;
 ---
 
 <Icon aria-hidden="true" className={className} stroke={1.6} />

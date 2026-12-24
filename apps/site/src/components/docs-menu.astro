@@ -22,15 +22,27 @@ const tab = tabs.find(({ name }) => name === current);
       <ul>
         {group.pages.map(({ calls, href, title }) => (
           <li>
-            <a aria-current={href === here ? "page" : undefined} href={href}>
+            <a
+              aria-current={href === here ? "page" : undefined}
+              data-inside={
+                here.startsWith(`${href}/`) && calls ? "" : undefined
+              }
+              href={href}
+            >
               <DocsIcon class="size-4" href={href} />
               {title}
             </a>
-            {calls && href === here && (
+            {calls && (href === here || here.startsWith(`${href}/`)) && (
               <ul class="menu-calls">
-                {calls.map(({ id, method, title: name }) => (
+                {calls.map(({ href: to, method, section, title: name }, at) => (
                   <li>
-                    <a href={`#${id}`}>
+                    {section && section !== calls[at - 1]?.section && (
+                      <h3>{section}</h3>
+                    )}
+                    <a
+                      aria-current={to === here ? "page" : undefined}
+                      href={to}
+                    >
                       <span data-method={method}>
                         {method === "DELETE" ? "DEL" : method}
                       </span>

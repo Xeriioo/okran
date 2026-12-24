@@ -1,11 +1,9 @@
 ---
-title: API
+title: Common calls
 description: Upload, list, fetch and delete shares over HTTP with an API token or plain curl.
 ---
 
-The full description is [`openapi.json`](https://github.com/Xeriioo/okran/blob/main/openapi.json). Your instance serves its own copy at `/openapi.json`, and an interactive browser at `/docs` if `features.docs` is on.
-
-This page covers the usual calls. The reference lists every one, with its parameters and answers, starting with [shares](/docs/api/shares).
+These are the calls most scripts need. Every other one has its own page, with its parameters, its answers and examples, starting with [shares](/docs/api/shares). For a first try without an account, see [your first call](/docs/first-call).
 
 ## Authentication
 
@@ -112,4 +110,16 @@ The code and the management token come back in the `X-Share-Code` and `X-Share-M
 
 ## Errors
 
-The API answers errors with a JSON body holding `code`, `message` and `details`. Too many attempts are refused for a while: see [rate limits](/docs/limits#rate-limits).
+Every error of the API has the same body:
+
+```json
+{
+  "code": "value_out_of_range",
+  "message": "a number is outside the range this accepts",
+  "details": { "field": "max_uses", "min": 1 }
+}
+```
+
+Branch on `code`, which does not change. `message` is English for your logs and may be reworded. `details` holds what the code refers to, such as the field, the limit or `retry_after_secs`, and is empty when there is nothing to add. An error of the server itself also has a `request_id`, which is in the server's log.
+
+Too many attempts are refused with `429` for a while: see [rate limits](/docs/limits#rate-limits).

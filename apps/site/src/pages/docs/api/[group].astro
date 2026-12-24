@@ -1,7 +1,6 @@
 ---
 import { getCollection } from "astro:content";
 
-import Fields from "@/components/fields.astro";
 import Docs from "@/layouts/docs.astro";
 
 export async function getStaticPaths() {
@@ -11,72 +10,46 @@ export async function getStaticPaths() {
     props: { entry },
   }));
 }
-const { description, operations, title } = Astro.props.entry.data;
-const headings = operations.map(({ id, title: text }) => ({
-  depth: 2,
-  slug: id,
-  text,
+const {
+  data: { description, operations, title },
+  id: group,
+} = Astro.props.entry;
+const sections = [
+  ...Map.groupBy(operations, ({ section = "" }) => section),
+].map(([name, calls]) => ({
+  calls,
+  id: name.toLowerCase().replaceAll(" ", "-"),
+  name,
 }));
+const headings = sections
+  .filter(({ name }) => name)
+  .map(({ id, name }) => ({ depth: 2, slug: id, text: name }));
 ---
 
 <Docs
   description={description}
   headings={headings}
-  hosted
   source="openapi.json"
   title={title}
-  wide
+  wide={headings.length < 2}
 >
-  {operations.map((call) => (
-    <section class="call">
-      <div class="call-text">
-        <h2 id={call.id}>
-          {call.title}
-          <a
-            aria-label="Link to this section"
-            class="anchor"
-            href={`#${call.id}`}
-          ></a>
-        </h2>
-        <p class="address">
-          <span data-method={call.method}>{call.method}</span>
-          <code>
-            {call.path
-              .split(/(\{\w+\})/u)
-              .map((part) => (part.startsWith("{") ? <var>{part}</var> : part))}
-          </code>
-          <span class="access">{call.access}</span>
-        </p>
-        <p set:html={call.about} />
-        <Fragment set:html={call.description} />
-        <Fields
-          fields={call.parameters.filter(({ place }) => place === "path")}
-          title="In the path"
-        />
-        <Fields
-          fields={call.parameters.filter(({ place }) => place !== "path")}
-          title="Parameters"
-        />
-        <Fields fields={call.body} title="Body" />
-        <details class="answers" open>
-          <summary>
-            Responses
-            <span>{call.responses.map(({ status }) => status).join(" ")}</span>
-          </summary>
-          <dl>
-            {call.responses.map(({ description: about, status }) => (
-              <div>
-                <dt>{`${status} `}</dt>
-                <dd set:html={about} />
-              </div>
-            ))}
-          </dl>
-        </details>
-      </div>
-      <div class="call-code" data-pagefind-ignore>
-        <Fragment set:html={call.example} />
-        {call.answer && <Fragment set:html={call.answer} />}
-      </div>
-    </section>
+  {sections.map(({ calls, id, name }) => (
+    <>
+      {name && <h2 id={id}>{name}</h2>}
+      <ul class="call-list">
+        {calls.map((call) => (
+          <li>
+            {/* The id is what linked to the call when they shared one page */}
+            <a href={`/docs/api/${group}/${call.id}`} id={call.id}>
+              <span data-method={call.method}>{call.method}</span>
+              <span>
+                <strong>{call.title}</strong>
+                <code>{call.path}</code>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
   ))}
 </Docs>
