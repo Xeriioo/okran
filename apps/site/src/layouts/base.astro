@@ -2,6 +2,7 @@
 import "@/styles/site.css";
 import Footer from "@/components/footer.astro";
 import Header from "@/components/header.astro";
+import { STATS_ID } from "@/lib/site";
 
 interface Props {
   bare?: boolean;
@@ -52,6 +53,16 @@ const address = new URL(
         document.documentElement.style.colorScheme = dark ? "dark" : "light";
       }
     </script>
+    <script
+      is:inline
+      data-do-not-track="true"
+      data-domains="okran.app"
+      data-errors="true"
+      data-performance="true"
+      data-website-id={STATS_ID}
+      defer
+      src="/t/x.js"
+    ></script>
   </head>
   <body>
     <a
@@ -69,3 +80,9 @@ const address = new URL(
     {!bare && <Footer />}
   </body>
 </html>
+
+<script>
+  import { countDepartures } from "@/lib/stats";
+
+  countDepartures();
+</script>

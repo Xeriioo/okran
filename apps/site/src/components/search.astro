@@ -148,6 +148,8 @@ const usual = [
 </style>
 
 <script>
+  import { count } from "@/lib/stats";
+
   interface Hit {
     excerpt: string;
     meta: { group?: string; title: string };
@@ -165,6 +167,15 @@ const usual = [
   const results = document.querySelector<HTMLUListElement>("#results");
   const usual = [...(results?.children ?? [])];
   let index: Promise<Pagefind> | null = null;
+
+  // Counted once the reader is done, not at every key
+  let last: { found: number; text: string } | null = null;
+  const done = () => {
+    if (last) {
+      count("search", last);
+      last = null;
+    }
+  };
 
   const load = () => {
     // Written after the build, so the address stays out of the bundler's sight
@@ -199,6 +210,9 @@ const usual = [
     }
   });
 
+  dialog?.addEventListener("close", done);
+  results?.addEventListener("click", done);
+
   query?.addEventListener("input", async () => {
     const text = query.value.trim();
     if (!text) {
@@ -213,6 +227,7 @@ const usual = [
       const hits = await Promise.all(
         found.results.slice(0, 7).map((result) => result.data())
       );
+      last = { found: found.results.length, text: text.slice(0, 80) };
       if (hits.length === 0) {
         return say(`Nothing matches “${text}”`);
       }

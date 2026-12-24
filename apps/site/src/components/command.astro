@@ -45,9 +45,12 @@ const { code, label } = Astro.props;
 </div>
 
 <script>
+  import { count } from "@/lib/stats";
+
   for (const button of document.querySelectorAll<HTMLElement>("[data-copy]")) {
     button.addEventListener("click", async () => {
       await navigator.clipboard.writeText(button.dataset.copy ?? "");
+      count("copy", { what: button.dataset.copy?.split("\n")[0] });
       button.toggleAttribute("data-done", true);
       setTimeout(() => button.toggleAttribute("data-done", false), 1600);
     });
