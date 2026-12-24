@@ -1,5 +1,11 @@
 # okran-server
 
+## 1.2.0
+
+### Minor Changes
+
+- [#18](https://github.com/Xeriioo/okran/pull/18) [`2e13699`](https://github.com/Xeriioo/okran/commit/2e13699586d5cf9ea2003e1cdf64985e5bc08f51) Thanks [@Xeriioo](https://github.com/Xeriioo)! - A site named in `server.cors_allowed_origins` can make every call of the API from a browser, with an API key, a password or a management token, and read what an upload answers. The API description has an example for every field and shows the body of each refusal.
+
 ## 1.1.1
 
 ### Patch Changes
