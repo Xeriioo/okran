@@ -922,13 +922,16 @@ pub async fn part_url(
     headers: HeaderMap,
 ) -> Result<axum::Json<PartUrlResponse>> {
     let upload = continuable(&state, &id, current.as_ref(), &headers).await?;
-    let signer = direct_signer(&state, &upload).ok_or_else(not_direct)?;
-    let multipart_id = upload.multipart_id.clone().ok_or_else(not_direct)?;
 
+    // Before the rest, so a part that cannot exist gets the same answer
+    // whether or not this upload takes parts directly
     let parts = part_count(upload.declared_bytes, part_size(&state));
     if number == 0 || number > parts {
         return Err(Error::NotFound);
     }
+
+    let signer = direct_signer(&state, &upload).ok_or_else(not_direct)?;
+    let multipart_id = upload.multipart_id.clone().ok_or_else(not_direct)?;
 
     let now = OffsetDateTime::now_utc();
     let remaining = std::time::Duration::try_from(upload.expires_at - now).unwrap_or_default();
