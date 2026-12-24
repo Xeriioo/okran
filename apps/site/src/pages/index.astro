@@ -150,12 +150,12 @@ const facts = [
     </div>
   </section>
 
-  <section class="bg-foreground text-background">
+  <section class="bg-foreground text-background dark:bg-card dark:text-foreground">
     <div class="mx-auto max-w-7xl px-5 py-28 sm:px-8 lg:py-40">
       <h2 class="display rise max-w-3xl text-4xl sm:text-6xl">
         The server never gets the key
       </h2>
-      <p class="rise mt-6 max-w-xl text-pretty text-background/70 sm:text-lg">
+      <p class="rise mt-6 max-w-xl text-pretty text-current/70 sm:text-lg">
         Turn on end-to-end encryption and files are encrypted in the browser.
         The key sits after the # in the link, a part browsers do not send.
       </p>
@@ -163,13 +163,13 @@ const facts = [
         <div class="grid gap-8 md:flex md:gap-0">
           <div class="md:shrink-0">
             <p class="break-all">share.example.com/s/P8D72PSF</p>
-            <p class="mt-4 border-background/40 border-t pt-3 font-sans text-background/70 text-sm tracking-normal">
+            <p class="mt-4 border-background/40 dark:border-foreground/40 border-t pt-3 font-sans text-current/70 text-sm tracking-normal">
               What the server sees
             </p>
           </div>
           <div class="min-w-0 md:flex-1">
             <p class="key truncate">#q7Vx2mLr9TzKc4WnE8aYpB1s</p>
-            <p class="mt-4 border-background border-t pt-3 font-sans text-sm tracking-normal">
+            <p class="mt-4 border-current border-t pt-3 font-sans text-sm tracking-normal">
               What stays with the people who have the link
             </p>
           </div>
