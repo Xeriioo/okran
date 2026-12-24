@@ -2977,9 +2977,6 @@ mod tests {
         });
     }
 
-    /// A row can outlive the rule that admitted it. A key can move onto the
-    /// secret list, or be written straight into the table by hand. Neither may
-    /// set something the panel would refuse.
     #[test]
     fn a_stored_value_is_ignored_once_its_key_is_locked() {
         figment::Jail::expect_with(|jail| {
@@ -3041,6 +3038,9 @@ mod tests {
         });
     }
 
+    /// A row can outlive the rule that admitted it. A key can move onto the
+    /// secret list, or be written straight into the table by hand. Neither may
+    /// set something the panel would refuse.
     #[test]
     fn a_stored_setting_the_panel_would_refuse_is_ignored() {
         figment::Jail::expect_with(|_jail| {
