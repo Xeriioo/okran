@@ -1,5 +1,11 @@
 # okran-server
 
+## 1.3.0
+
+### Minor Changes
+
+- [#21](https://github.com/Xeriioo/okran/pull/21) [`470912d`](https://github.com/Xeriioo/okran/commit/470912d1d0bb156c83bd5dd2ff1a518062b2a6b9) Thanks [@Xeriioo](https://github.com/Xeriioo)! - `server.locked_settings` names settings, sections and storage backends that the admin panel cannot change. A value already saved from the panel for a locked setting is ignored.
+
 ## 1.2.0
 
 ### Minor Changes
