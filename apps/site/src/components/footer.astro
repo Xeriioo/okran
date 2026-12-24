@@ -30,7 +30,19 @@ const columns = [
   <div class="mx-auto grid max-w-7xl grid-cols-2 gap-x-8 gap-y-10 px-5 py-14 sm:grid-cols-12 sm:px-8">
     <div class="flex flex-col gap-3 text-muted-foreground text-sm max-sm:col-span-2 sm:col-span-6">
       <Logo class="-ml-[3px] size-7 text-foreground" />
-      <p>Okran {version}, free software under the AGPL.</p>
+      <div class="flex flex-col gap-1">
+        <p>Okran {version}, free software under the AGPL.</p>
+        <p>
+          Started as a fork of{" "}
+          <a
+            class="underline underline-offset-4 transition-colors hover:text-foreground"
+            href="https://github.com/Limatura/tessera"
+          >
+            Tessera
+          </a>
+          .
+        </p>
+      </div>
     </div>
     {columns.map(({ links, name }) => (
       <nav aria-label={name} class="sm:col-span-3">
