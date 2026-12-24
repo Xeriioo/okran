@@ -1,4 +1,9 @@
-name: version
+name: Release
+# The title of the merged pull request says which of the two this run is.
+run-name: >-
+  ${{ startsWith(github.event.head_commit.message, 'chore: release')
+  && format('Publish the new version ({0})', github.event.head_commit.message)
+  || format('Prepare the next version ({0})', github.event.head_commit.message) }}
 
 # Changesets drives the version; this workflow turns it into a release.
 #
@@ -13,7 +18,6 @@ name: version
 on:
   push:
     branches: [main]
-  pull_request:
 
 concurrency:
   group: version-${{ github.ref }}
@@ -23,37 +27,8 @@ permissions:
   contents: read
 
 jobs:
-  # Every PR: the fixed group and the Cargo workspace must agree, or the image
-  # reports a version the release notes do not.
-  versions:
-    name: versions agree
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Compare package.json and Cargo.toml
-        run: |
-          expected=$(node -p "require('./apps/server/package.json').version")
-          status=0
-          web=$(node -p "require('./apps/web/package.json').version")
-          if [ "$web" != "$expected" ]; then
-            echo "::error file=apps/web/package.json::$web, expected $expected (fixed group)"
-            status=1
-          fi
-          cargo=$(sed -n '/^\[workspace\.package\]/,/^\[/ s/^version = "\(.*\)"/\1/p' Cargo.toml)
-          if [ "$cargo" != "$expected" ]; then
-            echo "::error file=Cargo.toml::$cargo, expected $expected; run scripts/sync-cargo-version.sh"
-            status=1
-          fi
-          echo "version $expected"
-          exit "$status"
-
   version:
-    name: version PR or tag
-    if: github.event_name == 'push'
-    needs: versions
+    name: Version pull request or tag
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -66,6 +41,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Versions agree
+        run: .github/scripts/versions-agree.sh
       - uses: ./.github/actions/node
 
       # For the PR title and commit, so a release reads as `v0.2.0` in the PR
@@ -119,6 +96,7 @@ jobs:
           SHA: ${{ github.sha }}
 
   release:
+    name: Publish
     needs: version
     if: needs.version.outputs.release == 'true'
     permissions:

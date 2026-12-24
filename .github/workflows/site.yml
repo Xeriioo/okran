@@ -1,4 +1,5 @@
-name: site
+name: Website
+run-name: Put okran.app online (${{ github.event.head_commit.message || github.ref_name }})
 
 # Puts okran.app online: every push to main that changes what the site is made
 # of. `ci.yml` has built it and checked its types on the pull request.
