@@ -16,7 +16,7 @@ pub struct HealthResponse {
     /// Where the process is in its lifecycle.
     pub status: ServiceStatus,
     /// Version of the running binary.
-    #[schema(example = "0.1.0")]
+    #[schema(example = "1.1.1")]
     pub version: String,
     /// Commit the running binary was built from, or `unknown` outside a git
     /// checkout. Between releases this is what identifies a build.

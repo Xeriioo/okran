@@ -474,6 +474,54 @@ async fn a_named_origin_may_carry_credentials() {
     );
 }
 
+/// A page on another origin can make every call of the contract. The browser
+/// asks first, and gives up on a method or a header the answer leaves out.
+#[tokio::test]
+async fn a_named_origin_may_make_every_call() {
+    let app = TestApp::with_config(|config| {
+        config.server.cors_allowed_origins = vec!["https://okran.app".to_owned()];
+    })
+    .await;
+    let response = app
+        .send(
+            Request::builder()
+                .method("OPTIONS")
+                .uri("/api/v1/shares")
+                .header(header::ORIGIN, "https://okran.app")
+                .header(header::ACCESS_CONTROL_REQUEST_METHOD, "PATCH")
+                .header(header::ACCESS_CONTROL_REQUEST_HEADERS, "authorization"),
+            Body::empty(),
+        )
+        .await;
+    let allowed = |name| {
+        response
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+            .split(',')
+            .map(|one| one.trim().to_owned())
+            .collect::<Vec<_>>()
+    };
+    let methods = allowed(header::ACCESS_CONTROL_ALLOW_METHODS);
+    let headers = allowed(header::ACCESS_CONTROL_ALLOW_HEADERS);
+    assert!(headers.contains(&"authorization".to_owned()));
+
+    let contract = api::openapi_json();
+    for operations in contract["paths"].as_object().expect("paths").values() {
+        for (method, operation) in operations.as_object().expect("operations") {
+            assert!(methods.contains(method), "{method} is not allowed");
+            for parameter in operation["parameters"].as_array().into_iter().flatten() {
+                if parameter["in"] == "header" {
+                    let name = parameter["name"].as_str().expect("a name").to_lowercase();
+                    assert!(headers.contains(&name), "{name} is not allowed");
+                }
+            }
+        }
+    }
+}
+
 /// The Fetch standard refuses credentials alongside a wildcard origin, and a
 /// browser drops the entire response instead of explaining why.
 #[tokio::test]

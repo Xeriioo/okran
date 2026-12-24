@@ -187,7 +187,7 @@ pub struct Capabilities {
 
     /// Version of the running server, for a client that wants to warn about a
     /// mismatch with the contract it was generated from.
-    #[schema(example = "0.1.0")]
+    #[schema(example = "1.1.1")]
     pub version: String,
 
     /// The look a visitor gets before choosing one: `mode`, `theme` and
