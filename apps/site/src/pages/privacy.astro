@@ -1,0 +1,62 @@
+---
+import Base from "@/layouts/base.astro";
+---
+
+<Base
+  description="What okran.app and its demo count about your visit, and what they do not."
+  title="Privacy · Okran"
+>
+  <div class="mx-auto max-w-7xl px-5 pt-32 pb-24 sm:px-8 lg:pt-40">
+    <h1 class="display text-[clamp(2.75rem,7vw,5.5rem)]">Privacy</h1>
+    <div class="privacy mt-10 max-w-[38rem] text-muted-foreground sm:text-lg">
+      <p>
+        This page is about okran.app and its demo. An Okran you install yourself
+        counts nothing for us and never calls this site.
+      </p>
+      <h2>What is counted</h2>
+      <p>
+        The pages you open and where you came from, your browser, system, screen
+        size, language and country, how fast pages load and the errors they hit.
+        Also when you copy a command, search the documentation (with the words
+        you typed), or follow a link to another site. In the demo: when an
+        instance starts or ends, and which sections are opened, never what is in
+        them.
+      </p>
+      <h2>What is not</h2>
+      <p>
+        There are no cookies and nothing is stored in your browser for this.
+        Your IP address is used to tell visits apart and to find the country,
+        then dropped. The figures stay on our own server, with{" "}
+        <a href="https://umami.is">Umami</a>, and go to no one else.
+      </p>
+      <h2>Staying out of it</h2>
+      <p>If your browser sends Do Not Track, nothing is counted.</p>
+      <h2>Others involved</h2>
+      <p>
+        Cloudflare delivers this site and the demo, and checks that a person
+        starts a demo instance. Both make it see your IP address.
+      </p>
+      <p>
+        Questions: <a href="mailto:contact@okran.app">contact@okran.app</a>
+      </p>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .privacy h2 {
+    color: var(--foreground);
+    font-weight: 500;
+    margin-top: 2.25rem;
+  }
+  .privacy p {
+    margin-top: 0.75rem;
+    text-wrap: pretty;
+  }
+  .privacy a {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-decoration-color: var(--muted-foreground);
+    text-underline-offset: 3px;
+  }
+</style>

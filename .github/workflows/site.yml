@@ -46,8 +46,14 @@ jobs:
       # for, and only this uses it. The token can edit Workers and nothing else.
       - name: Deploy
         working-directory: apps/site
-        run: npx --yes wrangler@4.177.0 deploy
+        # Where the visits are counted is a secret of the Worker: the pages do
+        # not show it, so neither does this repository.
+        run: |
+          jq -n '{STATS_ORIGIN: env.STATS_ORIGIN}' > "$RUNNER_TEMP/secrets.json"
+          npx --yes wrangler@4.177.0 deploy --secrets-file "$RUNNER_TEMP/secrets.json"
+          rm "$RUNNER_TEMP/secrets.json"
         env:
+          STATS_ORIGIN: ${{ secrets.STATS_ORIGIN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           WRANGLER_SEND_METRICS: "false"

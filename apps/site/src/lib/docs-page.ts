@@ -1,5 +1,6 @@
 /** What a page of the documentation does in the browser. */
 import { EXAMPLE_HOST } from "./host";
+import { count } from "./stats";
 
 const all = <T extends Element = HTMLElement>(selector: string) => [
   ...document.querySelectorAll<T>(selector),
@@ -25,6 +26,10 @@ matchMedia("(min-width: 64rem)").addEventListener("change", () => show(false));
 // Copying: a block of code, or the whole page
 const copied = async (button: HTMLElement, text: string) => {
   await navigator.clipboard.writeText(text);
+  // Not what was copied: the reader's own address may be in it
+  count("copy", {
+    what: button.dataset.copyPage ? "whole page" : "code block",
+  });
   button.toggleAttribute("data-done", true);
   setTimeout(() => button.toggleAttribute("data-done", false), 1600);
 };
