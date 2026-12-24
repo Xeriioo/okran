@@ -1929,6 +1929,7 @@
   "api_error_setting_locked": "\"{key}\" is fixed by the server's configuration.",
   "api_error_backends_locked": "Storage locations are fixed by the server's configuration.",
   "settings_locked": "Fixed by the server's configuration.",
+  "settings_locked_notice": "A lock marks what the server's configuration fixes. It can't be changed here.",
   "settings_locked_on": "On",
   "settings_locked_off": "Off",
   "settings_locked_set": "Set"

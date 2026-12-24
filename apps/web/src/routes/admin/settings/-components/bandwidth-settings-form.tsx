@@ -87,7 +87,8 @@ function BandwidthSettingsFields({
     settings ? initialValues(settings) : defaultValues
   ).some((value) => value > 0);
 
-  // A locked limit keeps the server's value, so the suggestion passes over it.
+  // A locked limit keeps the server's value: the suggestion passes over it, and with both
+  // locked there is nothing to suggest.
   const canApply = !form.locked.has("download") || !form.locked.has("upload");
 
   const handleApplySuggestion = (test: LastSpeedTest) => {
@@ -106,36 +107,36 @@ function BandwidthSettingsFields({
       locked={form.locked}
       onSubmit={form.submit}
     >
-      <SettingsCard
-        description={m.settings_bandwidth_suggest_description()}
-        title={m.settings_bandwidth_suggest_title()}
-      >
-        <div className="flex flex-col gap-4">
-          {lastTest ? (
-            <div className="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
-              <p className="text-sm">
-                {m.settings_bandwidth_suggest_measured({
-                  download: lastTest.downloadMbps.toFixed(1),
-                  upload: lastTest.uploadMbps.toFixed(1),
-                })}
-                <br />
-                <span className="text-muted-foreground">
-                  {m.settings_bandwidth_suggest_values({
-                    download: suggestedMbps(lastTest.downloadMbps),
-                    upload: suggestedMbps(lastTest.uploadMbps),
+      {canApply && (
+        <SettingsCard
+          description={m.settings_bandwidth_suggest_description()}
+          title={m.settings_bandwidth_suggest_title()}
+        >
+          <div className="flex flex-col gap-4">
+            {lastTest ? (
+              <div className="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
+                <p className="text-sm">
+                  {m.settings_bandwidth_suggest_measured({
+                    download: lastTest.downloadMbps.toFixed(1),
+                    upload: lastTest.uploadMbps.toFixed(1),
                   })}
-                </span>
-              </p>
-              <div className="flex shrink-0 gap-2">
-                <Button
-                  className={CHIP}
-                  nativeButton={false}
-                  render={<Link to="/admin/speed" />}
-                  variant="ghost"
-                >
-                  {m.settings_bandwidth_suggest_rerun()}
-                </Button>
-                {canApply && (
+                  <br />
+                  <span className="text-muted-foreground">
+                    {m.settings_bandwidth_suggest_values({
+                      download: suggestedMbps(lastTest.downloadMbps),
+                      upload: suggestedMbps(lastTest.uploadMbps),
+                    })}
+                  </span>
+                </p>
+                <div className="flex shrink-0 gap-2">
+                  <Button
+                    className={CHIP}
+                    nativeButton={false}
+                    render={<Link to="/admin/speed" />}
+                    variant="ghost"
+                  >
+                    {m.settings_bandwidth_suggest_rerun()}
+                  </Button>
                   <Button
                     className={CHIP}
                     onClick={() => handleApplySuggestion(lastTest)}
@@ -144,31 +145,31 @@ function BandwidthSettingsFields({
                   >
                     {m.settings_bandwidth_suggest_apply()}
                   </Button>
-                )}
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
-              <p className="text-muted-foreground text-sm">
-                {m.settings_bandwidth_suggest_none()}
-              </p>
-              <Button
-                className={CHIP}
-                nativeButton={false}
-                render={<Link to="/admin/speed" />}
-                variant="outline"
-              >
-                {m.settings_bandwidth_suggest_run()}
-              </Button>
-            </div>
-          )}
-          <SettingsNotice>
-            <p>{m.settings_bandwidth_suggest_headroom()}</p>
-            <p>{m.settings_bandwidth_suggest_caveat()}</p>
-            {limited && <p>{m.settings_bandwidth_suggest_limited()}</p>}
-          </SettingsNotice>
-        </div>
-      </SettingsCard>
+            ) : (
+              <div className="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
+                <p className="text-muted-foreground text-sm">
+                  {m.settings_bandwidth_suggest_none()}
+                </p>
+                <Button
+                  className={CHIP}
+                  nativeButton={false}
+                  render={<Link to="/admin/speed" />}
+                  variant="outline"
+                >
+                  {m.settings_bandwidth_suggest_run()}
+                </Button>
+              </div>
+            )}
+            <SettingsNotice>
+              <p>{m.settings_bandwidth_suggest_headroom()}</p>
+              <p>{m.settings_bandwidth_suggest_caveat()}</p>
+              {limited && <p>{m.settings_bandwidth_suggest_limited()}</p>}
+            </SettingsNotice>
+          </div>
+        </SettingsCard>
+      )}
 
       <SettingsCard
         description={m.settings_bandwidth_server_description()}

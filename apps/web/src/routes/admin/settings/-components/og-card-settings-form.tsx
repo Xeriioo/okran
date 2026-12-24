@@ -34,7 +34,6 @@ import type { OgCardSettingsValues } from "@/lib/admin/settings-schema";
 import { asString } from "@/lib/admin/settings-values";
 import * as m from "@/paraglide/messages";
 
-import { SettingsForm } from "./locked-setting";
 import { OgCardBuiltInNotice, OgCardPreview } from "./og-card-preview";
 import { SettingsFormFooter } from "./settings-form-footer";
 import { SettingsLoader } from "./settings-loader";
@@ -107,7 +106,7 @@ function OgCardFields({
   };
 
   return (
-    <SettingsForm locked={form.locked} onSubmit={form.submit}>
+    <form onSubmit={form.submit}>
       <FieldGroup className="gap-4">
         {/*
           Editor on top, preview below. The settings content column is width-limited, and
@@ -167,7 +166,7 @@ function OgCardFields({
 
         <SettingsFormFooter form={form} />
       </FieldGroup>
-    </SettingsForm>
+    </form>
   );
 }
 

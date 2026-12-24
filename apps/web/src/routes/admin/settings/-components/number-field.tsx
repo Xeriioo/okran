@@ -262,7 +262,8 @@ export function formatAmount(value: number, unit?: NumberUnit): string {
   if (unit === "times") {
     return `${value} ${m.settings_number_unit_times()}`;
   }
-  if (!unit) {
+  // "0 KB" and "0 hours" say less than the bare 0 the descriptions explain.
+  if (!unit || value === 0) {
     return String(value);
   }
   const shown = pickUnit(value, unit);

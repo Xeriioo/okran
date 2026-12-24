@@ -179,7 +179,11 @@ function OidcProviderFields({
   };
 
   return (
-    <SettingsForm locked={form.locked} onSubmit={form.submit}>
+    <SettingsForm
+      className="flex flex-col gap-5"
+      locked={form.locked}
+      onSubmit={form.submit}
+    >
       <FieldGroup>
         {/*
           `always` with no group gets the strongest warning from ProviderRegistrationNote,
@@ -213,11 +217,14 @@ function OidcProviderFields({
           />
         )}
 
-        <ProviderCallbackUrls
-          provider="oidc"
-          publicUrl={publicUrl}
-          showBackchannel={backchannelLogout}
-        />
+        {/* Off and locked off: there is no service to register them with. */}
+        {(configured || !form.locked.has("issuer")) && (
+          <ProviderCallbackUrls
+            provider="oidc"
+            publicUrl={publicUrl}
+            showBackchannel={backchannelLogout}
+          />
+        )}
 
         <Controller
           control={form.control}

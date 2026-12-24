@@ -102,7 +102,11 @@ function ScanSettingsFields({
       )}
 
       <SettingsCard
-        description={m.settings_scan_service_description()}
+        description={
+          form.locked.has("url")
+            ? undefined
+            : m.settings_scan_service_description()
+        }
         title={m.settings_scan_service_title()}
       >
         <FieldGroup>

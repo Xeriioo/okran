@@ -1929,6 +1929,7 @@
   "api_error_setting_locked": "« {key} » est fixé par la configuration du serveur.",
   "api_error_backends_locked": "Les emplacements de stockage sont fixés par la configuration du serveur.",
   "settings_locked": "Fixé par la configuration du serveur.",
+  "settings_locked_notice": "Un cadenas marque ce que fixe la configuration du serveur. Ces réglages ne se changent pas ici.",
   "settings_locked_on": "Activé",
   "settings_locked_off": "Désactivé",
   "settings_locked_set": "Défini"

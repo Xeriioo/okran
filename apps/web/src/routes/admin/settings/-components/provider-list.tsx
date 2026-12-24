@@ -27,6 +27,8 @@ interface ProviderEntry {
   icon: string;
   title: string;
   description: string;
+  /** The key that turns it on is locked. The form says so itself. */
+  locked: boolean;
   configured: boolean;
   form: React.ReactNode;
 }
@@ -36,10 +38,18 @@ interface ProviderEntry {
  * change. Each entry keeps its own form and request (see the route's comment).
  */
 function providerEntries(settings: Settings): ProviderEntry[] {
+  // Once the key that turns a provider on is locked, how to fill it in is no help.
+  const describe = (key: string, description: string) => {
+    const locked =
+      settings.settings.find((setting) => setting.key === key)?.refusal ===
+      "locked";
+    return { description: locked ? m.settings_locked() : description, locked };
+  };
+
   return [
     {
       configured: isOidcConfigured(settings),
-      description: m.settings_oidc_card_description(),
+      ...describe("auth.oidc.issuer", m.settings_oidc_card_description()),
       form: <OidcProviderForm settings={settings} />,
       icon: "oidc",
       id: "oidc",
@@ -47,7 +57,10 @@ function providerEntries(settings: Settings): ProviderEntry[] {
     },
     {
       configured: isOauthConfigured(settings, "auth.github"),
-      description: m.settings_auth_providers_github_description(),
+      ...describe(
+        "auth.github.client_id",
+        m.settings_auth_providers_github_description()
+      ),
       form: (
         <OauthProviderForm
           baseUrlHint={m.settings_auth_providers_github_base_url_hint()}
@@ -63,7 +76,10 @@ function providerEntries(settings: Settings): ProviderEntry[] {
     },
     {
       configured: isOauthConfigured(settings, "auth.discord"),
-      description: m.settings_auth_providers_discord_description(),
+      ...describe(
+        "auth.discord.client_id",
+        m.settings_auth_providers_discord_description()
+      ),
       form: (
         <OauthProviderForm
           provider="auth.discord"
@@ -173,7 +189,9 @@ export function ProviderList({ settings }: { settings: Settings }) {
             <>
               <SheetHeader className="border-b pt-[max(1rem,env(safe-area-inset-top))] pr-14 max-md:px-4 max-md:pb-3">
                 <SheetTitle className="text-base">{open.title}</SheetTitle>
-                <SheetDescription>{open.description}</SheetDescription>
+                {!open.locked && (
+                  <SheetDescription>{open.description}</SheetDescription>
+                )}
               </SheetHeader>
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 md:px-6 md:pt-6">
                 {open.form}

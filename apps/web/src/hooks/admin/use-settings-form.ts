@@ -184,6 +184,8 @@ export function useSettingsForm<TValues extends FieldValues>({
     ? null
     : settingsErrorMessage(update.error ?? preview.error);
 
+  const locked = lockedFields(keys, settings);
+
   return {
     canWrite: hasPermission(account, PERMISSIONS.settingsWrite),
     control: form.control,
@@ -201,7 +203,11 @@ export function useSettingsForm<TValues extends FieldValues>({
     isPending: update.isPending || preview.isPending,
     isSaved: update.isSuccess && !isDirty,
     /** Names of the fields to draw read-only; give it to `SettingsForm`. */
-    locked: lockedFields(keys, settings),
+    locked,
+    /** Every field is locked, so there is nothing to save. */
+    lockedWhole: Object.entries(keys).every(
+      ([name, key]) => key === undefined || locked.has(name)
+    ),
     // For fields derived from another field (currently only the OIDC discovery
     // URL). Callers must pass `shouldDirty`: submit sends only dirty fields, so
     // an unmarked value would show on screen but never be saved, and that is

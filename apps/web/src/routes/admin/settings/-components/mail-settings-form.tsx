@@ -153,7 +153,8 @@ function MailSettingsFields({
           title={m.settings_mail_form_host_empty_title()}
           tone="info"
         >
-          {m.settings_mail_form_host_empty_warning()}
+          {!form.locked.has("host") &&
+            m.settings_mail_form_host_empty_warning()}
         </SettingsNotice>
       )}
 
