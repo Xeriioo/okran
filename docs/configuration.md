@@ -52,6 +52,31 @@ A hand-maintained list goes stale the first time someone adds a field and does n
 
 **Consequence for anyone adding a field:** adding it to `Config` makes it settable from the panel automatically. If it should not be, add it to `SECRETS` or `FIXED_AT_BOOT`.
 
+## Locked settings
+
+The table wins over the environment, so an administrator can override what the person running the server set. `server.locked_settings` fixes some of it for good. It comes from the environment only and is empty by default.
+
+```sh
+OKRAN_SERVER__LOCKED_SETTINGS='["mail","scan","auth.oidc","share.blocked_extensions","storage"]'
+```
+
+A JSON list and `a,b` are both accepted. An entry is a key or a section of keys. It matches that key, or every key that starts with the entry and a dot. `mail` covers `mail.host` and not `mailbox.x`. An entry that names nothing stops the server at start, so a typo cannot leave a setting open.
+
+For a locked key:
+
+- The panel shows it read-only. `GET /admin/settings` says `editable: false` and `refusal: "locked"`.
+- Saving or previewing a change is refused with `setting_locked`.
+- A value already stored in the table is ignored, so the environment applies as soon as the server starts with the lock. The stored value is used again if the lock is removed.
+- `okran-server settings set` refuses it. `settings reset` still removes the stored value.
+
+Some keys lock together. Locking a password or secret also locks the address it is sent to: `mail.username` or `mail.password` lock `mail.host`, `scan.authorization` locks `scan.url`, and a sign-in client secret locks its issuer or base URL. `server.trusted_proxies` and `server.trusted_proxy` lock each other.
+
+Storage backends are not settings. `storage.backends` locks them, and `storage` covers it. The panel can then list backends but not add, change or remove them (`backends_locked`). `okran-server backends` still works on the host, since it is the only way left to configure one.
+
+While `auth.oidc.issuer` is locked, the server also refuses to read a discovery document from an address typed in the panel.
+
+The lock covers settings and storage backends. Webhooks added by an administrator are neither, and may point anywhere.
+
 ## Validation
 
 `Config::load` validates everything. A bad log filter or an unsupported database URL fails at start-up, not on the first request that touches it.
