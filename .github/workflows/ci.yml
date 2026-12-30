@@ -181,7 +181,7 @@ jobs:
       - uses: ./.github/actions/rust
         with:
           cache-key: checks
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2
         # Must match the wasm-bindgen version pinned in crates/okran-crypto.
         if: env.FULL == 'true' || needs.changes.outputs.cli_manifest == 'true'
         with:
@@ -279,7 +279,7 @@ jobs:
         with:
           cache-key: features
           save-cache: ${{ matrix.part == '1/4' }}
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2
         with: { tool: cargo-hack }
 
       # No `--locked`: `--no-dev-deps` rewrites the manifest, which it forbids.
@@ -305,7 +305,7 @@ jobs:
       - uses: ./.github/actions/rust
         with:
           cache-key: test
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2
         with: { tool: cargo-nextest }
 
       - run: cargo nextest run --locked "$SCOPE" --profile ci --all-features
@@ -351,7 +351,7 @@ jobs:
           # `test` saves the cache these share. It only fits a build that picks
           # the same features, hence `--workspace` below for one package's tests.
           save-cache: "false"
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2
         with: { tool: cargo-nextest }
       - name: Build the suite
         run: cargo nextest run --locked --workspace --all-features --test it --no-run
@@ -414,7 +414,7 @@ jobs:
           # `test` saves the cache these share. It only fits a build that picks
           # the same features, hence `--workspace` below for one package's tests.
           save-cache: "false"
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2
         with: { tool: cargo-nextest }
       - name: Build the suite
         run: cargo nextest run --locked --workspace --all-features --test it --no-run
@@ -940,7 +940,7 @@ jobs:
       # The container rather than a wrapper action.
       - name: actionlint
         run: docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yml
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2
         with: { tool: zizmor }
       - name: zizmor
         run: zizmor .github/workflows/ .github/actions/
