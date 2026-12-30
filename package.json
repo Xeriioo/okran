@@ -43,7 +43,7 @@
     "@vitest/coverage-v8": "catalog:",
     "turbo": "^2.11.17",
     "typescript": "catalog:",
-    "ultracite": "8.4.0",
+    "ultracite": "8.4.2",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
