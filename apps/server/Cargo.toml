@@ -363,7 +363,7 @@ time = { workspace = true }
 # `libc`, ruled out by `unsafe_code = "forbid"`, and `stty -echo`, which the
 # distroless runtime image has no shell to run. Small enough not to contradict
 # what the CLI module says about dependencies: two files, not `clap`.
-rpassword = "7.5.4"
+rpassword = "8.0.0"
 # Swaps the whole configuration behind a pointer, so a change made in the admin
 # panel reaches the next request without a restart. A `RwLock` would work but
 # would lock on every read of every setting on the request path, for a value
